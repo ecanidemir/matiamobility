@@ -25,7 +25,7 @@
 - `.env` oluşturuldu (URL/DB/username/transport dolu, PASSWORD kullanıcıda).
 - Windows OpenSSH notu: `.ssh/id_ed25519` ACL'i `icacls /inheritance:r + /grant:r "enes:(R)"` ile kilitlendi, yoksa ssh reddeder.
 - Env notu: OpenCode `{env:...}` process env okur, proje `.env`'sini OTOMATİK YÜKLEMEZ (matia da aynı: `MATIA_*` Windows Kullanıcı-düzeyi env'de). Çözüm: `.env` → `[Environment]::SetEnvironmentVariable(k,v,'User')` ile 5 değişken Kullanıcı düzeyine yazıldı; **ancak `service restart` YETMEZ** (Desktop ana process'i eski env ile yaşar) — tam çözüm `taskkill /F /IM OpenCode.exe` + yeniden aç. Her User-env değişikliğinde tam restart şart.
-- Parola notu: ilk verilen parolada sondaki `.` eksikti → XML-RPC `False`, JSON-2 `401` verdi. Doğru parola + **xmlrpc** ile MCP→Odoo OK. (JSON-2 + doğru parola kombo'su test edilmedi; `.env` TRANSPORT=`json2` yazıyor ama aktif Kullanıcı-env `xmlrpc` — bilerek orada.)
+- Parola notu: ilk verilen parolada sondaki `.` eksikti → XML-RPC `False`, JSON-2 `401` verdi. Doğru parola + **xmlrpc** ile MCP→Odoo OK (`.env` ve Kullanıcı-env `xmlrpc`'ye hizalandı). JSON-2 + doğru parola kombo'su test edilmedi.
 - CloudPepper MCP (`cloudpepper` remote, OAuth kullanıcıda) bağlandı: server `Cloudpepper 199.247.4.124` (available), instance `matia.cloudpepper.site` (started, id `01a1a84c-...`).
 
 ## F1 smoke (2026-11-05, MCP salt-okunur)
