@@ -29,8 +29,17 @@
 - CloudPepper MCP (`cloudpepper` remote, OAuth kullanıcıda) bağlandı: server `Cloudpepper 199.247.4.124` (available), instance `matia.cloudpepper.site` (started, id `01a1a84c-...`).
 
 ## F1 smoke (2026-11-05, MCP salt-okunur)
-
 - `res.company`: 1 kayıt (`My Company`, TRY) — TR unvan henüz verilmedi.
 - `stock.warehouse`: 0, `stock.location`: 0 — Stok uygulaması kurulu DEĞİL.
 - Kurulu modül: 14 (base only); `l10n_*`, `stock*`, `mrp*` YOK. `res.users`: sadece `admin` aktif.
 - Sonuç: bağlantı yeşil ama F1 exit (l10n_tr + depo/lokasyon iskeleti) için app kurulumları bekliyor.
+
+## GitHub + CloudPepper attach (2026-11-05)
+
+- Repo: `ecanidemir/matiamobility` (private) oluşturuldu + ilk push yapıldı (`8b4361f`, 8 dosya; `.env`/`.ssh`/`scratch` gitignore'da).
+- `.env.example` + `.gitignore` argerobotik düzeninden alındı.
+- Attach BLOKLU: private repo'ya workspace GitHub App erişimi yok (`attach_git_addons` → App cannot access). Çözüm kullanıcıda: GitHub → Settings → Applications → CloudPepper → Configure → repo erişimine `matiamobility` ekle. Sonra attach + `set_module_auto_deploy` (webhook AÇIK, auto-upgrade KAPALI — kullanıcı kararı) ben yapacağım.
+- Kararlar (kullanıcı): private repo; webhook ON; auto-upgrade OFF (argerobotik modeli, manuel Upgrade).
+- 2026-11-05: deploy-key ile attach KABUL edildi (SSH URL, branch main, module id `01a1a874-...`). Worker QUEUED — `list_managed_modules` henüz boş; `set_module_auto_deploy` (webhook ON / auto-upgrade OFF) modül görününce uygulanacak. Instance `started`, Odoo core `19.0`.
+- 2026-11-05: API attach'ı sonuç vermedi (modül listeye düşmedi). Panelden `Add Git repository` denendi → `Permission denied (publickey)`: panel API'den FARKLI deploy key kullanıyormuş. Paneldeki key GitHub'a eklendi → Retry BAŞARILI. Modül `01a1a878-...` listede (branch main). Ayar: webhook ON, auto-upgrade OFF, auto_requirements ON. Akış hazır: `git push` → auto-pull → manuel Upgrade (panel Update now / Apps).
+- 2026-11-05: GitHub webhook (push → CloudPepper URL) repo'ya eklendi. Test push'u (bu satır) hattı doğrulayacak.
