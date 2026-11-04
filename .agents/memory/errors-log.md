@@ -1,0 +1,5 @@
+# errors-log.md
+
+- 2026-11-04 | Windows OpenSSH `UNPROTECTED PRIVATE KEY FILE` (BUILTIN\Users ACL) | cause: repo .ssh key izinleri açık -> fix: `icacls inheritance:r + grant:r "kullanici:(R)"`
+- 2026-11-05 | Odoo 19 MCP 401/False (parola noktasızdı) | cause: yanlış parola; transport şüphesi yanıltıcıydı -> fix: XML-RPC authenticate ile ham test (uid=2), sonra MCP restart. Not: JSON-2 + doğru parola kombo'su hâlâ test edilmedi.
+- 2026-11-05 | User-env değişikliği `service restart` ile MCP'ye geçmedi | cause: Desktop ana process eski env'yi miras bırakır -> fix: `taskkill /F /IM OpenCode.exe` + tam yeniden açılış. Her env değişikliğinde şart.

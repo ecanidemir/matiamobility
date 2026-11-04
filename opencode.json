@@ -1,0 +1,37 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md", "docs/discovery.md"],
+  "permissions": [
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "edit", "resource": "**/.env", "effect": "deny" }
+  ],
+  "compaction": {
+    "auto": true,
+    "keep": { "tokens": 8000 },
+    "buffer": 10000
+  },
+  "mcp": {
+    "servers": {
+      "odoo_19": {
+        "type": "local",
+        "command": [
+          "cmd",
+          "/c",
+          "uvx",
+          "odoo-mcp@1.3.0"
+        ],
+        "environment": {
+          "ODOO_URL": "{env:MATIAMOBILITY_ODOO_URL}",
+          "ODOO_DB": "{env:MATIAMOBILITY_ODOO_DB}",
+          "ODOO_USERNAME": "{env:MATIAMOBILITY_ODOO_USERNAME}",
+          "ODOO_PASSWORD": "{env:MATIAMOBILITY_ODOO_PASSWORD}",
+          "ODOO_TRANSPORT": "{env:MATIAMOBILITY_ODOO_TRANSPORT}"
+        }
+      },
+      "cloudpepper": {
+        "type": "remote",
+        "url": "https://mcp.cloudpepper.io"
+      }
+    }
+  }
+}
