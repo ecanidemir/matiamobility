@@ -10,6 +10,12 @@
     "keep": { "tokens": 8000 },
     "buffer": 10000
   },
+  "commands": {
+    "f1-kurulum": {
+      "description": "F1 rehberli Odoo 19 kurulum oturumu: tek adım ver, yaptım bekle, MCP/SSH ile doğrula, state dosyasına işle",
+      "template": "Bu oturum F1 rehberli kurulum oturumudur. plans/f1_guided_setup_prompt.md dosyasını oku ve içindeki 7 kurala harfiyen uyarak başla: önce §2 oturum açılışını yap (dosyalar + MCP smoke + state güncelle), sonra ilk adımı §1 formatında ver."
+    }
+  },
   "mcp": {
     "servers": {
       "odoo_19": {
