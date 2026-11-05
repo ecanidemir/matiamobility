@@ -4,10 +4,10 @@ Politika (AGENTS.md): ihtiyaçta ÖNCE OCA/kaynak taraması yapılır (boş dal,
 lisans, depends kontrolü). Uygun bulunan pinli kopya buraya alınır; kaynak
 yoksa ihtiyaç `matiamobility_*` yazılır. Projetgrup kapsam dışı.
 
-| Canlı konum (repo kökü, depth-1) | Kaynak | Pin | Lisans |
+| Canlı konum | Kaynak | Pin | Lisans |
 |---|---|---|---|
-| `web_responsive/` | https://github.com/OCA/web, dal `19.0`, alt yol `web_responsive/` | commit `80f85e9bc62858b36f1c18471afba48960305a72` (2026-11-05) | LGPL-3 |
-| `muk_web_appsbar/` | Odoo Apps Store (ücretsiz, hesap bağlı indirme) | bekleniyor — zip kullanıcıdan gelecek | LGPL-3 |
+| OCA modülü (instance'a 2. modül bağlı) | https://github.com/OCA/web, dal `19.0`, `dirs=['web_responsive']` | dal takibi + manuel pull (`update_module_branch`); kopya HEAD: `80f85e9` (2026-11-05) | LGPL-3 |
+| `muk_web_appsbar/` (eklenecek) | Odoo Apps Store (ücretsiz, hesap bağlı indirme) | bekleniyor — zip kullanıcıdan gelecek | LGPL-3 |
 
 Kurallar:
 - KRİTİK (2026-11-05 dersi): Odoo `addons_path` girdisinde depth-1 `__manifest__.py`
