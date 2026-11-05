@@ -7,8 +7,8 @@
         <field name="inherit_id" ref="base.view_partner_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='vat']" position="after">
-                <!-- Only relevant for Turkish addresses; hidden otherwise. -->
-                <field name="x_vergi_dairesi_id" invisible="country_id != %(base.tr)s"/>
+                <!-- Only relevant for Turkish companies; hidden otherwise. -->
+                <field name="x_vergi_dairesi_id" invisible="not is_company or country_id != %(base.tr)s"/>
             </xpath>
         </field>
     </record>
