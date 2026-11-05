@@ -1,0 +1,60 @@
+---
+description: matiamobility Odoo Hub Gelistirme Akisi
+---
+
+# Gelistirme Akisi — matiamobility Odoo Hub
+
+Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her degisiklik icin izlenmesi gereken adimlari tanimlar.
+
+## 1. Planlama
+
+- Yapilacak degisiklik `plans/` klasoru altina bir plan dosyasi olarak yazilmali.
+- Hafiza recall: `.agents/memory/HOT.md`'yi oku + ilgili parmak izini Mem0 `search_memories` ile ara; bilinen desen varsa bastan uygula. `docs/discovery.md`'yi oku.
+- Etkilenen modul/ler belirlenmeli: `matiamobility_base`, (ileride) diger `matiamobility_*` modulleri.
+- Muhasebe kaydini etkileyen karar varsa ONCE diger modele sorup teyit al (daimi kullanici kurali).
+- EE-only modul kullanimi gerekmiyor mu kontrol et (CE projesi). Odoo 15 kalibi (`tree`, `attrs`) ve Odoo 20 kalibi (`ir.access.csv`) kullanma.
+
+## 2. Gelistirme
+
+- Kod degisiklikleri ilgili `matiamobility_*` modulu icinde yapilmali:
+  - **Python**: `models/`, `wizards/` — `__init__.py`'de import edilmeli
+  - **XML Views**: `views/` — form/list/kanban/report (`list`, `tree` DEGIL)
+  - **Data**: `data/` — server actions, automation rules, cron jobs (`noupdate="0"` infra-as-code)
+  - **Security**: `security/` — `ir.model.access.csv`, record rules
+- **Manifest guncelle**: Yeni `data` dosyasi eklendiyse `__manifest__.py` `data` listesine ekle (sira onemli: security -> views -> data).
+- **External dependency**: Yeni Python paketi gerekirse `external_dependencies: {"python": [...]}` ekle.
+- **Skill-first**: Odoo Python/XML yazmadan ONCE ilgili skill'i yukle (odoo-19, odoo-dev, ...); supheli alan/yapi icin `fields_get` ile dogrula.
+
+## 3. Test
+
+- **Otomatik test YOK**: Testler manuel yapilir.
+- **Dogrulama**: `odoo_19` MCP ile `search_read`/`fields_get` uzerinden veri dogrula (`aggregate_records` `__count` Fault verir — dagilim icin `search_records` kullan).
+- **Computed field kontrolu**: `stored=True` computed field degisti ise Server Action ile `modified()` tetikle.
+- **Master veri (F2)**: 15'ten okuma `MATIA_*` User-env ile salt-okunur XML-RPC; 19'a yazma `odoo_19` MCP (preview -> validate -> execute, her yazma ayri onayli).
+
+## 4. Dokumantasyon
+
+- Yeni fonksiyon/mantik eklendiyse ilgili `.md` dosyasi guncellenmeli:
+  - Modul yapisi -> modul `README.md`
+  - Mimari degisiklik -> `docs/`
+  - Kalici bulgu -> `docs/discovery.md` sonuna ekle (overwrite YOK)
+- **Her degisiklikten sonra** ilgili dokumani guncelle.
+
+## 5. Deploy
+
+1. `git push origin main` (GitHub'a gonder)
+2. CloudPepper panelinde **Update now** / **Pull** tetikle (manuel)
+3. Odoo UI: Apps -> Update Apps List
+4. Odoo UI: Ilgili modulu Upgrade et
+5. Log'lari izle: panel uzerinden veya `ssh_cloudpepper` MCP ile `tail -f /var/odoo/matia.cloudpepper.site/logs/odoo-server.log`
+
+## 6. Post-Deploy Dogrulama
+
+- Canlida etkilenen ozelligin calistigini teyit et (`odoo_19` MCP ile salt-okunur okuma).
+- Hata varsa: `git revert` -> push -> CloudPepper Update -> modul Upgrade.
+
+## 7. Hafiza Flush (push oncesi, ZORUNLU)
+
+- Oturumda duzeltilen her hata `log_error` tool'u (`/log-error`) ile kayda girmis mi? Girilmemisse simdi cagir.
+- `powershell -File scripts/lint_error_log.ps1` temiz mi? `[auto]` birikmisse kurate et, secret suphesi varsa temizle.
+- 3. tekrara ulasan desen `HOT.md`'ye terfi etti mi?

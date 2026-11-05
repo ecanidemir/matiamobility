@@ -1,23 +1,55 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": ["AGENTS.md", "docs/discovery.md"],
+  // V2: `plugin` (tekil) -> `plugins` (cogul). V1 implementasyonlari V2'de calismaz.
+  // - opencode-froggy KORUNDU: deps `@opencode/plugin` (V2 API).
+  "plugins": ["opencode-froggy"],
+  "instructions": ["AGENTS.md", "AI.md", ".agents/rules.md", ".agents/memory/HOT.md", "docs/discovery.md"],
+  // V2: `permission` (gruplu) -> `permissions` (sirali dizi). `bash` aksiyonu `shell` oldu.
   "permissions": [
     { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "shell", "resource": "*systemctl restart*", "effect": "ask" },
+    { "action": "shell", "resource": "*systemctl stop*", "effect": "ask" },
     { "action": "edit", "resource": "**/.env", "effect": "deny" }
+    // NOT: tek instance (matia.cloudpepper.site), ODOO_MCP_ENABLE_WRITES=1
+    // (kullanici karari: kalici acik, her yazma ayri onayli). Staging/prod
+    // ayrimi yok; ikinci instance acilirsa odoo_prod esdegeri + write-deny
+    // kurallari eklenecek (argerobotik modeli).
   ],
+  // V2: `keep.tokens` + `buffer`. `prune` V2'de yok, `reserved` -> `buffer`.
   "compaction": {
     "auto": true,
     "keep": { "tokens": 8000 },
     "buffer": 10000
   },
-  "commands": {
-    "f1-kurulum": {
-      "description": "F1 rehberli Odoo 19 kurulum oturumu: tek adım ver, yaptım bekle, MCP/SSH ile doğrula, state dosyasına işle",
-      "template": "Bu oturum F1 rehberli kurulum oturumudur. plans/f1_guided_setup_prompt.md dosyasını oku ve içindeki 7 kurala harfiyen uyarak başla: önce §2 oturum açılışını yap (dosyalar + MCP smoke + state güncelle), sonra ilk adımı §1 formatında ver."
-    }
-  },
   "mcp": {
     "servers": {
+      "fs_modules": {
+        "type": "local",
+        "command": [
+          "cmd",
+          "/c",
+          "npx",
+          "-y",
+          "@modelcontextprotocol/server-filesystem@latest",
+          "C:/work/20-projects/odoo/matiamobility/matiamobility_base",
+          "C:/work/20-projects/odoo/matiamobility/matiamobility_archive",
+          "C:/work/20-projects/odoo/matiamobility/scripts"
+        ]
+      },
+      "ssh_cloudpepper": {
+        "type": "local",
+        "command": [
+          "cmd",
+          "/c",
+          "npx",
+          "-y",
+          "ssh-client-mcp-server@latest",
+          "--host=199.247.4.124",
+          "--user=root",
+          "--port=22",
+          "--key=C:/work/20-projects/odoo/matiamobility/.ssh/id_ed25519"
+        ]
+      },
       "odoo_19": {
         "type": "local",
         "command": [
@@ -31,9 +63,15 @@
           "ODOO_DB": "{env:MATIAMOBILITY_ODOO_DB}",
           "ODOO_USERNAME": "{env:MATIAMOBILITY_ODOO_USERNAME}",
           "ODOO_PASSWORD": "{env:MATIAMOBILITY_ODOO_PASSWORD}",
-          "ODOO_TRANSPORT": "{env:MATIAMOBILITY_ODOO_TRANSPORT}"
+          "ODOO_TRANSPORT": "{env:MATIAMOBILITY_ODOO_TRANSPORT}",
+          "ODOO_MCP_ENABLE_WRITES": "1"
         }
       },
+      // NOTE: postgres MCP bilerek YOK (tek instance, F2'de ORM disi SQL
+      // ihtiyaci yok). Ileride gerekirse argerobotik modeli:
+      // `.opencode/postgres-with-tunnel.ps1` wrapper + PGMCP_DATABASES.
+      // PGMCP_DATABASES bilerek environment'da YOK ({env:...} JSON degeri
+      // patlatir) — wrapper .env'den okur.
       "cloudpepper": {
         "type": "remote",
         "url": "https://mcp.cloudpepper.io"

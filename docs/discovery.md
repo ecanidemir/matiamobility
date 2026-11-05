@@ -43,3 +43,38 @@
 - 2026-11-05: deploy-key ile attach KABUL edildi (SSH URL, branch main, module id `01a1a874-...`). Worker QUEUED — `list_managed_modules` henüz boş; `set_module_auto_deploy` (webhook ON / auto-upgrade OFF) modül görününce uygulanacak. Instance `started`, Odoo core `19.0`.
 - 2026-11-05: API attach'ı sonuç vermedi (modül listeye düşmedi). Panelden `Add Git repository` denendi → `Permission denied (publickey)`: panel API'den FARKLI deploy key kullanıyormuş. Paneldeki key GitHub'a eklendi → Retry BAŞARILI. Modül `01a1a878-...` listede (branch main). Ayar: webhook ON, auto-upgrade OFF, auto_requirements ON. Akış hazır: `git push` → auto-pull → manuel Upgrade (panel Update now / Apps).
 - 2026-11-05: GitHub webhook (push → CloudPepper URL) repo'ya eklendi. Test push'u (`848368b`) diskte doğrulandı (`extra-addons/matiamobility.git-*/docs/discovery.md` içinde) → **hat YEŞİL**. Not: sunucudaki kopya dotfile/dotdir içermiyor (`.agents`, `.env.example`, `.gitignore` yok) + `git archive` çıktısı (`.git` yok) — ekstra güvenlik katmanı.
+
+## F1 rehberli kurulum (2026-11-05, ilk rehber oturum)
+
+- MCP'de SADECE 19 (`default`) bağlı; 15 MCP'de yok ama `MATIA_*` User-env mevcut → 15'ten salt-okunur XML-RPC okunabiliyor (bu oturumda şirket/depo/kullanıcı çekildi). Röle oturuma gerek yok.
+- Sıra kararı: multi-company (15 deseni) → Faz C önce, sonra B. 15 gerçekleri: TR unvan + US Inc., depolar IST/WHTR + SLC/WHUS, 8 aktif user (@matiamobility.com).
+- Kurulan: stock + mrp + l10n_tr (yalnızca `Türkiye - Accounting`; Nilvera/e-İrsaliye KURULMADI, faz-2). Modül 14→59. tr_TR aktif. Kullanıcılar F2'ye ertelendi (karar).
+- Hata dersi: aggregate_records `__count` measures Fault veriyor → dağılım için search_read kullan (errors-log + Mem0'a işlendi).
+- Restart prosedürü: panelden (`My CloudPepper → instance → Restart`) veya deploy sonrası `Update now`; Odoo servisi `odona-matia.cloudpepper.site.service`. F1'de restart gerekmedi.
+
+## 15 config envanteri (2026-11-05, F2 hazırlık — salt-okunur çekildi)
+
+- Kategori (8): Manufactured/Purchased/Subcontracted = fifo + real_time; All/Saleable/Spare/Expenses/Deliveries = standard + manual (Spare'da FIFO çıkış kuralı var). Şablon: 1084 fifo / 90 standard.
+- Operasyon tipleri (13): her depoda Receipts/Internal/Delivery/Returns/Manufacture + NCR (IST'de Resupply Subcontractor fazladan). 19'da şu an 6 (Receipts/Delivery/Manufacturing × 2); Internal/Returns/NCR/Resupply F2 + base modül işi.
+- UoM: 24 aktif. Fiyat listesi: `Pricelist TRY` (TRY) + `Price List` (USD). NCR lokasyon: `NCR Alanı` (IST) + `NCR Storage` (SLC).
+
+## F1 kapanış (2026-11-05, rehber oturum sonu)
+
+- Kapsam: 2 şirket (TR/US) + 2 depo (IST/SLC) + stock/mrp/sale/purchase/contacts + l10n_tr/l10n_us + 10 kategori (AVCO/standart, TR periyodik/US perpetual, FIFO) + TR/US hesap eşleşmeleri (çift model teyitli) + mail (giden+gelen) + 3 yedek planı. Modül 14→76, kategori 3→10.
+- Smoke: şirket=2, depo=WHTR+WHUS, kategori=10, modül=76, kullanıcı=admin, tr_TR aktif. Ertelenen: kullanıcılar (F2), catchall Google teyiti, US Cash (gereksiz).
+- İlke kararları: OCA/3rd-party yok; her muhasebe kararı çift-model teyitli; yazma izni kalıcı açık ama her yazma ayrı onaylı.
+- F2'ye kalan: 15'ten master veri (ürün/BOM/partner/UoM/fiyat), 8 kullanıcı, NCR + Internal/Returns/Resupply (base modül), banka + kilit tarihleri, transfer fiyat marjı + mali müşavir kapanış provası.
+
+## MCP + skill + rules idealizasyonu (2026-11-05, argerobotik referanslı)
+
+- argerobotik yapısı uyarlandı: opencode.json (fs_modules + ssh_cloudpepper + plugin + instructions genişledi; postgres/staging tek instance notuyla yok), 14 skill + lock(18), /dev-flow + /log-error + odoo-reviewer, rules.md + dev_flow + AI.md, log/error-logger plugin, 3 script; f1-kurulum inline komutu kaldırıldı (F1 kapalı).
+- argerobotik tecrübesi taşındı: 106 satırlık errors-log tarandı, 10 taşınabilir desen HOT.md'ye (11 satır) + Mem0'ya (10/10) yazıldı; arge'ye özgüler (mbom/QC/fason/staging) elendi.
+- Doğrulama: opencode.json + skills-lock.json JSONC geçerli, lint temiz (5 log + 11 HOT), secret taraması temiz (.env.example'da yalnızca boş şablon değerler).
+- Yürürlük için gerekli: `taskkill /F /IM OpenCode.exe` + tam yeniden açılış (yeni fs_modules/ssh/plugin sunucuları ancak o zaman ayağa kalkar); açılışta MCP listesinde odoo_19 + cloudpepper + fs_modules + ssh_cloudpepper görülmeli.
+- errors-log formatı lint'e hizalandı (5 satırın başındaki `- ` kaldırıldı, içerik aynı).
+
+## Restart sonrası yapılandırma denetimi (2026-11-05)
+
+- Canlı test 4/4 yeşil: fs_modules (read OK), odoo_19 (2 şirket doğru isimle), ssh_cloudpepper (`active`), cloudpepper (instance `started`). Restart başarılı, yeni sunucular ayakta.
+- Sarkan referanslar kapatıldı: `setup_new_machine.ps1` + `install_env_loader.ps1` uyarlanıp eklendi (MATIAMOBILITY/MATIA env listesi, postgres bölümü çıkarıldı); DryRun TAMAM. README SSH yolu repo key'e hizalandı.
+- Kalan minör notlar: `dtg-base` lock'ta var yerelde yok (argerobotik'te de aynı — remote çözülüyor, sorun değil); fs allowed-dir olarak proje kökünü raporluyor (built-in read ile aynı erişim, gerileme yok); yeni dosyalar henüz commitlenmedi.

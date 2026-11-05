@@ -37,9 +37,73 @@ Projetgrup/OCA/3rd-party modüller (temiz kalır, ihtiyaçla `matiamobility_*` y
 - **`scripts/migrate_from_15/`**: 15'ten okuyup 19'a yazan import scriptleri.
 - **`plans/`**, **`docs/`**: planlar ve kalıcı notlar. **`scratch/`**: geçici denemeler.
 
-## Environment
+## Verification & Auditing
 
-- Server: 199.247.4.124, `root` + `~/.ssh/matiamobility_cloudpepper` (repo `.ssh/` kopyası).
-- Site yollari: `matiamobility/README.md` (source/logs/conf/venv).
-- Odoo 19 CE — XML-RPC + JSON-2 transport.
-- **Credentials:** `.env` (git-ignored), şablon `.env.example`. Secret asla loglanmaz, koda gömülmez.
+- **Workflow:** her degisiklikte `.agents/workflows/dev_flow.md` adimlarini izle (planla -> gelistir -> dogrula -> dokumante et -> deploy -> post-deploy dogrula). TUI'da `/dev-flow` komutu ayni akisi calistirir.
+- **Review:** buyuk degisikliklerde `@odoo-reviewer` subagent ile salt-okunur denetim iste.
+- **Memory ritüeli (ZORUNLU):** hata ayıklamadan once `search_memories` + `.agents/memory/HOT.md`'yi oku (argerobotik'ten taşınan 10 desen dahil); her düzeltilen hatayı `log_error` tool'u ile kaydet (dosya + Mem0 çift yazımı otomatik yapar; fallback: `.agents/memory/errors-log.md` + `add_memory`, scope `project`). TUI'da `/log-error <parmak-izi>` ayni kaydi yapar; oturum hataları `error-logger` plugin ile otomatik ham loglanır (`[auto]` satırları `/log-error` ile kürate edilir). Detay: `.agents/rules.md` §9 ve global `error-memory` skill. Secret asla loglama.
+- **No-Update Records:** infra kayıtları `noupdate="0"` tutulur (infra-as-code). Farklı bir `noupdate="1"` kaydıyla karşılaşırsan değişiklik upgrade'te uygulanmaz — önce manifest/data stratejisini gözden geçir.
+- **Remote Audit:** `scripts/` altında XML-RPC audit scriptleri yaz; canlı doğrulamayı `odoo_19` MCP ile salt-okunur yap.
+- **Testing:** No automated test suite exists. Verify changes manually in Odoo or via scripts in `scratch/`.
+
+## MCP Servers (Auto-Selection)
+
+Bu projede tanimli MCP serverlar vardir. Kullanici prompt'tan hangisinin
+gerekli olduguna SEN karar ver; "use X" yazmasini bekleme. Asagidaki karar
+matrisini takip et:
+
+- **Kod degisikligi / dosya okuma / yazma** (`matiamobility_*/`, `scripts/`) -> `fs_modules`
+- **Repo / PR / issue / commit islemleri** (GitHub) -> `github` (global/user-seviye)
+- **Odoo / Python / framework dokumantasyonu, API ornegi** -> `context7` (global/user-seviye)
+  - **CE/EE ayrimi:** Once `/odoo/odoo` (versions: `__branch__19.0`, Odoo 19 CE
+    gercek kaynak kodu) dene. `/websites/odoo_saas-19_1` Odoo Online (EE) docs;
+    sadece CE'de bulunmayan modullere referans vermediginden eminsen kullan.
+  - Framework API'leri (compute field, `_inherit`, `super()`, `store=True`,
+    `compute_sudo`, `depends`) CE/EE arasinda aynidir.
+- **CloudPepper sunucu yonetimi** (log, service, ps, dosya) -> `ssh_cloudpepper`
+  - Service restart gibi yikici islemlerden ONCE kullaniciya sor (tercih: panelden Restart)
+- **Odoo DB sorgulama / veri okuma-yazma** (tek instance, canli) -> `odoo_19`
+  - Odoo 19 CE. EE-only modullere sorgu atma, sonuc bos doner.
+  - Yazma izni kalici acik ama **her yazma oncesi ayri onay** (kullanici karari, F1'den tasinan).
+  - `aggregate_records` `__count` measures Fault verir — dagilim icin `search_read` kullan.
+- **CloudPepper panel islemleri** (instance, backup, modul) -> `cloudpepper` (remote, OAuth)
+- **Public GitHub'da Odoo ornegi arama** -> `gh_grep` (global/user-seviye)
+  - Arama sorgusuna **"odoo community edition"** qualifier'i ekle.
+- **Python tip kontrolu** -> `pyright` (global/user-seviye)
+- **Ikinci instance acilirsa** (staging): argerobotik modeli uygulanir —
+  `odoo_prod` esdegeri (write=0) + permission deny kurallari eklenir.
+
+### Kullanim Kurallari
+
+1. **Birden fazla MCP ayni is icin uygunsa**, en dar kapsamli olani tercih et
+   (orn. dosya okuma icin `fs_modules`, raw SSH uzerinden `cat` degil).
+2. **MCP baglanti hatasi teşhis prosedürü** (ASLA "sunucu kapali" diye
+   varsayim yapma) — sirayla uygula:
+   1. Hata mesajinin TAMAMINI oku. `WinError 10061` genelde MCP server'in
+      localhost port'una baglanilamadigini gosterir, hedef Odoo'nun degil.
+   2. `odoo_19` bos donuyorsa config/env sorunudur: User env'de
+      `MATIAMOBILITY_ODOO_*` var mi, degerler `.env` ile ayni mi?
+   3. Hedef servisi dogrudan teyit et: `ssh_cloudpepper` ile
+      `systemctl status odona-matia.cloudpepper.site.service` calistir.
+3. **Env variable injection**: opencode.json'daki `{env:VAR}` substitution'lari
+   PowerShell process'inin environment'ina baglidir. `.env` OTOMATIK yuklenmez.
+   Her User-env degisikliginde `taskkill /F /IM OpenCode.exe` + tam yeniden acilis sarttir.
+4. **OpenCode her zaman proje kokunde calistirilmali**: opencode.json traverse
+   ile bulunur. Bu repo disinda calistirilirsa MCP server'lar baslatilmaz.
+5. **MCP araci basarisiz olursa**, ayni isi built-in araclarla (`read`,
+   `grep`, `glob`, `shell`) dene. Hata mesajini kullaniciya goster.
+6. **Yikici islemlerden once onay al**: dosya silme, service restart, canli DB write.
+7. **Credential'lari asla loglama** — `ODOO_PASSWORD` vb. degerleri ciktiya dahil etme.
+
+## Environment & SSH
+
+- **Server:** 199.247.4.124 (fra), Debian 13. Site `matia.cloudpepper.site`,
+  servis `odona-matia.cloudpepper.site.service`, DB `matia.cloudpepper.site`.
+- **SSH Key:** repo `.ssh/id_ed25519` (Windows ACL kilitli tutulur).
+  `scripts/connect_ssh.ps1` `.env`'deki SSH_* degerleriyle baglanir.
+- **Remote Odoo Topology (CloudPepper, native — NO Docker):**
+  - Runtime: Odoo 19 CE, `systemd`. Venv `<site>/venv/bin/python3`, binary `src/odoo-bin`.
+  - Logs: `/var/odoo/matia.cloudpepper.site/logs/odoo-server.log`.
+  - Common: `ps aux | grep odoo-bin`; `tail -f <site>/logs/odoo-server.log`.
+  - Manager: `/usr/local/bin/cloudpepper-agent`. Deploy'lar `git push main` + panel Update now.
+- **Credentials:** `.env` (git-ignored), sablon `.env.example`. Secret asla loglanmaz, koda gomulmez.

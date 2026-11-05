@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "skills": {
+    "ai-vibe-slides": {
+      "source": "unclecatvn/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/slide/SKILL.md",
+      "computedHash": "c306e13f6fbaf190b9a6da7ca97bf4c3f58576a63e003e660419eabffab6804e"
+    },
+    "brainstorming": {
+      "source": "unclecatvn/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/brainstorming/SKILL.md",
+      "computedHash": "acfa0bf379eadc603d385c5e78ab7c3be6c7b3b9582b8fcb08"
+    },
+    "code-review": {
+      "source": "unclecatvn/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/code-review/SKILL.md",
+      "computedHash": "afd3255c87492a5ce746b8e05d83ba6fc07d82b20aad0d5c"
+    },
+    "dtg-base": {
+      "source": "unclecatvn/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/dtg-base/SKILL.md",
+      "computedHash": "3e097332606f840e4dc2e5aa91bee7dc58d86c42ae9d7b934"
+    },
+    "mcp-builder": {
+      "source": "unclecatvn/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/mcp-builder/SKILL.md",
+      "computedHash": "f25f53e86f652148f04b85c3103b7f148b3c43127fb3bb3fb"
+    },
+    "odoo-19": {
+      "source": "unclecatvn/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/odoo-19.0/SKILL.md",
+      "computedHash": "69dc6c747cda560cf38e13cf52f30dffb8edc69ca17cfd0ded30"
+    },
+    "odoo-code-review": {
+      "source": "mart337i/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/odoo-code-review/SKILL.md",
+      "computedHash": "e15dd3e65b6049d4e4b75c503e7c928743bee2f0e7c65a4ba"
+    },
+    "odoo-code-tracer": {
+      "source": "mart337i/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/odoo-code-tracer/SKILL.md",
+      "computedHash": "2d28a14567e5f3c1ccd2fddcae2c6c350aecb55a2c94b1c83"
+    },
+    "odoo-migration": {
+      "source": "mart337i/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/odoo-migration/SKILL.md",
+      "computedHash": "e30f978b000d686b7302d83c4c107e6ac6aec67e068ebe5f"
+    },
+    "odoo-model-inspect": {
+      "source": "oconsole/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo-model-inspect/SKILL.md",
+      "computedHash": "2828e3ecf539d2a41cd2231bcf8f6bf1be35223e384ea39c8"
+    },
+    "odoo-mrp-inspect": {
+      "source": "oconsole/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo-mrp-inspect/SKILL.md",
+      "computedHash": "c752fbccb7a68e5b23c001343d61516159a958a4175f99e2"
+    },
+    "odoo-owl": {
+      "source": "mart337i/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/odoo-owl/SKILL.md",
+      "computedHash": "f01c2c66da25a2ad202a5b98b9ca785adee4f3226048eb65"
+    },
+    "odoo-report-design": {
+      "source": "mart337i/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/odoo-report-design/SKILL.md",
+      "computedHash": "3b95f98b74e42a5e46ba5a86b3ac4b639a4e3e0addf8a4f5"
+    },
+    "odoo-stock-inspect": {
+      "source": "oconsole/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo-stock-inspect/SKILL.md",
+      "computedHash": "80e92c0b766ba49c43f4d792cbd6c35e7de770dcdd805c71"
+    },
+    "odoo-system-inspect": {
+      "source": "oconsole/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo-system-inspect/SKILL.md",
+      "computedHash": "45141599a9269fd2ac08d69c82a0a29b54e92b6cc5d2f82"
+    },
+    "odoo-test-writer": {
+      "source": "mart337i/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/odoo-test-writer/SKILL.md",
+      "computedHash": "4b616686c660d497b486aeee479e6a59d1a58c22c98e0ea0d"
+    },
+    "payment-integration": {
+      "source": "unclecatvn/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/payment-integration/SKILL.md",
+      "computedHash": "532b0c1eda4e0fbab532e3cab05d437b3b7cab827d760b3d"
+    },
+    "writing-skills": {
+      "source": "unclecatvn/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/writing-skills/SKILL.md",
+      "computedHash": "12ad0c1e07a1b8fb00b0adcb1c0672de59d5e58effe0f7a4"
+    }
+  }
+}

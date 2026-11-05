@@ -1,0 +1,86 @@
+# Proje Kurallari (Project Rules) — matiamobility Odoo Hub
+
+Bu projede (Odoo 19 CE, CloudPepper, tek instance) calisirken asagidaki kurallara **kesinlikle** uymalisin.
+
+## 1. Kodlama Standartlari (Odoo Python + XML)
+
+- **Odoo 15 kalibi YASAK**: `tree` view YOK (`list`), `attrs/states` YOK (`invisible/readonly/required` python-expr), Owl1 YOK (Owl2), JSON-2 transport vardir.
+- **Odoo 20 kalibi YOK**: `ir.access.csv` YOK (19'da `ir.model.access.csv` + `ir.rule`), `models.Constraint` simdilik opsiyonel (`_sql_constraints` 19'da calisir).
+- **Python Docstring**: Her model, method ve wizard class'i docstring icermeli. `@param`, `@return` ve methodun amaci aciklanmali.
+- **Hardcoded Deger Yasa**: URL, DB adi, kullanici adi, API anahtari gibi degerleri koda gomme. Tum baglanti bilgileri `.env` dosyasindan okunmali (`MATIAMOBILITY_ODOO_*` degiskenleri).
+- **Hata Yonetimi**: XML-RPC cagrilari, SSH komutlari ve Odoo `write`/`create` islemleri `try-except` icine alinmali. Hatada kullaniciya net mesaj ver.
+- **`_(...)` Kullanimi**: Tum kullanici-yonelik string'ler `_("...")` ile sarmalanmali (translation destegi).
+- **`@api.depends` Tamligi**: Computed field'lar icin `@api.depends` listesi OKLANAN tum field'lari icermeli. Eksik depends -> stale stored field.
+- **Supheli API/alan**: Her supheli alan/yapi icin `fields_get` veya kucuk `search_read` ile dogrula. Ezberden API/alan adi yazmak YASAK.
+- **Font Awesome / Material**: 19'da Font Awesome durur ama yeni kodda Material isimleri tercih edilir (20-hazir).
+
+## 2. Kritik Dosya ve Fonksiyonlar
+
+- **`matiamobility_base/`**: Ortak altyapi (sirket/depo/lokasyon iskeleti, server actions, automations, cron, access). Henuz yazilmadi — ilk modul buradan baslar.
+- **`matiamobility_archive/`**: Salt-okunur Odoo 15 arsivi (F4/F5). Uretim mantigi buraya yazilmaz.
+- **`noupdate="1"` kayitlari**: Infra-as-code ilkesi geregi infra kayitlari `noupdate="0"` tutulur. `noupdate="1"` ise, degisiklikler upgrade'te uygulanmaz — once manifest/data stratejisini gozden gecir.
+- **Computed field'lar**: `stored=True` ise ve guncellenmiyorsa, Server Action ile `modified()` tetikle.
+
+## 3. Guvenlik
+
+- **Hassas Veriler**: API anahtarlari, sifreler, SSH key path'leri asla koda gommeyin. `.env` dosyasindan okuyun. `.env` `.gitignore`'da.
+- **Loglama**: Debug log'larinda `ODOO_PASSWORD`, API key, SSH key icerigi ASLA yazdirma.
+- **Yazma Onayi**: `ODOO_MCP_ENABLE_WRITES=1` kalici acik (kullanici karari) ama **her yazma islemi oncesi ayri onay** alinir. Veri silme, toplu update, canli write oncesi mutlaka sor.
+- **SSH Restart Onayi**: `systemctl restart odona-*.service` gibi yikici komutlardan once kullaniciya sor. Tercih: CloudPepper panelinden Restart / Update now.
+
+## 4. Module Yapisi ve Deployment
+
+- **Modul Yerlesimi**: Her ozellestirme ilgili `matiamobility_*` modulu icinde olmali. Kod kok dizine degil, modul klasorune.
+- **Manifest `data` sirasi**: `security/ir.model.access.csv` -> `security/*_security.xml` -> `views/*` -> `data/*` -> `wizards/*`. ACL view'lardan once yuklenmeli.
+- **External Python Dependencies**: Yeni paket gerekiyorsa `__manifest__.py`'de `external_dependencies: {"python": ["paket"]}` tanimla. `requirements.txt` kullanilmiyor (auto_requirements toggle kapali).
+- **Deploy Akisi**: `git push origin main` -> CloudPepper panelinde manuel "Update now" -> Odoo UI'da "Update Apps List" + modul Upgrade. Otomatik upgrade KAPALI.
+- **Deploy Penceresi Guvenligi (KRITIK)**: kod restart ile upgrade arasi pencerede registry yeni kodu bilir, DB bilmez. Yeni **stored** alan bu pencerede her okumada `UndefinedColumn` patlatir, Apps dahil tum backend kilitlenir. Kurallar: (a) salt-UI tercihleri (konum/genislik/katlama) stored alan YAPMA, localStorage kullan; (b) stored alan sartsa deploy'u upgrade ile pes pese yap, araya kullanim sokma; (c) toparlanma: alani geri alan push + panel Update + restart upgrade'siz duzeltir (kolon henuz olusmadiysa).
+
+## 5. Script Yazimi
+
+- **Script Klasoru**: Tum audit/test/migration script'leri `scripts/` icinde (`scripts/migrate_from_15/` 15'ten okuyup 19'a yazan import scriptleri). Kok dizine koyma.
+- **Env Okuma**: Script'ler `.env`'i manuel parse etmeli (`MATIAMOBILITY_ODOO_*` kullan). `python-dotenv` harici bagimlilik ekleme.
+- **Kaynak sistem (Odoo 15)**: `MATIA_*` User-env ile salt-okunur XML-RPC okunabilir. 15'te alan adi `company_id` (19'da `company_ids`) — surume gore alan adi kullan.
+- **Gecici Dosya Temizligi**: Bir debug/audit script'i is bittiginde sil veya `scratch/`'e tasi. `scripts/`'de cop script birikmesin.
+
+## 6. Odoo 19 CE Kisitlari
+
+- **Sürüm**: Odoo 19 Community Edition (AGPL). Enterprise/SaaS/Odoo.sh ozelliklerinden bahsetme.
+- **Studio YOK**: Tum ozellestirmeler Developer Mode -> Technical Settings veya Python/XML ile yapilmali.
+- **EE-only moduller**: `studio`, `hr_payroll_attendance`, `sign`, `documents`, `planning` referans verme. Sonuc bos doner.
+- **Core ORM API**: `compute`, `_inherit`, `super()`, `store=True`, `compute_sudo`, `depends` CE/EE arasinda aynidir.
+- **Temiz kalir**: Projetgrup/OCA/3rd-party modul YOK; ihtiyaclar `matiamobility_*` olarak yazilir. Muhasebe + e-belge goc disi (Nilvera faz-2).
+
+## 7. Kullanici Iletisimi
+
+- Teknik terimleri aciklarken kullaniciyan anlayacagi net bir dil kullan.
+- "Ben yapamam", "Bilgim yok" demek yerine "Su dosyayi inceleyerek cozum uretebilirim" seklinde proaktif ol.
+- Yikici islemlerden once (dosya silme, service restart, canli DB write) kullaniciya sor.
+- Muhasebe kaydini etkileyen her karar ONCE diger modele sorulup teyit alinarak netlesir (daimi kullanici kurali, F1'den tasinan).
+
+## 8. Veri Butunlugu ve Dosya Yonetimi (KRITIK)
+
+- **Overwrite Yasa**: `discovery.md`, `CHANGELOG.md`, `README.md`, log dosyalari gibi kumulatif dosyalara ASLA overwrite yap. Once oku, sonra sonuna ekle.
+- **`__manifest__.py` `data` listesi**: Manifest'teki `data` listesi Odoo module yukleme sirasinin tek gercegidir. Kafana gore yeni dosya ekleme — once manifest'i guncelle.
+- **Atil Dosya Temizligi**: Bir yontemden vazgecildiginde, o yontem icin uretilmis eski script'leri ANINDA sil. Projede cop dosya birakma.
+- **F1 state dosyasi**: `docs/f1_setup_state.md` F1 ile kapandi (arsiv). Yeni fazlar icin ayni semayla yeni state dosyasi ac, eskisini degistirme.
+
+## 9. Dökümantasyon ve Kayit Tutma
+
+- **Discovery**: Her seans `docs/discovery.md`'yi oku; kalici bulguyu sona ekle (overwrite YOK).
+- **Yeni Skill/Kural**: Projede ogrenilen her yeni kural veya yontem, oturum kapansa bile unutulmayacak sekil bu dosyaya veya ilgili skill dosyasina islenmeli.
+- **Plans**: Yeni feature implementasyonu oncesi `plans/` altina plan yazilmali.
+- **Hata Hafizasi (ZORUNLU, atlanamaz)**: Her düzeltilen dev hatası (kod, SSH, MCP, yapıştırılan traceback dahil) icin:
+  1. Once `search_memories` ile parmakizini ara + `.agents/memory/HOT.md`'yi oku.
+  2. Sonra tek satir yaz: `.agents/memory/errors-log.md`'ye ekle + `add_memory` (scope `project`). Max 1-2 satir: `parmakizi | kök neden -> çözüm`. Secret ASLA yazma. Tercihen `log_error` tool'u (`/log-error`) ile cift yaz (formati sabitler).
+  3. 3+ tekrar eden hata `HOT.md`'ye terfi eder (≤30 satir, 30 gün).
+  4. Push oncesi `powershell -File scripts/lint_error_log.ps1` temiz olmali (format + secret + [auto] birikimi).
+  Detay icin global `error-memory` skill'ini yükle. Mem0 default scope `project`'tir.
+- **Mem0 401 Triyaji (ZORUNLU sira, ezberden anahtar suclama YASAK)**:
+  1. `powershell -File scripts/check_mem0.ps1` calistir (read-only, secret yazdirmaz).
+  2. Exit 2 = opencode process'te env yok -> `. .\scripts\load_env.ps1` + opencode'u o shell'den baslat (GUI profili okumaz).
+  3. Exit 1 = anahtar gercekten gecersiz -> dashboard'dan rotate et (sadece bu durumda).
+  4. El yazimi Mem0 REST cagrilarinda trailing slash sart (`/v1/memories/search/`); slash'siz path 301'de auth header'i dusurup sahte 401 uretir.
+- **Secretli Komut Kurali**: `$env:SECRET` iceren komut ASLA cift tirnakli `-Command "..."` icine gomulmez (dis shell once genisletir, hata ciktisina duser). Test icin `cmd /c "(set VAR= && ...)"` kalibi kullan. Sizan anahtar aninda rotate edilir.
+- **Skill-First Yazim (ZORUNLU, atlanamaz)**: Odoo Python/XML yazmadan ONCE ilgili skill'i yukle + supheli her alan/yapi icin `fields_get`/RNG veya core ornekle dogrula. Ezberden API/alan adi yazmak YASAK. Her oturum basinda `.agents/memory/HOT.md`'yi oku, bu oturumun yazimlarinda HOT desenlerine aykiri kalip kullanma; ihlal canli ortamda patlamadan once local `py_compile`+XML parse ile yakalanmali.
+- **User-env + Restart**: OpenCode `{env:...}` process env okur, proje `.env`'sini OTOMATIK YUKLEMEZ. Degerler Windows Kullanici-duzeyi env'de tutulur; **her env degisikliginde `taskkill /F /IM OpenCode.exe` + tam yeniden acilis sarttir** (`service restart` yetmez).

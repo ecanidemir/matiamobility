@@ -7,7 +7,7 @@
 
 - IP: 199.247.4.124 (fra), Debian 13, sistem Python 3.13.5
 - Site: `matia.cloudpepper.site` (CloudPepper site adı; proje klasörü `matiamobility`)
-- SSH: `ssh -i $HOME\.ssh\matiamobility_cloudpepper root@199.247.4.124`
+- SSH: `ssh -i .ssh\id_ed25519 root@199.247.4.124` (repo kökünden; key ACL kilitli, `.env`'de `SSH_*` ile aynı)
 - Source: `/var/odoo/matia.cloudpepper.site/src`
 - Logs: `/var/odoo/matia.cloudpepper.site/logs`
 - Config: `/var/odoo/matia.cloudpepper.site/odoo.conf`
