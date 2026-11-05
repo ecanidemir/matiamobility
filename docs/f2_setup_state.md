@@ -42,8 +42,14 @@
 - 2026-11-05 (M2 staging yazma): 1157 ürün test-matia'ya yazıldı, 0 fail. Doğrulama: kodlu aktif 1045 + arşivli 108 + kodsuz 4 kit = 1157 ✓; US-only 17 ✓; lot/serial 148 ✓; N2 FG/US ✓.
 - 2026-11-05 (M2 staging maliyet): 1308 şirket-maliyeti yazıldı, 0 fail; çapraz doğrulama OK (E3PCM203: TR 6951.2 / US 195.0). Dersler: execute_kw vals her zaman args içinde; force_company XML-RPC'de şirket değiştirmedi → res.users company_id yöntemi kullanıldı; 15 auth artık 4 argüman istiyor. Hepsi errors-log + Mem0'da.
 - 2026-11-05 (staging): prod klonu `test-matia.cloudpepper.site` açıldı (id 01a1ac89, parent=prod 01a1a84c; klon otomatik neutralize). M2 yazma önce staging'de test edilecek, sonra prod'a.
+- 2026-11-05 (3rd-party politikası): OCA/l10n-turkey 19.0 boş + 15'teki vergi dairesi Projetgrup'tan geliyormuş → OCA'da alınacak modül yok. Kural güncellendi (AGENTS.md + rules.md + docs/thirdparty.md): önce OCA/kaynak taraması, uygun pinli kopya (prosedür docs'ta), yoksa matiamobility_*; Projetgrup kapsam dışı.
+- 2026-11-05 (matiamobility_base v2): vergi dairesi seçim listesi — `l10n.tr.tax.office` modeli (UNIQUE code) + 1053 GIB-kodlu seed + partner Many2one + ACL + tr.po; reviewer ONAY (bloklayan yok, 4 uyarı düzeltildi); push edildi (`da30243`+`142fe1b`). Staging kurulumu panelde bekleniyor (Update now + Apps'ten install).
+- 2026-11-05 (M4 partner dry-run): 420 partner eşleşti (ülke/il OK, 1 hatalı il boş geçilecek, 13 daire modül kurulumundan sonra eşleşecek). Vergi dairesi alanı için modül kurulumu şart.
 
 ## Açık sorular / engeller
+
+- M2 staging yazma onayı: ürün (1157, dry-run temiz) + maliyet (1308, çapraz doğrulamalı) staging'e yazılsın mı? (Pazartesi/karar bekleniyor)
+- M4 partner import: 420 partner dry-run temiz (ülke/il eşleşti, 1 hatalı il boş geçilecek); modül kurulumu panelde (Update now + matiamobility_base install staging) bekleniyor.
 
 - M2-2 kategori eşleşmesi: Manufactured 145 → FG/Semi ayrımı (cihaz: 4 TEKRMD0x=FG, kit 4 ürün=Semi; alt parçalar raw — kullanıcı); Purchased 575 → Raw-Com/Raw-Crit ayrımı; Subcontracted 364 → hedef kategori (kullanıcıda).
 - Liste-dışı evet'lerin hedefi (öneri sunuldu, karar kullanıcıda): Spare 51→Spare Parts; Purchased-consu 53→Shop Supplies; Purchased-product 17→Spare Parts (lazer saclar Standard Tail ailesiyle); Standard Tail mini-ailesi (~15) + Handle Arm ailesi (6) + tekiller (Cup holder, Tray, Remote Control, Foot Plates-Short)→ soru: üretim sürecekse FG/Semi, durduysa Spare Parts; TR-özel ambalaj 25→Shop Supplies önerisi.
