@@ -1,7 +1,8 @@
 # thirdparty — pinli üçüncü parti modüller
 
-Infra-as-code istisnası: tema/görünüm için onaylı üçüncü parti kod bu dizinde
-pinli durur. Her alt dizin bağımsız Odoo addon'udur (kendi `__manifest__.py`).
+Politika (AGENTS.md): ihtiyaçta ÖNCE OCA/kaynak taraması yapılır (boş dal,
+lisans, depends kontrolü). Uygun bulunan pinli kopya buraya alınır; kaynak
+yoksa ihtiyaç `matiamobility_*` yazılır. Projetgrup kapsam dışı.
 
 | Dizin | Kaynak | Pin | Lisans |
 |---|---|---|---|

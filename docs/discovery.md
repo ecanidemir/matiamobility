@@ -78,3 +78,18 @@
 - Canlı test 4/4 yeşil: fs_modules (read OK), odoo_19 (2 şirket doğru isimle), ssh_cloudpepper (`active`), cloudpepper (instance `started`). Restart başarılı, yeni sunucular ayakta.
 - Sarkan referanslar kapatıldı: `setup_new_machine.ps1` + `install_env_loader.ps1` uyarlanıp eklendi (MATIAMOBILITY/MATIA env listesi, postgres bölümü çıkarıldı); DryRun TAMAM. README SSH yolu repo key'e hizalandı.
 - Kalan minör notlar: `dtg-base` lock'ta var yerelde yok (argerobotik'te de aynı — remote çözülüyor, sorun değil); fs allowed-dir olarak proje kökünü raporluyor (built-in read ile aynı erişim, gerileme yok); yeni dosyalar henüz commitlenmedi.
+
+## F2 M2 envanteri (2026-11-05, 15 salt-okunur + 19 MCP)
+
+- `docs/f2_setup_state.md` açıldı (F1 şeması: Sabitler + M1-M4 fazları; Kararlar/Açık sorular boş; Doğrulama logunda 2 satır). `docs/f1_setup_state.md` arşiv, dokunulmuyor.
+- 15 gerçekleri (`scratch/m2_inv15.py`, şifre loglanmaz): UoM 24 aktif; kategori 8 (All + 7 alt; Manufactured/Purchased/Subcontracted fifo+real_time; All/Saleable/Spare standard+manual); template 1174 aktif + 9 arşiv; tracking none 1022 / lot 139 / serial 13; type storable 1096 / consu 68 / service 10; kategoriye göre Purchased 575, Subcontracted 364, Manufactured 145, Spare 69, All 12, Deliveries 5, Expenses 4, Saleable 0; supplierinfo 1563 (şirket TR 1393 / US 109 / şirketsiz 61); pricelist 2 (TRY 2 item, USD 121 item).
+- 19 karşı taraf (MCP salt-okunur): şirket 2 doğru; kategori 10 (All+9, F1'den); ürün/supplierinfo/pricelist 0; UoM 20 (Minutes, ml, KWH, Pack of 6 gibi 19-varsayılanları var; 15'ten cm, in³, fl oz US, qt US, ft³, m³, km, mi eksik; `t`→`Ton` eşleşmesi teyit bekliyor).
+- 19 API farkı (fields_get ile kanıtlı, ezber değil): `uom.category` modeli 19'da YOK; `uom.uom`'da `category_id`/`uom_type` YOK, yerine `factor` (Absolute Quantity) + `relative_factor`/`relative_uom_id` var. `product.template.type` 19'da `consu/service/combo` (15'te `product/consu/service`); `tracking` ve `property_valuation` (periodic/real_time) aynı. UoM create adımı fields_get'li yazılacak (HOT odoo19-xml-ezber-kalibi).
+- MCP notu: yanlış/olmayan alan adıyla `search_records` `success:true + count:0` dönüyor (hata vermiyor) — 0 sayımlarında önce alan adını fields_get ile doğrula.
+- Operasyonel ders (errors-log + Mem0'a işlendi): `$env` secret içeren komut çift tırnaklı `-Command "..."` içine gömülmez (dış shell genişletip hata çıktısına düşürür); değer içermeyen kısa komut + process env okuyan scratch scripti kullan.
+
+## Tema staging (2026-11-05, B yolu — pinli thirdparty)
+
+- Karar: `thirdparty/` altında pinli kopya (submodule YASAK — CloudPepper `git archive` submodule içini boş getirir). `web_responsive` OCA/web 19.0 @ `80f85e9` (tek dizin, depends: web/web_tour/mail); `muk_web_appsbar` Store zip'i kullanıcıdan bekleniyor. MuK tam tema EE ister, CE'de parça (AppsBar/Colors) kullanılır.
+- Push `1c4df05` prod diske indi (`thirdparty/` görünüyor, kurulmadı — güvenli); test-matia çekmesi gecikti, panelden Update now gerekebilir. Sıradaki adım: test-matia'da Apps List + kurulum (canlı write — ayrı onaylı).
+- 2026-11-05 20:18 UTC: CloudPepper MCP (bu oturumda yeni açıldı) ile staging update yapıldı: `update_module_branch` (test-matia, main refresh) → pull + restart, servis active, `thirdparty/` diskte doğrulandı. Manuel SSH kopyası agent pull ile ezildi (aynı commit, sapma yok). Hata dersi: MCP yok varsayımıyla el işçiliğine girmeden önce katalog/ad-alanı tekrar aranmalı (errors-log + Mem0'a işlendi).

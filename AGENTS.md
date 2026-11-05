@@ -14,8 +14,11 @@ Yeni temiz Odoo 19 CE kurulumu (`matia.cloudpepper.site`, CloudPepper, Debian 13
 Kaynak sistem (Odoo 15): `C:\work\20-projects\odoo\matia` (arşiv + export, salt-okunur sayılır).
 Göç planı: `../matia/plans/odoo19_migration.md`
 
-**Kapsam DIŞI (şimdilik):** muhasebe + e-belge (Sovos dışarıda kalır, Nilvera faz-2),
-Projetgrup/OCA/3rd-party modüller (temiz kalır, ihtiyaçla `matiamobility_*` yazılır).
+**Kapsam (3rd-party politikası):** temiz kalır; ihtiyaçta ÖNCE OCA/kaynak taraması
+(boş dal, lisans, depends kontrolü). Uygun pinli kopya `thirdparty/`'ye alınır
+(submodule YASAK — CloudPepper `git archive` boş getirir; pin + lisans
+`thirdparty/README.md`'ye). Kaynak yoksa ihtiyaç `matiamobility_*` yazılır.
+Projetgrup kapsam dışı (karar saklı). Auto-toggle'lar OFF.
 
 ## Critical Workflow
 

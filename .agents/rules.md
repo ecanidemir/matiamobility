@@ -49,7 +49,7 @@ Bu projede (Odoo 19 CE, CloudPepper, tek instance) calisirken asagidaki kurallar
 - **Studio YOK**: Tum ozellestirmeler Developer Mode -> Technical Settings veya Python/XML ile yapilmali.
 - **EE-only moduller**: `studio`, `hr_payroll_attendance`, `sign`, `documents`, `planning` referans verme. Sonuc bos doner.
 - **Core ORM API**: `compute`, `_inherit`, `super()`, `store=True`, `compute_sudo`, `depends` CE/EE arasinda aynidir.
-- **Temiz kalir**: Projetgrup/OCA/3rd-party modul YOK; ihtiyaclar `matiamobility_*` olarak yazilir. Muhasebe + e-belge goc disi (Nilvera faz-2).
+- **3rd-party politikasi**: temiz kalir; ihtiyac varsa ONCE OCA/kaynak taramasi (bos dal, lisans, depends). Uygun pinli kopya `thirdparty/`'ye (submodule YASAK, pin+lisans README'ye). Kaynak yoksa `matiamobility_*` yazilir. Projetgrup kapsam disi (karar sakli). Muhasebe + e-belge goc disi (Nilvera faz-2).
 
 ## 7. Kullanici Iletisimi
 
