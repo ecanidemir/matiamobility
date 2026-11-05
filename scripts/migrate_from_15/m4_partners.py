@@ -73,9 +73,11 @@ def payload(t):
     v = {"name": t["name"] or "?", "is_company": bool(t.get("is_company")),
          "company_type": "company" if t.get("is_company") else "person",
          "type": t.get("type") or "contact", "active": bool(t.get("active", True))}
-    for f in ("vat", "street", "street2", "city", "zip", "phone", "mobile", "email", "website"):
+    for f in ("vat", "street", "street2", "city", "zip", "phone", "email", "website"):
         if t.get(f):
             v[f] = t[f]
+    if t.get("mobile") and not v.get("phone"):
+        v["phone"] = t["mobile"]  # 19'da mobile alani yok
     if t.get("country_id"):
         cc = co15code.get(t["country_id"][0])
         if cc and cc in co19:
@@ -94,15 +96,32 @@ def payload(t):
     return v
 
 order = sorted(src, key=lambda tid: (0 if src[tid].get("is_company") or not src[tid].get("parent_id") else 1, tid))
+# kullanici onayi: v2 oneriler aynen uygulanir
+dec = {}
+try:
+    for r in csv.DictReader(open("scratch/m4_partnerler_inceleme_v2.csv", encoding="utf-8-sig"), delimiter=";"):
+        if r.get("oneri", "").strip():
+            dec[int(r["id15"])] = r["oneri"].strip()
+except FileNotFoundError:
+    pass
+print(f"karar dosyasi: {len(dec)} satir", flush=True)
 if WRITE:
     idmap = dict(existing)
-    ok, fail = 0, []
+    ok, fail, atl = 0, [], 0
     try:
         for tid in order:
             if tid in idmap:
                 continue
+            o = dec.get(tid, "")
+            if o == "TASINMA":
+                atl += 1
+                continue
             t = src[tid]
             v = payload(t)
+            if o == "SIRKET":
+                v["is_company"], v["company_type"] = True, "company"
+            if o.startswith("ARSIV"):
+                v["active"] = False
             if t.get("parent_id") and t["parent_id"][0] in idmap:
                 v["parent_id"] = idmap[t["parent_id"][0]]
             try:
@@ -121,7 +140,7 @@ if WRITE:
     with open(logf, "w", encoding="utf-8") as f:
         for a, b in idmap.items():
             f.write(f"{a} -> {b}\n")
-    print(f"YAZMA: ok={ok} fail={len(fail)}", flush=True)
+    print(f"YAZMA: ok={ok} atlanan-tasinmaz={atl} fail={len(fail)}", flush=True)
     for t, e in fail[:20]:
         print(f"  FAIL {t}: {e}", flush=True)
 else:
