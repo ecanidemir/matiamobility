@@ -1,0 +1,24 @@
+# thirdparty — pinli üçüncü parti modüller (canlı kod repoda DURMAZ)
+
+Politika (AGENTS.md): ihtiyaçta ÖNCE OCA/kaynak taraması yapılır (boş dal,
+lisans, depends kontrolü). OCA/public kaynak varsa instance'a direkt modül
+olarak bağlanır (`attach_git_addons` + `dirs` filtresi). Public kaynak yoksa
+(örn. Store zip) ayrı thirdparty repo açılır. Kaynak yoksa ihtiyaç
+`matiamobility_*` yazılır. Projetgrup kapsam dışı.
+
+| Canlı konum | Kaynak | Pin | Lisans |
+|---|---|---|---|
+| OCA modülü (instance'a 2. modül bağlı) | https://github.com/OCA/web, dal `19.0`, `dirs=['web_responsive']` | dal takibi + manuel pull (`update_module_branch`); kopya HEAD: `80f85e9` (2026-11-05) | LGPL-3 |
+| `muk_web_appsbar/` (eklenecek) | Odoo Apps Store (ücretsiz, hesap bağlı indirme) | bekleniyor — zip kullanıcıdan gelecek | LGPL-3 |
+
+Kurallar:
+- KRİTİK (2026-11-05 dersi): Odoo `addons_path` girdisinde depth-1 `__manifest__.py`
+  yoksa girdiyi sessizce atlar (logda `invalid addons directory ... skipped`).
+  Canlı 3rd-party kod bu repoda durmaz: OCA varsa direkt modül (`dirs`), yoksa
+  ayrı repo. Bu dosya yalnızca pin tablosu + prosedür içindir.
+- `git submodule` YASAK (CloudPepper `git archive` ile indirir, submodule içi
+  boş gelir).
+- Bağımlılık denetimi: `web_responsive` yalnızca `web`, `web_tour`, `mail`
+  ister (üçü de çekirdekte var). Yeni modül eklenirse `__manifest__.py`
+  `depends` buraya da yazılır.
+- Kurulum sırası: önce staging (`test-matia`) → görsel onay → prod.
