@@ -24,7 +24,7 @@ noupdate="0" records only):
     "data": [
         "security/ir.model.access.csv",
         "views/res_partner_views.xml",
-        "data/l10n_tr_tax_office.csv",
+        "data/l10n.tr.tax.office.csv",
     ],
     "installable": True,
     "application": False,
