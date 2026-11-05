@@ -4,7 +4,7 @@
 > Odoo 15 kalıplarını KULLANMA: `tree` view YOK (`list`), `attrs/states` YOK
 > (`invisible/readonly/required` python-expr), Owl1 YOK (Owl2), JSON-2 transport vardır.
 > Odoo 20 kalıplarını KULLANMA: `ir.access.csv` YOK (19'da `ir.model.access.csv` +
-> `ir.rule`), `models.Constraint` şimdilik opsiyonel (`_sql_constraints` 19'da çalışır),
+> `ir.rule`), `models.Constraint` ZORUNLU (`_sql_constraints` 19'da KALDIRILDI — model registry'e girmez, staging loguyla kanıtlı),
 > Font Awesome 19'da durur ama yeni kodda Material isimleri tercih edilir (20-hazır).
 > Şüpheli her API/alan adını `fields_get` veya küçük `search_read` ile doğrula.
 

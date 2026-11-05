@@ -5,7 +5,7 @@ Bu projede (Odoo 19 CE, CloudPepper, tek instance) calisirken asagidaki kurallar
 ## 1. Kodlama Standartlari (Odoo Python + XML)
 
 - **Odoo 15 kalibi YASAK**: `tree` view YOK (`list`), `attrs/states` YOK (`invisible/readonly/required` python-expr), Owl1 YOK (Owl2), JSON-2 transport vardir.
-- **Odoo 20 kalibi YOK**: `ir.access.csv` YOK (19'da `ir.model.access.csv` + `ir.rule`), `models.Constraint` simdilik opsiyonel (`_sql_constraints` 19'da calisir).
+- **Odoo 20 kalibi YOK**: `ir.access.csv` YOK (19'da `ir.model.access.csv` + `ir.rule`), `_sql_constraints` YASAK (19'da kaldirildi, model yuklenmez) — `models.Constraint("UNIQUE(x)", _("msg"))` kullan.
 - **Python Docstring**: Her model, method ve wizard class'i docstring icermeli. `@param`, `@return` ve methodun amaci aciklanmali.
 - **Hardcoded Deger Yasa**: URL, DB adi, kullanici adi, API anahtari gibi degerleri koda gomme. Tum baglanti bilgileri `.env` dosyasindan okunmali (`MATIAMOBILITY_ODOO_*` degiskenleri).
 - **Hata Yonetimi**: XML-RPC cagrilari, SSH komutlari ve Odoo `write`/`create` islemleri `try-except` icine alinmali. Hatada kullaniciya net mesaj ver.

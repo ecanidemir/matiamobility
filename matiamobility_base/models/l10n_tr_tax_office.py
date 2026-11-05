@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Turkish tax office registry (vergi dairesi listesi)."""
 
-from odoo import _, fields, models
+from odoo import fields, models
 
 
 class L10nTrTaxOffice(models.Model):
@@ -22,10 +22,7 @@ class L10nTrTaxOffice(models.Model):
     name = fields.Char(string="Name", required=True, translate=False)
     active = fields.Boolean(string="Active", default=True)
 
-    _sql_constraints = [
-        (
-            "code_unique",
-            "UNIQUE(code)",
-            _("Tax office code must be unique."),
-        ),
-    ]
+    _code_unique = models.Constraint(
+        "UNIQUE(code)",
+        "Tax office code must be unique.",
+    )
