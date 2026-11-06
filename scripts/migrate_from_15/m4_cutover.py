@@ -176,8 +176,7 @@ for p in pos:
             po_skip["vergi"] += 1
             bad = True
             break
-        if tx:
-            lv["tax_ids"] = [(6, 0, tx)]
+        lv["tax_ids"] = [(6, 0, tx)]  # 15'te yoksa bos: urunden otomatik gelmesin
         line_cmds.append((0, 0, lv))
     if bad or not line_cmds:
         continue
@@ -263,8 +262,7 @@ for s in sos:
             so_skip["vergi"] += 1
             bad = True
             break
-        if tx:
-            lv["tax_ids"] = [(6, 0, tx)]
+        lv["tax_ids"] = [(6, 0, tx)]  # 15'te yoksa bos: urunden otomatik gelmesin
         line_cmds.append((0, 0, lv))
     if bad or not line_cmds:
         continue
@@ -392,9 +390,11 @@ for p in pos:
         t19 = tlog.get(t15) if t15 else None
         if not t19 or t19 not in var19:
             continue
-        cmds.append((0, 0, {"product_id": var19[t19],
-                            "product_qty": l.get("product_qty") or 0.0,
-                            "price_unit": l.get("price_unit") or 0.0}))
+        _lv = {"product_id": var19[t19],
+               "product_qty": l.get("product_qty") or 0.0,
+               "price_unit": l.get("price_unit") or 0.0}
+        _lv["tax_ids"] = [(6, 0, [PTAX[t] for t in (l.get("taxes_id") or []) if t in PTAX])]
+        cmds.append((0, 0, _lv))
     if not cmds:
         continue
     cname = p["currency_id"][1] if p.get("currency_id") else None
@@ -418,9 +418,11 @@ for s in sos:
         t19 = tlog.get(t15) if t15 else None
         if not t19 or t19 not in var19:
             continue
-        cmds.append((0, 0, {"product_id": var19[t19],
-                            "product_uom_qty": l.get("product_uom_qty") or 0.0,
-                            "price_unit": l.get("price_unit") or 0.0}))
+        _lv = {"product_id": var19[t19],
+               "product_uom_qty": l.get("product_uom_qty") or 0.0,
+               "price_unit": l.get("price_unit") or 0.0}
+        _lv["tax_ids"] = [(6, 0, [STAX[t] for t in (l.get("tax_id") or []) if t in STAX])]
+        cmds.append((0, 0, _lv))
     if not cmds:
         continue
     _av = {"partner_id": plog[s["partner_id"][0]],
