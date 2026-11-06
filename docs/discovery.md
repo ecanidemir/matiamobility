@@ -147,3 +147,7 @@
 - 8 başlık: satırsız 0, arşiv-üründe aktif BOM 0, taşeronsuz fason 0, süresiz/merkezsiz op 0, aktif rotasız ürün 3 (bilinenler), BOM-ürün şirket farkı 499 (15'te 500 — kalıtsal, ihlal değil).
 - Operasyonsuz 2 normal BOM (M2H1SN05, M2CHWN02): 15'te de operasyon yok — tek adımlı montaj, sadık aktarım.
 - Operasyon kuralı (kullanıcı): maliyet Gerçek zaman + Hesaplanmış + son 3 iş emri. 15'te maliyet alanı yok (19 default actual ✓); tek batch-10 (N2TRAN06) 3'e çekildi; kullanıcının eklediği 2 op (Metal İşleme-020, Kaynak-015) ayarlarıyla doğru. Toplam 148/148 uyumlu; kural scripte sabitlendi.
+
+## M3 prod (2026-11-06)
+
+- Sıra: yedek `01a1b184` → İş Emirleri → rota (1157 + resupply 314) → BOM (6 WC + 504 + 1456 satır + 146 op, 0 fail) → kullanıcının 2 staging op'u prod'a eklendi. Prod=staging (148 op).
