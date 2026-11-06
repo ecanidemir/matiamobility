@@ -72,3 +72,5 @@
 | 2026-11-05 | S2P ürün (staging→prod) | `s2p_products.py` --write + kod-eşleşme rebuild | TUTTU: 1157/1157 (1049 aktif + 108 arşiv), 0 fail; kategori/UoM/vergi/rota tam eşleşti |
 | 2026-11-05 | S2P kontak (staging→prod) | `s2p_partners.py` --write (6 klon-orijinal atlandı) | TUTTU: 415/415, 0 fail; prod toplam 421 (404 aktif + 17 arşiv) staging ile birebir |
 | 2026-11-05 | S2P maliyet (staging→prod) | `s2p_costs.py` --write + E3PCM203 spot-check | TUTTU: 1329 fiyat (TR 1087 + US 242), 0 fail; E3PCM203 TR 6951.2 / US 195.0 iki tarafta OK |
+| 2026-11-06 | TCMB staging test (base 2.0.0) | upgrade + cron kaydı + canlı çekme + 4-gün backfill + EUR | TUTTU: cron aktif/günlük; USD 0.02001645; backfill 3 created + 1 skipped + 0 error; EUR 0.01780903 |
+| 2026-11-06 | TCMB prod (base 2.0.0) | yedek `01a1aff0` sonrası upgrade + canlı çekme | TUTTU: cron aktif; USD kuru staging ile aynı; günlük işleyecek |

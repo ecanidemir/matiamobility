@@ -102,3 +102,9 @@
 
 - Sıra (kullanıcı onaylı): taze prod yedeği (`01a1adcf`) → Apps List + `matiamobility_base` 1.2.0 kurulumu (1053 daire) → OCA `web.git` attach + `web_responsive` 19.0.1.1.1 (staging ile aynı sürüm) → ürün 1157 → kontak 415 → maliyet 1329. Prod 79→81 modül. TCMB çalışması stash'te bekletildi (ortak repo+main iki diske de iner — push kazası önlemi).
 - Sonuç: tmpl aktif 1049/arşiv 108 + partner aktif 404/arşiv 17 iki tarafta birebir; E3PCM203 TR 6951.2 / US 195.0 iki tarafta OK. Supplierinfo/pricelist iki tarafta da 0 (kapsam dışı, eşit). Scriptler: `scripts/migrate_from_15/s2p_{products,partners,costs}.py` (ilişkiler isim/kod ile eşlenir, klon-orijinal 6 kayıt atlanır).
+
+## TCMB kur (2026-11-06, base 2.0.0)
+
+- Reviewer bulguları düzeltildi: xpath `//sheet` staging'de doğrulandı; depends account→base (gereksizdi); backfill tüm TRY şirketlerine yazar, tatil günleri skipped. Commit `08060d4` push → iki disk çekti.
+- Staging testi: upgrade 2.0.0 OK, cron kaydı aktif/günlük, canlı çekme USD 0.02001645 (05.11), backfill 4 gün = 3 created + 1 skipped + 0 error, EUR aktivasyonu sonrası EUR 0.01780903 yazıldı.
+- Prod: taze yedek `01a1aff0` (~21MB) sonrası upgrade 2.0.0 OK, canlı çekme USD aynı kur, cron aktif. Günlük işleyecek.
