@@ -344,14 +344,17 @@ else:
             oname = o.get("name") or wname
             if (oname, wcmap[wname]) in exist_ops:
                 continue
+            # kural (2026-11-06, kullanici): maliyet Gercek zaman, sure
+            # Hesaplanmis, son 3 is emri. 15'teki tek batch-10 degere
+            # bakilmaksizin 3 yazilir.
             ovals = {"bom_id": nid19, "name": oname,
                      "workcenter_id": wcmap[wname],
                      "sequence": o.get("sequence") or 10,
-                     "time_mode": o.get("time_mode") or "auto",
+                     "time_mode": "auto",
+                     "cost_mode": "actual",
+                     "time_mode_batch": 3,
                      "time_cycle_manual": o.get("time_cycle_manual") or 0.0,
                      "company_id": wcco.get(wcmap[wname]) or coid}
-            if o.get("time_mode_batch"):
-                ovals["time_mode_batch"] = o["time_mode_batch"]
             try:
                 m19.execute_kw(DB, i19, pwd, "mrp.routing.workcenter", "create", [ovals])
                 ook += 1
