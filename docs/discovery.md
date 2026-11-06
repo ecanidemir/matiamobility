@@ -181,6 +181,10 @@
 - Arşiv (iptal, hareketsiz): PO 134 + SO 141 + MO 1455, 0 fail. Dersler: 19 satır vergisi `tax_ids`/`product_uom_id`; iptal metodu None-dönüşü başarıdır (state ile doğrula); stale ortak tamiri cutover'a eklendi.
 - Prod yazması kullanıcı onayında. 15 dondurma bekliyor (sayılar oynuyor).
 
+## Kapanış TR düzeltmesi (2026-11-07)
+
+- TR'de 13 açık SO'nun 12'si teslimli + 1'i sadece nakliye satırlı çıktı; taslakların 13'ü de US'miş. Kural düzeltildi: taslağa girmeyen HER belge arşivlenir → TR 13/13 arşivde. Final: taslak PO 54/MO 274/SO 13, arşiv PO 136/SO 149/MO 1455.
+
 ## NCR modulu v1 (2026-11-07, kodlandi - staging testi bekliyor)
 
 - Modulu yazildi: matiamobility_ncr (19.0.1.0.0): NCR baslik+satir, wizard, 5 karar, degerlendirme kapisi, paralel NCR, TR+EN, QWeb form+etiket. Kod oncesi fields_get + canli kaynak (stock_scrap.py, picking/move metotlari) + odoo-reviewer denetimi tamam (kritik yok, 7 bulgu kapatildi).
@@ -191,3 +195,7 @@
 
 - NCR, QCnin parcasi: tek modul matiamobility_qc (plan + kontrol + NCR). Menu Kalite. Plan sablon bazinda versiyonlu, kontrol MO basina bir (bolunmus seri MOlar ayri), irsaliyede satir/urun/lot basina bir. Kalan satirdan tek tusla NCR.
 - Kurulum beklemede (kullanici karari); push yok.
+
+## QC plan formati (2026-11-07)
+
+- Format: qc_plans/<SABLON_KODU>/plan.md (Markdown + ## Kriterler) + opsiyonel cizim.pdf. Script: scripts/qc_plans_import.py (--write/--export/--only/--prod; staging varsayilan). Revizyonda eski pasif + yeni rev, kaynak md + PDF ekte. Plan PDF baskisi modulde (revizyon damgali).

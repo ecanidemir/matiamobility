@@ -309,13 +309,25 @@ else:
     run(so_payloads, "sale.order", "m4_cut_so", "SO")
 
 # ---------- ARSIV (kapanmislar: iptal durumda, hareketsiz) ----------
-# PO: kalani olmayanlar; SO: teslimati bitenler; MO: done olanlar.
+# Kural: taslak yazilmayan HER belge arsivlenir (eslesebilen satirlariyla);
+# boylece teslimli-satir + tasinmaz-bekleyen karisimi belgeler de gorunur.
+draft_po = set()
+try:
+    with open(f"scratch/m4_cut_po_{TARGET}.log", encoding="utf-8") as f:
+        for line in f:
+            draft_po.add(int(line.strip().split(" -> ")[0]))
+except FileNotFoundError:
+    pass
+draft_so = set()
+try:
+    with open(f"scratch/m4_cut_so_{TARGET}.log", encoding="utf-8") as f:
+        for line in f:
+            draft_so.add(int(line.strip().split(" -> ")[0]))
+except FileNotFoundError:
+    pass
 arch_po, arch_so, arch_mo = [], [], []
-po_done_ids = {p["id"] for p in pos
-               if not any((l.get("qty_received") or 0) < (l.get("product_qty") or 0)
-                          for l in pols if l["order_id"][0] == p["id"])}
 for p in pos:
-    if p["id"] not in po_done_ids:
+    if p["id"] in draft_po:
         continue
     if not p.get("partner_id") or p["partner_id"][0] not in plog:
         continue
@@ -337,11 +349,8 @@ for p in pos:
                               "company_id": co_of(p),
                               "currency_id": cur19.get(cname) if cname else False,
                               "origin": f"15-arsiv:{p['name']}", "order_line": cmds}))
-so_done_ids = {s["id"] for s in sos
-               if not any((l.get("qty_delivered") or 0) < (l.get("product_uom_qty") or 0)
-                          for l in sols if l["order_id"][0] == s["id"])}
 for s in sos:
-    if s["id"] not in so_done_ids:
+    if s["id"] in draft_so:
         continue
     if not s.get("partner_id") or s["partner_id"][0] not in plog:
         continue
