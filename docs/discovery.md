@@ -141,3 +141,8 @@
 
 - Arşiv kuralı: ürünü arşivli 17 BOM arşivlendi (TEKRMD04 dahil); kural scripte eklendi.
 - Süre: 19'da `time_cycle` hesaplanır (yazılamaz), geçmişsizken manuele düşer; manuele yazılmadığı için hepsi 60'tı. 15 `time_cycle_manual` değerleri yazıldı (145 onarım), mod `auto` kaldı, "son N" (3/10) 15'teki gibi. Dağılım artık temiz (3/5/6/7/8/10/15/20...).
+
+## Staging üretim denetimi (2026-11-06, prod öncesi)
+
+- 8 başlık: satırsız 0, arşiv-üründe aktif BOM 0, taşeronsuz fason 0, süresiz/merkezsiz op 0, aktif rotasız ürün 3 (bilinenler), BOM-ürün şirket farkı 499 (15'te 500 — kalıtsal, ihlal değil).
+- Operasyonsuz 2 normal BOM (M2H1SN05, M2CHWN02): 15'te de operasyon yok — tek adımlı montaj, sadık aktarım.
