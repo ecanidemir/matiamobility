@@ -114,3 +114,4 @@
 - Kapsam (kullanıcı onaylı): supplierinfo 1549/1563 (14 düşen: 7 taşınmaz + 7 master-dışı arşiv), pricelist 2 aktif liste + 123 sabit fiyat satırı.
 - İki hata yakalandı: (1) M4'te silinen 2 mükerrer karta giden 127 satır Fault verdi → aynı adlı gerçek karta otomatik tamir (`m2_supp_price.py` içinde); (2) ilk tur şirket alanını çekmeden yazdı (1422 satır şirketsiz) → geriye dönük onarım 1363 düzeltme. Ders: `search_read` alan listesi eksikse `dict.get` sessizce None döner — şirket/ülke gibi ayrıştırıcı alanlarda okunan alanları sayımla çaprazla.
 - Doğrulama: supp 1549 (TR 1384 + US 106 + boş 59), para TRY 1212/EUR 133/USD 204 (15 ile fark -14 ✓); USD liste + TR şirket kartındaki 3 satır 15 fiyatlarıyla birebir. Prod'a geçiş kullanıcı onayında bekliyor.
+- Prod (2026-11-06): yedek `01a1b04f` sonrası `--prod --write` 1549 + 2 liste/123 item, 0 fail; dağılım staging ile birebir (şirket kartları ad-eşleşmesiyle bağlandı).

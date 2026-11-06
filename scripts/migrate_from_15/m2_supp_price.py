@@ -66,6 +66,18 @@ if TARGET == "prod":
     s2p_t = load_map("scratch/s2p_product.log")
     plog = {a: s2p_p[b] for a, b in plog.items() if b in s2p_p}
     tlog = {a: s2p_t[b] for a, b in tlog.items() if b in s2p_t}
+    # zincir-disi: staging'de atlanan klon-orijinaller (sirket kartlari 1/6)
+    # prod'da ayni ID ile mevcuttur; 15'teki karsiliklari ad ile baglanir
+    for pid15 in (1, 12):
+        if pid15 not in plog:
+            nm = m15.execute_kw(d15, i15, p15, "res.partner", "read",
+                                [[pid15]], {"fields": ["name"]})[0]["name"]
+            cand = m19.execute_kw(DB, i19, pwd, "res.partner", "search_read",
+                                  [[["name", "=", nm]]],
+                                  {"fields": ["name"], "limit": 2,
+                                   "context": {"active_test": False}})
+            if cand:
+                plog[pid15] = cand[0]["id"]
 print(f"partner-eslesme: {len(plog)}, urun-eslesme: {len(tlog)}", flush=True)
 
 # stale partner tamiri: M4 temizliginde silinen kopyalar yerine ayni addaki
