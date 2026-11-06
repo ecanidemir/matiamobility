@@ -163,3 +163,7 @@
 - SLC Internal: F1 depo ayar kaydında OdooBot otomatik arşivlemiş; staging'de geri açıldı. Kural: depo ayarı sonrası tipler kontrol edilir.
 - SLC fason: 15'te de pasif + US fason BOM yok → 19'da bir şey yapılmadı.
 - SLC Resupply Subcontractor arşivlendi (15'te de pasif; bağlı 3 kural uyuyor, kullanan ürün yok).
+
+## Kilit tarihi (2026-11-07)
+
+- 19'da `period_lock_date` yok; `fiscalyear_lock_date` (+tax/sale/purchase/hard) var. Mali yıl kilidi 01.01.2026 iki şirkete, staging+prod'a yazıldı. Banka: IBAN yok, açılmadı.
