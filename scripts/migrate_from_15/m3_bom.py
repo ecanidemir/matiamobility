@@ -138,7 +138,7 @@ print(f"  satir: {len(lines)}, operasyon-bagli satir: "
 ops = m15.execute_kw(d15, i15, p15, "mrp.routing.workcenter", "search_read",
                      [[["bom_id", "in", [b["id"] for b in bom]]]],
                      {"fields": ["bom_id", "name", "workcenter_id", "sequence",
-                                 "time_cycle", "time_mode"],
+                                 "time_cycle_manual", "time_mode", "time_mode_batch"],
                       "limit": 1000})
 by_bom_op = collections.defaultdict(list)
 for o in ops:
@@ -348,9 +348,8 @@ else:
                      "workcenter_id": wcmap[wname],
                      "sequence": o.get("sequence") or 10,
                      "time_mode": o.get("time_mode") or "auto",
+                     "time_cycle_manual": o.get("time_cycle_manual") or 0.0,
                      "company_id": wcco.get(wcmap[wname]) or coid}
-            if o.get("time_cycle"):
-                ovals["time_cycle"] = o["time_cycle"]
             if o.get("time_mode_batch"):
                 ovals["time_mode_batch"] = o["time_mode_batch"]
             try:
@@ -377,3 +376,15 @@ else:
     print(f"OPERASYON: ok={ook} fail={len(ofail)}", flush=True)
     for t, e in ofail[:15]:
         print(f"  FAIL {t}: {e}", flush=True)
+    # 4) arsiv kurali: urunu arsivli BOM arsivlenir (TEKRMD04 dersi)
+    all19 = m19.execute_kw(DB, i19, pwd, "mrp.bom", "search_read", [[]],
+                           {"fields": ["product_tmpl_id"], "limit": 2000,
+                            "context": {"active_test": False}})
+    tids19 = list({b["product_tmpl_id"][0] for b in all19 if b.get("product_tmpl_id")})
+    tact = {t["id"]: t.get("active", True) for t in m19.execute_kw(
+        DB, i19, pwd, "product.template", "read", [tids19], {"fields": ["active"]})}
+    to_arch = [b["id"] for b in all19
+               if b.get("product_tmpl_id") and not tact.get(b["product_tmpl_id"][0], True)]
+    if to_arch:
+        m19.execute_kw(DB, i19, pwd, "mrp.bom", "write", [to_arch, {"active": False}])
+    print(f"ARSIV: urunu-arsivli-bom={len(to_arch)} arsivlendi", flush=True)

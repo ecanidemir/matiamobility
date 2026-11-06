@@ -136,3 +136,8 @@
 - İş merkezi: TR 750 TL (kullanıcı kararı), SLC 30$; takvim şirket bazında, tz Europe/Istanbul.
 - İki hata: (1) varyant haritası ilk turda yalnız BOM başlıklarıyla kuruldu → 327 fail; satır ürünleri eklenince retry temiz. (2) Paylaşılan BOM + şirketli merkez (E2BCAN03/SLC) 19'da geçersiz → BOM operasyonun şirketine çekilir (`m3_bom.py` içinde).
 - Prod dry-run'u + prod yazması kullanıcı onayında.
+
+## M3 onarımlar (2026-11-06)
+
+- Arşiv kuralı: ürünü arşivli 17 BOM arşivlendi (TEKRMD04 dahil); kural scripte eklendi.
+- Süre: 19'da `time_cycle` hesaplanır (yazılamaz), geçmişsizken manuele düşer; manuele yazılmadığı için hepsi 60'tı. 15 `time_cycle_manual` değerleri yazıldı (145 onarım), mod `auto` kaldı, "son N" (3/10) 15'teki gibi. Dağılım artık temiz (3/5/6/7/8/10/15/20...).
