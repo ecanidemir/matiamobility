@@ -184,6 +184,8 @@ for p in pos:
     v = {"partner_id": plog[p["partner_id"][0]], "company_id": co_of(p),
          "currency_id": cur19[cname], "origin": f"15:{p['name']}",
          "order_line": line_cmds}
+    if p.get("date_order"):
+        v["date_order"] = p["date_order"]
     pt = p.get("payment_term_id")
     if pt and pt[1] in pt19:
         v["payment_term_id"] = pt19[pt[1]]
@@ -194,7 +196,7 @@ print(f"PO payload={len(po_payloads)} atlanan={dict(po_skip)}", flush=True)
 mos = m15.execute_kw(d15, i15, p15, "mrp.production", "search_read",
                      [[["state", "not in", ["done", "cancel"]]]],
                      {"fields": ["name", "product_id", "product_qty", "product_uom_id",
-                                 "company_id"],
+                                 "company_id", "date_deadline"],
                       "limit": 500})
 mv2t = var2t15({m["product_id"][0] for m in mos if m.get("product_id")})
 mo_payloads, mo_skip = [], collections.Counter()
@@ -207,6 +209,8 @@ for m in mos:
     u = uom15.get(m["product_uom_id"][0]) if m.get("product_uom_id") else None
     v = {"product_id": var19[t19], "product_qty": m.get("product_qty") or 1.0,
          "company_id": co_of(m), "origin": f"15:{m['name']}"}
+    if m.get("date_deadline"):
+        v["date_deadline"] = m["date_deadline"]
     if u and u in uom19:
         v["product_uom_id"] = uom19[u]
     mo_payloads.append((m["id"], v))
@@ -216,7 +220,7 @@ print(f"MO payload={len(mo_payloads)} atlanan={dict(mo_skip)}", flush=True)
 sos = m15.execute_kw(d15, i15, p15, "sale.order", "search_read",
                      [[["state", "in", ["sale", "done"]]]],
                      {"fields": ["name", "partner_id", "company_id", "pricelist_id",
-                                 "payment_term_id"],
+                                 "payment_term_id", "date_order"],
                       "limit": 500})
 sols = m15.execute_kw(d15, i15, p15, "sale.order.line", "search_read",
                       [[["order_id", "in", [s["id"] for s in sos]]]],
@@ -266,6 +270,8 @@ for s in sos:
         continue
     v = {"partner_id": plog[s["partner_id"][0]], "company_id": co_of(s),
          "origin": f"15:{s['name']}", "order_line": line_cmds}
+    if s.get("date_order"):
+        v["date_order"] = s["date_order"]
     if plname:
         v["pricelist_id"] = pl19[plname]
     pt = s.get("payment_term_id")
@@ -308,6 +314,49 @@ else:
     run(mo_payloads, "mrp.production", "m4_cut_mo", "MO")
     run(so_payloads, "sale.order", "m4_cut_so", "SO")
 
+# ---------- TARIH goturme (15 tarihleri birebir; arsiv rolu icin sart) ----------
+# Taslak + arsiv tum belgelerde date_order / date_deadline 15'ten yazilir.
+for _model15, _f15, _model19, _f19, _logs in (
+        ("purchase.order", "date_order", "purchase.order", "date_order",
+         ["m4_cut_po", "m4_arch_po"]),
+        ("sale.order", "date_order", "sale.order", "date_order",
+         ["m4_cut_so", "m4_arch_so"]),
+        ("mrp.production", "date_deadline", "mrp.production", "date_deadline",
+         ["m4_cut_mo", "m4_arch_mo"])):
+    _map = {}
+    for _lg in _logs:
+        try:
+            with open(f"scratch/{_lg}_{TARGET}.log", encoding="utf-8") as f:
+                for _line in f:
+                    _a, _b = _line.strip().split(" -> ")
+                    _map[int(_a)] = int(_b)
+        except FileNotFoundError:
+            pass
+    if not _map:
+        continue
+    _n, _fail = 0, []
+    _ids15 = sorted(_map)
+    for _k in range(0, len(_ids15), 200):
+        _chunk = _ids15[_k:_k + 200]
+        try:
+            _src = {r["id"]: r.get(_f15) for r in m15.execute_kw(
+                d15, i15, p15, _model15, "read", [_chunk], {"fields": [_f15]})}
+        except Exception:
+            continue
+        for _sid15 in _chunk:
+            _dt = _src.get(_sid15)
+            if not _dt:
+                continue
+            try:
+                m19.execute_kw(DB, i19, pwd, _model19, "write",
+                               [[_map[_sid15]], {_f19: _dt}])
+                _n += 1
+            except Exception as e:
+                _fail.append((_sid15, str(e)[:120]))
+    print(f"TARIH {_model19}: ok={_n} fail={len(_fail)}", flush=True)
+    for _t, _e in _fail[:5]:
+        print(f"  FAIL {_t}: {_e}", flush=True)
+
 # ---------- ARSIV (kapanmislar: iptal durumda, hareketsiz) ----------
 # Kural: taslak yazilmayan HER belge arsivlenir (eslesebilen satirlariyla);
 # boylece teslimli-satir + tasinmaz-bekleyen karisimi belgeler de gorunur.
@@ -345,10 +394,13 @@ for p in pos:
     if not cmds:
         continue
     cname = p["currency_id"][1] if p.get("currency_id") else None
-    arch_po.append((p["id"], {"partner_id": plog[p["partner_id"][0]],
-                              "company_id": co_of(p),
-                              "currency_id": cur19.get(cname) if cname else False,
-                              "origin": f"15-arsiv:{p['name']}", "order_line": cmds}))
+    _av = {"partner_id": plog[p["partner_id"][0]],
+           "company_id": co_of(p),
+           "currency_id": cur19.get(cname) if cname else False,
+           "origin": f"15-arsiv:{p['name']}", "order_line": cmds}
+    if p.get("date_order"):
+        _av["date_order"] = p["date_order"]
+    arch_po.append((p["id"], _av))
 for s in sos:
     if s["id"] in draft_so:
         continue
@@ -367,12 +419,20 @@ for s in sos:
                             "price_unit": l.get("price_unit") or 0.0}))
     if not cmds:
         continue
-    arch_so.append((s["id"], {"partner_id": plog[s["partner_id"][0]],
-                              "company_id": co_of(s),
-                              "origin": f"15-arsiv:{s['name']}", "order_line": cmds}))
+    _av = {"partner_id": plog[s["partner_id"][0]],
+           "company_id": co_of(s),
+           "origin": f"15-arsiv:{s['name']}", "order_line": cmds}
+    if s.get("date_order"):
+        _av["date_order"] = s["date_order"]
+    pl = s.get("pricelist_id")
+    plname = PLMAP.get(pl[1]) if pl else None
+    if plname:
+        _av["pricelist_id"] = pl19[plname]
+    arch_so.append((s["id"], _av))
 mos_done = m15.execute_kw(d15, i15, p15, "mrp.production", "search_read",
                           [[["state", "=", "done"]]],
-                          {"fields": ["name", "product_id", "product_qty", "company_id"],
+                          {"fields": ["name", "product_id", "product_qty", "company_id",
+                                      "date_deadline"],
                            "limit": 3000})
 mov2t = var2t15({m["product_id"][0] for m in mos_done if m.get("product_id")})
 for m in mos_done:
@@ -380,10 +440,13 @@ for m in mos_done:
     t19 = tlog.get(t15) if t15 else None
     if not t19 or t19 not in var19:
         continue
-    arch_mo.append((m["id"], {"product_id": var19[t19],
-                              "product_qty": m.get("product_qty") or 1.0,
-                              "company_id": co_of(m),
-                              "origin": f"15-arsiv:{m['name']}"}))
+    _av = {"product_id": var19[t19],
+           "product_qty": m.get("product_qty") or 1.0,
+           "company_id": co_of(m),
+           "origin": f"15-arsiv:{m['name']}"}
+    if m.get("date_deadline"):
+        _av["date_deadline"] = m["date_deadline"]
+    arch_mo.append((m["id"], _av))
 print(f"ARSIV payload: PO={len(arch_po)} SO={len(arch_so)} MO={len(arch_mo)}", flush=True)
 if not WRITE:
     print("DRY-RUN: yazma yapilmadi.", flush=True)

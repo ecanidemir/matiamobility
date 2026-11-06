@@ -184,6 +184,7 @@
 ## Kapanış TR düzeltmesi (2026-11-07)
 
 - TR'de 13 açık SO'nun 12'si teslimli + 1'i sadece nakliye satırlı çıktı; taslakların 13'ü de US'miş. Kural düzeltildi: taslağa girmeyen HER belge arşivlenir → TR 13/13 arşivde. Final: taslak PO 54/MO 274/SO 13, arşiv PO 136/SO 149/MO 1455.
+- Tarih/para onarımı: taslak+arşivde 15 tarihleri yoktu (761 belgeye yazıldı); arşiv SO'da para/liste de yoktu (S00168: USD+Price List düzeltildi, 148 onarım). Dağılım: arşiv SO USD 114/TRY 35, arşiv PO TRY 96/USD 31/EUR 9.
 
 ## NCR modulu v1 (2026-11-07, kodlandi - staging testi bekliyor)
 
@@ -199,3 +200,8 @@
 ## QC plan formati (2026-11-07)
 
 - Format: qc_plans/<SABLON_KODU>/plan.md (Markdown + ## Kriterler) + opsiyonel cizim.pdf. Script: scripts/qc_plans_import.py (--write/--export/--only/--prod; staging varsayilan). Revizyonda eski pasif + yeni rev, kaynak md + PDF ekte. Plan PDF baskisi modulde (revizyon damgali).
+
+## QC tam denetim (2026-11-07)
+
+- odoo-reviewer 12 baslik buldu: 6 kritik (yetim stok silme, create/copy bypass, kapanis stok kontrolu, vendor dest, wizard yetki sarmalama) + tr.po 40 ceviri + buton gruplari + rapor duzeltmeleri kapatildi. py_compile + XML temiz.
+- Bilincli kararlar: verdict tavsiye (gecen de NCR acabilir), submitted once taslaga doner, kopya yok, create taslak (migrasyon flag istisna).
