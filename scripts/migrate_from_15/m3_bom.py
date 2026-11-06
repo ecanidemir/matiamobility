@@ -149,8 +149,18 @@ byprod = m15.execute_kw(d15, i15, p15, "mrp.bom.byproduct", "search_count",
 print(f"  yan-urun satiri: {byprod}", flush=True)
 
 # varyant cozumu (hedefte tek varyant varsayimi dogrulanir)
+# KAPSAM: BOM basliklari + satir urunleri (hammadde varyantlari da lazim)
 var_map, multi = {}, []
-need19 = list({tlog[b["product_tmpl_id"][0]] for b in bom if b.get("product_tmpl_id") and b["product_tmpl_id"][0] in tlog})
+var_ids_all = list({ln["product_id"][0] for ln in lines if ln.get("product_id")})
+var2t_all = {}
+for k in range(0, len(var_ids_all), 300):
+    for v in m15.execute_kw(d15, i15, p15, "product.product", "read",
+                            [var_ids_all[k:k + 300]], {"fields": ["product_tmpl_id"]}):
+        if v.get("product_tmpl_id"):
+            var2t_all[v["id"]] = v["product_tmpl_id"][0]
+need15 = {b["product_tmpl_id"][0] for b in bom if b.get("product_tmpl_id")}
+need15.update(t for t in var2t_all.values())
+need19 = [tlog[t] for t in need15 if t in tlog]
 for k in range(0, len(need19), 300):
     for v in m19.execute_kw(DB, i19, pwd, "product.product", "search_read",
                             [[["product_tmpl_id", "in", need19[k:k + 300]]]],
@@ -205,3 +215,165 @@ for t, n in list(line_miss.items())[:10]:
 
 if not WRITE:
     print("DRY-RUN: yazma yapilmadi.", flush=True)
+else:
+    # 1) is merkezleri (ad ile idempotent)
+    # 15 karsilastirmasi: time_start/stop, efficiency, costs_hour birebir;
+    # capacity hepsinde 1.0 (19 default), code/note bos; tz + calisma takvimi
+    # sirket bazinda eslenir (TR->TR takvimi, US->US takvimi).
+    cal19 = {}
+    for cal in m19.execute_kw(DB, i19, pwd, "resource.calendar", "search_read",
+                              [[]], {"fields": ["name", "company_id"], "limit": 20}):
+        cname = cal["company_id"][1] if cal.get("company_id") else None
+        cal19[cname] = cal["id"]
+    wcmap = dict(wc19)
+    wclog = open(f"scratch/m3_wc_{TARGET}.log", "a", encoding="utf-8")
+    w5979, wok, wfail = 0, 0, []
+    for w in wc15:
+        if w["name"] in wcmap:
+            w5979 += 1
+            continue
+        coname = w["company_id"][1] if w.get("company_id") else None
+        vals = {"name": w["name"], "active": True,
+                "company_id": co19.get(coname) if coname else False,
+                "tz": "Europe/Istanbul"}
+        if coname and coname in cal19:
+            vals["resource_calendar_id"] = cal19[coname]
+        for f in ("time_start", "time_stop", "time_efficiency", "costs_hour"):
+            if w.get(f):
+                vals[f] = w[f]
+        if coname and "Mekatronik" in coname:
+            vals["costs_hour"] = 750.0  # kullanici karari (2026-11-06): TR 750 TL
+        try:
+            nid = m19.execute_kw(DB, i19, pwd, "mrp.workcenter", "create", [vals])
+            if isinstance(nid, list):
+                nid = nid[0]
+            wcmap[w["name"]] = nid
+            wclog.write(f"{w['name']} -> {nid}\n")
+            wok += 1
+        except Exception as e:
+            wfail.append((w["name"], str(e)[:150]))
+    wclog.close()
+    print(f"WC: mevcut={w5979} acilan={wok} fail={len(wfail)}", flush=True)
+    # 2) BOM + satir + operasyon
+    done = set()
+    try:
+        with open(f"scratch/m3_bom_{TARGET}.log", encoding="utf-8") as f:
+            for line in f:
+                done.add(int(line.strip().split(" -> ")[0]))
+    except FileNotFoundError:
+        pass
+    print(f"onceki turdan yazilmis BOM: {len(done)} (atlanacak)", flush=True)
+    blok, bok, bfail = 0, 0, []
+    oplans = []  # (bom15, bom19, company_id)
+    blog = open(f"scratch/m3_bom_{TARGET}.log", "a", encoding="utf-8")
+    for bid, vals in payloads:
+        if bid in done:
+            blok += 1
+            continue
+        line_cmds = []
+        for ln in by_bom.get(bid, []):
+            vid15 = ln["product_id"][0] if ln.get("product_id") else None
+            t15 = var2t.get(vid15) if vid15 else None
+            t19 = tlog.get(t15) if t15 else None
+            vs = var_map.get(t19, []) if t19 else []
+            if not vs:
+                bfail.append((bid, f"satir-urun-yok ln{ln['id']}"))
+                line_cmds = None
+                break
+            lu = uom15.get(ln["product_uom_id"][0]) if ln.get("product_uom_id") else None
+            lvals = {"product_id": vs[0], "product_qty": ln.get("product_qty") or 1.0,
+                     "sequence": ln.get("sequence") or 10}
+            if lu and lu in uom19:
+                lvals["product_uom_id"] = uom19[lu]
+            line_cmds.append((0, 0, lvals))
+        if line_cmds is None:
+            continue
+        bv = dict(vals)
+        if line_cmds:
+            bv["bom_line_ids"] = line_cmds
+        b15 = next(b for b in bom if b["id"] == bid)
+        if b15.get("consumption"):
+            bv["consumption"] = b15["consumption"]
+        try:
+            nid = m19.execute_kw(DB, i19, pwd, "mrp.bom", "create", [bv])
+            if isinstance(nid, list):
+                nid = nid[0]
+            oplans.append((bid, nid, bv.get("company_id") or False))
+            blog.write(f"{bid} -> {nid}\n")
+            bok += 1
+        except Exception as e:
+            bfail.append((bid, str(e)[:200]))
+    print(f"BOM YAZMA: ok={bok} atlanan={blok} fail={len(bfail)}", flush=True)
+    for t, e in bfail[:15]:
+        print(f"  FAIL {t}: {e}", flush=True)
+    # 3) operasyonlar (tum yazilmis BOM'lar icin; tekrar calismada onarir)
+    # sirket kurali: operasyon, sirketli is merkezinin sirketini alir;
+    # merkez sirketsizse BOM'un sirketi gecer (19 tutarlilik kontrolu).
+    wcco = {w["id"]: (w["company_id"][0] if w.get("company_id") else False)
+            for w in m19.execute_kw(DB, i19, pwd, "mrp.workcenter", "search_read",
+                                    [[]], {"fields": ["company_id"], "limit": 50,
+                                           "context": {"active_test": False}})}
+    logmap = {}
+    try:
+        with open(f"scratch/m3_bom_{TARGET}.log", encoding="utf-8") as f:
+            for line in f:
+                a, b = line.strip().split(" -> ")
+                logmap[int(a)] = int(b)
+    except FileNotFoundError:
+        pass
+    for bid, nid, _coid in oplans:
+        logmap[bid] = nid
+    comp_of = {}
+    for bid, vals in payloads:
+        if bid in logmap:
+            comp_of[bid] = vals.get("company_id") or False
+    ook, ofail = 0, []
+    for bid15, nid19 in logmap.items():
+        if bid15 not in by_bom_op:
+            continue
+        coid = comp_of.get(bid15, False)
+        exist_ops = {(o.get("name"), o["workcenter_id"][0] if o.get("workcenter_id") else None)
+                     for o in m19.execute_kw(DB, i19, pwd, "mrp.routing.workcenter",
+                                            "search_read", [[["bom_id", "=", nid19]]],
+                                            {"fields": ["name", "workcenter_id"], "limit": 50})}
+        for o in by_bom_op.get(bid15, []):
+            wname = o["workcenter_id"][1] if o.get("workcenter_id") else None
+            if not wname or wname not in wcmap:
+                ofail.append((bid15, f"wc-yok {wname}"))
+                continue
+            oname = o.get("name") or wname
+            if (oname, wcmap[wname]) in exist_ops:
+                continue
+            ovals = {"bom_id": nid19, "name": oname,
+                     "workcenter_id": wcmap[wname],
+                     "sequence": o.get("sequence") or 10,
+                     "time_mode": o.get("time_mode") or "auto",
+                     "company_id": wcco.get(wcmap[wname]) or coid}
+            if o.get("time_cycle"):
+                ovals["time_cycle"] = o["time_cycle"]
+            if o.get("time_mode_batch"):
+                ovals["time_mode_batch"] = o["time_mode_batch"]
+            try:
+                m19.execute_kw(DB, i19, pwd, "mrp.routing.workcenter", "create", [ovals])
+                ook += 1
+            except Exception as e:
+                msg = str(e)
+                if "company inconsistencies" in msg and wcco.get(wcmap[wname]):
+                    # paylasilan BOM + sirketli merkez: BOM operasyonun
+                    # sirketine cekilir (tekil vaka: E2BCAN03/SLC), tekrar dene
+                    try:
+                        m19.execute_kw(DB, i19, pwd, "mrp.bom", "write",
+                                       [[nid19], {"company_id": wcco[wcmap[wname]]}])
+                        ovals["company_id"] = wcco[wcmap[wname]]
+                        m19.execute_kw(DB, i19, pwd, "mrp.routing.workcenter",
+                                       "create", [ovals])
+                        ook += 1
+                        continue
+                    except Exception as e2:
+                        ofail.append((bid15, str(e2)[:150]))
+                        continue
+                ofail.append((bid15, msg[:150]))
+    blog.close()
+    print(f"OPERASYON: ok={ook} fail={len(ofail)}", flush=True)
+    for t, e in ofail[:15]:
+        print(f"  FAIL {t}: {e}", flush=True)

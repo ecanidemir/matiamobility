@@ -129,3 +129,10 @@
 - K3 (fason bileşen→Resupply): 15'te 314/315 doğru; staging'e 314 eklendi (`m2_routes.py --resupply-only`, mevcut rotanın yanına). Toplam 315/315.
 - AÇIK: 3 aktif üründe 15 sale_ok=True iken staging False (M2 kuralı vs 15 gerçeği) — kullanıcı kararında.
 - Karar (2026-11-06): Cup holder / Foot Plates / Tray satışı açılmayacak (staging sale_ok=False kalır, M2 kuralı geçerli).
+
+## M3 BOM (2026-11-06, 15 → staging)
+
+- Kapsam: 504/506 aktif BOM (2 düşen doğru: kodsuz TekRMD + arşiv M2WHAN02) + 1456 satır (91'i düşen BOM'ların) + 146/146 operasyon + 6 iş merkezi. Fason taşeronların tamamı eşleşti, bekleyen BOM yok.
+- İş merkezi: TR 750 TL (kullanıcı kararı), SLC 30$; takvim şirket bazında, tz Europe/Istanbul.
+- İki hata: (1) varyant haritası ilk turda yalnız BOM başlıklarıyla kuruldu → 327 fail; satır ürünleri eklenince retry temiz. (2) Paylaşılan BOM + şirketli merkez (E2BCAN03/SLC) 19'da geçersiz → BOM operasyonun şirketine çekilir (`m3_bom.py` içinde).
+- Prod dry-run'u + prod yazması kullanıcı onayında.

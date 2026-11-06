@@ -76,3 +76,4 @@
 | 2026-11-06 | TCMB prod (base 2.0.0) | yedek `01a1aff0` sonrası upgrade + canlı çekme | TUTTU: cron aktif; USD kuru staging ile aynı; günlük işleyecek |
 | 2026-11-06 | Supp+fiyat staging (15→staging) | `m2_supp_price.py` --write + onarım | TUTTU: supp 1549 (127 fail→tamir+retry 0 fail; 1363 şirket onarımı); PL 2 liste + 123 item; dağılım 15 ile tutarlı (-14 ✓) |
 | 2026-11-06 | Supp+fiyat prod (15→prod) | yedek `01a1b04f` + `--prod --write` | TUTTU: supp 1549 + 2 liste/123 item, 0 fail; dağılım staging ile birebir |
+| 2026-11-06 | M3 BOM staging (15→staging) | `m3_bom.py` --write (İş Emirleri açıldı) | TUTTU: 6 WC (TR 750TL) + 504 BOM + 1456 satır + 146 op, 0 fail; M3M2MN10 normal teyitli |
