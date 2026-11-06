@@ -156,3 +156,10 @@
 
 - Karar: standart/OCA kalite yok; `matiamobility_ncr` custom yazılacak (ayrı oturum, `plans/ncr_module.md` girdi dosyası).
 - 15 gerçekleri: 206 transfer (203 done), 206/206 HTML not formu, 147 kayıtta 193 ek, 274 hareket satırı. 19 CE'de Quality yok (doğrulandı).
+
+## Operasyon tipleri (2026-11-06)
+
+- Returns: 15'te depo açılışıyla otomatik gelmiş (standart); 19'da ayrı tip yok (16.4'te kalktı, Return butonu + ters transfer). Default akışta kalınacak.
+- SLC Internal: F1 depo ayar kaydında OdooBot otomatik arşivlemiş; staging'de geri açıldı. Kural: depo ayarı sonrası tipler kontrol edilir.
+- SLC fason: 15'te de pasif + US fason BOM yok → 19'da bir şey yapılmadı.
+- SLC Resupply Subcontractor arşivlendi (15'te de pasif; bağlı 3 kural uyuyor, kullanan ürün yok).
