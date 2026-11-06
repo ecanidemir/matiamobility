@@ -108,3 +108,9 @@
 - Reviewer bulguları düzeltildi: xpath `//sheet` staging'de doğrulandı; depends account→base (gereksizdi); backfill tüm TRY şirketlerine yazar, tatil günleri skipped. Commit `08060d4` push → iki disk çekti.
 - Staging testi: upgrade 2.0.0 OK, cron kaydı aktif/günlük, canlı çekme USD 0.02001645 (05.11), backfill 4 gün = 3 created + 1 skipped + 0 error, EUR aktivasyonu sonrası EUR 0.01780903 yazıldı.
 - Prod: taze yedek `01a1aff0` (~21MB) sonrası upgrade 2.0.0 OK, canlı çekme USD aynı kur, cron aktif. Günlük işleyecek.
+
+## Tedarikçi + fiyat (2026-11-06, 15 → staging)
+
+- Kapsam (kullanıcı onaylı): supplierinfo 1549/1563 (14 düşen: 7 taşınmaz + 7 master-dışı arşiv), pricelist 2 aktif liste + 123 sabit fiyat satırı.
+- İki hata yakalandı: (1) M4'te silinen 2 mükerrer karta giden 127 satır Fault verdi → aynı adlı gerçek karta otomatik tamir (`m2_supp_price.py` içinde); (2) ilk tur şirket alanını çekmeden yazdı (1422 satır şirketsiz) → geriye dönük onarım 1363 düzeltme. Ders: `search_read` alan listesi eksikse `dict.get` sessizce None döner — şirket/ülke gibi ayrıştırıcı alanlarda okunan alanları sayımla çaprazla.
+- Doğrulama: supp 1549 (TR 1384 + US 106 + boş 59), para TRY 1212/EUR 133/USD 204 (15 ile fark -14 ✓); USD liste + TR şirket kartındaki 3 satır 15 fiyatlarıyla birebir. Prod'a geçiş kullanıcı onayında bekliyor.
