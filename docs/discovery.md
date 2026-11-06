@@ -167,3 +167,16 @@
 ## Kilit tarihi (2026-11-07)
 
 - 19'da `period_lock_date` yok; `fiscalyear_lock_date` (+tax/sale/purchase/hard) var. Mali yıl kilidi 01.01.2026 iki şirkete, staging+prod'a yazıldı. Banka: IBAN yok, açılmadı.
+
+## Kapanış hazırlık (2026-11-07)
+
+- Lot/seri: 3948/3951 staging'de (3 düşen: taşınmaz ürünler).
+- Lokasyon: 150 internal açıldı (NCR hariç; Subcontracting eşdeğerliği not edildi). PowerShell `>>` log bozmuştu, temizlendi.
+- Ödeme koşulları: 4 eksik açıldı (14/70 gün + 2 split; 19'da balance→percent, days→nb_days, option→delay_type).
+- AÇIK: alış vergileri 132/133 (tevkifat %20) + 82 (%10) + 19 (%18) — 15 satır, 19'da karşılığı yok. Vergi açmak muhasebe işi, karar bekliyor.
+
+## NCR modulu v1 (2026-11-07, kodlandi - staging testi bekliyor)
+
+- Modulu yazildi: matiamobility_ncr (19.0.1.0.0): NCR baslik+satir, wizard, 5 karar, degerlendirme kapisi, paralel NCR, TR+EN, QWeb form+etiket. Kod oncesi fields_get + canli kaynak (stock_scrap.py, picking/move metotlari) + odoo-reviewer denetimi tamam (kritik yok, 7 bulgu kapatildi).
+- 19 BULGUSU: NCR lokasyonu 19 DBde YOK (15ten tasinmamis) -> post_init_hook depo basina NCR olusturur; MOda lot_producing_id YOK -> mamul bagi move_finished_ids ile.
+- Siradaki: git push -> staging kurulum + 5 karar uctaan-uc testi + M4 dry-run (206/274/193). Prod yazma ayri onayli.
