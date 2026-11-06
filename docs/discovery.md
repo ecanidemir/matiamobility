@@ -128,3 +128,4 @@
 - K2 (Manufacture→BOM): 5 sapma (Cup holder, Foot Plates, Handle Weld ×2, Tray) — Manufacture staging'de kaldırıldı; Weld'lerin üst kodları M2H1SN50/60 (15'te aktif BOM'lu, staging'de arşivli — tutarlı).
 - K3 (fason bileşen→Resupply): 15'te 314/315 doğru; staging'e 314 eklendi (`m2_routes.py --resupply-only`, mevcut rotanın yanına). Toplam 315/315.
 - AÇIK: 3 aktif üründe 15 sale_ok=True iken staging False (M2 kuralı vs 15 gerçeği) — kullanıcı kararında.
+- Karar (2026-11-06): Cup holder / Foot Plates / Tray satışı açılmayacak (staging sale_ok=False kalır, M2 kuralı geçerli).
