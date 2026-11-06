@@ -220,7 +220,7 @@ print(f"MO payload={len(mo_payloads)} atlanan={dict(mo_skip)}", flush=True)
 sos = m15.execute_kw(d15, i15, p15, "sale.order", "search_read",
                      [[["state", "in", ["sale", "done"]]]],
                      {"fields": ["name", "partner_id", "company_id", "pricelist_id",
-                                 "payment_term_id", "date_order"],
+                                 "payment_term_id", "date_order", "commitment_date"],
                       "limit": 500})
 sols = m15.execute_kw(d15, i15, p15, "sale.order.line", "search_read",
                       [[["order_id", "in", [s["id"] for s in sos]]]],
@@ -270,6 +270,10 @@ for s in sos:
         continue
     v = {"partner_id": plog[s["partner_id"][0]], "company_id": co_of(s),
          "origin": f"15:{s['name']}", "order_line": line_cmds}
+    if s.get("date_order"):
+        v["date_order"] = s["date_order"]
+    if s.get("commitment_date"):
+        v["commitment_date"] = s["commitment_date"]
     if s.get("date_order"):
         v["date_order"] = s["date_order"]
     if plname:
@@ -424,6 +428,8 @@ for s in sos:
            "origin": f"15-arsiv:{s['name']}", "order_line": cmds}
     if s.get("date_order"):
         _av["date_order"] = s["date_order"]
+    if s.get("commitment_date"):
+        _av["commitment_date"] = s["commitment_date"]
     pl = s.get("pricelist_id")
     plname = PLMAP.get(pl[1]) if pl else None
     if plname:
