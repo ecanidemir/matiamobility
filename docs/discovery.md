@@ -121,3 +121,10 @@
 - 19 BULGUSU: `product_selectable=False` rotalar write'ta sessizce düşer (hata yok); M2'de 1157 ürünün rotası boş kalmış. Kanıt: selectable kapalıyken write True dönüp boş okundu, açılınca tuttu. Ders errors-log + Mem0'da.
 - Düzeltme (`m2_routes.py`): Buy/Manufacture/Resupply-on-Order açıldı + master rota yazıldı (M3M2MN10 özel: Manufacture+Resupply). Staging: 1157 ok, 1049 aktif + 108 arşiv rotalı, test ürünü silindi. Prod dry-run temiz, yazma bekliyor.
 - M3M2MN10 notu: rota yargısında üst fason BOM (M3M2PB10→Lehmann) kontrol edilmeden konuşuldu, düzeltildi — where-used kuralı errors-log'da.
+
+## 3-kural teyidi + Resupply (2026-11-06)
+
+- K1 (Buy+purchase_ok→tedarikçi): doğrulandı; tek gerçek eksik N1LBRN25 (kaynakta da yok, manuel). Kitler sale-only, kapsam dışı.
+- K2 (Manufacture→BOM): 5 sapma (Cup holder, Foot Plates, Handle Weld ×2, Tray) — Manufacture staging'de kaldırıldı; Weld'lerin üst kodları M2H1SN50/60 (15'te aktif BOM'lu, staging'de arşivli — tutarlı).
+- K3 (fason bileşen→Resupply): 15'te 314/315 doğru; staging'e 314 eklendi (`m2_routes.py --resupply-only`, mevcut rotanın yanına). Toplam 315/315.
+- AÇIK: 3 aktif üründe 15 sale_ok=True iken staging False (M2 kuralı vs 15 gerçeği) — kullanıcı kararında.
