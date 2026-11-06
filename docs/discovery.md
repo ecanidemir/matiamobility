@@ -151,3 +151,8 @@
 ## M3 prod (2026-11-06)
 
 - Sıra: yedek `01a1b184` → İş Emirleri → rota (1157 + resupply 314) → BOM (6 WC + 504 + 1456 satır + 146 op, 0 fail) → kullanıcının 2 staging op'u prod'a eklendi. Prod=staging (148 op).
+
+## NCR (2026-11-06, tasarım bekliyor)
+
+- Karar: standart/OCA kalite yok; `matiamobility_ncr` custom yazılacak (ayrı oturum, `plans/ncr_module.md` girdi dosyası).
+- 15 gerçekleri: 206 transfer (203 done), 206/206 HTML not formu, 147 kayıtta 193 ek, 274 hareket satırı. 19 CE'de Quality yok (doğrulandı).
