@@ -46,6 +46,7 @@
 - 2026-11-05 (3rd-party politikası): OCA/l10n-turkey 19.0 boş + 15'teki vergi dairesi Projetgrup'tan geliyormuş → OCA'da alınacak modül yok. Kural güncellendi (AGENTS.md + rules.md + docs/thirdparty.md): önce OCA/kaynak taraması, uygun pinli kopya (prosedür docs'ta), yoksa matiamobility_*; Projetgrup kapsam dışı.
 - 2026-11-05 (matiamobility_base v2): vergi dairesi seçim listesi — `l10n.tr.tax.office` modeli (UNIQUE code) + 1053 GIB-kodlu seed + partner Many2one + ACL + tr.po; reviewer ONAY (bloklayan yok, 4 uyarı düzeltildi); push edildi (`da30243`+`142fe1b`). Staging kurulumu panelde bekleniyor (Update now + Apps'ten install).
 - 2026-11-05 (M4 partner dry-run): 420 partner eşleşti (ülke/il OK, 1 hatalı il boş geçilecek, 13 daire modül kurulumundan sonra eşleşecek). Vergi dairesi alanı için modül kurulumu şart.
+- 2026-11-05 (S2P prod eşitleme): staging→prod doğrudan kopya (15'ten değil; staging düzenlemeleri korunur). Sıra: yedek → base+tema kurulumu → ürün → kontak → maliyet. Supplierinfo/pricelist kapsam dışı (iki tarafta 0). TCMB stash'te.
 
 ## Açık sorular / engeller
 
@@ -67,3 +68,7 @@
 | 2026-11-05 | N2TRAN06 ağacı + TR/US BOM farkı | `scratch/m2_n2_us_tr_diff.py` | TUTTU: N2TRAN06 (US BOM 1716, 16 satır) ağacı 17 şablon, TEKRMD ile ortak 0. CSV 155→138 güncellendi. TR+US BOMu olan 6 şablondan yalnızca Packaging Kits (N2PGAN02) farklı: TR 29 satır / US 6 satır (ambalaj malzemeleri ülkesel); diğer 5 çift birebir aynı |
 | 2026-11-05 | İnceleme listesi v2 (163 satır) | `scratch/m2_review_list.py` | TUTTU: 138 BOM-dışı + 25 N2PGAN02-TR-özel ambalaj. Sütunlar: kod/ad/kategori/tip/tracking + kullanıldığı BOM'lar (44 üründe 50 kullanım) + kaynak_not + boş `karar_evet_hayir` (kullanıcı dolduracak) |
 | 2026-11-05 | Aktarım-dışı kurallar uygulandı | CSV filtre (Expenses/Deliveries + kodsuz) | TUTTU: 17 satır düştü (163→146). Düşenler: Arge Hizmet/Malzeme, Hizmet, Ofis Malzeme, Delivery charges, GÜMRÜK MASRAFI/VERGİSİ, KDV, NAVLUN + kodsuz 8 (2×Gift Card, Service, TekRMD Common Parts-eski, adı kod-görünümlü 3: P3CPIN23/29, RSCNB10, n1bxrn20) |
+| 2026-11-05 | S2P kod (prod) | yedek `01a1adcf` complete + Apps List + base install + OCA attach | TUTTU: prod 79→81 modül; base 1.2.0 (1053 daire) + web_responsive 19.0.1.1.1 staging ile aynı sürüm; servis active |
+| 2026-11-05 | S2P ürün (staging→prod) | `s2p_products.py` --write + kod-eşleşme rebuild | TUTTU: 1157/1157 (1049 aktif + 108 arşiv), 0 fail; kategori/UoM/vergi/rota tam eşleşti |
+| 2026-11-05 | S2P kontak (staging→prod) | `s2p_partners.py` --write (6 klon-orijinal atlandı) | TUTTU: 415/415, 0 fail; prod toplam 421 (404 aktif + 17 arşiv) staging ile birebir |
+| 2026-11-05 | S2P maliyet (staging→prod) | `s2p_costs.py` --write + E3PCM203 spot-check | TUTTU: 1329 fiyat (TR 1087 + US 242), 0 fail; E3PCM203 TR 6951.2 / US 195.0 iki tarafta OK |

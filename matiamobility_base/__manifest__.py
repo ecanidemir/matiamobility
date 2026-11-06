@@ -1,8 +1,8 @@
 {
     "name": "Matia Mobility Base",
-    "version": "19.0.1.2.0",
+    "version": "19.0.2.0.0",
     "category": "Matia",
-    "summary": "Shared TR-specific base extensions (tax office registry).",
+    "summary": "Shared TR-specific base extensions (tax office registry, TCMB rates).",
     "description": """
 Matia Mobility Base
 ===================
@@ -16,6 +16,11 @@ noupdate="0" records only):
   here. Codes are the stable Nilvera phase-2 join key.
 * ``res.partner``: ``x_vergi_dairesi_id`` selection to the registry
   (prevents typos vs free text).
+* ``res.currency``: daily TCMB rate import (cron) + manual refresh and
+  30-day backfill buttons; URLs come from ``ir.config_parameter``
+  (no hardcoded endpoints). Backfill covers every TRY-based company,
+  like the cron; days without TCMB data (weekends/holidays) count as
+  skipped, not errors.
     """,
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",
@@ -24,7 +29,9 @@ noupdate="0" records only):
     "data": [
         "security/ir.model.access.csv",
         "views/res_partner_views.xml",
+        "views/res_currency_views.xml",
         "data/l10n.tr.tax.office.csv",
+        "data/cron_jobs.xml",
     ],
     "installable": True,
     "application": False,

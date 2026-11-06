@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Manual TCMB rate refresh buttons on the currency form. -->
+    <record id="view_currency_form_tcmb_button" model="ir.ui.view">
+        <field name="name">res.currency.form.tcmb.button</field>
+        <field name="model">res.currency</field>
+        <field name="inherit_id" ref="base.view_currency_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="cron_update_tcmb_rates"
+                            string="TCMB Kurlarını Güncelle"
+                            type="object"
+                            class="oe_stat_button"
+                            groups="base.group_system"/>
+                    <button name="action_backfill_last_30_days"
+                            string="Son 30 Günü Tamamla"
+                            type="object"
+                            class="oe_stat_button"
+                            groups="base.group_system"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
