@@ -115,3 +115,9 @@
 - İki hata yakalandı: (1) M4'te silinen 2 mükerrer karta giden 127 satır Fault verdi → aynı adlı gerçek karta otomatik tamir (`m2_supp_price.py` içinde); (2) ilk tur şirket alanını çekmeden yazdı (1422 satır şirketsiz) → geriye dönük onarım 1363 düzeltme. Ders: `search_read` alan listesi eksikse `dict.get` sessizce None döner — şirket/ülke gibi ayrıştırıcı alanlarda okunan alanları sayımla çaprazla.
 - Doğrulama: supp 1549 (TR 1384 + US 106 + boş 59), para TRY 1212/EUR 133/USD 204 (15 ile fark -14 ✓); USD liste + TR şirket kartındaki 3 satır 15 fiyatlarıyla birebir. Prod'a geçiş kullanıcı onayında bekliyor.
 - Prod (2026-11-06): yedek `01a1b04f` sonrası `--prod --write` 1549 + 2 liste/123 item, 0 fail; dağılım staging ile birebir (şirket kartları ad-eşleşmesiyle bağlandı).
+
+## Rota onarımı (2026-11-06, product_selectable bulgusu)
+
+- 19 BULGUSU: `product_selectable=False` rotalar write'ta sessizce düşer (hata yok); M2'de 1157 ürünün rotası boş kalmış. Kanıt: selectable kapalıyken write True dönüp boş okundu, açılınca tuttu. Ders errors-log + Mem0'da.
+- Düzeltme (`m2_routes.py`): Buy/Manufacture/Resupply-on-Order açıldı + master rota yazıldı (M3M2MN10 özel: Manufacture+Resupply). Staging: 1157 ok, 1049 aktif + 108 arşiv rotalı, test ürünü silindi. Prod dry-run temiz, yazma bekliyor.
+- M3M2MN10 notu: rota yargısında üst fason BOM (M3M2PB10→Lehmann) kontrol edilmeden konuşuldu, düzeltildi — where-used kuralı errors-log'da.
