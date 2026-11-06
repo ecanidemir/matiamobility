@@ -173,10 +173,21 @@
 - Lot/seri: 3948/3951 staging'de (3 düşen: taşınmaz ürünler).
 - Lokasyon: 150 internal açıldı (NCR hariç; Subcontracting eşdeğerliği not edildi). PowerShell `>>` log bozmuştu, temizlendi.
 - Ödeme koşulları: 4 eksik açıldı (14/70 gün + 2 split; 19'da balance→percent, days→nb_days, option→delay_type).
-- AÇIK: alış vergileri 132/133 (tevkifat %20) + 82 (%10) + 19 (%18) — 15 satır, 19'da karşılığı yok. Vergi açmak muhasebe işi, karar bekliyor.
+- Vergi: web+plan karşılaştırması — tevkifat seti 19'da hazır (132→23, 133→24), %10→35; %18 karşılığı yok, güncel %20'ye çekilecek (3 satır arşivde kalıyor, işlem yok).
+
+## Kapanış belgeleri (2026-11-07, staging)
+
+- Taslak (açık işler): PO 54 + MO 274 + SO 13, 0 fail. Kısmi üretim/teslimat sıfırdı; Hizmet satırları düştü.
+- Arşiv (iptal, hareketsiz): PO 134 + SO 141 + MO 1455, 0 fail. Dersler: 19 satır vergisi `tax_ids`/`product_uom_id`; iptal metodu None-dönüşü başarıdır (state ile doğrula); stale ortak tamiri cutover'a eklendi.
+- Prod yazması kullanıcı onayında. 15 dondurma bekliyor (sayılar oynuyor).
 
 ## NCR modulu v1 (2026-11-07, kodlandi - staging testi bekliyor)
 
 - Modulu yazildi: matiamobility_ncr (19.0.1.0.0): NCR baslik+satir, wizard, 5 karar, degerlendirme kapisi, paralel NCR, TR+EN, QWeb form+etiket. Kod oncesi fields_get + canli kaynak (stock_scrap.py, picking/move metotlari) + odoo-reviewer denetimi tamam (kritik yok, 7 bulgu kapatildi).
 - 19 BULGUSU: NCR lokasyonu 19 DBde YOK (15ten tasinmamis) -> post_init_hook depo basina NCR olusturur; MOda lot_producing_id YOK -> mamul bagi move_finished_ids ile.
 - Siradaki: git push -> staging kurulum + 5 karar uctaan-uc testi + M4 dry-run (206/274/193). Prod yazma ayri onayli.
+
+## QC karari (2026-11-07)
+
+- NCR, QCnin parcasi: tek modul matiamobility_qc (plan + kontrol + NCR). Menu Kalite. Plan sablon bazinda versiyonlu, kontrol MO basina bir (bolunmus seri MOlar ayri), irsaliyede satir/urun/lot basina bir. Kalan satirdan tek tusla NCR.
+- Kurulum beklemede (kullanici karari); push yok.
