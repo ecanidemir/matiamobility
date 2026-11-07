@@ -186,6 +186,7 @@
 - TR'de 13 açık SO'nun 12'si teslimli + 1'i sadece nakliye satırlı çıktı; taslakların 13'ü de US'miş. Kural düzeltildi: taslağa girmeyen HER belge arşivlenir → TR 13/13 arşivde. Final: taslak PO 54/MO 274/SO 13, arşiv PO 136/SO 149/MO 1455.
 - Tarih/para onarımı: taslak+arşivde 15 tarihleri yoktu (761 belgeye yazıldı); arşiv SO'da para/liste de yoktu (S00168: USD+Price List düzeltildi, 148 onarım). Dağılım: arşiv SO USD 114/TRY 35, arşiv PO TRY 96/USD 31/EUR 9.
 - Vergi onarımı: 19 ürün varsayılan vergisini satırlara otomatik yazıyordu (15'te boşken). Taslak+arşiv PO/SO'da vergi açıkça yazılıyor (yoksa boş). Dağılım: PO 34/731 + boş/526 + 35/8 + 24/3 + 23/1; SO 31/3 + boş/646 — 15'le tutarlı.
+- Numara/sayaç: 2071 belge 15 numarasına döndü (S00168→SO/26-00078 ✓); SO/PO/MO + 9 operasyon sayacı 15 formatında (yıl aralıklı, devam numaralı).
 
 ## NCR modulu v1 (2026-11-07, kodlandi - staging testi bekliyor)
 
