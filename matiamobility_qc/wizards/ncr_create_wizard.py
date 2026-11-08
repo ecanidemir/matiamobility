@@ -10,6 +10,8 @@ the warehouse NCR location, and creates the NCR in draft.
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
+from ..ncr_location import resolve_ncr_location
+
 
 class NcrCreateWizardLine(models.TransientModel):
     """One product batch to segregate."""
@@ -362,28 +364,13 @@ class NcrCreateWizard(models.TransientModel):
     def _resolve_ncr_location(self):
         """Find (or create) the warehouse NCR location.
 
+        15 mirror: direct child of the warehouse view root
+        (``WHTR/NCR Alani`` / ``WHUS/NCR Storage``). A legacy ``Stock/NCR``
+        is moved in place, never duplicated.
+
         :return: stock.location record.
         """
-        stock_loc = self.warehouse_id.lot_stock_id
-        ncr_location = self.env["stock.location"].search(
-            [
-                ("location_id", "=", stock_loc.id),
-                ("name", "=", "NCR"),
-                ("usage", "=", "internal"),
-            ],
-            limit=1,
-        )
-        if not ncr_location:
-            ncr_location = self.env["stock.location"].create(
-                {
-                    "name": "NCR",
-                    "location_id": stock_loc.id,
-                    "usage": "internal",
-                    "company_id": self.warehouse_id.company_id.id,
-                    "active": True,
-                }
-            )
-        return ncr_location
+        return resolve_ncr_location(self.env, self.warehouse_id, create=True)
 
     def _check_lines(self, company):
         """Validate tracking rules and on-hand availability per line.

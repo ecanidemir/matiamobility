@@ -9,38 +9,22 @@ manager's disposition (return, concession, scrap, vendor return, rework).
 
 from . import models
 from . import wizards
+from .ncr_location import resolve_ncr_location
 
 
 def ensure_ncr_locations(env):
-    """Create the per-warehouse NCR location (child of stock) if missing.
+    """Create the per-warehouse NCR location (child of the view root) if missing.
 
-    Warehouses are UI-created (no XMLIDs), so a pure-XML record cannot target
-    them. This hook runs once per install/upgrade and is idempotent.
+    15 mirror: ``WHTR/NCR Alani`` / ``WHUS/NCR Storage`` directly under the
+    warehouse root (NOT under ``Stock``). Warehouses are UI-created (no
+    XMLIDs), so a pure-XML record cannot target them. This hook runs once per
+    install/upgrade and is idempotent; a legacy ``Stock/NCR`` is moved in
+    place instead of duplicated.
 
     :param env: migration environment.
     """
     warehouse_model = env["stock.warehouse"]
-    location_model = env["stock.location"]
     for warehouse in warehouse_model.search([]):
-        stock_loc = warehouse.lot_stock_id
-        if not stock_loc:
+        if not warehouse.view_location_id:
             continue
-        existing = location_model.search(
-            [
-                ("location_id", "=", stock_loc.id),
-                ("name", "=", "NCR"),
-                ("usage", "=", "internal"),
-            ],
-            limit=1,
-        )
-        if existing:
-            continue
-        location_model.create(
-            {
-                "name": "NCR",
-                "location_id": stock_loc.id,
-                "usage": "internal",
-                "company_id": warehouse.company_id.id,
-                "active": True,
-            }
-        )
+        resolve_ncr_location(env, warehouse, create=True)

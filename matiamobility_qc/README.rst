@@ -16,8 +16,11 @@ Dispositions: return to stock, conditional acceptance (concession),
 scrap, return to vendor (outgoing transfer), rework (adverse-effect
 assessment + re-verification mandatory).
 
-NCR locations are created per warehouse by the install hook
-(``ensure_ncr_locations``); warehouses have no XMLIDs so pure XML
-records cannot target them.
+NCR locations live per warehouse directly under the warehouse view root
+with the Odoo 15 names (``WHTR/NCR Alanı``, ``WHUS/NCR Storage``), created or
+healed by the install hook (``ensure_ncr_locations``) via the shared
+``ncr_location`` resolver; warehouses have no XMLIDs so pure XML
+records cannot target them. A legacy ``Stock/NCR`` is moved in place,
+never duplicated.
 
 See ``plans/ncr_design.md`` (repo root) for the full design.
