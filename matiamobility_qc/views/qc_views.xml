@@ -33,7 +33,8 @@
                             <field name="prepare_date"/>
                         </group>
                     </group>
-                    <field name="html_instruction"/>
+                    <label for="html_instruction"/>
+                    <field name="html_instruction" nolabel="1"/>
                     <separator string="Criteria"/>
                     <field name="line_ids">
                         <list string="Criteria" editable="bottom">
