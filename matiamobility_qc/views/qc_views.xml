@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Plan list/form -->
+    <record id="view_qc_plan_list" model="ir.ui.view">
+        <field name="name">matiamobility.qc.plan.list</field>
+        <field name="model">matiamobility.qc.plan</field>
+        <field name="arch" type="xml">
+            <list string="Inspection Plans" default_order="product_tmpl_id,version desc">
+                <field name="product_tmpl_id"/>
+                <field name="name"/>
+                <field name="version"/>
+                <field name="active"/>
+                <field name="prepared_by"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_qc_plan_form" model="ir.ui.view">
+        <field name="name">matiamobility.qc.plan.form</field>
+        <field name="model">matiamobility.qc.plan</field>
+        <field name="arch" type="xml">
+            <form string="Inspection Plan">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_tmpl_id"/>
+                            <field name="name"/>
+                            <field name="version"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="prepared_by"/>
+                            <field name="prepare_date"/>
+                        </group>
+                    </group>
+                    <field name="html_instruction"/>
+                    <separator string="Criteria"/>
+                    <field name="line_ids">
+                        <list string="Criteria" editable="bottom">
+                            <field name="sequence" optional="hide"/>
+                            <field name="name"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                    <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_qc_plan_search" model="ir.ui.view">
+        <field name="name">matiamobility.qc.plan.search</field>
+        <field name="model">matiamobility.qc.plan</field>
+        <field name="arch" type="xml">
+            <search string="Search Plans">
+                <field name="name"/>
+                <field name="product_tmpl_id"/>
+                <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_qc_plan" model="ir.actions.act_window">
+        <field name="name">Inspection Plans</field>
+        <field name="res_model">matiamobility.qc.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Check list/form -->
+    <record id="view_qc_check_list" model="ir.ui.view">
+        <field name="name">matiamobility.qc.check.list</field>
+        <field name="model">matiamobility.qc.check</field>
+        <field name="arch" type="xml">
+            <list string="Inspection Checks" default_order="id desc">
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="lot_id"/>
+                <field name="verdict" decoration-success="verdict == 'pass'" decoration-danger="verdict == 'fail'"/>
+                <field name="state" decoration-success="state == 'done'"/>
+                <field name="inspector_id"/>
+                <field name="check_date"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_qc_check_form" model="ir.ui.view">
+        <field name="name">matiamobility.qc.check.form</field>
+        <field name="model">matiamobility.qc.check</field>
+        <field name="arch" type="xml">
+            <form string="Inspection Check">
+                <header>
+                    <button name="action_finish" string="Finish Check" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_open_ncr" string="Open NCR" type="object" class="oe_highlight" invisible="verdict != 'fail'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="source_type"/>
+                            <field name="picking_id"/>
+                            <field name="production_id"/>
+                            <field name="product_id"/>
+                            <field name="lot_id"/>
+                            <field name="product_uom_qty"/>
+                            <field name="uom_id"/>
+                        </group>
+                        <group>
+                            <field name="verdict"/>
+                            <field name="inspector_id"/>
+                            <field name="check_date"/>
+                            <field name="plan_id"/>
+                            <field name="plan_version"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Instruction &amp; Results">
+                            <field name="plan_html" readonly="1"/>
+                            <separator string="Criteria Results"/>
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list string="Results" editable="bottom">
+                                    <field name="criterion"/>
+                                    <field name="result"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="NCRs">
+                            <field name="ncr_ids" readonly="1">
+                                <list string="NCRs">
+                                    <field name="name"/>
+                                    <field name="state"/>
+                                    <field name="decision"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_qc_check_search" model="ir.ui.view">
+        <field name="name">matiamobility.qc.check.search</field>
+        <field name="model">matiamobility.qc.check</field>
+        <field name="arch" type="xml">
+            <search string="Search Checks">
+                <field name="name"/>
+                <field name="product_id"/>
+                <filter string="Failed" name="failed" domain="[('verdict', '=', 'fail')]"/>
+                <filter string="Open" name="open" domain="[('state', '=', 'draft')]"/>
+                <separator/>
+                <group>
+                    <filter string="Verdict" name="verdict" context="{'group_by': 'verdict'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_qc_check" model="ir.actions.act_window">
+        <field name="name">Inspection Checks</field>
+        <field name="res_model">matiamobility.qc.check</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <record id="rule_ncr_company" model="ir.rule">
+            <field name="name">NCR: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_ncr"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_ncr_line_company" model="ir.rule">
+            <field name="name">NCR Line: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_ncr_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_qc_check_company" model="ir.rule">
+            <field name="name">QC Check: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_qc_check"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>

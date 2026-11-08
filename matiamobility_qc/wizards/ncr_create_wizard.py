@@ -1,0 +1,458 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""NCR creation wizard: prefill, availability check, segregation.
+
+Opened from a transfer, a manufacturing order, or standalone. Confirms the
+user really wants to segregate (the warning banner), moves the quantity to
+the warehouse NCR location, and creates the NCR in draft.
+"""
+
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+
+class NcrCreateWizardLine(models.TransientModel):
+    """One product batch to segregate."""
+
+    _name = "matiamobility.ncr.wizard.line"
+    _description = "NCR Creation Wizard Line"
+
+    wizard_id = fields.Many2one(
+        string="Wizard",
+        comodel_name="matiamobility.ncr.wizard",
+        required=True,
+        ondelete="cascade",
+    )
+    product_id = fields.Many2one(
+        string="Product",
+        comodel_name="product.product",
+        required=True,
+    )
+    product_uom_qty = fields.Float(
+        string="Quantity",
+        required=True,
+        digits="Product Unit",
+    )
+    uom_id = fields.Many2one(
+        string="Unit",
+        comodel_name="uom.uom",
+        required=True,
+    )
+    lot_id = fields.Many2one(
+        string="Lot/Serial",
+        comodel_name="stock.lot",
+        domain="[('product_id', '=', product_id)]",
+    )
+
+    @api.onchange("product_id")
+    def _onchange_product_id(self):
+        """Default the unit from the product.
+
+        :return: None (updates the transient line only).
+        """
+        for line in self:
+            if line.product_id:
+                line.uom_id = line.product_id.uom_id
+
+
+class NcrCreateWizard(models.TransientModel):
+    """Collect NCR batches, then segregate and create the NCR."""
+
+    _name = "matiamobility.ncr.wizard"
+    _description = "NCR Creation Wizard"
+
+    source_type = fields.Selection(
+        string="Source",
+        selection=[
+            ("picking", "Transfer"),
+            ("production", "Manufacturing Order"),
+            ("standalone", "Standalone"),
+        ],
+        required=True,
+        default="standalone",
+        readonly=True,
+    )
+    picking_id = fields.Many2one(
+        string="Source Transfer",
+        comodel_name="stock.picking",
+        readonly=True,
+    )
+    production_id = fields.Many2one(
+        string="Source Manufacturing Order",
+        comodel_name="mrp.production",
+        readonly=True,
+    )
+    mo_scope = fields.Selection(
+        string="MO Lines",
+        selection=[
+            ("finished", "Finished Product"),
+            ("component", "Components"),
+        ],
+        default="finished",
+        help="Which manufacturing order lines to load.",
+    )
+    warehouse_id = fields.Many2one(
+        string="Warehouse",
+        comodel_name="stock.warehouse",
+        required=True,
+    )
+    source_location_id = fields.Many2one(
+        string="Source Location",
+        comodel_name="stock.location",
+        required=True,
+        help="Stock is taken from here into the NCR location.",
+    )
+    vendor_id = fields.Many2one(
+        string="Vendor",
+        comodel_name="res.partner",
+        domain="[('supplier_rank', '>', 0)]",
+    )
+    qc_check_id = fields.Many2one(
+        string="Source QC Check",
+        comodel_name="matiamobility.qc.check",
+        readonly=True,
+    )
+    line_ids = fields.One2many(
+        string="Batches",
+        comodel_name="matiamobility.ncr.wizard.line",
+        inverse_name="wizard_id",
+    )
+
+    # -- Prefill ----------------------------------------------------------------------
+    @api.model
+    def default_get(self, fields_list):
+        """Prefill warehouse, source, vendor, and lines from the context.
+
+        :param fields_list: fields to compute defaults for.
+        :return: defaults dict.
+        """
+        defaults = super().default_get(fields_list)
+        source_type = defaults.get("source_type") or self.env.context.get(
+            "default_source_type", "standalone"
+        )
+        defaults["source_type"] = source_type
+        # A QC check passes an explicit failed batch; keep it verbatim.
+        explicit_lines = self.env.context.get("default_line_ids")
+        if source_type == "picking":
+            self._default_from_picking(defaults)
+        elif source_type == "production":
+            self._default_from_production(defaults, scope="finished")
+        else:
+            self._default_standalone(defaults)
+        if explicit_lines:
+            defaults["line_ids"] = explicit_lines
+        return defaults
+
+    def _default_from_picking(self, defaults):
+        """Prefill from the source transfer.
+
+        :param defaults: defaults dict being built (updated in place).
+        """
+        picking = self.env["stock.picking"].browse(
+            defaults.get("picking_id")
+            or self.env.context.get("default_picking_id")
+        )
+        if not picking.exists():
+            return
+        defaults["picking_id"] = picking.id
+        defaults["warehouse_id"] = picking.picking_type_id.warehouse_id.id
+        defaults["source_location_id"] = picking.location_dest_id.id
+        if picking.picking_type_id.code == "incoming" and picking.partner_id:
+            defaults["vendor_id"] = picking.partner_id.id
+        lines = []
+        for move_line in picking.move_line_ids:
+            if not move_line.product_id or not move_line.quantity:
+                continue
+            lines.append(
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": move_line.product_id.id,
+                        "product_uom_qty": move_line.quantity,
+                        "uom_id": move_line.product_uom_id.id,
+                        "lot_id": move_line.lot_id.id or False,
+                    },
+                )
+            )
+        if not lines:
+            for move in picking.move_ids:
+                lines.append(
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": move.product_id.id,
+                            "product_uom_qty": move.product_uom_qty,
+                            "uom_id": move.product_uom.id,
+                        },
+                    )
+                )
+        if lines:
+            defaults["line_ids"] = lines
+
+    def _default_from_production(self, defaults, scope):
+        """Prefill from the manufacturing order (finished or components).
+
+        :param defaults: defaults dict being built (updated in place).
+        :param scope: 'finished' or 'component'.
+        """
+        production = self.env["mrp.production"].browse(
+            defaults.get("production_id")
+            or self.env.context.get("default_production_id")
+        )
+        if not production.exists():
+            return
+        defaults["production_id"] = production.id
+        defaults["warehouse_id"] = production.picking_type_id.warehouse_id.id
+        if scope == "component":
+            defaults["source_location_id"] = production.location_src_id.id
+            moves = production.move_raw_ids
+        else:
+            defaults["source_location_id"] = production.location_dest_id.id
+            moves = production.move_finished_ids
+        lines = []
+        for move in moves:
+            lines.append(
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": move.product_id.id,
+                        "product_uom_qty": move.product_uom_qty,
+                        "uom_id": move.product_uom.id,
+                    },
+                )
+            )
+        if lines:
+            defaults["line_ids"] = lines
+
+    def _default_standalone(self, defaults):
+        """Default warehouse/source for a standalone NCR.
+
+        :param defaults: defaults dict being built (updated in place).
+        """
+        warehouse = self.env["stock.warehouse"].search(
+            [("company_id", "=", self.env.company.id)], limit=1
+        )
+        if warehouse:
+            defaults["warehouse_id"] = warehouse.id
+            defaults["source_location_id"] = warehouse.lot_stock_id.id
+
+    def action_load_finished(self):
+        """Reload wizard lines from the MO finished product.
+
+        :return: None (updates this wizard only).
+        """
+        self.ensure_one()
+        defaults = {}
+        self._default_from_production(defaults, scope="finished")
+        self.mo_scope = "finished"
+        if defaults.get("source_location_id"):
+            self.source_location_id = defaults["source_location_id"]
+        self.line_ids = [(5, 0, 0)] + defaults.get("line_ids", [])
+
+    def action_load_components(self):
+        """Reload wizard lines from the MO components.
+
+        :return: None (updates this wizard only).
+        """
+        self.ensure_one()
+        defaults = {}
+        self._default_from_production(defaults, scope="component")
+        self.mo_scope = "component"
+        if defaults.get("source_location_id"):
+            self.source_location_id = defaults["source_location_id"]
+        self.line_ids = [(5, 0, 0)] + defaults.get("line_ids", [])
+
+    # -- Confirm ------------------------------------------------------------------------
+    def action_confirm(self):
+        """Validate, segregate to the NCR location, and create the NCR.
+
+        :return: action opening the created NCR.
+        :raises UserError: on missing data, insufficient stock, or missing
+            inventory rights.
+        """
+        self.ensure_one()
+        if not self.line_ids:
+            raise UserError(_("Add at least one batch before confirming."))
+        company = self.warehouse_id.company_id
+        if self.source_location_id.company_id not in (False, company):
+            raise UserError(
+                _(
+                    "Source location %(loc)s belongs to another company.",
+                    loc=self.source_location_id.display_name,
+                )
+            )
+        ncr_location = None
+        ncr_model = self.env["matiamobility.ncr"]
+        try:
+            ncr_location = self._resolve_ncr_location()
+            self._check_lines(company)
+            ncr = ncr_model.create(
+                {
+                    "company_id": company.id,
+                    "warehouse_id": self.warehouse_id.id,
+                    "ncr_location_id": ncr_location.id,
+                    "source_location_id": self.source_location_id.id,
+                    "source_type": self.source_type,
+                    "picking_id": self.picking_id.id or False,
+                    "production_id": self.production_id.id or False,
+                    "vendor_id": self.vendor_id.id or False,
+                    "qc_check_id": self.qc_check_id.id or False,
+                    "line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": line.product_id.id,
+                                "product_uom_qty": line.product_uom_qty,
+                                "uom_id": line.uom_id.id,
+                                "lot_id": line.lot_id.id or False,
+                                "origin_location_id": self.source_location_id.id,
+                            },
+                        )
+                        for line in self.line_ids
+                    ],
+                }
+            )
+            for wizard_line, ncr_line in zip(self.line_ids, ncr.line_ids):
+                move = ncr._make_internal_move(
+                    wizard_line.product_id,
+                    wizard_line.product_uom_qty,
+                    wizard_line.uom_id,
+                    wizard_line.lot_id,
+                    self.source_location_id,
+                    ncr_location,
+                    ncr.name,
+                )
+                ncr_line.segregate_move_id = move.id
+            ncr.segregated = True
+        except AccessError:
+            raise UserError(
+                _(
+                    "Inventory access is required to open an NCR. "
+                    "Ask your administrator for stock rights."
+                )
+            )
+        except (UserError, ValidationError):
+            raise
+        except Exception as exc:
+            raise UserError(
+                _("Could not create the NCR: %(error)s.", error=exc)
+            )
+        ncr.message_post(
+            body=_(
+                "Opened from %(source)s; %(count)d batch(es) segregated to %(loc)s.",
+                source=ncr.picking_id.display_name
+                or ncr.production_id.display_name
+                or _("standalone"),
+                count=len(ncr.line_ids),
+                loc=ncr_location.display_name,
+            )
+        )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("NCR %s", ncr.name),
+            "res_model": "matiamobility.ncr",
+            "res_id": ncr.id,
+            "view_mode": "form",
+        }
+
+    def _resolve_ncr_location(self):
+        """Find (or create) the warehouse NCR location.
+
+        :return: stock.location record.
+        """
+        stock_loc = self.warehouse_id.lot_stock_id
+        ncr_location = self.env["stock.location"].search(
+            [
+                ("location_id", "=", stock_loc.id),
+                ("name", "=", "NCR"),
+                ("usage", "=", "internal"),
+            ],
+            limit=1,
+        )
+        if not ncr_location:
+            ncr_location = self.env["stock.location"].create(
+                {
+                    "name": "NCR",
+                    "location_id": stock_loc.id,
+                    "usage": "internal",
+                    "company_id": self.warehouse_id.company_id.id,
+                    "active": True,
+                }
+            )
+        return ncr_location
+
+    def _check_lines(self, company):
+        """Validate tracking rules and on-hand availability per line.
+
+        :param company: res.company of the warehouse.
+        :raises UserError: on tracking violations or insufficient stock.
+        """
+        quant_model = self.env["stock.quant"]
+        for line in self.line_ids:
+            tracking = line.product_id.tracking
+            if tracking in ("lot", "serial") and not line.lot_id:
+                raise UserError(
+                    _(
+                        "Lot/serial is required for tracked product %(product)s.",
+                        product=line.product_id.display_name,
+                    )
+                )
+            if tracking == "serial" and line.product_uom_qty != 1:
+                raise UserError(
+                    _(
+                        "Serial tracked product %(product)s must move one unit at a time.",
+                        product=line.product_id.display_name,
+                    )
+                )
+            if line.product_uom_qty <= 0:
+                raise UserError(
+                    _(
+                        "Quantity must be positive for %(product)s.",
+                        product=line.product_id.display_name,
+                    )
+                )
+            # Odoo 19 has no uom.category: same reference unit = convertible.
+            if not line.uom_id._has_common_reference(
+                line.product_id.uom_id
+            ):
+                raise UserError(
+                    _(
+                        "Unit %(uom)s is not compatible with product %(product)s.",
+                        uom=line.uom_id.display_name,
+                        product=line.product_id.display_name,
+                    )
+                )
+            if line.lot_id and line.lot_id.product_id != line.product_id:
+                raise UserError(
+                    _(
+                        "Lot %(lot)s does not belong to product %(product)s.",
+                        lot=line.lot_id.display_name,
+                        product=line.product_id.display_name,
+                    )
+                )
+            domain = [
+                ("product_id", "=", line.product_id.id),
+                ("location_id", "=", self.source_location_id.id),
+            ]
+            if line.lot_id:
+                domain.append(("lot_id", "=", line.lot_id.id))
+            available = sum(
+                quant.quantity - quant.reserved_quantity
+                for quant in quant_model.search(domain)
+            )
+            needed = line.uom_id._compute_quantity(
+                line.product_uom_qty, line.product_id.uom_id
+            )
+            if available < needed:
+                raise UserError(
+                    _(
+                        "Only %(avail)s available for %(product)s in %(loc)s.",
+                        avail=available,
+                        product=line.product_id.display_name,
+                        loc=self.source_location_id.display_name,
+                    )
+                )

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_ncr" model="ir.actions.report">
+        <field name="name">NCR Form</field>
+        <field name="model">matiamobility.ncr</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">matiamobility_qc.report_ncr</field>
+        <field name="print_report_name">'NCR-%s' % object.name</field>
+    </record>
+
+    <template id="report_ncr">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>NCR <t t-out="doc.name"/></h2>
+                        <table class="table table-sm">
+                            <tr><td>Status</td><td><t t-field="doc.state"/></td><td>Severity</td><td><t t-field="doc.severity"/></td></tr>
+                            <tr><td>Reported by</td><td><t t-field="doc.reporter_id"/></td><td>Date</td><td><t t-field="doc.report_date"/></td></tr>
+                            <tr><td>Warehouse</td><td><t t-field="doc.warehouse_id"/></td><td>Detected at</td><td><t t-field="doc.detected_at_location"/></td></tr>
+                            <tr><td>Source</td><td><t t-field="doc.source_type"/></td><td>Vendor</td><td><t t-field="doc.vendor_id"/></td></tr>
+                        </table>
+                        <h4>Requirement Not Met</h4>
+                        <p><t t-field="doc.spec_not_met"/></p>
+                        <h4>Nonconformity Description</h4>
+                        <div><t t-field="doc.defect_description"/></div>
+                        <h4>Affected Batches</h4>
+                        <table class="table table-sm">
+                            <thead><tr><th>Product</th><th>Qty</th><th>Unit</th><th>Lot/Serial</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="doc.line_ids" t-as="line">
+                                    <tr>
+                                        <td><t t-field="line.product_id"/></td>
+                                        <td><t t-field="line.product_uom_qty"/></td>
+                                        <td><t t-field="line.uom_id"/></td>
+                                        <td><t t-field="line.lot_id"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <h4>Containment</h4>
+                        <p><t t-field="doc.containment_actions"/></p>
+                        <h4>Evaluation</h4>
+                        <p>Risk: <t t-field="doc.risk_level"/></p>
+                        <p><t t-field="doc.risk_assessment"/></p>
+                        <p><t t-field="doc.scope_note"/></p>
+                        <h4>Disposition</h4>
+                        <p><t t-field="doc.decision"/> — <t t-field="doc.decision_note"/></p>
+                        <p>Decided by <t t-field="doc.decider_id"/> — <t t-field="doc.decide_date"/></p>
+                        <h4>Evidence</h4>
+                        <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id)], limit=100)"/>
+                        <ul>
+                            <t t-foreach="attachments" t-as="att">
+                                <li><t t-out="att.name"/> (<t t-field="att.create_date"/>)</li>
+                            </t>
+                        </ul>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_ncr_label" model="ir.actions.report">
+        <field name="name">NCR Label</field>
+        <field name="model">matiamobility.ncr</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">matiamobility_qc.report_ncr_label</field>
+        <field name="print_report_name">'NCR-Label-%s' % object.name</field>
+    </record>
+
+    <record id="action_report_qc_plan" model="ir.actions.report">
+        <field name="name">Inspection Plan</field>
+        <field name="model">matiamobility.qc.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">matiamobility_qc.report_qc_plan</field>
+        <field name="print_report_name">'Plan-%s-Rev%s' % ((object.product_tmpl_id.default_code or ''), object.version)</field>
+    </record>
+
+    <template id="report_qc_plan">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Inspection Plan <t t-out="doc.name"/></h2>
+                        <p>Revision <t t-field="doc.version"/> — <t t-field="doc.product_tmpl_id"/> — Prepared by <t t-field="doc.prepared_by"/> on <t t-field="doc.prepare_date"/></p>
+                        <div><t t-field="doc.html_instruction"/></div>
+                        <h4>Criteria</h4>
+                        <table class="table table-sm">
+                            <thead><tr><th>Criterion</th><th>Guidance</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="doc.line_ids" t-as="line">
+                                    <tr><td><t t-field="line.name"/></td><td><t t-field="line.note"/></td></tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_ncr_label">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-foreach="doc.line_ids" t-as="line">
+                    <div class="page" style="border: 2px solid black; padding: 12px; margin-bottom: 12px;">
+                        <h3>NCR <t t-out="doc.name"/></h3>
+                        <p><t t-field="line.product_id"/> — <t t-field="line.product_uom_qty"/> <t t-field="line.uom_id"/></p>
+                        <p>Lot/Serial: <t t-field="line.lot_id"/></p>
+                        <p><t t-field="doc.warehouse_id"/></p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

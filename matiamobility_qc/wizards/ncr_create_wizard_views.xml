@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ncr_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.wizard.form</field>
+        <field name="model">matiamobility.ncr.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Open NCR">
+                <div class="alert alert-warning" role="alert">
+                    The batches below will be moved to the NCR location and a draft NCR will be created. Continue only if the nonconformity is confirmed.
+                </div>
+                <group>
+                    <field name="source_type"/>
+                    <field name="warehouse_id"/>
+                    <field name="source_location_id"/>
+                    <field name="vendor_id"/>
+                    <field name="mo_scope" invisible="source_type != 'production'"/>
+                </group>
+                <group invisible="source_type != 'production'">
+                    <button name="action_load_finished" string="Load Finished Product" type="object"/>
+                    <button name="action_load_components" string="Load Components" type="object"/>
+                </group>
+                <separator string="Batches to Segregate"/>
+                <field name="line_ids">
+                    <list string="Batches" editable="bottom">
+                        <field name="product_id"/>
+                        <field name="product_uom_qty"/>
+                        <field name="uom_id"/>
+                        <field name="lot_id"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" string="Segregate &amp; Create NCR" type="object" class="btn-primary"/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

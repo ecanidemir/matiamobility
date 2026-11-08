@@ -1,0 +1,10 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""QC + NCR models: plans, checks, reports, and source-document buttons."""
+
+from . import qc_plan
+from . import qc_check
+from . import ncr
+from . import ncr_line
+from . import stock_picking
+from . import mrp_production

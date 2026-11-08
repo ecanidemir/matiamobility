@@ -1,0 +1,17 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ncr_user,NCR (reporter),model_matiamobility_ncr,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_manager,NCR (manager),model_matiamobility_ncr,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_ncr_line_user,NCR Line (reporter),model_matiamobility_ncr_line,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_line_manager,NCR Line (manager),model_matiamobility_ncr_line,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_ncr_wizard_user,NCR Wizard (reporter),model_matiamobility_ncr_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_wizard_manager,NCR Wizard (manager),model_matiamobility_ncr_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_wizard_line_user,NCR Wizard Line (reporter),model_matiamobility_ncr_wizard_line,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_wizard_line_manager,NCR Wizard Line (manager),model_matiamobility_ncr_wizard_line,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_qc_plan_user,QC Plan (reporter),model_matiamobility_qc_plan,matiamobility_qc.group_ncr_user,1,1,1,0
+access_qc_plan_manager,QC Plan (manager),model_matiamobility_qc_plan,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_qc_plan_line_user,QC Plan Line (reporter),model_matiamobility_qc_plan_line,matiamobility_qc.group_ncr_user,1,1,1,0
+access_qc_plan_line_manager,QC Plan Line (manager),model_matiamobility_qc_plan_line,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_qc_check_user,QC Check (reporter),model_matiamobility_qc_check,matiamobility_qc.group_ncr_user,1,1,1,0
+access_qc_check_manager,QC Check (manager),model_matiamobility_qc_check,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_qc_check_line_user,QC Check Line (reporter),model_matiamobility_qc_check_line,matiamobility_qc.group_ncr_user,1,1,1,0
+access_qc_check_line_manager,QC Check Line (manager),model_matiamobility_qc_check_line,matiamobility_qc.group_ncr_manager,1,1,1,1

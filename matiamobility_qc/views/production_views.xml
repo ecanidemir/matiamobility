@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_production_form_ncr_button" model="ir.ui.view">
+        <field name="name">mrp.production.form.ncr.button</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_open_qc_check" string="QC Check" type="object" groups="matiamobility_qc.group_ncr_user" invisible="state == 'cancel'"/>
+                <button name="action_open_ncr" string="Open NCR" type="object" class="oe_highlight" groups="matiamobility_qc.group_ncr_user" invisible="state == 'cancel'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

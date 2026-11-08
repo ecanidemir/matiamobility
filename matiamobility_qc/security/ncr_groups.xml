@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Loaded before ir.model.access.csv (manifest order matters). -->
+    <data noupdate="0">
+        <record id="module_category_ncr" model="ir.module.category">
+            <field name="name">Matia NCR</field>
+        </record>
+        <record id="privilege_ncr" model="res.groups.privilege">
+            <field name="name">NCR Access</field>
+            <field name="category_id" ref="module_category_ncr"/>
+        </record>
+        <record id="group_ncr_user" model="res.groups">
+            <field name="name">NCR Reporter</field>
+            <field name="privilege_id" ref="privilege_ncr"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">Opens NCRs and files reports; decides nothing.</field>
+        </record>
+        <record id="group_ncr_manager" model="res.groups">
+            <field name="name">NCR Manager</field>
+            <field name="privilege_id" ref="privilege_ncr"/>
+            <field name="implied_ids" eval="[(4, ref('matiamobility_qc.group_ncr_user'))]"/>
+            <field name="comment">Evaluates NCRs, records dispositions, closes NCRs.</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <record id="seq_ncr" model="ir.sequence">
+            <field name="name">NCR</field>
+            <field name="code">matiamobility.ncr</field>
+            <field name="prefix">NCR/%(year)s-</field>
+            <field name="padding">4</field>
+            <field name="number_increment">1</field>
+        </record>
+    </data>
+</odoo>

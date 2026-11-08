@@ -1,0 +1,884 @@
+# Translation of matiamobility_ncr.
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+msgid ""
+msgstr ""
+"Project-Id-Version: matiamobility_ncr 19.0.1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-07\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. model:matiamobility.ncr,name:matiamobility_ncr.seq_ncr
+msgid "NCR"
+msgstr "NCR"
+
+msgid "Nonconforming Product Report"
+msgstr "Uygunsuz Ürün Raporu"
+
+msgid "NCR Number"
+msgstr "NCR Numarası"
+
+msgid "NCR Line"
+msgstr "NCR Satırı"
+
+msgid "Status"
+msgstr "Durum"
+
+msgid "Draft"
+msgstr "Taslak"
+
+msgid "Under Review"
+msgstr "İncelemede"
+
+msgid "Decided"
+msgstr "Karar Verildi"
+
+msgid "Closed"
+msgstr "Kapalı"
+
+msgid "Cancelled"
+msgstr "İptal Edildi"
+
+msgid "Disposition"
+msgstr "Karar"
+
+msgid "Return to Stock"
+msgstr "Stoğa İade"
+
+msgid "Conditional Acceptance"
+msgstr "Tavizli Kabul"
+
+msgid "Scrap"
+msgstr "Hurda"
+
+msgid "Return to Vendor"
+msgstr "Tedarikçiye İade"
+
+msgid "Rework"
+msgstr "Yeniden İşleme"
+
+msgid "Manager's disposition. Set during evaluation."
+msgstr "Karar yetkilisinin bertaraf kararı. Değerlendirmede yazılır."
+
+msgid "Company"
+msgstr "Şirket"
+
+msgid "Warehouse"
+msgstr "Depo"
+
+msgid "Warehouse whose NCR location holds the segregated quantity."
+msgstr "Ayrılan miktarı tutan NCR alanının deposu."
+
+msgid "NCR Location"
+msgstr "NCR Alanı"
+
+msgid "Per-warehouse segregation location (auto-resolved)."
+msgstr "Depo başına ayırma lokasyonu (otomatik bulunur)."
+
+msgid "Source Location"
+msgstr "Kaynak Lokasyon"
+
+msgid "Location the quantity was segregated from."
+msgstr "Miktarın alındığı lokasyon."
+
+msgid "Segregated quantity in the line unit."
+msgstr "Satır birimiyle ayrılan miktar."
+
+msgid "Source"
+msgstr "Kaynak"
+
+msgid "Transfer"
+msgstr "Transfer"
+
+msgid "Manufacturing Order"
+msgstr "Üretim Emri"
+
+msgid "Standalone"
+msgstr "Bağımsız"
+
+msgid "Source Transfer"
+msgstr "Kaynak Transfer"
+
+msgid "Transfer the NCR was opened from, if any."
+msgstr "NCR'nin açıldığı transfer (varsa)."
+
+msgid "Source Manufacturing Order"
+msgstr "Kaynak Üretim Emri"
+
+msgid "Manufacturing order the NCR was opened from, if any."
+msgstr "NCR'nin açıldığı üretim emri (varsa)."
+
+msgid "Vendor"
+msgstr "Tedarikçi"
+
+msgid "Responsible vendor (incoming source or vendor-return target)."
+msgstr "Sorumlu tedarikçi (gelen kaynak veya iade hedefi)."
+
+msgid "Reported By"
+msgstr "Raporlayan"
+
+msgid "Report Date"
+msgstr "Rapor Tarihi"
+
+msgid "Detected At"
+msgstr "Tespit Yeri"
+
+msgid "Incoming Inspection"
+msgstr "Girdi Kontrol"
+
+msgid "In-Process"
+msgstr "Proses İçi"
+
+msgid "Final Inspection"
+msgstr "Final Kontrol"
+
+msgid "Field / Customer"
+msgstr "Saha / Müşteri"
+
+msgid "Process stage where the nonconformity was found."
+msgstr "Uygunsuzluğun bulunduğu proses aşaması."
+
+msgid "Requirement Not Met"
+msgstr "Karşılanmayan Şart"
+
+msgid "Drawing, paragraph, or specification that was not met."
+msgstr "Karşılanmayan çizim, madde veya şartname."
+
+msgid "Nonconformity Description"
+msgstr "Uygunsuzluk Tanımı"
+
+msgid "Objective description of the deviation plus the reporter's proposal."
+msgstr "Sapmanın nesnel tanımı ve raporlayanın önerisi."
+
+msgid "Reporter Proposal"
+msgstr "Raporlayan Önerisi"
+
+msgid "Reporter's suggested handling (non-binding)."
+msgstr "Raporlayanın önerdiği işlem (bağlayıcı değil)."
+
+msgid "Affected Batches"
+msgstr "Etkilenen Partiler"
+
+msgid "Segregated"
+msgstr "NCR'ye Alındı"
+
+msgid "Quantity moved to the NCR location (system set)."
+msgstr "NCR alanına taşınan miktar (sistem yazar)."
+
+msgid "Containment Actions"
+msgstr "Muhafaza Aksiyonları"
+
+msgid "What was done to prevent further distribution or use."
+msgstr "Dağıtımı/kullanımı önlemek için yapılanlar."
+
+msgid "Distributed Product Affected"
+msgstr "Dağıtılmış Ürün Etkilendi"
+
+msgid "Tick when the same batch may already be delivered."
+msgstr "Aynı parti teslim edilmiş olabilirse işaretleyin."
+
+msgid "Distribution Impact"
+msgstr "Dağıtım Etkisi"
+
+msgid "Affected customers, batches, and quantities (mandatory when distributed)."
+msgstr "Etkilenen müşteri, parti ve miktarlar (dağıtım varsa zorunlu)."
+
+msgid "Severity"
+msgstr "Şiddet"
+
+msgid "Critical"
+msgstr "Kritik"
+
+msgid "Major"
+msgstr "Majör"
+
+msgid "Minor"
+msgstr "Minör"
+
+msgid "Risk Assessment"
+msgstr "Risk Değerlendirmesi"
+
+msgid "Impact on safety, performance, and compliance (ISO 14971 reference)."
+msgstr "Güvenlik, performans ve mevzuata etki (ISO 14971 atfı)."
+
+msgid "Risk Level"
+msgstr "Risk Düzeyi"
+
+msgid "Low"
+msgstr "Düşük"
+
+msgid "Medium"
+msgstr "Orta"
+
+msgid "High"
+msgstr "Yüksek"
+
+msgid "Scope"
+msgstr "Kapsam"
+
+msgid "Affected batches/quantities incl. parent/child BOM where-used."
+msgstr "Etkilenen parti/miktarlar, üst/alt ürün ağacı kullanımlarıyla."
+
+msgid "Investigation Required"
+msgstr "Soruşturma Gerekli"
+
+msgid "Investigation Notes"
+msgstr "Soruşturma Notları"
+
+msgid "External Party Notified"
+msgstr "Harici Tarafa Bildirildi"
+
+msgid "Notification Date"
+msgstr "Bildirim Tarihi"
+
+msgid "External Party Notes"
+msgstr "Harici Taraf Notları"
+
+msgid "Responsible supplier/person and notification record."
+msgstr "Sorumlu tedarikçi/kişi ve bildirim kaydı."
+
+msgid "CAPA Candidate"
+msgstr "CAPA Adayı"
+
+msgid "Critical, recurring, field-affecting, or systemic supplier issue."
+msgstr "Kritik, tekrarlayan, sahayı etkileyen veya sistemik tedarikçi sorunu."
+
+msgid "CAPA Reference"
+msgstr "CAPA Referansı"
+
+msgid "CAPA number/link (CAPA tracked outside this module for now)."
+msgstr "CAPA numarası/bağlantısı (şimdilik modül dışında izlenir)."
+
+msgid "CAPA Rationale"
+msgstr "CAPA Gerekçesi"
+
+msgid "Customer Notification Required"
+msgstr "Müşteri Bildirimi Gerekli"
+
+msgid "Regulatory Reporting"
+msgstr "Mevzuat Bildirimi"
+
+msgid "Regulatory Reference"
+msgstr "Mevzuat Referansı"
+
+msgid "Disposition Rationale"
+msgstr "Karar Gerekçesi"
+
+msgid "Justification of the disposition (mandatory)."
+msgstr "Kararın gerekçesi (zorunlu)."
+
+msgid "Decided By"
+msgstr "Karar Veren"
+
+msgid "Decision Date"
+msgstr "Karar Tarihi"
+
+msgid "Concession Justification"
+msgstr "Taviz Gerekçesi"
+
+msgid "Concession Approved By"
+msgstr "Tavizi Onaylayan"
+
+msgid "No Customer/Regulatory Objection"
+msgstr "Müşteri/Mevzuat Engeli Yok"
+
+msgid "Confirmed that no customer or regulatory rule forbids concession."
+msgstr "Tavize müşteri/mevzuat engeli olmadığı teyit edildi."
+
+msgid "Rework Instructions"
+msgstr "Yeniden İşleme Talimatı"
+
+msgid "Rework Adverse-Effect Assessment"
+msgstr "Olumsuz Etki Değerlendirmesi"
+
+msgid "Potential adverse effect of the rework on the product."
+msgstr "Yeniden işlemenin ürüne olası olumsuz etkisi."
+
+msgid "Re-Verification"
+msgstr "Tekrar Doğrulama"
+
+msgid "Acceptance criteria and result after rework (mandatory at closing)."
+msgstr "Yeniden işleme sonrası kabul kriteri ve sonucu (kapanışta zorunlu)."
+
+msgid "Re-Verified By"
+msgstr "Doğrulayan"
+
+msgid "Re-Verification Date"
+msgstr "Doğrulama Tarihi"
+
+msgid "Linked Manufacturing Order"
+msgstr "Bağlı Üretim Emri"
+
+msgid "Optional traceability link when rework runs through a new MO."
+msgstr "Yeniden işleme yeni ÜE üzerinden yürürse izlenebilirlik bağı."
+
+msgid "Vendor Return Transfer"
+msgstr "Tedarikçi İade Transferi"
+
+msgid "Closing Date"
+msgstr "Kapanış Tarihi"
+
+msgid "Closed By"
+msgstr "Kapatan"
+
+msgid "Days Open"
+msgstr "Açık Kalma (gün)"
+
+msgid "Days since reporting (management review metric)."
+msgstr "Raporlamadan beri geçen gün (yönetim metriği)."
+
+msgid "Days to Decide"
+msgstr "Karar Süresi (gün)"
+
+msgid "Days from reporting to decision (management review metric)."
+msgstr "Raporlamadan karara geçen gün (yönetim metriği)."
+
+msgid "Legacy ID"
+msgstr "Eski ID"
+
+msgid "Odoo 15 transfer id (migrated records only)."
+msgstr "Odoo 15 transfer id (yalnızca taşınan kayıtlar)."
+
+msgid "Legacy Record"
+msgstr "Eski Kayıt"
+
+msgid "Original Odoo 15 note, kept verbatim for audit."
+msgstr "Orijinal Odoo 15 notu, denetim için aynen saklanır."
+
+msgid "Legacy Parsed"
+msgstr "Eski Not Ayrıştırıldı"
+
+msgid "Active"
+msgstr "Aktif"
+
+msgid "NCR number must be unique."
+msgstr "NCR numarası benzersiz olmalı."
+
+msgid "Product"
+msgstr "Ürün"
+
+msgid "Quantity"
+msgstr "Miktar"
+
+msgid "Unit"
+msgstr "Birim"
+
+msgid "Lot/Serial"
+msgstr "Lot/Seri"
+
+msgid "Required for lot/serial tracked products."
+msgstr "Lot/seri takipli ürünlerde zorunlu."
+
+msgid "Internal move that placed this batch into the NCR location."
+msgstr "Bu partiyi NCR alanına taşıyan iç transfer."
+
+msgid "Segregation Move"
+msgstr "NCR'ye Alma Hareketi"
+
+msgid "Internal move executed at closing (return/concession/rework)."
+msgstr "Kapanışta yapılan iç transfer (iade/taviz/yeniden işleme)."
+
+msgid "Closing Move"
+msgstr "Kapanış Hareketi"
+
+msgid "Scrap order executed at closing (scrap decision)."
+msgstr "Kapanışta yapılan hurda işlemi (hurda kararı)."
+
+msgid "Scrap Order"
+msgstr "Hurda Emri"
+
+msgid "Line quantity must be positive."
+msgstr "Satır miktarı pozitif olmalı."
+
+msgid "Open NCR"
+msgstr "NCR Aç"
+
+msgid "NCR Creation Wizard"
+msgstr "NCR Açma Sihirbazı"
+
+msgid "One product batch to segregate."
+msgstr "NCR'ye alınacak bir ürün partisi."
+
+msgid "Wizard"
+msgstr "Sihirbaz"
+
+msgid "Collect NCR batches, then segregate and create the NCR."
+msgstr "NCR partilerini toplayın, NCR alanına alın ve NCR'yi oluşturun."
+
+msgid "MO Lines"
+msgstr "ÜE Satırları"
+
+msgid "Finished Product"
+msgstr "Mamul"
+
+msgid "Components"
+msgstr "Bileşenler"
+
+msgid "Which manufacturing order lines to load."
+msgstr "Hangi üretim emri satırlarının yükleneceği."
+
+msgid "Stock is taken from here into the NCR location."
+msgstr "Stok buradan NCR alanına alınır."
+
+msgid "Batches"
+msgstr "Partiler"
+
+msgid "Nonconformances"
+msgstr "Uygunsuzluklar"
+
+msgid "Nonconformance"
+msgstr "Uygunsuzluk"
+
+msgid "Nonconformance Analysis"
+msgstr "Uygunsuzluk Analizi"
+
+msgid "Submit for Review"
+msgstr "İncelemeye Gönder"
+
+msgid "Send Back"
+msgstr "Geri Gönder"
+
+msgid "Record Decision"
+msgstr "Kararı Kaydet"
+
+msgid "Close"
+msgstr "Kapat"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Report"
+msgstr "Rapor"
+
+msgid "Origin"
+msgstr "Köken"
+
+msgid "Identification & Evidence"
+msgstr "Tanım & Kanıt"
+
+msgid "Search Nonconformances"
+msgstr "Uygunsuzluk Ara"
+
+msgid "Open"
+msgstr "Açık"
+
+msgid "Awaiting Decision"
+msgstr "Karar Bekleyen"
+
+msgid "Field-Affected"
+msgstr "Sahada Etkili"
+
+msgid "CAPA Candidates"
+msgstr "CAPA Adayları"
+
+msgid "Conditional"
+msgstr "Tavizli"
+
+msgid "Group By"
+msgstr "Grupla"
+
+msgid "NCR Form"
+msgstr "NCR Formu"
+
+msgid "NCR Label"
+msgstr "NCR Etiketi"
+
+msgid "Segregate & Create NCR"
+msgstr "NCR'ye Al & NCR Oluştur"
+
+msgid "Discard"
+msgstr "Vazgeç"
+
+msgid "Load Finished Product"
+msgstr "Mamulü Yükle"
+
+msgid "Load Components"
+msgstr "Bileşenleri Yükle"
+
+msgid "Batches to Segregate"
+msgstr "Ayrılacak Partiler"
+
+msgid "Closure & Trace"
+msgstr "Kapanış & İz"
+
+msgid "Containment"
+msgstr "Muhafaza"
+
+msgid "Evaluation"
+msgstr "Değerlendirme"
+
+msgid "Decision"
+msgstr "Karar"
+
+msgid "The batches below will be moved to the NCR location and a draft NCR will be created. Continue only if the nonconformity is confirmed."
+msgstr "Aşağıdaki partiler NCR alanına taşınacak ve taslak NCR oluşturulacak. Yalnızca uygunsuzluk kesinse devam edin."
+
+msgid "Attach photos, measurements, and test files here: the decision maker reviews the text above together with every attachment on this record (chatter)."
+msgstr "Fotoğraf, ölçüm ve test dosyalarını buraya ekleyin: karar verici yukarıdaki yazıyla birlikte bu kayıttaki tüm ekleri inceler."
+
+msgid "Date"
+msgstr "Tarih"
+
+msgid "Qty"
+msgstr "Miktar"
+
+msgid "Decided by"
+msgstr "Karar veren"
+
+msgid "Evidence"
+msgstr "Kanıtlar"
+
+msgid "QC Check"
+msgstr "QC Kontrol"
+
+msgid "QC Checks"
+msgstr "QC Kontroller"
+
+msgid "QC Inspection Plan"
+msgstr "QC Kontrol Planı"
+
+msgid "QC Inspection Check"
+msgstr "QC Kontrol Kaydı"
+
+msgid "Inspection Plans"
+msgstr "Kontrol Planları"
+
+msgid "Inspection Checks"
+msgstr "Kontrol Kayıtları"
+
+msgid "Inspection Plan"
+msgstr "Kontrol Planı"
+
+msgid "Inspection Check"
+msgstr "Kontrol Kaydı"
+
+msgid "Plan Name"
+msgstr "Plan Adı"
+
+msgid "E.g. template code + revision."
+msgstr "Örn. şablon kodu + revizyon."
+
+msgid "Product Template"
+msgstr "Ürün Şablonu"
+
+msgid "Revision"
+msgstr "Revizyon"
+
+msgid "Only one active plan per template; checks always use the active one."
+msgstr "Şablon başına tek aktif plan; kontroller hep aktif planı kullanır."
+
+msgid "Instruction"
+msgstr "Talimat"
+
+msgid "Work instruction shown to the inspector during the check."
+msgstr "Kontrol sırasında denetçiye gösterilen iş talimatı."
+
+msgid "Prepared By"
+msgstr "Hazırlayan"
+
+msgid "Prepare Date"
+msgstr "Hazırlama Tarihi"
+
+msgid "Criteria"
+msgstr "Kriterler"
+
+msgid "QC Plan Criterion"
+msgstr "QC Plan Kriteri"
+
+msgid "Plan"
+msgstr "Plan"
+
+msgid "Sequence"
+msgstr "Sıra"
+
+msgid "Criterion"
+msgstr "Kriter"
+
+msgid "E.g. burr check, label content, drawing dimension."
+msgstr "Örn. çapak kontrolü, etiket bilgisi, resim ölçüsü."
+
+msgid "Guidance"
+msgstr "Yönlendirme"
+
+msgid "How to check this criterion."
+msgstr "Bu kriterin nasıl kontrol edileceği."
+
+msgid "Plan revision must be unique per product template."
+msgstr "Plan revizyonu şablon başına benzersiz olmalı."
+
+msgid "Only one active plan is allowed for %(tmpl)s."
+msgstr "%(tmpl)s için tek aktif plana izin var."
+
+msgid "Criteria of an inactive plan cannot change."
+msgstr "Pasif planın kriterleri değişemez."
+
+msgid "Criteria of an inactive plan cannot be deleted."
+msgstr "Pasif planın kriterleri silinemez."
+
+msgid "Check Number"
+msgstr "Kontrol No"
+
+msgid "In Progress"
+msgstr "Devam Ediyor"
+
+msgid "Done"
+msgstr "Tamamlandı"
+
+msgid "Checked Quantity"
+msgstr "Kontrol Edilen Miktar"
+
+msgid "Active plan at check time."
+msgstr "Kontrol anındaki aktif plan."
+
+msgid "Frozen revision number for audit."
+msgstr "Denetim için dondurulmuş revizyon no."
+
+msgid "Instruction Snapshot"
+msgstr "Talimat Anlık Kopyası"
+
+msgid "Plan instruction frozen at check time."
+msgstr "Kontrol anında dondurulmuş plan talimatı."
+
+msgid "Inspector"
+msgstr "Denetçi"
+
+msgid "Check Date"
+msgstr "Kontrol Tarihi"
+
+msgid "Verdict"
+msgstr "Hüküm"
+
+msgid "Pending"
+msgstr "Bekliyor"
+
+msgid "Pass"
+msgstr "Geçti"
+
+msgid "Fail"
+msgstr "Kaldı"
+
+msgid "Criteria Results"
+msgstr "Kriter Sonuçları"
+
+msgid "NCRs"
+msgstr "NCR'ler"
+
+msgid "Check number must be unique."
+msgstr "Kontrol no benzersiz olmalı."
+
+msgid "No active inspection plan for %(tmpl)s."
+msgstr "%(tmpl)s için aktif kontrol planı yok."
+
+msgid "Manufacturing order %(mo)s already has a check."
+msgstr "%(mo)s üretim emrinin zaten kontrolü var."
+
+msgid "This receipt line already has a check for %(product)s."
+msgstr "Bu irsaliye satırının %(product)s için zaten kontrolü var."
+
+msgid "Finish Check"
+msgstr "Kontrolü Bitir"
+
+msgid "Instruction & Results"
+msgstr "Talimat & Sonuçlar"
+
+msgid "Results"
+msgstr "Sonuçlar"
+
+msgid "Failed"
+msgstr "Kalanlar"
+
+msgid "Search Plans"
+msgstr "Plan Ara"
+
+msgid "Search Checks"
+msgstr "Kontrol Ara"
+
+msgid "QC Check Criterion Result"
+msgstr "QC Kriter Sonucu"
+
+msgid "Frozen from the plan revision."
+msgstr "Plan revizyonundan donduruldu."
+
+msgid "Not Checked"
+msgstr "Bakılmadı"
+
+msgid "Result"
+msgstr "Sonuç"
+
+msgid "Note"
+msgstr "Not"
+
+msgid "Results of a finished check cannot change."
+msgstr "Bitmiş kontrolün sonuçları değişemez."
+
+msgid "Results of a finished check cannot be deleted."
+msgstr "Bitmiş kontrolün sonuçları silinemez."
+
+msgid "Add at least one criterion result."
+msgstr "En az bir kriter sonucu ekleyin."
+
+msgid "Every criterion needs a pass/fail result."
+msgstr "Her kriterde geçti/kaldı sonucu olmalı."
+
+msgid "Could not create the NCR: %(error)s."
+msgstr "NCR oluşturulamadı: %(error)s."
+
+msgid "Status %(target)s can only be set by its button on %(ncr)s."
+msgstr "%(ncr)s kaydında %(target)s durumu yalnızca kendi butonuyla verilebilir."
+
+msgid "Source QC Check"
+msgstr "Kaynak QC Kontrol"
+
+msgid "Inspection check this NCR was opened from, if any."
+msgstr "Bu NCR'nin açıldığı kontrol kaydı (varsa)."
+
+msgid "Plan %(plan)s has no criteria; ask the admin to add some."
+msgstr "%(plan)s planında kriter yok; yöneticiden eklemesini isteyin."
+
+msgid "Finished checks or checks with NCRs cannot be deleted."
+msgstr "Bitmiş veya NCR'li kontroller silinemez."
+
+msgid "Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter."
+msgstr "Planı pasif yapmak onu dondurur: eski kontroller bu revizyonda kalır, yeni kontroller için şablonda başka aktif plan gerekir. Çizimler (PDF) sohbet üzerinden eklenir."
+
+msgid "Quality"
+msgstr "Kalite"
+
+# --- User-facing errors/warnings (exact msgids) ---
+msgid "Add at least one batch before confirming."
+msgstr "Onaylamadan önce en az bir parti ekleyin."
+
+msgid "Before %(target)s, fill in: %(label)s."
+msgstr "%(target)s öncesi doldurun: %(label)s."
+
+msgid "Before submitting, add at least one affected batch."
+msgstr "Göndermeden önce en az bir etkilenen parti ekleyin."
+
+msgid "Cancel %s"
+msgstr "İptal %s"
+
+msgid "Cancelled; quantity moved back to source."
+msgstr "İptal edildi; miktar kaynağa geri alındı."
+
+msgid "Closing %(ncr)s failed: %(error)s"
+msgstr "%(ncr)s kapatılamadı: %(error)s"
+
+msgid "Concession requires confirming no customer/regulatory objection."
+msgstr "Taviz için müşteri/mevzuat engeli olmadığı teyit edilmeli."
+
+msgid "Customer notification requires distributed product to be flagged."
+msgstr "Müşteri bildirimi için dağıtılmış ürün işaretlenmeli."
+
+msgid "Evaluate the nonconformity and record a disposition."
+msgstr "Uygunsuzluğu değerlendirip kararı yazın."
+
+msgid "Illegal transition %(src)s → %(dst)s on %(ncr)s."
+msgstr "%(ncr)s kaydında geçersiz geçiş %(src)s → %(dst)s."
+
+msgid "Inventory access is required to cancel %(ncr)s."
+msgstr "%(ncr)s iptali için stok yetkisi gerekli."
+
+msgid "Inventory access is required to close %(ncr)s. Ask your administrator for stock rights."
+msgstr "%(ncr)s kapatmak için stok yetkisi gerekli. Yöneticinizden stok yetkisi isteyin."
+
+msgid "Inventory access is required to open an NCR. Ask your administrator for stock rights."
+msgstr "NCR açmak için stok yetkisi gerekli. Yöneticinizden stok yetkisi isteyin."
+
+msgid "Lines can only be deleted while the NCR is a draft."
+msgstr "Satırlar yalnız NCR taslakken silinebilir."
+
+msgid "Lines can only change while the NCR is a draft."
+msgstr "Satırlar yalnız NCR taslakken değişebilir."
+
+msgid "Lines of %(ncr)s can only change in draft."
+msgstr "%(ncr)s satırları yalnız taslakken değişebilir."
+
+msgid "Lot %(lot)s does not belong to product %(product)s."
+msgstr "%(lot)s partisi %(product)s ürününe ait değil."
+
+msgid "Lot/serial is required for tracked product %(product)s."
+msgstr "Takipli %(product)s ürünü için lot/seri zorunlu."
+
+msgid "NCR %s"
+msgstr "NCR %s"
+
+msgid "NCR awaiting decision: %s"
+msgstr "Karar bekleyen NCR: %s"
+
+msgid "No disposition set; cannot close."
+msgstr "Karar seçilmeden kapatılamaz."
+
+msgid "No outgoing operation type in warehouse %(wh)s."
+msgstr "%(wh)s depoda giden operasyon tipi yok."
+
+msgid "Not enough quantity in %(loc)s for %(product)s; complete the scrap manually."
+msgstr "%(loc)s konumunda %(product)s için yetersiz miktar; hurdayı elle tamamlayın."
+
+msgid "Only %(avail)s available for %(product)s in %(loc)s."
+msgstr "%(loc)s konumunda %(product)s için yalnızca %(avail)s mevcut."
+
+msgid "Only draft or cancelled NCRs can be deleted."
+msgstr "Yalnızca taslak veya iptal NCR'ler silinebilir."
+
+msgid "Only the NCR Manager group can change %(ncr)s now."
+msgstr "%(ncr)s şu an yalnızca NCR Yönetici grubu değiştirebilir."
+
+msgid "Only the NCR Manager group can edit %(ncr)s in status %(state)s."
+msgstr "%(state)s durumundaki %(ncr)s kaydını yalnızca NCR Yönetici grubu düzenleyebilir."
+
+msgid "Only the NCR Manager group can move %(ncr)s forward."
+msgstr "%(ncr)s kaydını yalnızca NCR Yönetici grubu ilerletebilir."
+
+msgid "Only the reporter or a manager can cancel %(ncr)s."
+msgstr "%(ncr)s kaydını yalnızca raporlayan veya yönetici iptal edebilir."
+
+msgid "Only the reporter or a manager can edit draft %(ncr)s."
+msgstr "Taslak %(ncr)s kaydını yalnızca raporlayan veya yönetici düzenleyebilir."
+
+msgid "Opened from %(source)s; %(count)d batch(es) segregated to %(loc)s."
+msgstr "%(source)s kaynağından açıldı; %(count)d parti %(loc)s alanına alındı."
+
+msgid "Quantity must be positive for %(product)s."
+msgstr "%(product)s için miktar pozitif olmalı."
+
+msgid "Return transfer %(picking)s needs manual completion in Inventory."
+msgstr "%(picking)s iade transferi Stok menüsünde elle tamamlanmalı."
+
+msgid "Sent back to draft for correction."
+msgstr "Düzeltme için taslağa geri gönderildi."
+
+msgid "Serial tracked product %(product)s must move one unit at a time."
+msgstr "Seri takipli %(product)s ürünü tek seferde bir adet taşınmalı."
+
+msgid "Source location %(loc)s belongs to another company."
+msgstr "%(loc)s kaynak lokasyonu başka şirkete ait."
+
+msgid "Unit %(uom)s is not compatible with product %(product)s."
+msgstr "%(uom)s birimi %(product)s ürünüyle uyumsuz."
+
+msgid "Vendor return requires a vendor to be set."
+msgstr "Tedarikçi iadesi için tedarikçi seçilmeli."
+
+msgid "standalone"
+msgstr "Bağımsız"
+
+msgid "New NCRs always start as draft; use the buttons."
+msgstr "Yeni NCR'ler hep taslak başlar; butonları kullanın."
+
+msgid "NCRs cannot be duplicated; open a new one instead."
+msgstr "NCR kopyalanamaz; yenisini açın."
+
+msgid "Cancel the draft first so the quantity moves back."
+msgstr "Önce taslağı iptal edin ki miktar geri taşınsın."
+
+msgid "NCR location holds only %(avail)s of %(product)s; fix it manually before closing %(ncr)s."
+msgstr "NCR alanında %(product)s için yalnızca %(avail)s var; %(ncr)s kapatmadan önce elle düzeltin."
+
+msgid "No vendor location found; set a vendor with a vendor location first."
+msgstr "Tedarikçi lokasyonu bulunamadı; önce tedarikçi lokasyonu olan bir tedarikçi seçin."
+
+msgid "Deactivate the plan instead of deleting it."
+msgstr "Planı silmek yerine pasif yapın."

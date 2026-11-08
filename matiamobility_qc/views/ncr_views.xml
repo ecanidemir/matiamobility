@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List -->
+    <record id="view_ncr_list" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.list</field>
+        <field name="model">matiamobility.ncr</field>
+        <field name="arch" type="xml">
+            <list string="Nonconformances" default_order="id desc">
+                <field name="name"/>
+                <field name="report_date"/>
+                <field name="severity" decoration-danger="severity == 'critical'" decoration-warning="severity == 'major'"/>
+                <field name="state" decoration-info="state == 'submitted'" decoration-success="state == 'closed'" decoration-muted="state == 'cancelled'"/>
+                <field name="decision"/>
+                <field name="warehouse_id"/>
+                <field name="reporter_id"/>
+                <field name="days_open"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form -->
+    <record id="view_ncr_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.form</field>
+        <field name="model">matiamobility.ncr</field>
+        <field name="arch" type="xml">
+            <form string="Nonconformance">
+                <header>
+                    <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_back_to_draft" string="Send Back" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
+                    <button name="action_decide" string="Record Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
+                    <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Report">
+                            <field name="reporter_id"/>
+                            <field name="report_date"/>
+                            <field name="detected_at_location"/>
+                            <field name="severity"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="warehouse_id"/>
+                        </group>
+                        <group string="Origin">
+                            <field name="source_type"/>
+                            <field name="picking_id"/>
+                            <field name="production_id"/>
+                            <field name="qc_check_id"/>
+                            <field name="vendor_id"/>
+                            <field name="source_location_id"/>
+                            <field name="ncr_location_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Identification &amp; Evidence">
+                            <group>
+                                <field name="spec_not_met" colspan="2"/>
+                            </group>
+                            <field name="defect_description"/>
+                            <field name="corrective_proposal"/>
+                            <separator string="Affected Batches"/>
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list string="Batches" editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="lot_id"/>
+                                    <field name="origin_location_id" optional="show"/>
+                                    <field name="segregate_move_id" optional="hide" readonly="1"/>
+                                    <field name="closing_move_id" optional="hide" readonly="1"/>
+                                    <field name="scrap_id" optional="hide" readonly="1"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">Attach photos, measurements, and test files here: the decision maker reviews the text above together with every attachment on this record (chatter).</p>
+                        </page>
+                        <page string="Containment">
+                            <group>
+                                <field name="segregated"/>
+                                <field name="distributed_affected"/>
+                            </group>
+                            <field name="containment_actions"/>
+                            <field name="distributed_impact" invisible="not distributed_affected"/>
+                        </page>
+                        <page string="Evaluation">
+                            <group>
+                                <field name="risk_level"/>
+                                <field name="investigation_required"/>
+                                <field name="supplier_notified"/>
+                                <field name="supplier_notify_date" invisible="not supplier_notified"/>
+                                <field name="capa_required"/>
+                                <field name="capa_ref" invisible="not capa_required"/>
+                                <field name="customer_notification_required"/>
+                                <field name="regulatory_reporting"/>
+                                <field name="regulatory_ref" invisible="not regulatory_reporting"/>
+                            </group>
+                            <field name="risk_assessment"/>
+                            <field name="scope_note"/>
+                            <field name="investigation_note" invisible="not investigation_required"/>
+                            <field name="external_party_note"/>
+                            <field name="capa_rationale" invisible="not capa_required"/>
+                        </page>
+                        <page string="Decision">
+                            <group>
+                                <field name="decision"/>
+                                <field name="decider_id"/>
+                                <field name="decide_date"/>
+                                <field name="concession_approved_by" invisible="decision != 'conditional_accept'"/>
+                                <field name="customer_regulatory_ok" invisible="decision != 'conditional_accept'"/>
+                                <field name="rework_verified_by" invisible="decision != 'rework'"/>
+                                <field name="rework_verify_date" invisible="decision != 'rework'"/>
+                                <field name="linked_mo_id" invisible="decision != 'rework'"/>
+                            </group>
+                            <field name="decision_note"/>
+                            <field name="concession_justification" invisible="decision != 'conditional_accept'"/>
+                            <field name="rework_instructions" invisible="decision != 'rework'"/>
+                            <field name="rework_adverse_effect" invisible="decision != 'rework'"/>
+                            <field name="rework_verification" invisible="decision != 'rework'"/>
+                        </page>
+                        <page string="Closure &amp; Trace">
+                            <group>
+                                <field name="return_picking_id"/>
+                                <field name="close_date"/>
+                                <field name="closed_by"/>
+                                <field name="days_open"/>
+                                <field name="days_to_decide"/>
+                                <field name="legacy_id"/>
+                                <field name="legacy_note_parsed"/>
+                            </group>
+                            <field name="legacy_html" invisible="not legacy_html"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search -->
+    <record id="view_ncr_search" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.search</field>
+        <field name="model">matiamobility.ncr</field>
+        <field name="arch" type="xml">
+            <search string="Search Nonconformances">
+                <field name="name"/>
+                <field name="reporter_id"/>
+                <field name="vendor_id"/>
+                <filter string="Open" name="open" domain="[('state', 'in', ('draft', 'submitted', 'decided'))]"/>
+                <filter string="Awaiting Decision" name="awaiting" domain="[('state', '=', 'submitted')]"/>
+                <filter string="Critical" name="critical" domain="[('severity', '=', 'critical')]"/>
+                <filter string="Field-Affected" name="field" domain="[('distributed_affected', '=', True)]"/>
+                <filter string="CAPA Candidates" name="capa" domain="[('capa_required', '=', True)]"/>
+                <filter string="Scrap" name="scrap" domain="[('decision', '=', 'scrap')]"/>
+                <filter string="Vendor Return" name="vendor_return" domain="[('decision', '=', 'vendor_return')]"/>
+                <filter string="Rework" name="rework" domain="[('decision', '=', 'rework')]"/>
+                <filter string="Conditional" name="conditional" domain="[('decision', '=', 'conditional_accept')]"/>
+                <separator/>
+                <group>
+                    <filter string="Status" name="state" context="{'group_by': 'state'}"/>
+                    <filter string="Disposition" name="decision" context="{'group_by': 'decision'}"/>
+                    <filter string="Severity" name="severity" context="{'group_by': 'severity'}"/>
+                    <filter string="Warehouse" name="warehouse" context="{'group_by': 'warehouse_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Pivot -->
+    <record id="view_ncr_pivot" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.pivot</field>
+        <field name="model">matiamobility.ncr</field>
+        <field name="arch" type="xml">
+            <pivot string="Nonconformance Analysis">
+                <field name="decision" type="row"/>
+                <field name="severity" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_ncr" model="ir.actions.act_window">
+        <field name="name">Nonconformances</field>
+        <field name="res_model">matiamobility.ncr</field>
+        <field name="view_mode">list,form,pivot</field>
+    </record>
+</odoo>
