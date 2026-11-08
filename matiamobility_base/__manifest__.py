@@ -1,6 +1,6 @@
 {
     "name": "Matia Mobility Base",
-    "version": "19.0.2.0.0",
+    "version": "19.0.2.1.0",
     "category": "Matia",
     "summary": "Shared TR-specific base extensions (tax office registry, TCMB rates).",
     "description": """
@@ -32,6 +32,7 @@ noupdate="0" records only):
         "views/res_currency_views.xml",
         "data/l10n.tr.tax.office.csv",
         "data/cron_jobs.xml",
+        "data/module_update.xml",
     ],
     "installable": True,
     "application": False,
