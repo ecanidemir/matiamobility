@@ -1,17 +1,2066 @@
-# Translation of matiamobility_qc.
-# Copyright 2026 Matia Robotics
-# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-# NOTE: body entries removed temporarily (2026-11-08) because hand-written
-# entries lacked Odoo's mandatory `#. module:` + `#:` occurrence lines and
-# crashed install in translate.py PoFileReader. Full Turkish strings are
-# preserved in scratch/tr.po.full.bak and will be restored after a proper
-# Odoo export regenerates occurrences.
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* matiamobility_qc
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: matiamobility_qc 19.0.1.0.0\n"
+"Project-Id-Version: Odoo Server 19.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-07\n"
-"Language: tr\n"
+"POT-Creation-Date: 2026-11-08 12:21+0000\n"
+"PO-Revision-Date: 2026-11-08 12:21+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: matiamobility_qc
+#: model:ir.actions.report,print_report_name:matiamobility_qc.action_report_ncr
+msgid "'NCR-%s' % object.name"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.actions.report,print_report_name:matiamobility_qc.action_report_ncr_label
+msgid "'NCR-Label-%s' % object.name"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.actions.report,print_report_name:matiamobility_qc.action_report_qc_plan
+msgid ""
+"'Plan-%s-Rev%s' % ((object.product_tmpl_id.default_code or ''), "
+"object.version)"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verification
+msgid "Acceptance criteria and result after rework (mandatory at closing)."
+msgstr "Yeniden işleme sonrası kabul kriteri ve sonucu (kapanışta zorunlu)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_needaction
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_needaction
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_needaction
+msgid "Action Needed"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__active
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__active
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
+msgid "Active"
+msgstr "Aktif"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__plan_id
+msgid "Active plan at check time."
+msgstr "Kontrol anındaki aktif plan."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_ids
+msgid "Activities"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_state
+msgid "Activity State"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_type_icon
+msgid "Activity Type Icon"
+msgstr ""
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Add at least one batch before confirming."
+msgstr "Onaylamadan önce en az bir parti ekleyin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Add at least one criterion result."
+msgstr "En az bir kriter sonucu ekleyin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Affected Batches"
+msgstr "Etkilenen Partiler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__scope_note
+msgid "Affected batches/quantities incl. parent/child BOM where-used."
+msgstr "Etkilenen parti/miktarlar, üst/alt ürün ağacı kullanımlarıyla."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__distributed_impact
+msgid ""
+"Affected customers, batches, and quantities (mandatory when distributed)."
+msgstr "Etkilenen müşteri, parti ve miktarlar (dağıtım varsa zorunlu)."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid ""
+"Attach photos, measurements, and test files here: the decision maker reviews"
+" the text above together with every attachment on this record (chatter)."
+msgstr ""
+"Fotoğraf, ölçüm ve test dosyalarını buraya ekleyin: karar verici yukarıdaki "
+"yazıyla birlikte bu kayıttaki tüm ekleri inceler."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_attachment_count
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_attachment_count
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_attachment_count
+msgid "Attachment Count"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Awaiting Decision"
+msgstr "Karar Bekleyen"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid "Batches"
+msgstr "Partiler"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid "Batches to Segregate"
+msgstr "Ayrılacak Partiler"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Before %(target)s, fill in: %(label)s."
+msgstr "%(target)s öncesi doldurun: %(label)s."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Before submitting, add at least one affected batch."
+msgstr "Göndermeden önce en az bir etkilenen parti ekleyin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__capa_required
+msgid "CAPA Candidate"
+msgstr "CAPA Adayı"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "CAPA Candidates"
+msgstr "CAPA Adayları"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__capa_rationale
+msgid "CAPA Rationale"
+msgstr "CAPA Gerekçesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__capa_ref
+msgid "CAPA Reference"
+msgstr "CAPA Referansı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__capa_ref
+msgid "CAPA number/link (CAPA tracked outside this module for now)."
+msgstr "CAPA numarası/bağlantısı (şimdilik modül dışında izlenir)."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Cancel"
+msgstr "İptal"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Cancel %s"
+msgstr "İptal %s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Cancel the draft first so the quantity moves back."
+msgstr "Önce taslağı iptal edin ki miktar geri taşınsın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__state__cancelled
+msgid "Cancelled"
+msgstr "İptal Edildi"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Cancelled; quantity moved back to source."
+msgstr "İptal edildi; miktar kaynağa geri alındı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__check_id
+msgid "Check"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__check_date
+msgid "Check Date"
+msgstr "Kontrol Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__name
+msgid "Check Number"
+msgstr "Kontrol No"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+#: model:ir.model.constraint,message:matiamobility_qc.constraint_matiamobility_qc_check_name_unique
+msgid "Check number must be unique."
+msgstr "Kontrol no benzersiz olmalı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__product_uom_qty
+msgid "Checked Quantity"
+msgstr "Kontrol Edilen Miktar"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Close"
+msgstr "Kapat"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__state__closed
+msgid "Closed"
+msgstr "Kapalı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__closed_by
+msgid "Closed By"
+msgstr "Kapatan"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Closing %(ncr)s failed: %(error)s"
+msgstr "%(ncr)s kapatılamadı: %(error)s"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__close_date
+msgid "Closing Date"
+msgstr "Kapanış Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__closing_move_id
+msgid "Closing Move"
+msgstr "Kapanış Hareketi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Closure & Trace"
+msgstr "Kapanış & İz"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__company_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__company_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__company_id
+msgid "Company"
+msgstr "Şirket"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_wizard__mo_scope__component
+msgid "Components"
+msgstr "Bileşenler"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__concession_approved_by
+msgid "Concession Approved By"
+msgstr "Tavizi Onaylayan"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__concession_justification
+msgid "Concession Justification"
+msgstr "Taviz Gerekçesi"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Concession requires confirming no customer/regulatory objection."
+msgstr "Taviz için müşteri/mevzuat engeli olmadığı teyit edilmeli."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Conditional"
+msgstr "Tavizli"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__conditional_accept
+msgid "Conditional Acceptance"
+msgstr "Tavizli Kabul"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__customer_regulatory_ok
+msgid "Confirmed that no customer or regulatory rule forbids concession."
+msgstr "Tavize müşteri/mevzuat engeli olmadığı teyit edildi."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Containment"
+msgstr "Muhafaza"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__containment_actions
+msgid "Containment Actions"
+msgstr "Muhafaza Aksiyonları"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Could not create the NCR: %(error)s."
+msgstr "NCR oluşturulamadı: %(error)s."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__create_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__create_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__create_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__create_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__create_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__create_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__create_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__create_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__create_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__create_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__create_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__create_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__create_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__create_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Criteria"
+msgstr "Kriterler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "Criteria Results"
+msgstr "Kriter Sonuçları"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Criteria of an inactive plan cannot be deleted."
+msgstr "Pasif planın kriterleri silinemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Criteria of an inactive plan cannot change."
+msgstr "Pasif planın kriterleri değişemez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__criterion
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__name
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
+msgid "Criterion"
+msgstr "Kriter"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__severity__critical
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Critical"
+msgstr "Kritik"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__capa_required
+msgid "Critical, recurring, field-affecting, or systemic supplier issue."
+msgstr "Kritik, tekrarlayan, sahayı etkileyen veya sistemik tedarikçi sorunu."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__customer_notification_required
+msgid "Customer Notification Required"
+msgstr "Müşteri Bildirimi Gerekli"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Customer notification requires distributed product to be flagged."
+msgstr "Müşteri bildirimi için dağıtılmış ürün işaretlenmeli."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Date"
+msgstr "Tarih"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__days_open
+msgid "Days Open"
+msgstr "Açık Kalma (gün)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__days_to_decide
+msgid "Days from reporting to decision (management review metric)."
+msgstr "Raporlamadan karara geçen gün (yönetim metriği)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__days_open
+msgid "Days since reporting (management review metric)."
+msgstr "Raporlamadan beri geçen gün (yönetim metriği)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__days_to_decide
+msgid "Days to Decide"
+msgstr "Karar Süresi (gün)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Deactivate the plan instead of deleting it."
+msgstr "Planı silmek yerine pasif yapın."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid ""
+"Deactivating a plan freezes it: past checks keep this revision, new checks "
+"require another active plan for the template. Drawings (PDF) are attached "
+"via the chatter."
+msgstr ""
+"Planı pasif yapmak onu dondurur: eski kontroller bu revizyonda kalır, "
+"yeni kontroller için şablonda başka aktif plan gerekir. Çizimler (PDF) "
+"sohbet üzerinden eklenir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__state__decided
+msgid "Decided"
+msgstr "Karar Verildi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decider_id
+msgid "Decided By"
+msgstr "Karar Veren"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Decided by"
+msgstr "Karar veren"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Decision"
+msgstr "Karar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decide_date
+msgid "Decision Date"
+msgstr "Karar Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__detected_at_location
+msgid "Detected At"
+msgstr "Tespit Yeri"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Detected at"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid "Discard"
+msgstr "Vazgeç"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__display_name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__display_name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__display_name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__display_name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__display_name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__display_name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__display_name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__display_name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__display_name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_stock_picking__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decision
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Disposition"
+msgstr "Karar"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decision_note
+msgid "Disposition Rationale"
+msgstr "Karar Gerekçesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__distributed_affected
+msgid "Distributed Product Affected"
+msgstr "Dağıtılmış Ürün Etkilendi"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__distributed_impact
+msgid "Distribution Impact"
+msgstr "Dağıtım Etkisi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__state__done
+msgid "Done"
+msgstr "Tamamlandı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__state__draft
+msgid "Draft"
+msgstr "Taslak"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__spec_not_met
+msgid "Drawing, paragraph, or specification that was not met."
+msgstr "Karşılanmayan çizim, madde veya şartname."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__name
+msgid "E.g. burr check, label content, drawing dimension."
+msgstr "Örn. çapak kontrolü, etiket bilgisi, resim ölçüsü."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__name
+msgid "E.g. template code + revision."
+msgstr "Örn. şablon kodu + revizyon."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Evaluate the nonconformity and record a disposition."
+msgstr "Uygunsuzluğu değerlendirip kararı yazın."
+
+#. module: matiamobility_qc
+#: model:res.groups,comment:matiamobility_qc.group_ncr_manager
+msgid "Evaluates NCRs, records dispositions, closes NCRs."
+msgstr ""
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Evaluation"
+msgstr "Değerlendirme"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Every criterion needs a pass/fail result."
+msgstr "Her kriterde geçti/kaldı sonucu olmalı."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Evidence"
+msgstr "Kanıtlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__external_party_note
+msgid "External Party Notes"
+msgstr "Harici Taraf Notları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__supplier_notified
+msgid "External Party Notified"
+msgstr "Harici Tarafa Bildirildi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__verdict__fail
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check_line__result__fail
+msgid "Fail"
+msgstr "Kaldı"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_search
+msgid "Failed"
+msgstr "Kalanlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__detected_at_location__field
+msgid "Field / Customer"
+msgstr "Saha / Müşteri"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Field-Affected"
+msgstr "Sahada Etkili"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__detected_at_location__final
+msgid "Final Inspection"
+msgstr "Final Kontrol"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "Finish Check"
+msgstr "Kontrolü Bitir"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_wizard__mo_scope__finished
+msgid "Finished Product"
+msgstr "Mamul"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Finished checks or checks with NCRs cannot be deleted."
+msgstr "Bitmiş veya NCR'li kontroller silinemez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_follower_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_follower_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_follower_ids
+msgid "Followers"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_partner_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_partner_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_partner_ids
+msgid "Followers (Partners)"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_line__criterion
+msgid "Frozen from the plan revision."
+msgstr "Plan revizyonundan donduruldu."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__plan_version
+msgid "Frozen revision number for audit."
+msgstr "Denetim için dondurulmuş revizyon no."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__guidance
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__note
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
+msgid "Guidance"
+msgstr "Yönlendirme"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__has_message
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__has_message
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__has_message
+msgid "Has Message"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__risk_level__high
+msgid "High"
+msgstr "Yüksek"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__note
+msgid "How to check this criterion."
+msgstr "Bu kriterin nasıl kontrol edileceği."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_stock_picking__id
+msgid "ID"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_exception_icon
+msgid "Icon"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr ""
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Identification & Evidence"
+msgstr "Tanım & Kanıt"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__message_needaction
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__message_needaction
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__message_has_error
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__message_has_sms_error
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__message_has_error
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__message_has_sms_error
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__message_has_error
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Illegal transition %(src)s → %(dst)s on %(ncr)s."
+msgstr "%(ncr)s kaydında geçersiz geçiş %(src)s → %(dst)s."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__risk_assessment
+msgid "Impact on safety, performance, and compliance (ISO 14971 reference)."
+msgstr "Güvenlik, performans ve mevzuata etki (ISO 14971 atfı)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__state__draft
+msgid "In Progress"
+msgstr "Devam Ediyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__detected_at_location__in_process
+msgid "In-Process"
+msgstr "Proses İçi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__detected_at_location__incoming
+msgid "Incoming Inspection"
+msgstr "Girdi Kontrol"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "Inspection Check"
+msgstr "Kontrol Kaydı"
+
+#. module: matiamobility_qc
+#: model:ir.actions.act_window,name:matiamobility_qc.action_qc_check
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_check_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_list
+msgid "Inspection Checks"
+msgstr "Kontrol Kayıtları"
+
+#. module: matiamobility_qc
+#: model:ir.actions.report,name:matiamobility_qc.action_report_qc_plan
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Inspection Plan"
+msgstr "Kontrol Planı"
+
+#. module: matiamobility_qc
+#: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plan_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_list
+msgid "Inspection Plans"
+msgstr "Kontrol Planları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__qc_check_id
+msgid "Inspection check this NCR was opened from, if any."
+msgstr "Bu NCR'nin açıldığı kontrol kaydı (varsa)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__inspector_id
+msgid "Inspector"
+msgstr "Denetçi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__html_instruction
+msgid "Instruction"
+msgstr "Talimat"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "Instruction & Results"
+msgstr "Talimat & Sonuçlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__plan_html
+msgid "Instruction Snapshot"
+msgstr "Talimat Anlık Kopyası"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__closing_move_id
+msgid "Internal move executed at closing (return/concession/rework)."
+msgstr "Kapanışta yapılan iç transfer (iade/taviz/yeniden işleme)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__segregate_move_id
+msgid "Internal move that placed this batch into the NCR location."
+msgstr "Bu partiyi NCR alanına taşıyan iç transfer."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Inventory access is required to cancel %(ncr)s."
+msgstr "%(ncr)s iptali için stok yetkisi gerekli."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid ""
+"Inventory access is required to close %(ncr)s. Ask your administrator for "
+"stock rights."
+msgstr ""
+"%(ncr)s kapatmak için stok yetkisi gerekli. Yöneticinizden stok yetkisi "
+"isteyin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid ""
+"Inventory access is required to open an NCR. Ask your administrator for "
+"stock rights."
+msgstr ""
+"NCR açmak için stok yetkisi gerekli. Yöneticinizden stok yetkisi isteyin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__investigation_note
+msgid "Investigation Notes"
+msgstr "Soruşturma Notları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__investigation_required
+msgid "Investigation Required"
+msgstr "Soruşturma Gerekli"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_is_follower
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_is_follower
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_is_follower
+msgid "Is Follower"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision_note
+msgid "Justification of the disposition (mandatory)."
+msgstr "Kararın gerekçesi (zorunlu)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__write_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__write_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__write_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__write_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__write_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__write_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__write_uid
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__write_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__write_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__write_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__write_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__write_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__write_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__write_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__legacy_id
+msgid "Legacy ID"
+msgstr "Eski ID"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__legacy_note_parsed
+msgid "Legacy Parsed"
+msgstr "Eski Not Ayrıştırıldı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__legacy_html
+msgid "Legacy Record"
+msgstr "Eski Kayıt"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+#: model:ir.model.constraint,message:matiamobility_qc.constraint_matiamobility_ncr_line_qty_positive
+msgid "Line quantity must be positive."
+msgstr "Satır miktarı pozitif olmalı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "Lines can only be deleted while the NCR is a draft."
+msgstr "Satırlar yalnız NCR taslakken silinebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "Lines can only change while the NCR is a draft."
+msgstr "Satırlar yalnız NCR taslakken değişebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "Lines of %(ncr)s can only change in draft."
+msgstr "%(ncr)s satırları yalnız taslakken değişebilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__linked_mo_id
+msgid "Linked Manufacturing Order"
+msgstr "Bağlı Üretim Emri"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid "Load Components"
+msgstr "Bileşenleri Yükle"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid "Load Finished Product"
+msgstr "Mamulü Yükle"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__source_location_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__origin_location_id
+msgid "Location the quantity was segregated from."
+msgstr "Miktarın alındığı lokasyon."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Lot %(lot)s does not belong to product %(product)s."
+msgstr "%(lot)s partisi %(product)s ürününe ait değil."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__lot_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__lot_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__lot_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Lot/Serial"
+msgstr "Lot/Seri"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr_label
+msgid "Lot/Serial:"
+msgstr ""
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Lot/serial is required for tracked product %(product)s."
+msgstr "Takipli %(product)s ürünü için lot/seri zorunlu."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__risk_level__low
+msgid "Low"
+msgstr "Düşük"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__mo_scope
+msgid "MO Lines"
+msgstr "ÜE Satırları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__severity__major
+msgid "Major"
+msgstr "Majör"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision
+msgid "Manager's disposition. Set during evaluation."
+msgstr "Karar yetkilisinin bertaraf kararı. Değerlendirmede yazılır."
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_mrp_production
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__source_type__production
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_wizard__source_type__production
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__source_type__production
+msgid "Manufacturing Order"
+msgstr "Üretim Emri"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Manufacturing order %(mo)s already has a check."
+msgstr "%(mo)s üretim emrinin zaten kontrolü var."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__production_id
+msgid "Manufacturing order the NCR was opened from, if any."
+msgstr "NCR'nin açıldığı üretim emri (varsa)."
+
+#. module: matiamobility_qc
+#: model:ir.module.category,name:matiamobility_qc.module_category_ncr
+msgid "Matia NCR"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__risk_level__medium
+msgid "Medium"
+msgstr "Orta"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_has_error
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_has_error
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_has_error
+msgid "Message Delivery error"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_ids
+msgid "Messages"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__severity__minor
+msgid "Minor"
+msgstr "Minör"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__ncr_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr_label
+msgid "NCR"
+msgstr "NCR"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "NCR %s"
+msgstr "NCR %s"
+
+#. module: matiamobility_qc
+#: model:res.groups.privilege,name:matiamobility_qc.privilege_ncr
+msgid "NCR Access"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_wizard
+msgid "NCR Creation Wizard"
+msgstr "NCR Açma Sihirbazı"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_wizard_line
+msgid "NCR Creation Wizard Line"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.actions.report,name:matiamobility_qc.action_report_ncr
+msgid "NCR Form"
+msgstr "NCR Formu"
+
+#. module: matiamobility_qc
+#: model:ir.actions.report,name:matiamobility_qc.action_report_ncr_label
+msgid "NCR Label"
+msgstr "NCR Etiketi"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_line
+msgid "NCR Line"
+msgstr "NCR Satırı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__ncr_location_id
+msgid "NCR Location"
+msgstr "NCR Alanı"
+
+#. module: matiamobility_qc
+#: model:res.groups,name:matiamobility_qc.group_ncr_manager
+msgid "NCR Manager"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__name
+msgid "NCR Number"
+msgstr "NCR Numarası"
+
+#. module: matiamobility_qc
+#: model:res.groups,name:matiamobility_qc.group_ncr_user
+msgid "NCR Reporter"
+msgstr ""
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR awaiting decision: %s"
+msgstr "Karar bekleyen NCR: %s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid ""
+"NCR location holds only %(avail)s of %(product)s; fix it manually before "
+"closing %(ncr)s."
+msgstr ""
+"NCR alanında %(product)s için yalnızca %(avail)s var; %(ncr)s kapatmadan "
+"önce elle düzeltin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.constraint,message:matiamobility_qc.constraint_matiamobility_ncr_name_unique
+msgid "NCR number must be unique."
+msgstr "NCR numarası benzersiz olmalı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__ncr_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "NCRs"
+msgstr "NCR'ler"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCRs cannot be duplicated; open a new one instead."
+msgstr "NCR kopyalanamaz; yenisini açın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "New"
+msgstr ""
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "New NCRs always start as draft; use the buttons."
+msgstr "Yeni NCR'ler hep taslak başlar; butonları kullanın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_summary
+msgid "Next Activity Summary"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_type_id
+msgid "Next Activity Type"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__customer_regulatory_ok
+msgid "No Customer/Regulatory Objection"
+msgstr "Müşteri/Mevzuat Engeli Yok"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "No active inspection plan for %(tmpl)s."
+msgstr "%(tmpl)s için aktif kontrol planı yok."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No disposition set; cannot close."
+msgstr "Karar seçilmeden kapatılamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No outgoing operation type in warehouse %(wh)s."
+msgstr "%(wh)s depoda giden operasyon tipi yok."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No vendor location found; set a vendor with a vendor location first."
+msgstr ""
+"Tedarikçi lokasyonu bulunamadı; önce tedarikçi lokasyonu olan bir tedarikçi "
+"seçin."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Nonconformance"
+msgstr "Uygunsuzluk"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_pivot
+msgid "Nonconformance Analysis"
+msgstr "Uygunsuzluk Analizi"
+
+#. module: matiamobility_qc
+#: model:ir.actions.act_window,name:matiamobility_qc.action_ncr
+#: model:ir.ui.menu,name:matiamobility_qc.menu_ncr_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_list
+msgid "Nonconformances"
+msgstr "Uygunsuzluklar"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr
+msgid "Nonconforming Product Report"
+msgstr "Uygunsuz Ürün Raporu"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__defect_description
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Nonconformity Description"
+msgstr "Uygunsuzluk Tanımı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check_line__result__unset
+msgid "Not Checked"
+msgstr "Bakılmadı"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid ""
+"Not enough quantity in %(loc)s for %(product)s; complete the scrap manually."
+msgstr ""
+"%(loc)s konumunda %(product)s için yetersiz miktar; hurdayı elle tamamlayın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__note
+msgid "Note"
+msgstr "Not"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__supplier_notify_date
+msgid "Notification Date"
+msgstr "Bildirim Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_needaction_counter
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_needaction_counter
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_needaction_counter
+msgid "Number of Actions"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_has_error_counter
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_has_error_counter
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_has_error_counter
+msgid "Number of errors"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__message_needaction_counter
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__message_needaction_counter
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__message_has_error_counter
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__message_has_error_counter
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__defect_description
+msgid "Objective description of the deviation plus the reporter's proposal."
+msgstr "Sapmanın nesnel tanımı ve raporlayanın önerisi."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__legacy_id
+msgid "Odoo 15 transfer id (migrated records only)."
+msgstr "Odoo 15 transfer id (yalnızca taşınan kayıtlar)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Only %(avail)s available for %(product)s in %(loc)s."
+msgstr "%(loc)s konumunda %(product)s için yalnızca %(avail)s mevcut."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only draft or cancelled NCRs can be deleted."
+msgstr "Yalnızca taslak veya iptal NCR'ler silinebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Only one active plan is allowed for %(tmpl)s."
+msgstr "%(tmpl)s için tek aktif plana izin var."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__active
+msgid "Only one active plan per template; checks always use the active one."
+msgstr "Şablon başına tek aktif plan; kontroller hep aktif planı kullanır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only the NCR Manager group can change %(ncr)s now."
+msgstr "%(ncr)s şu an yalnızca NCR Yönetici grubu değiştirebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only the NCR Manager group can edit %(ncr)s in status %(state)s."
+msgstr ""
+"%(state)s durumundaki %(ncr)s kaydını yalnızca NCR Yönetici grubu düzenleyebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only the NCR Manager group can move %(ncr)s forward."
+msgstr "%(ncr)s kaydını yalnızca NCR Yönetici grubu ilerletebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only the reporter or a manager can cancel %(ncr)s."
+msgstr "%(ncr)s kaydını yalnızca raporlayan veya yönetici iptal edebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only the reporter or a manager can edit draft %(ncr)s."
+msgstr ""
+"Taslak %(ncr)s kaydını yalnızca raporlayan veya yönetici düzenleyebilir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_search
+msgid "Open"
+msgstr "Açık"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_picking_form_ncr_button
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "Open NCR"
+msgstr "NCR Aç"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Opened from %(source)s; %(count)d batch(es) segregated to %(loc)s."
+msgstr ""
+"%(source)s kaynağından açıldı; %(count)d parti %(loc)s alanına alındı."
+
+#. module: matiamobility_qc
+#: model:res.groups,comment:matiamobility_qc.group_ncr_user
+msgid "Opens NCRs and files reports; decides nothing."
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__linked_mo_id
+msgid "Optional traceability link when rework runs through a new MO."
+msgstr "Yeniden işleme yeni ÜE üzerinden yürürse izlenebilirlik bağı."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Origin"
+msgstr "Köken"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__legacy_html
+msgid "Original Odoo 15 note, kept verbatim for audit."
+msgstr "Orijinal Odoo 15 notu, denetim için aynen saklanır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__verdict__pass
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check_line__result__pass
+msgid "Pass"
+msgstr "Geçti"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__verdict__pending
+msgid "Pending"
+msgstr "Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__ncr_location_id
+msgid "Per-warehouse segregation location (auto-resolved)."
+msgstr "Depo başına ayırma lokasyonu (otomatik bulunur)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__plan_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__plan_id
+msgid "Plan"
+msgstr "Plan"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Plan %(plan)s has no criteria; ask the admin to add some."
+msgstr "%(plan)s planında kriter yok; yöneticiden eklemesini isteyin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__name
+msgid "Plan Name"
+msgstr "Plan Adı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__plan_version
+msgid "Plan Revision"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__plan_html
+msgid "Plan instruction frozen at check time."
+msgstr "Kontrol anında dondurulmuş plan talimatı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+#: model:ir.model.constraint,message:matiamobility_qc.constraint_matiamobility_qc_plan_name_version_unique
+msgid "Plan revision must be unique per product template."
+msgstr "Plan revizyonu şablon başına benzersiz olmalı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_adverse_effect
+msgid "Potential adverse effect of the rework on the product."
+msgstr "Yeniden işlemenin ürüne olası olumsuz etkisi."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__prepare_date
+msgid "Prepare Date"
+msgstr "Hazırlama Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__prepared_by
+msgid "Prepared By"
+msgstr "Hazırlayan"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__detected_at_location
+msgid "Process stage where the nonconformity was found."
+msgstr "Uygunsuzluğun bulunduğu proses aşaması."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__product_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__product_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__product_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Product"
+msgstr "Ürün"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__product_tmpl_id
+msgid "Product Template"
+msgstr "Ürün Şablonu"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
+msgid "QC Check"
+msgstr "QC Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_qc_check_line
+msgid "QC Check Criterion Result"
+msgstr "QC Kriter Sonucu"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_picking_form_ncr_button
+msgid "QC Checks"
+msgstr "QC Kontroller"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_qc_check
+msgid "QC Inspection Check"
+msgstr "QC Kontrol Kaydı"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_qc_plan
+msgid "QC Inspection Plan"
+msgstr "QC Kontrol Planı"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_qc_plan_line
+msgid "QC Plan Criterion"
+msgstr "QC Plan Kriteri"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Qty"
+msgstr "Miktar"
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_root
+msgid "Quality"
+msgstr "Kalite"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__product_uom_qty
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__product_uom_qty
+msgid "Quantity"
+msgstr "Miktar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__segregated
+msgid "Quantity moved to the NCR location (system set)."
+msgstr "NCR alanına taşınan miktar (sistem yazar)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Quantity must be positive for %(product)s."
+msgstr "%(product)s için miktar pozitif olmalı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_verification
+msgid "Re-Verification"
+msgstr "Tekrar Doğrulama"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_verify_date
+msgid "Re-Verification Date"
+msgstr "Doğrulama Tarihi"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_verified_by
+msgid "Re-Verified By"
+msgstr "Doğrulayan"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Record Decision"
+msgstr "Kararı Kaydet"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__regulatory_ref
+msgid "Regulatory Reference"
+msgstr "Mevzuat Referansı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__regulatory_reporting
+msgid "Regulatory Reporting"
+msgstr "Mevzuat Bildirimi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Report"
+msgstr "Rapor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__report_date
+msgid "Report Date"
+msgstr "Rapor Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__reporter_id
+msgid "Reported By"
+msgstr "Raporlayan"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Reported by"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__corrective_proposal
+msgid "Reporter Proposal"
+msgstr "Raporlayan Önerisi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__corrective_proposal
+msgid "Reporter's suggested handling (non-binding)."
+msgstr "Raporlayanın önerdiği işlem (bağlayıcı değil)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__lot_id
+msgid "Required for lot/serial tracked products."
+msgstr "Lot/seri takipli ürünlerde zorunlu."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__spec_not_met
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Requirement Not Met"
+msgstr "Karşılanmayan Şart"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_user_id
+msgid "Responsible User"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__external_party_note
+msgid "Responsible supplier/person and notification record."
+msgstr "Sorumlu tedarikçi/kişi ve bildirim kaydı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__vendor_id
+msgid "Responsible vendor (incoming source or vendor-return target)."
+msgstr "Sorumlu tedarikçi (gelen kaynak veya iade hedefi)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__result
+msgid "Result"
+msgstr "Sonuç"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "Results"
+msgstr "Sonuçlar"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Results of a finished check cannot be deleted."
+msgstr "Bitmiş kontrolün sonuçları silinemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Results of a finished check cannot change."
+msgstr "Bitmiş kontrolün sonuçları değişemez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__return_stock
+msgid "Return to Stock"
+msgstr "Stoğa İade"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__vendor_return
+msgid "Return to Vendor"
+msgstr "Tedarikçiye İade"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Return transfer %(picking)s needs manual completion in Inventory."
+msgstr "%(picking)s iade transferi Stok menüsünde elle tamamlanmalı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__version
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
+msgid "Revision"
+msgstr "Revizyon"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__rework
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Rework"
+msgstr "Yeniden İşleme"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_adverse_effect
+msgid "Rework Adverse-Effect Assessment"
+msgstr "Olumsuz Etki Değerlendirmesi"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_instructions
+msgid "Rework Instructions"
+msgstr "Yeniden İşleme Talimatı"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__risk_assessment
+msgid "Risk Assessment"
+msgstr "Risk Değerlendirmesi"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__risk_level
+msgid "Risk Level"
+msgstr "Risk Düzeyi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Risk:"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_has_sms_error
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_has_sms_error
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr ""
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__scope_note
+msgid "Scope"
+msgstr "Kapsam"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__scrap
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Scrap"
+msgstr "Hurda"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__scrap_id
+msgid "Scrap Order"
+msgstr "Hurda Emri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__scrap_id
+msgid "Scrap order executed at closing (scrap decision)."
+msgstr "Kapanışta yapılan hurda işlemi (hurda kararı)."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_search
+msgid "Search Checks"
+msgstr "Kontrol Ara"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Search Nonconformances"
+msgstr "Uygunsuzluk Ara"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
+msgid "Search Plans"
+msgstr "Plan Ara"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid "Segregate & Create NCR"
+msgstr "NCR'ye Al & NCR Oluştur"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__segregated
+msgid "Segregated"
+msgstr "NCR'ye Alındı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__product_uom_qty
+msgid "Segregated quantity in the line unit."
+msgstr "Satır birimiyle ayrılan miktar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__segregate_move_id
+msgid "Segregation Move"
+msgstr "NCR'ye Alma Hareketi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Send Back"
+msgstr "Geri Gönder"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Sent back to draft for correction."
+msgstr "Düzeltme için taslağa geri gönderildi."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__sequence
+msgid "Sequence"
+msgstr "Sıra"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Serial tracked product %(product)s must move one unit at a time."
+msgstr "Seri takipli %(product)s ürünü tek seferde bir adet taşınmalı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__severity
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Severity"
+msgstr "Şiddet"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__source_type
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__source_type
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__source_type
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Source"
+msgstr "Kaynak"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__source_location_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__origin_location_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__source_location_id
+msgid "Source Location"
+msgstr "Kaynak Lokasyon"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__production_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__production_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__production_id
+msgid "Source Manufacturing Order"
+msgstr "Kaynak Üretim Emri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__qc_check_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__qc_check_id
+msgid "Source QC Check"
+msgstr "Kaynak QC Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__picking_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__picking_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__picking_id
+msgid "Source Transfer"
+msgstr "Kaynak Transfer"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Source location %(loc)s belongs to another company."
+msgstr "%(loc)s kaynak lokasyonu başka şirkete ait."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__source_type__standalone
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_wizard__source_type__standalone
+msgid "Standalone"
+msgstr "Bağımsız"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__state
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__state
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Status"
+msgstr "Durum"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Status %(target)s can only be set by its button on %(ncr)s."
+msgstr ""
+"%(ncr)s kaydında %(target)s durumu yalnızca kendi butonuyla verilebilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__source_location_id
+msgid "Stock is taken from here into the NCR location."
+msgstr "Stok buradan NCR alanına alınır."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Submit for Review"
+msgstr "İncelemeye Gönder"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid ""
+"The batches below will be moved to the NCR location and a draft NCR will be "
+"created. Continue only if the nonconformity is confirmed."
+msgstr ""
+"Aşağıdaki partiler NCR alanına taşınacak ve taslak NCR oluşturulacak. "
+"Yalnızca uygunsuzluk kesinse devam edin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "This receipt line already has a check for %(product)s."
+msgstr "Bu irsaliye satırının %(product)s için zaten kontrolü var."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__distributed_affected
+msgid "Tick when the same batch may already be delivered."
+msgstr "Aynı parti teslim edilmiş olabilirse işaretleyin."
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_stock_picking
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__source_type__picking
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_wizard__source_type__picking
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__source_type__picking
+msgid "Transfer"
+msgstr "Transfer"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__picking_id
+msgid "Transfer the NCR was opened from, if any."
+msgstr "NCR'nin açıldığı transfer (varsa)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__state__submitted
+msgid "Under Review"
+msgstr "İncelemede"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__uom_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__uom_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__uom_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Unit"
+msgstr "Birim"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Unit %(uom)s is not compatible with product %(product)s."
+msgstr "%(uom)s birimi %(product)s ürünüyle uyumsuz."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__vendor_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__vendor_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Vendor"
+msgstr "Tedarikçi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Vendor Return"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_picking_id
+msgid "Vendor Return Transfer"
+msgstr "Tedarikçi İade Transferi"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Vendor return requires a vendor to be set."
+msgstr "Tedarikçi iadesi için tedarikçi seçilmeli."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__verdict
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_search
+msgid "Verdict"
+msgstr "Hüküm"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__warehouse_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__warehouse_id
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__detected_at_location__warehouse
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Warehouse"
+msgstr "Depo"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__warehouse_id
+msgid "Warehouse whose NCR location holds the segregated quantity."
+msgstr "Ayrılan miktarı tutan NCR alanının deposu."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__website_message_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__website_message_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__website_message_ids
+msgid "Website Messages"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__website_message_ids
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__website_message_ids
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__website_message_ids
+msgid "Website communication history"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__containment_actions
+msgid "What was done to prevent further distribution or use."
+msgstr "Dağıtımı/kullanımı önlemek için yapılanlar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__mo_scope
+msgid "Which manufacturing order lines to load."
+msgstr "Hangi üretim emri satırlarının yükleneceği."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__wizard_id
+msgid "Wizard"
+msgstr "Sihirbaz"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__html_instruction
+msgid "Work instruction shown to the inspector during the check."
+msgstr "Kontrol sırasında denetçiye gösterilen iş talimatı."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
+msgid "on"
+msgstr ""
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "picking_id"
+msgstr ""
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "standalone"
+msgstr "Bağımsız"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
+msgid "— Prepared by"
+msgstr ""
