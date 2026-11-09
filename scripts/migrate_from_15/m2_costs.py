@@ -50,6 +50,16 @@ by_co = collections.Counter(co for _, co in cost)
 print(f"sirket dagilimi: {dict(by_co)} (1=TR, 2=US)", flush=True)
 zero = sum(1 for v in cost.values() if not v)
 print(f"sifir degerli: {zero}", flush=True)
+# 2026-11-07 bulgusu: tek sirkette maliyeti olan urunde diger sirket
+# okumasi fallback ile obur sirketin degerini gosteriyor -> eksik
+# sirket acikca 0.0 yazilir (BLOKOR-2 duzeltmesi).
+_fill = 0
+for tid in set(log.values()):
+    for co in (1, 2):
+        if (tid, co) not in cost:
+            cost[(tid, co)] = 0.0
+            _fill += 1
+print(f"eksik-sirket 0.0 doldurma: {_fill}", flush=True)
 
 def set_company(co):
     m19.execute_kw(DB, i19, pwd, "res.users", "write", [[2], {"company_id": co}])

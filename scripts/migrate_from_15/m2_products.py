@@ -69,6 +69,7 @@ for r in rows:
         "uom_id": uom19[t["uom_id"][1]],
         "tracking": t.get("tracking") or "none",
         "type": "service" if t.get("type") == "service" else "consu",
+        "is_storable": t.get("type") == "product",
         "sale_ok": hed in ("Finished Goods", "Semi-Finished"),
         "purchase_ok": bool(t.get("purchase_ok")),
         "active": r["durum"] == "aktif",

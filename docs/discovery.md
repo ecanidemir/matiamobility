@@ -208,3 +208,347 @@
 
 - odoo-reviewer 12 baslik buldu: 6 kritik (yetim stok silme, create/copy bypass, kapanis stok kontrolu, vendor dest, wizard yetki sarmalama) + tr.po 40 ceviri + buton gruplari + rapor duzeltmeleri kapatildi. py_compile + XML temiz.
 - Bilincli kararlar: verdict tavsiye (gecen de NCR acabilir), submitted once taslaga doner, kopya yok, create taslak (migrasyon flag istisna).
+
+## SO kapanis birebir (2026-11-07, staging - prod YOK)
+
+- 13 taslak SO satir satir tuttu (tarih/para/liste/miktar/fiyat/vergi). 3 onarim: 13 tarih 15'e cekildi; SO/23-00007 sifir-satir (TEKRMD03 0-adet) 15'teki gibi eklendi (id 1935); 13 fis 15 numarasina dondu (2-faz rename) + SLC out sayaci 1->93.
+- 19 fis = taze acik talep, 15 fis = tarihce (ornek: WHUS/OUT/23-00008 15'te done TESLİM+iptal karisimi, 19'da TEKRMD07 assigned). Kural: 19 acik talep, tarihce 15'te; mukayese origin + plans/so_kapanis.md §5.
+- Sayim: 15'te 166 (163 sale + 3 cancel), 19'da 166 (153 cancel + 13 sale) esitlendi. 4 eksik kapatildi: 3 iptal (script sale/done aliyordu) + SO/22-00003 (TEKRMD04 varyanti arsivli mevcutmus, id 169). Tasarim: done fisler tasinmaz (stok sayimla). Detay plans/so_kapanis.md §6.
+
+## SO seri referansi + mutabakat kapanisi (2026-11-07, staging - prod YOK)
+
+- 149 SO kabuguna Ingilizce teslim-seri notu yazildi (149/149, 0 fail).
+  Format `Delivered serial(s) in Odoo 15: KOD: seri (FIS, done)`.
+- Acik-kapali kesin: isim 166=166, 19'daki 13 sale'in 13'u 15'te kalan talepli;
+  yanlis-acik yok. SO kismi kapandi, prod'a dokunulmadi.
+
+## SO olu-talep 7 iptal (2026-11-07, staging - prod YOK)
+
+- 15'te fisi iptal + satir teslimsiz 7 SO (23-00025, 24-00006, 26-00008,
+  26-00028, 26-00032, 26-00060, 26-00067) 19'da iptal edildi (SO + fis, 7/7).
+  Kalan acik 6 (23-00007 + 26-00070/71/72/76/77). Kural: fis iptal +
+  teslimsiz = olu talep; confirmed/done + kalan = acik. Detay §11.
+
+## SO/23-00007 kapatildi (2026-11-07, staging - prod YOK)
+
+- 15'te tek fis done, TEKRMD07 move iptal, backorder yok ($1 demo satir).
+  19'da iptal (seri notu korundu). Kalan acik 5 (26-00070/71/72/76/77).
+  19 dagilim 161 cancel + 5 sale. Detay §12.
+
+## Operasyon tipleri + sayaclar (2026-11-07, staging - prod YOK)
+
+- 15: 25 tip (aktif: Receipts/Returns/Internal/NCR/Manufacture/Delivery +
+  IST Resupply Subcontractor). 19: 26 tip — aktif kume esit (Returns 19'da
+  yok: 16.4 karari, default akis; NCR QC modulunde gelecek).
+- Inaktif 19-varsayilan tipler (Pick/Pack/QC/Storage...) zararsiz duruyor.
+- Sayac duzeltmesi (onayli): IST SBC 311->547 (546'ya kadar isim vardi, yeni
+  fason onayi patlardi), IST RES 1->26. Digerleri tutarli (IST-in 156,
+  SLC-in 9, PO 156, SLC-out 93).
+- Ortak ad-trim (onayli): sondaki bosluklu 7 ortak adi temizlendi
+  (`scratch/partner_trimfix.py`, 7/7, cakisma yok); taramada bosluklu
+  ad kalmadi (0/421).
+
+## Derin denetim B duzeltmeleri (2026-11-08, staging - prod YOK)
+
+- BLOKOR-1 (sirket kartlari): TR+US VKN/adres/tel 19 ortak kartlarina yazildi
+  (Dudullu OSB; Utah state_id 53 teyitli). BLOKOR-2 (ulke/dil): 208 ortak
+  15 degerine cekildi. BLOKOR-3: 5 PO + fis 406'ya tasindi, 24 suppinfo tasindi,
+  264/557 SILINMEDI (sirket-bazli fiyat cikti: TR satirlar 351'e tasindi).
+  Arsivlide canli belge 0.
+- BLOKOR-4 (fiyat listesi): 412 ortak 15 karsiligina baglandi. Tespit: 15'te
+  420/420 ortak TRY listesinde (US dahil) — 19 birebir esit, US'e USD listesi
+  vermek is karari olur (migrasyon degil). Bos 'Ontanimli' listeler duruyor.
+- NOT: 2 split vade acildi (oto-satir temizligi dahil), 125 tedarikci vadesi
+  yazildi, 301 parent baglandi, 12 iptal SO aktif ikize tasindi.
+  `scratch/kdb_fix{1,1b,2b,3}.py`, teyit `kdb_verify2.py`.
+
+## Derin denetim C duzeltmeleri (2026-11-08, staging - prod YOK)
+
+- BLOKOR-1: 166 bilesensiz fason UE iptal edildi (26-00285 bomlu oldugu icin
+  atlandi, canli); N2PGAN02 TR BOM'u (437, kullanilmayan) arsivlendi.
+  `scratch/kdc_fix.py`.
+- BEKLEYENLER cozuldu: E2BCAN03 taslagi iptal (15'te de iptal).
+  N1TRRN02 arsiv hatasi duzeltildi (15'te aktif + 6 BOM'da kullaniliyor ->
+  19'da aktiflestirildi, sablon+varyant teyitli). M2T1AN02 kullanilmadigi icin
+  arsivlendi (urun + BOM 275; acik SO/PO/MO/BOM referansi yok, teyitli).
+  `scratch/kdc_n1t_fix.py`. Kalan 107 15-aktif/19-arsivli urun inceleme
+  listesi karariyla tutarli gorunuyor (M2H1SN50/60 legacy vb.).
+
+## Kapanis dogrulama (2026-11-07, salt-okunur denetim - prod YOK)
+
+- Kapsam: 15 (166/248/3358, audit sirasinda oynamadi) vs staging. 11 script
+  (`scratch/kd_*.py`), fields_get'li, sifir write. Rapor:
+  `scratch/kapanis_dogrulama_rapor.md`. Hukum: GECER (kosullu).
+- Tum basliklar PASS; BLOKOR yok. NOT'lar: 156 US hayalet cift kabuk
+  (WHUS/MO/00006-00161, steril, gercek kabuk + notlar saglam - prod oncesi sil);
+  2 acik fason satirda UEsiz zincir (M2F2SN04x7, M3TRPN01x1 - regresyon yok,
+  15'te de acik UE yok, cutover'da akis teyidi); 6 ortak ad-trim; kozmetik
+  sayac/liste; MO dagilim plan-farki (cift-yonlu kapanis 0 ihlal).
+- Kritik duzeltmeler audit icinde: 19 PO satir vergisi `tax_ids` (15 `taxes_id`);
+  15 PO'da `note` yok; acik PO satirlari kalan-adetle tasinmis (19'da alinan 0);
+  %18->%20 yalniz 3 arsiv satirda; SO liste 166 farki name_get artefakti.
+- E2E 16B08A06R zinciri kapandi (SO not -> MO chatter -> lot -> 15 done).
+- Seri not 149/149, MO chatter 385/385 (TR235+EN150), PO ozet 191/191 (dil 0 hata).
+
+## Derin denetim A duzeltmeleri (2026-11-08, staging - prod YOK)
+
+- BLOKOR-1 (supp UoM): 159 satir m/kg'ye cekildi (sifir uyumsuzluk kaldi);
+  `m2_supp_price.py` yamandi (product_uom_id + delay-her-zaman + product_code,
+  dry-run temiz: 1549 payload, uom-yok 0).
+- BLOKOR-2 (maliyet): 17 TR guncel degere cekildi (ornek M3F2LN06 40.0,
+  M3E2LN09 385.0); 21 US-only urunde TR 0.0 yazildi (fallback sizintisi
+  kapandi, ornek TEKRMD04/E1BCAN04/N1PGRN26 0.0). `m2_costs.py` eksik-sirket
+  0.0 doldurma eklendi (kesim ani tazeleme sarti duruyor).
+- NOT-1: N3FTBB83 aciklamasi 15 metnine donduruldu. NOT-3 delay: 1534 satir
+  15 degerine cekildi (0/1 dagilimi tutuyor); product_code '94103' yerine yazildi.
+  NOT-2 (11 yedek parca sale_ok=False) bilincli karar, degismedi.
+- NOT-4 (sayim tuzaklari) cutover listesine: 68 taseron negatif, 4 US mukerrer-kart
+  stogu, 12 TR arsivli-urun stogu, 1 lotsuz kuant (M2G1AN04).
+
+## Derin denetim D (2026-11-08, staging - prod YOK)
+
+- BLOKOR-1 (is ekleri) COZULDU: 15'teki 337 PO/SO eki 19'a tasindi (80 belgeye,
+  ok=337 fail=0; ad+boyut birebir 299/299 tekil, checksum 337/337).
+  `scratch/kdd_att_migrate.py` (dry-run varsayilan, --write). 19 is-eki 17->354.
+- TASINAMAZ (kayit 19'da yok): PO/26-00011 eki (15-cancel PO kurali geregi
+  tasinmadi); stock.picking 194 ek (147 NCR fisinin 193 fotografi + 1 done iade
+  fisi) + 61 mail.message eki -> NCR/QC fazinda birlikte gelecek; crm.lead 5 ek
+  (CRM kurulu degil); 1 partner eki (test kaydi), 1 account.move zip (muhasebe
+  kapsam disi), 84 res_model'siz website/tema/factur-x eki (sistem).
+- D raporu duzeltmeleri: (a) VKN/adres/tel 19'da ZATEN dolu (B turunda yazildi,
+  D raporu eski ana ait); (b) `stock.lot.serial` sayaci 15'te de next=1
+  (D'nin "103 olmali" onerisi gecersiz - lot adlari elle girilmis seriler);
+  (c) 19 US PO/SO satirlari vergisiz = 15 birebir (543/155), vergi kaybi yok.
+- ACIK (onay bekliyor): 13 yil-bazli sayacta 15 `use_date_range=True` -> 19'da
+  False (2027'de numara sifirlanmaz); 6 sayac 15 2026 max'inin altinda
+  (WHTR/OUT 1->9, WHTR/INT 1->2, WHTR/RES 26->345, WHUS/IN 9->10,
+  WHUS/OUT 93->94, WHUS/INT 1->2). Sirket ayarlari 15'e cekilmedi:
+  security_lead 2.0->0.0, days_to_purchase TR 3/US 7->0.0,
+  tax_calculation_rounding_method round_globally->round_per_line,
+  US varsayilan vergisi (%15 kaydi 19'da yok, %6 secili).
+- ERTELENEN (kullanici karari): matiamobility_qc kurulumu + 206 NCR aktarimi,
+  8 kullanicinin acilmasi (ebru@ TZ Europe/Moscow->Europe/Istanbul dahil).
+
+## D duzeltmeleri uygulandi (2026-11-08, staging - prod YOK)
+
+- Sayaclar (onayli, `scratch/kdd_fix_seq.py`): 13 yil-bazli sayacta
+  `use_date_range=True` + 2026 aralik kaydi (id 1-13) hedef numarayla kuruldu
+  -> 2027'de 1'den baslar. 6 sayac 15 2026 max'inin ustune cekildi:
+  WHTR/OUT 1->9, WHTR/INT 1->2, WHTR/RES 26->345, WHUS/IN 9->10,
+  WHUS/OUT 93->94, WHUS/INT 1->2. Digerleri 15 max'in ustunde oldugu icin
+  degismedi (WHTR/IN 156, WHTR/MO 311, WHTR/SBC 547, PO 156, SO 79, WHUS/MO 77).
+- Sirket ayarlari 15'e cekildi (iki sirket): security_lead 2.0->0.0,
+  days_to_purchase 3/7->0.0, tax_calculation_rounding_method
+  round_globally->round_per_line.
+- US vergisi (onayli): 15'teki %15 yer tutucu, 19'daki %6 eksikti. Web dogrusu
+  (Salt Lake City 84104, 2026: UT 4.85 + Salt Lake County 2.6 + SLC 1.0)
+  = %8.45. `Sales Tax 8.45%` (id 85, grup `Tax 8.45%` id 37, hesap 309
+  Tax Received) olusturuldu ve US sirket varsayilani yapildi; alis varsayilani
+  `0%` (id 62) - 15'te 543 US alis satirinin tamami vergisizdi.
+  `scratch/kdd_us_tax*.py`. Not: compute_all XML-RPC'de recordset dondurdugu
+  icin marshal edilemiyor; dogrulama yapilandirma esdegerligiyle yapildi
+  (referans %6 vergisiyle birebir repartition).
+
+## Tur-2 duzeltmeler (2026-11-08, staging - prod YOK)
+
+- BOM 452 kapatildi (B karari): `active=False` -> 484/20; aktif-BOM'da arsivli
+  bilesen 1->0. P3BUTR01 aktif BOM'suz (fason akis sipariste kurulur).
+  `scratch/tur2_H_write_B452.md`.
+- Eski-PO kurali (PO/26-00052 ve eskiler cancelled-arsiv): 23 acik PO
+  `button_cancel` (507/PO-24-00304 + 502/PO-24-00313 dahil) -> 230 PO =
+  165 cancel + 26 purchase + 39 draft; 23 fis + 114 hamle cancel.
+  `scratch/tur2_H_write_oldPO.md`.
+- Fatura + USD (onayli): tmpl 172/174 `order`'a cekildi; Odoo 19 politika
+  gecmise islemedigi icin 5 SO `qty_delivered=0` dokunusla `to invoice`'a
+  acildi. 5 US SO TRY->USD (tutarlar ayni); liste Odoo yasagiyle TRY kaldi
+  (listeden fiyat guncelleme YAPILMAMALI). `scratch/tur2_F_write_invoice_usd.md`.
+- Supp +7 silindi ("15'teki gibi olsun"): unlink [1685-1691] -> supp 1556->1549
+  (MTP 13, LEHMANN 88); RFQ etkilenmedi (39/279 ayni).
+  `scratch/tur2_K_write_del7.md`.
+- ACIK (karar/onay bekler): VAT 458 temizligi + test kayitlari arsivi;
+  OP 300->21 cutover plani (tek-kalem sayim dahil); liste-para uyumsuzlugu
+  (TRY liste/USD satis) fiyat revizyonu; archive modulu + T-1 yedek + mail/cron.
+- NOT: US dil en_US kalir (islem yok).
+
+## G karari (2026-11-08, kullanici)
+
+- 20 filtre + 6 varsayilan gorunum YAPILMAYACAK (kullanicilar go-live'da
+  kendisi kaydeder).
+- Irsaliye/UE 2024 baski duzenlemeleri TASINMAYACAK (standart basilacak).
+- Etiket yazicisi go-live'da YOK (standart sablonlar duruyor, eslesme yok).
+- 3 ozel aksiyon (Cancel/Confirm Orders, Belge No Kopyala, Update Consumed)
+  YENIDEN YAZILMAYACAK.
+- Capacity Plan'siz go-live OK (3rd-party yok karari suruyor).
+
+## 5 SO liste karari (2026-11-08, kullanici)
+
+- 5 acik SO USD + TRY liste kalacak (Odoo kodu `sale` state'te liste
+  degisimini yasakliyor; dongu teslimatlari bozacagi icin YAPILMADI).
+  Listeden guncelleme yapilmayacak; yeni SO'lar USD listeyle acilacak.
+
+## QC push (2026-11-08, staging)
+
+- `matiamobility_qc` commitlendi + pushlandi (`1902211`, 25 dosya):
+  NCR baslik/satir, wizard, 5 karar, TR+EN, QWeb form/etiket;
+  19 uyumu (`_has_common_reference`, legacy group temizligi).
+- Install hatasi cozuldu: el yazimi `tr.po` kayitlarinda Odoo 19 zorunlu
+  `#. module:` + `#:` occurrence satirlari yoktu -> `translate.py:861`
+  `match.groups()` patladi. Ceviriler `scratch/tr.po.full.bak` yedekte,
+  `tr.po` baslik-only birakildi (`3270250` pushlandi). Kurulum sonrasi Odoo
+  export ile occurrence'lu dosya uretilip Turkce geri doldurulacak.
+  Siradaki: panel Update now -> Apps'te Install -> 206 NCR aktarimi.
+
+## Tur-3 kararlari (2026-11-08, kullanici)
+
+- Putaway 1114 kurali staging'e TASINACAK (onayli, subagentte).
+- 2 analitik test satiri transfer disi + dondurma temizliginde 15'ten silinecek.
+- 3 taslak landed cost DUSURULECEK (15'te validate yok).
+- 3 taslak sokum emri dondurmada TEMIZLENECEK.
+- Fatura: 1047 urun `delivery` KALIYOR (sadece TekRMD02/07 `order`).
+- Kargo: `delivery` modulu KURULMAYACAK.
+- ICT/kullanici tasiyimi/adres-token/cronlar/15-akibeti: DOKUNULMAYACAK (simdilik).
+- NCR mail sablonu QC fazina eklenecek (P bulgusu, is karari yok).
+
+## NCR lokasyon tasima (2026-11-08, staging - prod YOK)
+
+- 177 -> `WHTR/NCR Alani`, 178 -> `WHUS/NCR Storage` (15 aynasi, depo koku;
+  usage internal, kuant/rezerv 0, 206 kayit bagi saglam).
+- Wizard eski haliyle Stock altina kopya uretecekti -> ortak cozucu
+  `ncr_location.py` (hook + wizard delege; legacy yerinde tasinir, no-op
+  simulasyonlu). `fc388d6` pushlandi.
+
+## Tur-2 denetim promptlari (2026-11-08)
+
+- `plans/kapanis_denetim_tur2_prompt.md` yazildi: 7 paralel salt-okunur stream
+  (E stok/lot izlenebilirlik, F acik belge calisabilirlik, G rapor/arayuz,
+  H artık veri + 108 arsiv urun, I yetki/cok sirket, J prod cutover altyapi,
+  K regresyon). Ortak baslik tur-1 kapanmis bulgulari + bilincli kararlari
+  "tekrar raporlama" listesi olarak tasiyor.
+- YENI BULGU (prompt yazarken olculdu): 19'da 732 `stock.quant` var, hepsi
+  `quantity=0` ama `reserved_quantity` toplami **1.433.975**. Sayim oncesi
+  anlasilmasi gerekiyor (hangi belge uretmis, negatif stok/sayim riski) ->
+  STREAM E-1. Onceki "kuant 0" notu bu olcumle gecersiz.
+
+## Matia toplu guncelleme menusu (2026-11-08, kodlandi - staging testi bekliyor)
+
+- `matiamobility_base` 2.1.0: Uygulamalar altina 'Matia Uygulamalarini Guncelle' menusu (sira 1, `base.group_system`). Tiklayinca `ir.module.module.action_update_matiamobility_apps`: once `update_list`, sonra one `matiamobility_` ile baslayan kurulu modullerin `button_immediate_upgrade`. Yeni moduller ayni oneki kullandikca otomatik dahil; kurulmamissa listede gorunur.
+- LIKE `_` jokerine karsi alan sorgusu genis + Python `startswith` kesin filtresi (temizlik-like dersine paralel). Server action kodu tek satir `action = model.action_update_...()` (cron deseni, safe_eval uyumlu). Siradaki: push -> panel Update now -> Apps Upgrade (base) -> staging kurulum testi.
+
+## Putaway tasima (2026-11-08, staging - prod YOK)
+
+- 15'teki 1114 putaway kurali staging'e tasindi: 1003 create (1002 urun + 1 kategori
+  15#3360 All/Spare -> 19#989 All/Spare Parts id 9, US), 0 fail. 19 putaway 0->1003.
+  10/10 rastgele ornek birebir (kod+in+out+sirket). Rapor: scratch/tur3_M_write_putaway.md,
+  harita: scratch/tur3_M_putaway_map.json.
+- Atlanan 111 (write yok): 108 kuralin urunu 19'da arsivli (RPCKB030 dahil, olu kural
+  yaratilmadi) + 2 urun 19'da yok (M2WHAN02, N1CHRN12) + 1 olu mukerrer (1176, 3361 ile ozdes).
+- Lokasyon: 146 out + 2 in adinin tamami 19'da birebir; eslesme kod-bazli (19'da cok-varyantli 0).
+
+## Hayalet MO silme (2026-11-08, staging - prod YOK)
+
+- Origin `15-arsiv:WHUS/...` 156 iptal kabuk silindi (156/156, 0 fail);
+  MO 1972->1816. 5 canli (26-00071..75) + 5 SO + 5 OUT saglam, isim cakismasi 0.
+  Rapor: scratch/tur3_M_write_ghost.md.
+
+## Prod write disiplini (2026-11-08, kullanici - SUREKLI KURAL)
+
+- Staging'de ne varsa prod'a aynen gecirilecek; staging referanstir.
+- Her prod yazimindan ONCE: staging-son durum (state dagilimi dahil) vs
+  yazilacak payload, kayit-kayit karsilastirilir; staging'de cancel/arşivli
+  olan prod'a taslak/acik olarak GIREMEZ. Sayi tutmasi yetmez, state de tutacak.
+- Her prod yazimindan SONRA: staging<->prod ayni olcum, fark listesi; fark
+  varsa sonraki adima GECILMEZ.
+- Bu kural Dalga-2 sonrasi tum dalgalar + Adim 7/9/10 icin gecerli.
+
+## 15 dondurma + transfer adimlari (2026-11-08, kullanici)
+
+- ADIM 0 GEÇER (freeze + snapshot). ADIM 1 atlandi (maliyet drift 0).
+  ADIM 2 GEÇER-kosullu (11/12; EN-not kaybi kabul, 83-cascade teyitli).
+  ADIM 3 GEÇER (T-1 yedekler: prod `01a1bc20-a9ae` ~18.7MB + staging
+  `01a1bc20-ac6e` ~114MB, 17:07 UTC).
+
+- Diger kullanicilarin 15 girisi durduruldu (freeze). Stoklar 15'teki guncel
+  haliyle sayim gibi aktarilacak. Yontem: temiz replay + parity.
+  Her adim do+verify ikilisiyle:
+- 0. Freeze teyidi + 15 final snapshot (sayim + kuant + maliyet) | verify: bagimsiz tekrar-sayim
+- 1. Maliyet son tazeleme staging | verify: spot + dagilim
+- 2. K-regresyonu staging yeni baseline | verify: capraz kilit sayimlar
+- 3. T-1 yedekler (panel, kullanici) | verify: liste teyidi
+- 4. Parity diff staging<->prod | verify: delta eksiksizligi
+- 5. Prod delta yazimi (onayli, batch'li) | verify her batch sonrasi
+- 6. Prod belge replay (SO/PO/MO + not + ek) | verify: sayi + ornek
+- 7. Prod QC kurulum + NCR aktarimi | verify: 206/274/254 + checksum
+- 8. Prod sayac/kilit/ayar finali | verify: hedef degerler
+- 9. Prod stok acilisi (15 snapshot) | verify: kuant birebirligi
+- 10. Kullanici + mail/cron + smoke | verify: giris + akis + sayim
+- 11. Cutover yedegi | verify: kayit
+
+## Kararlar-2 (2026-11-08, kullanici)
+
+- Silinen 156 kabugun EN chatter notu aranmayacak (birinciller saglam).
+- Negatif kuantlar acilisa yazilmayacak, sayimda fiziksel sayilip sifirdan yazilacak.
+- BEKLEYEN YOK (83-cascade teyitli 2026-11-08).
+
+## Adim 10-11 durumu (2026-11-08/09)
+
+- Smoke A staging'de GECER (akistan iz kalmadi, 2 sequence yandi).
+- Cron hizalama: yanlis-acik 2 (auto_post 17 + send-invoices 18) kapatildi,
+  aktif 21->19. Digest/Valuation/SMS/Snailmail acik birakildi (dokunma karari).
+- HOLD devam: 8 kullanici tasiyimi, mail sifreleri/catchall, Vomsis COPULDU.
+- Fiziksel sayim ERTELENDI (2026-11-09, kullanici): acilis degerleri defter-gercegi
+  sayilir; negatifler haricte kalir, kismi sayimlar geldikce farklar islenecek.
+- 15 kapatma + archive modulu GEREKSIZ (2026-11-09, kullanici): tam yedek
+  `matia15_backup/` duruyor, sorular dump uzerinden cevaplanir. 15 istenilen
+  zamanda kapatilabilir.
+- Fiyat revizyonu: A karari (2026-11-09, kullanici) — 5 acik US SO'da listeden
+  fiyat guncelleme YASAK; tutarlar dogru, dokunulmadikca sorun yok.
+- MTO-2 kurali BILINCLI PASIF (2026-11-09, kullanici) — otomasyon yok;
+  eksikler replenishment listesinden izlenip MANUEL acilacak. `final2_master.md`
+  hukmu(lock) GEÇER'e dondu.
+- Lot-master: A karari (2026-11-09, kullanici) — 351 teslim-edilmis seri lot
+  karti ACILMAYACAK; tarihce SO notu + 15 yedeginde, prod lotu = sayim stogu.
+- Vomsis COPTE (2026-11-09, kullanici): 19'da karsiligi yazilmayacak.
+
+## Kapanis (2026-11-08/09) - ADIM 0-11 TAMAM
+
+- Parity: staging<->prod birebir (acik farklar kayitli ve bilincli).
+- Cutover yedegi: prod `01a1bd37` ~113.6MB, 22:11 UTC, GEÇER.
+- 8 kullanici acildi + giris teyitli (2026-11-09, pilot aydin@ once; M4 ortak
+  kartlarina bagli, cift ortak yok, gecici parolali - dagitim kullanicida).
+- auth_signup: invitation_scope=b2b + reset True teyitli.
+- NCR mail sablonu kuruldu + verify EŞİT (stg+prod id 23).
+- SMTP relay AKTIF (2026-11-09): Workspace IP kurali + prod `smtp-relay.gmail.com:587`
+  (IP-auth, sifresiz); test `notifications@` From'lu ulasti, SPF/DKIM/DMARC pass.
+  Eski app-password kaldirildi.
+- 15 soguk arsiv: `matia15_backup/matia.odoobulut.com.zip` (146MB: dump.sql
+  181MB + filestore), 09.11 indirildi = dondurma-sonrasi guncel.
+  `.gitignore` + `*.zip` cift guvence (repo'ya girmez). Dosya-dokume gerekmedi.
+
+## Adim 9 kapanis (2026-11-08, verify'li)
+
+- Acilis yazildi: 1151 satir / 4.471.282,52 birebir, 10/10 ornek, staging farki aciklamali. GEÇER-sartli -> sartlar kapandi.
+- -312 farki aciklandi: UoM donusum artigi (arsivli Units varyant + aktif in/mm/m varyant, ayni raf, lotsuz); yazilmamasi dogru, kayip YOK. Kosul: 4 urun sayimda yeni birimle sifirdan sayilacak.
+- Kabuk farki (-91 MO / -52 picking): bilincl kabul, kayda gecti (replay numaralandirmasi; aciga etkisi yok).
+- 2 PO sent: 15-sadakati kabul (kayitta).
+- Rezerve 1.378.420 scheduler'in isi; IN-move rezervesi tasarim geregi 0.
+
+## Stok negatif blok (2026-11-09, kodlandi - staging testi bekliyor)
+
+- Yeni modul `matiamobility_stock` (19.0.1.0.0, depends `stock`): `stock.move._action_done` oncesi sert kontrol; kaynak `internal` + storable + sayim-disi + miktarli + picked movelar `(urun, konum)` bazinda toplanir, lot varsa lot+kayitsiz toplamiyla karsilastirilir. Elde = quant `quantity` toplami (`child_of`); rezerve dusulmez (ATP degil, eksiye-dusme kurali).
+- Mesaj Turkce kaynak: `X urunu Y konumunda Z birim eksiye dusuyor, bu yuzden izin verilmedi. (Elde/Talep)`; coklu ihlal alt alta. `is_inventory`/giris/non-storable muaf.
+- Dogrulama: fields_get (move/quant/product/location/move.line) + canli kaynak (`stock_move.py:2264`, `stock_move_line.py:603`, `stock_scrap.py:152`, `mrp:1917`); py_compile + reviewer temiz (kritik yok, depends mrp->stock indirildi, mamul-muafiyet notu duzeltildi).
+- Commit `7d4efe2` pushlandi (modul + `plans/stock_negative_block.md`). Siradaki: panel Update now -> Apps Install (staging) -> teslim/MO/hurda negatif denemesi + sayimin gecmesi; prod kurulum ayri onayli.
+
+## Chatter From arastirmasi (2026-11-09, salt-okunur - secim bekliyor)
+
+- From ezmesi kanitlandi: gmail_out from_filter bos -> `_find_mail_server` fallback smtp_from=notifications@; `_prepare+_alter` header'i da cevirir (`encapsulate` ismi korur: `Enes... <notifications@>`). Log dortlusu + Gmail header mutabik. Detay `scratch/mail_from.md`.
+- Gelen kirik: Reply-To catchall@ dogru ama fetchmail `gmail_in` yalnizca enes@ kutusunu poll ediyor (hep 0); catchall@ -> enes@ Workspace yonlendirmesi yoksa reply chatter'a dusmez. F1'deki "gelen" yalnizca fetchmail kaydiymis.
+- Secenekler: A) from_filter=`matiamobility.com` (tek server, retestli; SPF bounce@ uzerinden pass, relay domain-ici From'a izin veriyor - teyit sart) B) per-user 8 server (cekirdek 19 destegi var, credential bakimi yuksek). 422 temizligi ayri onayli. Prod write YOK.
+
+## NCR C-grubu ceviri isleme (2026-11-09, repo-only - Upgrade bekliyor)
+
+- 15 msgstr dolduruldu + 3 chatter alani BOS (`Action Needed`, `Responsible User`, `Font awesome...`).
+  Commit `e5f644f` tek dosya, push OK. `po_check`: entry 335, module-eksik 0, PASS.
+- Case-drift cifti dogrulandi: `Detected At`->`Tespit Yeri` (eski, aynen) + `Detected at`->`Tespit yeri` (yeni).
+- Not: working-copy'de gorulen CRLF, Windows autocrlf artefakti; blob LF + BOM'suz teyitli (islem yok).
+- Siradaki: panel Update now -> Apps'te `matiamobility_qc` Upgrade (staging; prod Upgrade ayri onayli).

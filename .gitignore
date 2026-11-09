@@ -20,6 +20,9 @@ Thumbs.db
 scripts/dist/
 *.zip
 
+# Matia 15 soguk arsiv (146MB tam yedek - ASLA commitlenmez)
+matia15_backup/
+
 # Logs
 *.log
 

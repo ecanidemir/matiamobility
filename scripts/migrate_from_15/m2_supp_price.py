@@ -6,8 +6,10 @@ Kapsam (kullanici onayli):
 - pricelist: 2 aktif liste (TRY 2 satir, USD 121 satir), hepsi sabit fiyat;
   arsiv liste + ~177 arsiv satir tasinmaz. 15'teki tutarsiz etiket
   (3_global + urun dolu) 19'da 1_product olarak yazilir.
-- 19'da product_uom alani yok (urununku gecerli) -> UoM yazilmaz, dry-run'da
-  15 UoM'un 19'da mevcut oldugu dogrulanir.
+- 19'da `product.supplierinfo.product_uom_id` VARDIR (writable) ->
+  15 `product_uom` adi 19 id'sine cevrilip yazilir (m/kg->mm/g hatasi
+  duzeltmesi, 2026-11-07). `delay` her zaman yazilir (0 dahil);
+  `product_code` varsa tasinir.
 
 Kullanim:
   py -3 scripts/migrate_from_15/m2_supp_price.py              # staging dry-run
@@ -120,10 +122,14 @@ cur19 = {c["name"]: c["id"] for c in m19.execute_kw(
 si = m15.execute_kw(d15, i15, p15, "product.supplierinfo", "search_read", [[]],
                     {"fields": ["name", "product_tmpl_id", "price", "min_qty",
                                 "delay", "currency_id", "company_id",
-                                "date_start", "date_end", "sequence"],
+                                "date_start", "date_end", "sequence",
+                                "product_uom", "product_code"],
                      "limit": 3000, "context": {"active_test": False}})
 print(f"15 supplierinfo: {len(si)}", flush=True)
-payloads, skip = [], {"urun-yok": 0, "tedarikci-yok": 0, "para-yok": 0}
+uom19 = {u["name"]: u["id"] for u in m19.execute_kw(
+    DB, i19, pwd, "uom.uom", "search_read", [[]],
+    {"fields": ["name"], "limit": 100})}
+payloads, skip = [], {"urun-yok": 0, "tedarikci-yok": 0, "para-yok": 0, "uom-yok": 0}
 for s in si:
     tid = s["product_tmpl_id"][0] if s.get("product_tmpl_id") else None
     pid = s["name"][0] if s.get("name") else None
@@ -139,11 +145,17 @@ for s in si:
         continue
     v = {"partner_id": plog[pid], "product_tmpl_id": tlog[tid],
          "price": s.get("price") or 0.0, "currency_id": cur19[cname],
-         "company_id": co15.get(s["company_id"][0]) if s.get("company_id") else False}
+         "company_id": co15.get(s["company_id"][0]) if s.get("company_id") else False,
+         "delay": s.get("delay") or 0}
     if s.get("min_qty"):
         v["min_qty"] = s["min_qty"]
-    if s.get("delay"):
-        v["delay"] = s["delay"]
+    if s.get("product_uom") and s["product_uom"][1] in uom19:
+        v["product_uom_id"] = uom19[s["product_uom"][1]]
+    elif s.get("product_uom"):
+        skip["uom-yok"] += 1
+        continue
+    if s.get("product_code"):
+        v["product_code"] = s["product_code"]
     if s.get("date_start"):
         v["date_start"] = s["date_start"]
     if s.get("date_end"):
