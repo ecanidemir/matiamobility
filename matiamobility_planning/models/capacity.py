@@ -1020,7 +1020,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
                     'ncr': 'NCR',
                     'spare': 'Spare',
                 },
-                'tekrmd_headers': ['Kod', 'Ürün Adı', 'Tür',
+                'tekrmd_headers': ['Kod', 'Ürün Adı', 'Kategori',
                                    'Depo / Lokasyon', 'Miktar',
                                    'Lot/Seri'],
                 'plain_headers': ['Kod', 'Ürün Adı', 'Depo / Lokasyon',
@@ -1040,7 +1040,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
                     'ncr': 'NCR',
                     'spare': 'Spare',
                 },
-                'tekrmd_headers': ['Code', 'Product Name', 'Type',
+                'tekrmd_headers': ['Code', 'Product Name', 'Category',
                                    'Warehouse Location', 'Quantity',
                                    'Lot/Serial'],
                 'plain_headers': ['Code', 'Product Name',
@@ -1079,13 +1079,11 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
             """
             out = []
             for key in ('tekrmd', 'other', 'ncr', 'spare'):
-                show_type = key == 'tekrmd'
                 out.append({
                     'key': key,
                     'title': labels['scope_titles'][key],
-                    'headers': list(labels['tekrmd_headers'])
-                    if show_type else list(labels['plain_headers']),
-                    'show_type': show_type,
+                    'headers': list(labels['tekrmd_headers']),
+                    'show_type': True,
                     'rows': [],
                     'count': 0,
                 })
@@ -1125,7 +1123,6 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
         tmpl_bom_cache = {}
         seen = set()
         pids = set()
-        pid_level = {}
         stack = []
         for kit in kits:
             for bl in kit['bom'].bom_line_ids:
@@ -1140,8 +1137,6 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
             if pid in path or level > _CAP_MAX_LEVEL:
                 continue
             pids.add(pid)
-            if pid not in pid_level or level < pid_level[pid]:
-                pid_level[pid] = level
             if pid in seen:
                 continue
             seen.add(pid)
@@ -1234,11 +1229,30 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
         info = {}
         if all_pids:
             for pr in Product.browse(list(all_pids)).read(
-                    ['default_code', 'name', 'uom_id']):
+                    ['default_code', 'name', 'uom_id', 'categ_id']):
                 info[pr['id']] = pr
+        # Count-list default order (user rule): category rank first,
+        # then product code. Rank: Finished > Semi-Finished > Critical
+        # > Commodity(Common) > Shop > Spare; anything else sorts last.
+        def _categ_rank(cat_name):
+            cn = (cat_name or '').lower()
+            if 'semi' in cn:
+                return 1
+            if 'finish' in cn:
+                return 0
+            if 'critical' in cn:
+                return 2
+            if 'commod' in cn or 'common' in cn:
+                return 3
+            if 'shop' in cn:
+                return 4
+            if 'spare' in cn:
+                return 5
+            return 99
+
         lists = []
         for key in ('tekrmd', 'other', 'ncr', 'spare'):
-            show_type = key == 'tekrmd'
+            show_type = True
             rows = []
             for pid, loc_qty in buckets[key].items():
                 pr = info.get(pid) or {}
@@ -1279,30 +1293,24 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
                     'lots': lot_text,
                 }
                 if show_type:
-                    is_main = pid_level.get(pid, 1) == 0
-                    row['is_main'] = is_main
-                    row['type_label'] = ('Main Part' if is_main
-                                         else 'Sub Part')
+                    categ = pr.get('categ_id')
+                    cat_name = categ[1] if categ else ''
+                    row['type_label'] = cat_name
+                    row['categ_rank'] = _categ_rank(cat_name)
                 rows.append(row)
-            if show_type:
-                rows.sort(key=lambda r: (
-                    0 if r['is_main'] else 1,
-                    [n.lower() for n in r['locs']],
-                    (r['code'] or '').lower(),
-                    (r['name'] or '').lower()))
-            else:
-                rows.sort(key=lambda r: (
-                    [n.lower() for n in r['locs']],
-                    (r['code'] or '').lower(),
-                    (r['name'] or '').lower()))
+            rows.sort(key=lambda r: (
+                r.get('categ_rank', 99),
+                (r['code'] or '').lower(),
+                (r['name'] or '').lower()))
+            for r in rows:
+                r.pop('categ_rank', None)
             for idx, row in enumerate(rows, 1):
                 row['no'] = idx
             lists.append({
                 'key': key,
                 'title': labels['scope_titles'][key],
-                'headers': list(labels['tekrmd_headers'])
-                if show_type else list(labels['plain_headers']),
-                'show_type': show_type,
+                'headers': list(labels['tekrmd_headers']),
+                'show_type': True,
                 'rows': rows,
                 'count': len(rows),
             })
