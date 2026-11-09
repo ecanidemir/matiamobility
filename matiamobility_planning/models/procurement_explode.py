@@ -461,7 +461,7 @@ class MatiamobilityPlanningExplode(models.Model):
         for pr in prod_info.values():
             all_route_ids.update(pr.get('route_ids') or [])
         if all_route_ids:
-            for r in env_sudo['stock.location.route'].with_context(
+            for r in env_sudo['stock.route'].with_context(
                     lang='en_US').browse(
                     list(all_route_ids)).read(['name']):
                 route_names[r['id']] = r['name']

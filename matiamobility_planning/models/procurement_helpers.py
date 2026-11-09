@@ -942,7 +942,8 @@ def _planning_classify_route(route_names, purchase_ok=False,
                              has_subcontract_bom=False):
     """One product's route key (Subcontract BOM > Manufacture > ...).
 
-    @param route_names: list of stock.location.route names, ALWAYS in
+    @param route_names: list of stock.route names (19 adi; 15'te
+        stock.location.route idi), ALWAYS in
         source language (English): callers must read them with
         lang='en_US'.
     @param purchase_ok: fallback when no route matches.
