@@ -26,23 +26,23 @@ class TestProduceWizard(TransactionCase):
 
     def test_01_tekrmd_valid(self):
         """A well-formed TEKRMD serial passes."""
-        _validate_tekrmd_serial("26J16B01")
+        _validate_tekrmd_serial(self.env, "26J16B01")
 
     def test_02_tekrmd_invalid(self):
         """Bad month/model/day/length fail."""
         for bad in ("26M16B01", "26J16Z01", "26J32B01", "26J16B1", "264001"):
             with self.assertRaises(ValidationError, msg=bad):
-                _validate_tekrmd_serial(bad)
+                _validate_tekrmd_serial(self.env, bad)
 
     def test_03_ywwnn_valid(self):
         """A well-formed YYWWNN lot passes."""
-        _validate_ywwnn("264001")
+        _validate_ywwnn(self.env, "264001")
 
     def test_04_ywwnn_invalid(self):
         """Bad week/length/letters fail."""
         for bad in ("265401", "26401", "2640011", "26J16B01"):
             with self.assertRaises(ValidationError, msg=bad):
-                _validate_ywwnn(bad)
+                _validate_ywwnn(self.env, bad)
 
     def _make_mo(self):
         """Create and confirm a simple order (no tracking, no work orders).

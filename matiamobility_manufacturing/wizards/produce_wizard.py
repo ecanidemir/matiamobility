@@ -34,19 +34,20 @@ def _parse_name_lines(text):
     return names
 
 
-def _validate_tekrmd_serial(name):
+def _validate_tekrmd_serial(env, name):
     """Validate a TEKRMD finished-good serial (YY + month A-L + day + model A-H + seq).
 
     Format: 26J16B01 = year 26, month J, day 16, model B, 2nd unit that day.
     Length is fixed at 8; any other length fails the regex.
 
+    @param env: environment used for the translated message.
     @param name: candidate serial string.
     @raises ValidationError: on any format violation.
     """
     match = _TEKRMD_SERIAL_RE.match(name or "")
     if not match:
         raise ValidationError(
-            _(
+            env._(
                 "Serial '%(name)s' is invalid. TEKRMD format is 8 characters: "
                 "YY + month (A-L) + day (01-31) + model (A-H) + sequence, "
                 "e.g. 26J16B01.",
@@ -57,24 +58,25 @@ def _validate_tekrmd_serial(name):
     seq = int(match.group(5))
     if not 1 <= day <= 31:
         raise ValidationError(
-            _("Serial '%(name)s' has an invalid day (01-31).", name=name)
+            env._("Serial '%(name)s' has an invalid day (01-31).", name=name)
         )
     if not 1 <= seq <= 99:
         raise ValidationError(
-            _("Serial '%(name)s' has an invalid sequence (01-99).", name=name)
+            env._("Serial '%(name)s' has an invalid sequence (01-99).", name=name)
         )
 
 
-def _validate_ywwnn(name):
+def _validate_ywwnn(env, name):
     """Validate a YYWWNN lot/serial (year + ISO week 01-53 + sequence).
 
+    @param env: environment used for the translated message.
     @param name: candidate lot/serial string.
     @raises ValidationError: on any format violation.
     """
     match = _YWWNN_RE.match(name or "")
     if not match:
         raise ValidationError(
-            _(
+            env._(
                 "Lot/serial '%(name)s' is invalid. Format is 6 digits: "
                 "YY + week (01-53) + sequence, e.g. 264001.",
                 name=name,
@@ -83,7 +85,7 @@ def _validate_ywwnn(name):
     week = int(match.group(2))
     if not 1 <= week <= 53:
         raise ValidationError(
-            _("Lot/serial '%(name)s' has an invalid week (01-53).", name=name)
+            env._("Lot/serial '%(name)s' has an invalid week (01-53).", name=name)
         )
 
 
@@ -649,13 +651,13 @@ class ManufacturingProduceWizard(models.TransientModel):
             name = (self.new_lot_name or "").strip()
             lot = self.lot_id
             if name:
-                _validate_ywwnn(name)
+                _validate_ywwnn(self.env, name)
                 lot = self._find_or_create_lot(product, name)
             if not lot:
                 raise ValidationError(_("A lot is required for this product."))
             if lot.product_id != product:
                 raise ValidationError(_("Selected lot belongs to another product."))
-            _validate_ywwnn(lot.name)
+            _validate_ywwnn(self.env, lot.name)
             mo.write({"lot_producing_ids": [Command.set(lot.ids)]})
             return
         serials = _parse_name_lines(self.serial_text)
@@ -673,7 +675,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             )
         check = _validate_tekrmd_serial if self.is_tekrmd else _validate_ywwnn
         for serial in serials:
-            check(serial)
+            check(self.env, serial)
         lots = self.env["stock.lot"]
         for serial in serials:
             lots |= self._find_or_create_lot(product, serial)
