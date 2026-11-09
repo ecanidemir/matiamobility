@@ -33,6 +33,7 @@ class PurchaseOrder(models.Model):
     )
 
     @api.depends(
+        "state",
         "order_line.product_qty", "order_line.product_id", "order_line.product_uom_id"
     )
     def _compute_x_subcontract(self):
@@ -41,6 +42,10 @@ class PurchaseOrder(models.Model):
         @return: None (sets computed fields).
         """
         for order in self:
+            if order.state not in ("purchase", "done"):
+                order.x_sub_missing_count = 0
+                order.x_sub_missing_summary = ""
+                continue
             missing, _meta = order._get_x_subcontract_missing()
             order.x_sub_missing_count = len(missing)
             if not missing:
