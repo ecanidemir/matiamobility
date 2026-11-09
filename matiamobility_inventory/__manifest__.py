@@ -1,11 +1,11 @@
 {
-    "name": "Matia Stock Negative Block",
+    "name": "Matia Inventory Negative Block",
     "version": "19.0.1.0.0",
     "category": "Matia",
     "summary": "Negatif stoga dusen cikis/MO/hurda hareketini sert engeller.",
     "description": """
-Matia Stock Negative Block
-==========================
+Matia Inventory Negative Block
+===============================
 
 Kaynak lokasyonu ``internal`` olan her cikis (teslimat, internal transfer,
 MO tuketim, hurda, NCR cikisi) ``stock.move._action_done`` oncesinde kontrol
