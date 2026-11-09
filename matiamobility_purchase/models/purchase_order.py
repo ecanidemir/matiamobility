@@ -223,13 +223,13 @@ class PurchaseOrder(models.Model):
             else:
                 Move.create(
                     {
-                        "name": "%s/%s: %s" % (self.name, target.name, product.display_name),
                         "product_id": product.id,
                         "product_uom_qty": qty,
                         "product_uom": product.uom_id.id,
                         "location_id": target.location_id.id,
                         "location_dest_id": target.location_dest_id.id,
                         "picking_id": target.id,
+                        "company_id": target.company_id.id,
                     }
                 )
         self.message_post(
