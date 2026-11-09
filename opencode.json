@@ -3,13 +3,22 @@
   // V2: `plugin` (tekil) -> `plugins` (cogul). V1 implementasyonlari V2'de calismaz.
   // - opencode-froggy KORUNDU: deps `@opencode/plugin` (V2 API).
   "plugins": ["opencode-froggy"],
-  "instructions": ["AGENTS.md", "AI.md", ".agents/rules.md", ".agents/memory/HOT.md", "docs/discovery.md"],
+  "instructions": ["AGENTS.md", "AI.md", ".agents/rules.md", ".agents/memory/HOT.md", "docs/discovery.md", "docs/odoo19/INDEX.md"],
+  "references": {
+    // Ortak Odoo 19 bilgi havuzu (local-path; sifir auth surtunmesi).
+    // GitHub push sonrasi Git formuna cevrilebilir (ecanidemir/odoo19-core).
+    "odoo19-core": {
+      "path": "C:/work/40-resources/odoo19-core",
+      "description": "Odoo 19 CE cekirdek referansi: alan/model varligi, Owl2, assets, guvenlik, i18n. Odoo Python/XML yazmadan ONCE ilgili sayfayi oku; supheli alan icin canli fields_get ile dogrula."
+    }
+  },
   // V2: `permission` (gruplu) -> `permissions` (sirali dizi). `bash` aksiyonu `shell` oldu.
   "permissions": [
     { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
     { "action": "shell", "resource": "*systemctl restart*", "effect": "ask" },
     { "action": "shell", "resource": "*systemctl stop*", "effect": "ask" },
-    { "action": "edit", "resource": "**/.env", "effect": "deny" }
+    { "action": "edit", "resource": "**/.env", "effect": "deny" },
+    { "action": "read", "resource": "C:/work/40-resources/odoo19-core/**", "effect": "allow" }
     // NOT: tek instance (matia.cloudpepper.site), ODOO_MCP_ENABLE_WRITES=1
     // (kullanici karari: kalici acik, her yazma ayri onayli). Staging/prod
     // ayrimi yok; ikinci instance acilirsa odoo_prod esdegeri + write-deny
@@ -33,6 +42,9 @@
           "@modelcontextprotocol/server-filesystem@latest",
           "C:/work/20-projects/odoo/matiamobility/matiamobility_base",
           "C:/work/20-projects/odoo/matiamobility/matiamobility_archive",
+          "C:/work/20-projects/odoo/matiamobility/matiamobility_inventory",
+          "C:/work/20-projects/odoo/matiamobility/matiamobility_purchase",
+          "C:/work/20-projects/odoo/matiamobility/matiamobility_qc",
           "C:/work/20-projects/odoo/matiamobility/scripts"
         ]
       },

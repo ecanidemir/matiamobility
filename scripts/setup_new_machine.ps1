@@ -10,6 +10,7 @@
 #   5. Global error-memory skill'ini repo'daki kanonik kopyadan kurar (.agents/bootstrap/).
 #   6. Global AGENTS.md'ye memory ritüelini ekler (yoksa, marker ile).
 #   7. .env yoksa .env.example'dan oluşturur (içini doldurman gerekir).
+#   8. Ortak Odoo 19 havuzunu (odoo19-core) opencode.json'daki yola klonlar/gunceller.
 #
 # Kullanım (yeni makinede, repo kökünde):
 #   powershell -ExecutionPolicy Bypass -File scripts/setup_new_machine.ps1
@@ -39,7 +40,7 @@ function Fail($msg) { Write-Host "  [XX] $msg" -ForegroundColor Red; $script:fai
 if ($DryRun) { Write-Host "(DRY-RUN: değişiklik yapılmayacak)" -ForegroundColor Magenta }
 
 # --- 1. Araç kontrolleri ---
-Step "1/7 Araçlar"
+Step "1/8 Araçlar"
 foreach ($tool in @("opencode", "node", "npx", "uvx")) {
   if (Get-Command $tool -ErrorAction SilentlyContinue) { Ok "$tool bulundu" }
   else { Fail "$tool bulunamadı (PATH'te yok)" }
@@ -50,7 +51,7 @@ else { Warn "gh yok (opsiyonel: GitHub MCP remote calisir, sadece `gh pr` kisayo
 # --- 2. Ortam değişkenleri (makine-seviyesi, repo DIŞI) ---
 # Normal Desktop acilisinda opencode {env:MATIAMOBILITY_*} degerlerini User env'den
 # okur; load_env gerekmez (yalnizca terminal/XML-RPC scriptleri .env kullanir).
-Step "2/7 Ortam değişkenleri"
+Step "2/8 Ortam değişkenleri"
 foreach ($name in @("MEM0_API_KEY", "GITHUB_PAT", "MATIAMOBILITY_ODOO_URL", "MATIAMOBILITY_ODOO_DB", "MATIAMOBILITY_ODOO_USERNAME", "MATIAMOBILITY_ODOO_PASSWORD", "MATIAMOBILITY_ODOO_TRANSPORT", "MATIA_ODOO_URL", "MATIA_ODOO_DB", "MATIA_ODOO_USERNAME", "MATIA_ODOO_PASSWORD")) {
   $val = [Environment]::GetEnvironmentVariable($name, "User")
   if ([string]::IsNullOrWhiteSpace($val)) { $val = [Environment]::GetEnvironmentVariable($name, "Machine") }
@@ -71,7 +72,7 @@ foreach ($name in @("MEM0_API_KEY", "GITHUB_PAT", "MATIAMOBILITY_ODOO_URL", "MAT
 }
 
 # --- 2b. Mem0 canlı doğrulama (read-only, secret yazdırmaz) ---
-Step "2b/7 Mem0 canlı doğrulama"
+Step "2b/8 Mem0 canlı doğrulama"
 $checkMem0 = Join-Path $RepoRoot "scripts/check_mem0.ps1"
 if (-not (Test-Path -LiteralPath $checkMem0)) { Warn "check_mem0.ps1 yok - canli dogrulama atlandi" }
 elseif ($DryRun) { Warn "canli Mem0 dogrulamasi calistirilirdi (check_mem0.ps1)" }
@@ -86,7 +87,7 @@ else {
 }
 
 # --- 3. Proje opencode.json makine yolları ---
-Step "3/7 Proje opencode.json yolları"
+Step "3/8 Proje opencode.json yolları"
 $projConfig = Join-Path $RepoRoot "opencode.json"
 if (-not (Test-Path -LiteralPath $projConfig)) { Fail "opencode.json bulunamadı: $projConfig" }
 else {
@@ -121,7 +122,7 @@ foreach ($d in @(".opencode/plugins", ".opencode/commands", ".opencode/agents", 
 }
 
 # --- 4. Global opencode.json(c) Mem0 kontrolu (V2: yerel plugins/mem0.ts) ---
-Step "4/7 Global config (Mem0 plugin)"
+Step "4/8 Global config (Mem0 plugin)"
 $globalConfig = $null
 foreach ($cand in @((Join-Path $HOME ".config/opencode/opencode.jsonc"), (Join-Path $HOME ".config/opencode/opencode.json"))) {
   if (Test-Path -LiteralPath $cand) { $globalConfig = $cand; break }
@@ -131,7 +132,7 @@ elseif ((Get-Content -LiteralPath $globalConfig -Raw) -match "mem0") { Ok "Mem0 
 else { Warn "global config'de mem0 yok - V2 yerel plugin kullan: ~/.config/opencode/plugins/mem0.ts (bkz global config ornegi)" }
 
 # --- 5. Global error-memory skill (kanonik kopya repo'dan) ---
-Step "5/7 Global error-memory skill"
+Step "5/8 Global error-memory skill"
 $canon = Join-Path $RepoRoot ".agents/bootstrap/error-memory-SKILL.md"
 $destDir = Join-Path $HOME ".config/opencode/skills/error-memory"
 $dest = Join-Path $destDir "SKILL.md"
@@ -152,7 +153,7 @@ else {
 }
 
 # --- 6. Global AGENTS.md ritüeli ---
-Step "6/7 Global AGENTS.md ritüeli"
+Step "6/8 Global AGENTS.md ritüeli"
 $ritualSrc = Join-Path $RepoRoot ".agents/bootstrap/global-memory-ritual.md"
 $globalAgents = Join-Path $HOME ".config/opencode/AGENTS.md"
 if (-not (Test-Path -LiteralPath $ritualSrc)) { Fail "ritüel şablonu yok: $ritualSrc" }
@@ -167,7 +168,7 @@ else {
 }
 
 # --- 7. .env ---
-Step "7/7 .env"
+Step "7/8 .env"
 $envFile = Join-Path $RepoRoot ".env"
 $envExample = Join-Path $RepoRoot ".env.example"
 if (Test-Path -LiteralPath $envFile) { Ok ".env mevcut" }
@@ -195,6 +196,37 @@ if ((Test-Path -LiteralPath $envFile) -and (-not $DryRun)) {
     [System.IO.File]::WriteAllLines($envFile, $envLines, $utf8NoBom)
     Ok "SSH key yollari yeni konuma guncellendi"
   }
+}
+
+# --- 8. Ortak Odoo 19 havuzu (odoo19-core) ---
+Step "8/8 odoo19-core havuzu"
+$coreDir = ""
+try {
+  $m = [regex]::Match($raw, '"path"\s*:\s*"([^"]*odoo19-core[^"]*)"')
+  if ($m.Success) { $coreDir = $m.Groups[1].Value -replace "/", "\" }
+} catch { $coreDir = "" }
+if ([string]::IsNullOrWhiteSpace($coreDir)) {
+  $coreDir = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $RepoRoot))) "40-resources/odoo19-core"
+  $coreDir = $coreDir -replace "/", "\"
+}
+if ($DryRun) { Warn "havuz kontrol edilirdi: $coreDir" }
+elseif (-not (Test-Path -LiteralPath (Join-Path $coreDir "INDEX.md"))) {
+  if (Test-Path -LiteralPath (Join-Path $coreDir ".git")) { Fail "havuz bozuk (INDEX.md yok): $coreDir" }
+  elseif (Get-Command "gh" -ErrorAction SilentlyContinue) {
+    try {
+      $parent = Split-Path -Parent $coreDir
+      if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent | Out-Null }
+      & gh repo clone ecanidemir/odoo19-core $coreDir -- --quiet 2>$null
+      if ($LASTEXITCODE -eq 0) { Ok "havuz klonlandi: $coreDir" } else { Fail "havuz klonlanamadi (gh auth? `gh auth login`)" }
+    } catch { Fail "havuz klonlanamadi: $($_.Exception.Message)" }
+  }
+  else { Fail "havuz yok ($coreDir) ve gh yok - manuel klonla: gh repo clone ecanidemir/odoo19-core" }
+}
+else {
+  try {
+    & git -C $coreDir pull --ff-only 2>$null
+    if ($LASTEXITCODE -eq 0) { Ok "havuz guncel: $coreDir" } else { Warn "havuz pull yapilmadi (offline olabilir) - mevcut kopya kullanilir" }
+  } catch { Warn "havuz pull atlandi: $($_.Exception.Message)" }
 }
 
 # NOT: postgres tüneli bu projede YOK (tek instance; ORM dışı SQL ihtiyacı yok).

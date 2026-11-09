@@ -27,7 +27,7 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her
 
 ## 3. Test
 
-- **Otomatik test YOK**: Testler manuel yapilir.
+- **Otomatik test**: modul `tests/` (TransactionCase, rollback'li). Recete + N>0 kurali: `odoo19-core` `modules/testing.md`. Manuel akis testleri tamamlayici.
 - **Dogrulama**: `odoo_19` MCP ile `search_read`/`fields_get` uzerinden veri dogrula (`aggregate_records` `__count` Fault verir — dagilim icin `search_records` kullan).
 - **Computed field kontrolu**: `stored=True` computed field degisti ise Server Action ile `modified()` tetikle.
 - **Master veri (F2)**: 15'ten okuma `MATIA_*` User-env ile salt-okunur XML-RPC; 19'a yazma `odoo_19` MCP (preview -> validate -> execute, her yazma ayri onayli).

@@ -2,9 +2,12 @@
 #
 # Kontrol eder (degisiklik YAPMAZ, sadece raporlar):
 #   1. errors-log.md satir formati: `YYYY-MM-DD | parmakizi | kok neden -> cozum`
+#      (toleransli: basinda `- ` bullet olabilir)
 #   2. Kurate edilmemis [auto] satir sayisi (esik ustundeyse uyari)
-#   3. Secret deseni taramasi (API key, sifre, token degeri) - dosyalarda olmamali
-#   4. HOT.md satir siniri (<=30 veri satiri)
+#   3. Secret deseni taramasi - MASKELI raporlar (eslesme bicilmis haliyle gosterilir,
+#      deger ASLA loga dusmez)
+#   4. Mukerrer parmak izi (ayni iz 2+ kez -> FAIL; eski satir guncellenmeli)
+#   5. HOT.md satir siniri (<=30 veri satiri)
 #
 # Kullanim: push oncesi calistir. Cikis 0 = temiz, 1 = sorun var.
 #   powershell -ExecutionPolicy Bypass -File scripts/lint_error_log.ps1
@@ -27,19 +30,26 @@ $hotFile = Join-Path $repoRoot ".agents/memory/HOT.md"
 if (-not (Test-Path -LiteralPath $logFile)) { $failures += "errors-log.md bulunamadi: $logFile" }
 else {
   $lines = Get-Content -LiteralPath $logFile -Encoding UTF8
-  $data = @($lines | Where-Object { $_ -match "^\d{4}-\d{2}-\d{2} \|" })
+  $data = @($lines | Where-Object { $_ -match "^\s*(?:-\s*)?\d{4}-\d{2}-\d{2} \|" })
   $auto = @($data | Where-Object { $_ -match "\[auto\]" })
   if ($auto.Count -ge $AutoWarnAt) { $warnings += ("kurate edilmemis [auto] satir: " + $auto.Count + " (esik " + $AutoWarnAt + ") - /log-error ile isle") }
-  $badFormat = @($data | Where-Object { $_ -notmatch "^\d{4}-\d{2}-\d{2} \| [^|]+ \| .+ -> .+" })
+  $badFormat = @($data | Where-Object { $_ -notmatch "^\s*(?:-\s*)?\d{4}-\d{2}-\d{2} \| [^|]+ \| .+ -> .+" })
   foreach ($b in $badFormat) { $failures += ("format disi satir: " + $b.Substring(0, [Math]::Min(100, $b.Length))) }
-  $secretHits = @($lines | Where-Object { $_ -match "m0-[A-Za-z0-9]{10,}|sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,}|(PASSWORD|API_KEY)\s*=\s*\S+" })
-  foreach ($s in $secretHits) { $failures += ("SECRET SUPHESI: " + $s.Substring(0, [Math]::Min(80, $s.Length))) }
+  $fps = @($data | ForEach-Object { ($_ -split "\|", 3)[1].Trim().ToLowerInvariant() } | Where-Object { $_ -ne "" })
+  $dupes = @($fps | Group-Object | Where-Object { $_.Count -gt 1 })
+  foreach ($d in $dupes) { $failures += ("mukerrer parmak izi x" + $d.Count + ": " + $d.Name + " - eski satiri guncelle, /log-error kuralı") }
+  # Secret taramasi: eslesen SATIR maskeli raporlanir (tespit sizintiyi buyutmemeli).
+  $secretHits = @($lines | Where-Object { $_ -match "(?i)m0-[A-Za-z0-9]{10,}|sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,}|(password|passwd|api[_-]?key|token|secret|bearer)\s*[=:]\s*\S+" })
+  foreach ($s in $secretHits) {
+    $masked = $s -replace "(?i)(m0-[A-Za-z0-9]{10,}|sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,})", "***" -replace "(?i)((?:password|passwd|api[_-]?key|token|secret|bearer)\s*[=:]\s*)\S+", '$1***'
+    $failures += ("SECRET SUPHESI (maskeli): " + $masked.Substring(0, [Math]::Min(120, $masked.Length)))
+  }
   Write-Host ("[lint] errors-log.md: " + $data.Count + " veri satiri, " + $auto.Count + " [auto]")
 }
 
 if (-not (Test-Path -LiteralPath $hotFile)) { $warnings += "HOT.md bulunamadi" }
 else {
-  $hot = @((Get-Content -LiteralPath $hotFile -Encoding UTF8) | Where-Object { $_ -match "^\d{4}-\d{2}-\d{2} \|" })
+  $hot = @((Get-Content -LiteralPath $hotFile -Encoding UTF8) | Where-Object { $_ -match "^\s*(?:-\s*)?\d{4}-\d{2}-\d{2} \|" })
   if ($hot.Count -gt $HotMaxLines) { $failures += ("HOT.md satir siniri asildi: " + $hot.Count + " > " + $HotMaxLines) }
   Write-Host ("[lint] HOT.md: " + $hot.Count + " desen satiri")
 }

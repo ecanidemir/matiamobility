@@ -74,7 +74,7 @@ Bu projede (Odoo 19 CE, CloudPepper, tek instance) calisirken asagidaki kurallar
   1. Once `search_memories` ile parmakizini ara + `.agents/memory/HOT.md`'yi oku.
   2. Sonra tek satir yaz: `.agents/memory/errors-log.md`'ye ekle + `add_memory` (scope `project`). Max 1-2 satir: `parmakizi | kök neden -> çözüm`. Secret ASLA yazma. Tercihen `log_error` tool'u (`/log-error`) ile cift yaz (formati sabitler).
   3. 3+ tekrar eden hata `HOT.md`'ye terfi eder (≤30 satir, 30 gün).
-  4. Push oncesi `powershell -File scripts/lint_error_log.ps1` temiz olmali (format + secret + [auto] birikimi).
+  4. Push oncesi `powershell -File scripts/lint_error_log.ps1` temiz olmali (format + secret + [auto] birikimi + mukerrer parmak izi).
   Detay icin global `error-memory` skill'ini yükle. Mem0 default scope `project`'tir.
 - **Mem0 401 Triyaji (ZORUNLU sira, ezberden anahtar suclama YASAK)**:
   1. `powershell -File scripts/check_mem0.ps1` calistir (read-only, secret yazdirmaz).
@@ -82,5 +82,5 @@ Bu projede (Odoo 19 CE, CloudPepper, tek instance) calisirken asagidaki kurallar
   3. Exit 1 = anahtar gercekten gecersiz -> dashboard'dan rotate et (sadece bu durumda).
   4. El yazimi Mem0 REST cagrilarinda trailing slash sart (`/v1/memories/search/`); slash'siz path 301'de auth header'i dusurup sahte 401 uretir.
 - **Secretli Komut Kurali**: `$env:SECRET` iceren komut ASLA cift tirnakli `-Command "..."` icine gomulmez (dis shell once genisletir, hata ciktisina duser). Test icin `cmd /c "(set VAR= && ...)"` kalibi kullan. Sizan anahtar aninda rotate edilir.
-- **Skill-First Yazim (ZORUNLU, atlanamaz)**: Odoo Python/XML yazmadan ONCE ilgili skill'i yukle + supheli her alan/yapi icin `fields_get`/RNG veya core ornekle dogrula. Ezberden API/alan adi yazmak YASAK. Her oturum basinda `.agents/memory/HOT.md`'yi oku, bu oturumun yazimlarinda HOT desenlerine aykiri kalip kullanma; ihlal canli ortamda patlamadan once local `py_compile`+XML parse ile yakalanmali.
+- **Skill-First Yazim (ZORUNLU, atlanamaz)**: Odoo Python/XML yazmadan ONCE `odoo19-core` reference'ta ilgili sayfayi oku (`field_registry.md` -> modul sayfasi) + ilgili skill'i yukle + supheli her alan/yapi icin `fields_get`/RNG veya core ornekle dogrula. **Gecit:** her model import'undan once staging `fields_get` ciktisi plana eklenir; fields_get'siz merge YOK. Ezberden API/alan adi yazmak YASAK. Her oturum basinda `.agents/memory/HOT.md`'yi oku, bu oturumun yazimlarinda HOT desenlerine aykiri kalip kullanma; ihlal canli ortamda patlamadan once local `py_compile`+XML parse ile yakalanmali.
 - **User-env + Restart**: OpenCode `{env:...}` process env okur, proje `.env`'sini OTOMATIK YUKLEMEZ. Degerler Windows Kullanici-duzeyi env'de tutulur; **her env degisikliginde `taskkill /F /IM OpenCode.exe` + tam yeniden acilis sarttir** (`service restart` yetmez).

@@ -37,6 +37,12 @@
       "skillPath": "skills/odoo-19.0/SKILL.md",
       "computedHash": "69dc6c747cda560cf38e13cf52f30dffb8edc69ca17cfd0ded30"
     },
+    "odoo-accounting-inspect": {
+      "source": "oconsole/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo-accounting-inspect/SKILL.md",
+      "computedHash": "b1eae5c4a692ebcfcfa573687bf3d73201928473c738667c18837570b0aed757"
+    },
     "odoo-code-review": {
       "source": "mart337i/odoo-skills",
       "sourceType": "github",
@@ -48,6 +54,24 @@
       "sourceType": "github",
       "skillPath": "skills/odoo-code-tracer/SKILL.md",
       "computedHash": "2d28a14567e5f3c1ccd2fddcae2c6c350aecb55a2c94b1c83"
+    },
+    "odoo-functional": {
+      "source": "dooservice/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo/common/odoo-functional/SKILL.md",
+      "computedHash": "92b5b0e05eb702782be9fb11f4af5cecfdb33f6a4013982d285b7ec66bc6884a"
+    },
+    "odoo-git": {
+      "source": "dooservice/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo/19.0/odoo-git/SKILL.md",
+      "computedHash": "7edbd95558029840d0045093b15a03add056de3fa7dfefd8c39a7f5effe03418"
+    },
+    "odoo-guidelines": {
+      "source": "dooservice/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo/19.0/odoo-guidelines/SKILL.md",
+      "computedHash": "e616b7923208c19f6cb7c6cef33cd5f59ab8ce83867fc654de8f211ef06299f1"
     },
     "odoo-migration": {
       "source": "mart337i/odoo-skills",
@@ -73,11 +97,29 @@
       "skillPath": "skills/odoo-owl/SKILL.md",
       "computedHash": "f01c2c66da25a2ad202a5b98b9ca785adee4f3226048eb65"
     },
+    "odoo-reference": {
+      "source": "dooservice/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo/19.0/odoo-reference/SKILL.md",
+      "computedHash": "352b81913fc81c6c0d2240f1d71e9f09e4b4d4b464dda751170da54a08c9945c"
+    },
     "odoo-report-design": {
       "source": "mart337i/odoo-skills",
       "sourceType": "github",
       "skillPath": "skills/odoo-report-design/SKILL.md",
       "computedHash": "3b95f98b74e42a5e46ba5a86b3ac4b639a4e3e0addf8a4f5"
+    },
+    "odoo-review": {
+      "source": "dooservice/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo/19.0/odoo-review/SKILL.md",
+      "computedHash": "a2a3c09476e52df76378b9e821a2e438aea09a0e4178b8bbf3ed028592c18303"
+    },
+    "odoo-security": {
+      "source": "dooservice/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo/19.0/odoo-security/SKILL.md",
+      "computedHash": "8b75abfa4b80c38c5024a3e1feaa179a964f2db1949f343f8dfd115b06f961d6"
     },
     "odoo-stock-inspect": {
       "source": "oconsole/odoo-skills",
@@ -96,6 +138,18 @@
       "sourceType": "github",
       "skillPath": "skills/odoo-test-writer/SKILL.md",
       "computedHash": "4b616686c660d497b486aeee479e6a59d1a58c22c98e0ea0d"
+    },
+    "odoo-upgrade": {
+      "source": "dooservice/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo/common/odoo-upgrade/SKILL.md",
+      "computedHash": "4ed9b406fb35cf70da1d4f35cb2465e0b1f79429fa1170de13a0dea37e5d542c"
+    },
+    "odoo-web-guidelines": {
+      "source": "dooservice/odoo-skills",
+      "sourceType": "github",
+      "skillPath": "odoo/19.0/odoo-web-guidelines/SKILL.md",
+      "computedHash": "cd9706dbba541a473a52aacbaeab9f96dc5438a8a3080002612128796de30b77"
     },
     "payment-integration": {
       "source": "unclecatvn/agent-skills",
