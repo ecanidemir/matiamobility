@@ -38,12 +38,12 @@
 .o_matia_product_cost {
     display: flex;
     flex-direction: column;
-    /* No inner height trap: the Odoo action container scrolls,
-       content grows naturally (same as the mobile pattern below).
-       thead stays sticky against the page scroll. */
-    height: auto;
-    min-height: 100%;
-    overflow: visible;
+    /* Scroll chain (Odoo 19 webclient_layout): .o_action_manager and
+       .o_action are overflow:hidden, so THIS root is the scroller:
+       it fills the action height and scrolls internally. The table
+       has no inner height cap (no nested trap); thead stays sticky. */
+    height: 100%;
+    overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
     background-color: #f8fafc;
@@ -1118,10 +1118,9 @@
 .o_matia_product_cost {
     display: flex;
     flex-direction: column;
-    /* Same as Capacity root: no inner height trap, page scrolls. */
-    height: auto;
-    min-height: 100%;
-    overflow: visible;
+    /* Same scroller role as the Capacity root (see above). */
+    height: 100%;
+    overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
     background-color: #f8fafc;
