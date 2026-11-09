@@ -1,0 +1,12 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_matiamobility_planning_capacity_all_internal,matiamobility.planning.capacity all internal,model_matiamobility_planning_capacity,base.group_user,1,0,0,0
+access_matiamobility_planning_capacity_user,matiamobility.planning.capacity user,model_matiamobility_planning_capacity,stock.group_stock_user,1,1,1,1
+access_matiamobility_planning_capacity_manager,matiamobility.planning.capacity manager,model_matiamobility_planning_capacity,stock.group_stock_manager,1,1,1,1
+access_matiamobility_planning_plan_admin,matiamobility.planning.plan admin,model_matiamobility_planning_plan,base.group_system,1,1,1,1
+access_matiamobility_planning_line_admin,matiamobility.planning.line admin,model_matiamobility_planning_line,base.group_system,1,1,1,1
+access_matiamobility_planning_override_admin,matiamobility.planning.price.override admin,model_matiamobility_planning_price_override,base.group_system,1,1,1,1
+access_matiamobility_planning_cost_admin,matiamobility.planning.cost admin,model_matiamobility_planning_cost,base.group_system,1,1,1,1
+access_matiamobility_planning_plan_user,matiamobility.planning.plan user,model_matiamobility_planning_plan,base.group_user,1,0,0,0
+access_matiamobility_planning_line_user,matiamobility.planning.line user,model_matiamobility_planning_line,base.group_user,1,0,0,0
+access_matiamobility_planning_override_user,matiamobility.planning.price.override user,model_matiamobility_planning_price_override,base.group_user,1,0,0,0
+access_matiamobility_planning_cost_user,matiamobility.planning.cost user,model_matiamobility_planning_cost,base.group_user,1,0,0,0

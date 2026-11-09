@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="matiamobility_planning.PromptDialog" owl="1">
+        <div class="modal-body">
+            <p><t t-esc="props.message"/></p>
+            <input type="text" class="form-control" t-att-placeholder="props.placeholder" t-model="state.value"/>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
+            <button class="btn btn-primary" t-on-click="confirm"><t t-esc="props.okLabel"/></button>
+        </div>
+    </t>
+
+    <t t-name="matiamobility_planning.Plan" owl="1">
+        <div class="o-matiamobility-planning o_matia_procurement_plan">
+            <div class="mpp-header">
+                <div class="mpp-title-area">
+                    <i class="fa fa-industry"></i>
+                    <div>
+                        <h2>Production Plan</h2>
+                        <p>Plan, suppliers, release — one study at a time.</p>
+                    </div>
+                </div>
+                <div class="mpp-actions">
+                    <ul class="nav mpp-nav-tabs mpp-nav-tabs--header">
+                        <li class="nav-item">
+                            <a href="#" t-attf-class="nav-link mpp-nav-tab #{state.activeTab === 1 ? 'active' : ''}" t-on-click.prevent="() => this.showTab(1)" aria-selected="state.activeTab === 1">
+                                <i class="fa fa-list mr-1"></i>1. Plan
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" t-attf-class="nav-link mpp-nav-tab #{state.activeTab === 2 ? 'active' : ''}" t-on-click.prevent="() => this.showTab(2)" aria-selected="state.activeTab === 2">
+                                <i class="fa fa-truck mr-1"></i>2. Suppliers &amp; Production
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" t-attf-class="nav-link mpp-nav-tab #{state.activeTab === 3 ? 'active' : ''}" t-on-click.prevent="() => this.showTab(3)" aria-selected="state.activeTab === 3">
+                                <i class="fa fa-lock mr-1"></i>3. Release
+                            </a>
+                        </li>
+                    </ul>
+                    <span class="mpp-header-sep"/>
+                    <button class="btn btn-outline-light btn-sm mpp-btn-rebuild" title="Rebuild from Needed numbers" t-att-disabled="state.planLocked" t-on-click="() => this.onRebuild(true)">
+                        <i class="fa fa-refresh mr-1"></i> Rebuild
+                    </button>
+                    <button class="btn btn-success btn-sm" title="Export the plan tree to Excel" t-on-click="onExportPlanPopup">
+                        <i class="fa fa-file-excel-o mr-1"></i> Excel
+                    </button>
+                </div>
+            </div>
+
+            <div class="mpp-slot-bar">
+                <select class="form-control form-control-sm mpp-slot-select" t-att-value="state.activeSlot" t-on-change="onSlotChange" t-att-disabled="state.planLocked or state.exporting">
+                    <t t-foreach="state.slots" t-as="s" t-key="s.slot">
+                        <option t-att-value="s.slot">Slot <t t-esc="s.slot"/> — <t t-esc="s.plan_id ? s.name : 'empty'"/></option>
+                    </t>
+                </select>
+                <input type="text" class="form-control form-control-sm mpp-slot-note" placeholder="Study description..." t-att-value="state.slotNote" t-on-input="onSlotNoteInput" t-att-disabled="state.planLocked or state.exporting"/>
+                <button class="btn btn-sm btn-primary mpp-btn-slot-save" t-att-disabled="state.planLocked or state.exporting" t-on-click="onSlotSave">Save</button>
+                <span class="mpp-slot-status text-muted">
+                    <t t-esc="state.summary ? state.summary.name : ''"/>
+                </span>
+            </div>
+            <div class="mpp-lock-banner alert alert-warning" t-if="state.planLocked">
+                <span class="mpp-lock-banner-text">Plan is released and locked. Open it for revision first.</span>
+            </div>
+
+            <t t-if="state.activeTab === 1">
+                <div class="mpp-pane">
+                    <div class="msp-kpi-grid mpp-cost-kpi-grid">
+                        <t t-foreach="state.treeGroups" t-as="g" t-key="g.key">
+                            <div t-attf-class="msp-kpi-card kpi-#{g.key}">
+                                <div class="kpi-info">
+                                    <div class="kpi-title"><t t-esc="g.title"/> Parts</div>
+                                    <div class="kpi-value">$<t t-esc="this.fmtNum(g.items.reduce((s, it) => s + (parseFloat(it.rolled_total_usd) || 0), 0), 2)"/></div>
+                                    <div class="kpi-sub"><t t-esc="g.items.length"/> tops · net of stock</div>
+                                </div>
+                                <div class="msp-tool-buttons mt-1">
+                                    <input type="number" class="form-control form-control-sm mpp-fill-n" style="width:80px; display:inline-block;" min="0" t-att-value="state.fillN[g.key]" t-on-input="(ev) => this.onFillNInput(g.key, ev)" t-att-disabled="state.planLocked"/>
+                                    <button class="btn btn-sm btn-outline-primary ml-1" t-on-click="() => this.applyFillN(g.key)" t-att-disabled="state.planLocked">Fill</button>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="msp-table-card mt-2">
+                        <div class="msp-table-search">
+                            <div class="search-input-box">
+                                <i class="fa fa-search"></i>
+                                <input type="text" class="mpp-tree-search" placeholder="Search part code or name..." t-att-value="state.search" t-on-input="onTreeSearchInput"/>
+                            </div>
+                            <div class="msp-tool-buttons">
+                                <button class="btn btn-outline-primary btn-sm msp-btn-expand-all" t-on-click="expandAll">
+                                    <i class="fa fa-plus-square-o mr-1"></i> Expand All
+                                </button>
+                                <button class="btn btn-secondary btn-sm msp-btn-collapse-all" t-on-click="collapseAll">
+                                    <i class="fa fa-minus-square-o mr-1"></i> Collapse All
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="msp-table">
+                                <thead>
+                                    <tr>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('part')">Part <i t-attf-class="fa ml-1 #{state.treeSort.key == 'part' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('tr')">TR <i t-attf-class="fa ml-1 #{state.treeSort.key == 'tr' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('us')">US <i t-attf-class="fa ml-1 #{state.treeSort.key == 'us' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('need')">Needed <i t-attf-class="fa ml-1 #{state.treeSort.key == 'need' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('planned')">Planned <i t-attf-class="fa ml-1 #{state.treeSort.key == 'planned' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('est')">Est. USD <i t-attf-class="fa ml-1 #{state.treeSort.key == 'est' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.treeGroups" t-as="g" t-key="g.key">
+                                        <tr class="group-row" t-attf-class="group-row group-#{g.key}">
+                                            <td colspan="6">
+                                                <div class="group-title-badge">
+                                                    <span><t t-esc="g.title"/></span>
+                                                    <span class="group-count ml-2">(<t t-esc="g.items.length"/> tops)</span>
+                                                    <button type="button" class="btn btn-sm ml-2" t-on-click="() => this.toggleGroup(g.key)">
+                                                        <t t-if="state.collapsedGroups[g.key]"><i class="fa fa-eye mr-1"></i>Show</t>
+                                                        <t t-else=""><i class="fa fa-eye-slash mr-1"></i>Hide</t>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <t t-if="!state.collapsedGroups[g.key]">
+                                            <t t-call="matiamobility_planning.PlanRows">
+                                                <t t-set="rows" t-value="this.sortedItems(g)"/>
+                                                <t t-set="group_key" t-value="g.key"/>
+                                            </t>
+                                        </t>
+                                    </t>
+                                    <tr class="mpp-no-match" t-if="state.search and !this.hasVisiblePlanRows()">
+                                        <td colspan="6">No parts match "<t t-esc="state.search"/>".</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <t t-if="state.activeTab === 2">
+                <div class="mpp-pane">
+                    <div class="msp-kpi-grid mpp-sup-cards">
+                        <div class="msp-kpi-card">
+                            <div class="kpi-info">
+                                <div class="kpi-title">Grand Total (PO value)</div>
+                                <div class="kpi-value">$<t t-esc="this.fmtNum(state.supSummary and state.supSummary.grand_total_usd, 2)"/></div>
+                                <div class="kpi-sub"><t t-esc="state.supSummary ? state.supSummary.supplier_count : 0"/> suppliers · <t t-esc="state.supSummary ? state.supSummary.rfq_count : 0"/> RFQs · <t t-esc="state.supSummary ? state.supSummary.mo_count : 0"/> MOs</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card mt-2"><div class="card-body mpp-sup-body">
+                        <t t-foreach="(state.supSummary and state.supSummary.suppliers) || []" t-as="sp" t-key="(sp.seller_id || 'ns') + ':' + sp.company_id + ':' + sp_index">
+                            <div class="mpp-sup-group">
+                                <div class="mpp-sup-head" t-on-click="() => this.toggleSup(sp.seller_id, sp.company_id)" style="cursor:pointer;">
+                                    <strong><t t-esc="sp.seller_name"/></strong>
+                                    <span class="badge badge-light ml-1"><t t-esc="sp.company"/></span>
+                                    <span class="ml-2">$<t t-esc="this.fmtNum(sp.total_usd, 2)"/></span>
+                                    <span class="text-muted ml-2"><t t-esc="sp.open_line_count"/>/<t t-esc="sp.line_count"/> open</span>
+                                    <t t-foreach="sp.rfqs || []" t-as="rfq" t-key="rfq.id">
+                                        <span class="badge badge-info ml-1"><t t-esc="rfq.name"/> (<t t-esc="rfq.state"/>)</span>
+                                    </t>
+                                </div>
+                                <div class="mpp-sup-sub" t-if="state.expandedSup[sp.seller_id + ':' + sp.company_id]">
+                                    <table class="msp-table">
+                                        <thead><tr><th>Code</th><th>Product</th><th>Order</th><th>Total USD</th><th>Remaining</th><th></th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="sp.lines || []" t-as="ln" t-key="ln.line_id">
+                                                <tr>
+                                                    <td><t t-esc="ln.code"/></td>
+                                                    <td><t t-esc="ln.name"/></td>
+                                                    <td><t t-esc="ln.order_qty"/></td>
+                                                    <td>$<t t-esc="this.fmtNum(ln.total_usd, 2)"/></td>
+                                                    <td><t t-esc="ln.remaining_qty"/></td>
+                                                    <td>
+                                                        <t t-foreach="ln.covered_docs || []" t-as="d" t-key="d.id">
+                                                            <a href="#" t-on-click.prevent="() => this.openPo(d.id)"><t t-esc="d.name"/></a><span> </span>
+                                                        </t>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                    <div t-if="!sp.seller_id" class="alert alert-warning">Assign a seller first.</div>
+                                    <div t-elif="!state.canCreateDocs" class="alert alert-secondary">Admin only.</div>
+                                    <div t-elif="state.planLocked" class="alert alert-warning">Locked.</div>
+                                    <div t-elif="(sp.open_line_count || 0) > 0 and state.canCreateDocs and !state.planLocked">
+                                        <t t-if="sp.rfq_label"><button class="btn btn-sm btn-primary mpp-btn-create-rfq" t-on-click="() => this.createRfq(sp.seller_id, sp.company_id)"><t t-esc="sp.rfq_label"/></button></t>
+                                        <span t-else="" class="badge badge-success">Covered</span>
+                                    </div>
+                                    <div t-elif="(sp.open_line_count || 0) > 0">
+                                        <span class="badge badge-info">Open</span>
+                                    </div>
+                                    <div t-if="state.pendingRfq and state.pendingRfq.sellerId === sp.seller_id and state.pendingRfq.companyId === sp.company_id" class="alert alert-info mt-1">
+                                        <t t-esc="state.pendingRfq.message"/>
+                                        <div t-if="(state.pendingRfq.updatable || []).length" class="mt-1">
+                                            <span class="text-muted" style="font-size:0.8rem;">Existing drafts: </span>
+                                            <t t-foreach="state.pendingRfq.updatable" t-as="u" t-key="u.id">
+                                                <span class="badge badge-light border mr-1"><t t-esc="u.name"/><t t-if="u.currency"> · <t t-esc="u.currency"/></t></span>
+                                            </t>
+                                        </div>
+                                        <div>
+                                            <button class="btn btn-sm btn-outline-primary mr-1" t-on-click="() => this.confirmRfq(false)">Update RFQ</button>
+                                            <button class="btn btn-sm btn-outline-secondary mr-1" t-on-click="() => this.confirmRfq(true)">Create new</button>
+                                            <button class="btn btn-sm btn-link" t-on-click="() => { this.state.pendingRfq = null; }">Cancel</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div></div>
+                    <div class="card mt-2"><div class="card-body mpp-prod-body">
+                        <h5>Production</h5>
+                        <table class="msp-table">
+                            <thead><tr><th>Code</th><th>Product</th><th>Route</th><th>Order</th><th>Link</th><th></th></tr></thead>
+                            <tbody>
+                                <t t-foreach="(state.supSummary and state.supSummary.production) || []" t-as="p" t-key="p.line_id + '_' + p_index">
+                                    <tr>
+                                        <td><t t-esc="p.code"/></td>
+                                        <td><t t-esc="p.name"/></td>
+                                        <td><t t-esc="p.route"/></td>
+                                        <td><t t-esc="p.order_qty"/></td>
+                                        <td>
+                                            <t t-if="p.mo"><t t-esc="p.mo.name"/> (<t t-esc="p.mo.state"/>)</t>
+                                            <t t-elif="p.po"><t t-esc="p.po.name"/> (<t t-esc="p.po.state"/>)</t>
+                                            <span t-else="" class="text-muted">via supplier RFQ</span>
+                                        </td>
+                                        <td>
+                                            <button t-if="p.mo_creatable and state.canCreateDocs and !state.planLocked" class="btn btn-sm btn-outline-primary mpp-btn-create-mo" t-on-click="() => this.createMo(p.line_id)">Create MO</button>
+                                            <span t-elif="!p.mo and p.route == 'make'">No normal BOM</span>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div></div>
+                </div>
+            </t>
+
+            <t t-if="state.activeTab === 3">
+                <div class="mpp-pane">
+                    <div class="mpp-rel-body card mt-2"><div class="card-body">
+                        <t t-if="!state.releaseData"><div class="alert alert-info">Loading...</div></t>
+                        <t t-elif="state.releaseData.mode == 'error'">
+                            <div class="alert alert-danger">Release data could not be loaded: <t t-esc="state.releaseData.error"/> <button class="btn btn-sm btn-outline-primary ml-1" t-on-click="refreshRelease">Retry</button></div>
+                        </t>
+                        <t t-elif="state.releaseData.mode == 'preview'">
+                            <h3 class="mpp-rel-h">Release preview (rev <t t-esc="(state.releaseData.released_rev || 0) + 1"/>)</h3>
+                            <p><t t-esc="state.releaseData.summary"/></p>
+                            <table class="msp-table">
+                                <thead><tr><th>Group</th><th>Lines</th><th>Total USD</th><th>Action</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="state.releaseData.groups || []" t-as="g" t-key="g.name + '_' + g_index">
+                                        <tr><td><t t-esc="g.name"/></td><td><t t-esc="g.line_count"/></td><td><t t-if="g.total_usd === false">—</t><t t-else="">$<t t-esc="this.fmtNum(g.total_usd, 2)"/></t></td><td><t t-esc="g.action"/></td></tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                            <div t-if="!state.canCreateDocs" class="alert alert-secondary mt-2">Admin only: releasing requires the administrators group.</div>
+                            <t t-if="state.canCreateDocs">
+                            <h5 class="mt-2">Make lines</h5>
+                            <t t-foreach="state.releaseData.mo_eligible || []" t-as="m" t-key="m.line_id">
+                                <label class="d-block"><input type="checkbox" class="mpp-rel-mo-check" t-att-checked="state.relChecked[m.line_id]" t-on-change="(ev) => this.toggleRelCheck(m.line_id, ev)"/> <t t-esc="m.product"/> — <t t-esc="m.qty"/></label>
+                            </t>
+                            <div class="mt-2">
+                                <select class="form-control form-control-sm d-inline-block" style="width:auto;" t-att-value="state.relMode" t-on-change="(ev) => this.state.relMode = ev.target.value">
+                                    <option value="update">Update existing drafts</option>
+                                    <option value="create">Create new</option>
+                                </select>
+                                <button class="btn btn-primary btn-sm ml-1 mpp-btn-release-confirm" t-on-click="confirmRelease">Release</button>
+                            </div>
+                            </t>
+                        </t>
+                        <t t-else="">
+                            <h3 class="mpp-rel-h">Tracking (rev <t t-esc="state.releaseData.released_rev"/>)</h3>
+                            <div class="mpp-table-search">
+                                <label><input type="checkbox" class="mpp-rel-attention" t-att-checked="state.relAttentionOnly" t-on-change="(ev) => { this.state.relAttentionOnly = ev.target.checked; this.refreshRelease(); }"/> Attention only</label>
+                                <button class="btn btn-sm btn-outline-primary mpp-btn-release-refresh" t-on-click="refreshRelease">Refresh</button>
+                                <t t-if="state.canCreateDocs">
+                                <button class="btn btn-sm btn-outline-success mpp-btn-release-confirm-docs" t-on-click="confirmDocs">Confirm all drafts</button>
+                                <button class="btn btn-sm btn-outline-warning mpp-btn-release-unrelease" t-on-click="unrelease">Revise</button>
+                                <button class="btn btn-sm btn-outline-secondary mpp-btn-release-close" t-if="state.releaseData.release_state == 'released'" t-on-click="closeRelease">Close</button>
+                                </t>
+                                <t t-else=""><span class="text-muted ml-1" style="font-size:0.8rem;">Admin only actions hidden.</span></t>
+                                <button class="btn btn-sm btn-link mpp-btn-release-goto-sup" t-on-click="gotoSup">Suppliers</button>
+                            </div>
+                            <div t-if="state.releaseData.needs_revision" class="alert alert-warning">A linked RFQ/PO changed — revision needed.</div>
+                            <table class="msp-table mt-2">
+                                <thead><tr><th>Code</th><th>Product</th><th>Qty</th><th>Route</th><th>Status</th><th>RFQ</th><th>MO</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="state.releaseData.lines || []" t-as="l" t-key="l.plan_line_id + '_' + l_index">
+                                        <tr t-attf-class="#{l.attention ? 'table-warning' : ''}">
+                                            <td><t t-esc="l.code"/></td>
+                                            <td><t t-esc="l.product_name"/></td>
+                                            <td><t t-esc="l.qty"/></td>
+                                            <td><t t-esc="l.route"/></td>
+                                            <td>
+                                                <span t-attf-class="badge #{l.status == 'no_need' ? 'badge-secondary' : (l.attention ? 'badge-danger' : 'badge-info')}">
+                                                    <t t-if="l.attention"><i class="fa fa-exclamation-triangle mr-1"></i></t><t t-esc="this.trackStatusLabel(l.status)"/><t t-if="l.attention"> — Attention</t>
+                                                </span>
+                                            </td>
+                                            <td><t t-esc="l.rfq_name"/> <t t-if="l.rfq_state">(<t t-esc="l.rfq_state"/>)</t></td>
+                                            <td><t t-esc="l.mo_name"/> <t t-if="l.mo_state">(<t t-esc="l.mo_state"/>)</t></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div></div>
+                </div>
+            </t>
+
+        </div>
+    </t>
+
+    <t t-name="matiamobility_planning.PlanRows" owl="1">
+        <t t-foreach="rows" t-as="r" t-key="r._nodeId + '_' + r_index">
+            <tr t-if="!r._hidden" class="item-row">
+                <td class="td-product">
+                    <t t-if="r._isCycle">
+                        <span class="msp-bom-spacer mr-1" title="Cycle: already in this branch"><i class="fa fa-refresh msp-cycle-icon"></i></span>
+                    </t>
+                    <t t-elif="r.has_bom">
+                        <button type="button" class="btn btn-sm btn-link msp-btn-sub-bom p-0 mr-1 text-primary" title="Click to view sub-assembly BOM components" t-on-click="() => this.toggleSubBom(r, group_key)">
+                            <i t-attf-class="fa msp-bom-arrow #{r._expanded ? 'fa-caret-down' : 'fa-caret-right'}"></i>
+                        </button>
+                    </t>
+                    <t t-else="">
+                        <span class="msp-bom-spacer mr-1"><i class="fa fa-circle msp-no-bom-dot"></i></span>
+                    </t>
+                    <i t-if="r._level > 0" class="fa fa-level-up fa-rotate-90 sub-tree-icon mr-2 text-primary"></i>
+                    <span t-if="r.code" class="prod-code">[<t t-esc="r.code"/>]</span>
+                    <span class="prod-name" t-att-title="r.top_breakdown or r.share_note or ''" t-on-click="() => this.toggleSubBom(r, group_key)"><t t-esc="r.name"/></span>
+                    <span t-if="r._level > 0" t-attf-class="msp-level-badge msp-lvl-#{r._level > 8 ? 8 : r._level}">L<t t-esc="r._level"/></span>
+                </td>
+                <td><t t-esc="r.avail_tr"/> / <t t-esc="r.avail_us"/></td>
+                <td>
+                    <t t-if="r._level == 0">
+                        <input type="number" class="form-control form-control-sm mpp-need" style="width:90px;" min="0" t-att-value="this.needOf(r)" t-on-input="(ev) => this.onNeedInput(r, ev)" t-att-disabled="state.planLocked"/>
+                    </t>
+                    <t t-else=""><t t-esc="r.need"/></t>
+                </td>
+                <td><t t-esc="this.rowNet(r)"/></td>
+                <td>$<t t-esc="this.fmtNum(this.rowEst(r, r._level), 2)"/></td>
+            </tr>
+            <t t-if="r._expanded and r._children and r._children.length">
+                <t t-call="matiamobility_planning.PlanRows">
+                    <t t-set="rows" t-value="r._children"/>
+                    <t t-set="group_key" t-value="group_key"/>
+                </t>
+            </t>
+        </t>
+    </t>
+
+</templates>

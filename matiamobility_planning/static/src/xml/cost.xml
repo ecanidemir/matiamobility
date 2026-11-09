@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="matiamobility_planning.ConfirmDialog" owl="1">
+        <div class="modal-body">
+            <p><t t-esc="props.message"/></p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
+            <button class="btn btn-primary" t-on-click="confirm"><t t-esc="props.okLabel"/></button>
+        </div>
+    </t>
+
+    <t t-name="matiamobility_planning.Cost" owl="1">
+        <div class="o-matiamobility-planning o_matia_product_cost">
+            <div class="msp-header">
+                <div class="msp-title-area">
+                    <i class="fa fa-usd"></i>
+                    <div>
+                        <h2>Product Cost</h2>
+                        <p>Admin only. Live bottom-up cost per 1-device set; corrected prices win over the last purchase.</p>
+                    </div>
+                </div>
+                <div class="msp-actions">
+                    <ul class="nav mpp-nav-tabs mpp-nav-tabs--header">
+                        <li class="nav-item">
+                            <a href="#" t-attf-class="nav-link mpp-nav-tab #{state.activeTab === 1 ? 'active' : ''}" t-on-click.prevent="() => this.showTab(1)">
+                                <i class="fa fa-sitemap mr-1"></i>1. Cost
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" t-attf-class="nav-link mpp-nav-tab #{state.activeTab === 2 ? 'active' : ''}" t-on-click.prevent="() => this.showTab(2)">
+                                <i class="fa fa-usd mr-1"></i>2. Prices
+                            </a>
+                        </li>
+                    </ul>
+                    <span class="mpp-header-sep"/>
+                    <button class="btn btn-outline-light btn-sm" title="Recompute everything live" t-on-click="() => { this.fetchCost(); if (state.priceLoaded) this.fetchPrices(); }">
+                        <i class="fa fa-refresh mr-1"></i> Recalculate
+                    </button>
+                    <button class="btn btn-success btn-sm" title="Export the cost tree to Excel" t-on-click="onExportExcel">
+                        <i class="fa fa-file-excel-o mr-1"></i> Excel
+                    </button>
+                </div>
+            </div>
+
+            <t t-if="state.activeTab === 1">
+                <div class="mpp-pane">
+                    <div class="msp-kpi-grid mpc-kpi-grid mt-2">
+                        <t t-foreach="(state.costData and state.costData.groups) || []" t-as="g" t-key="g.key">
+                            <div t-attf-class="msp-kpi-card kpi-#{g.key}">
+                                <div class="kpi-info">
+                                    <div class="kpi-title"><t t-esc="g.label or g.title"/></div>
+                                    <div class="kpi-value">$<t t-esc="this.fmtNum(g.set_total, 2)"/></div>
+                                    <div class="kpi-sub"><t t-esc="g.items.length"/> parts · 1-device set</div>
+                                </div>
+                                <div class="kpi-icon">
+                                    <i t-if="g.key == 'base'" class="fa fa-cube"></i>
+                                    <i t-elif="g.key == 'outdoor'" class="fa fa-leaf"></i>
+                                    <i t-elif="g.key == 'seat'" class="fa fa-user"></i>
+                                    <i t-else="" class="fa fa-wrench"></i>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="mpc-combo-row mt-2">
+                        <t t-set="combos" t-value="(state.costData and state.costData.combos) || {}"/>
+                        <div class="mpc-combo-box mpc-combo-full">
+                            <div class="mpc-combo-title">Full Set</div>
+                            <div class="mpc-combo-sub">Base + Screws + Outdoor + Seat</div>
+                            <div class="mpc-combo-value">$<t t-esc="this.fmtNum(combos.full, 2)"/></div>
+                        </div>
+                        <div class="mpc-combo-box">
+                            <div class="mpc-combo-title">Base</div>
+                            <div class="mpc-combo-sub">Base + Screws</div>
+                            <div class="mpc-combo-value">$<t t-esc="this.fmtNum(combos.base, 2)"/></div>
+                        </div>
+                        <div class="mpc-combo-box">
+                            <div class="mpc-combo-title">Base + Outdoor</div>
+                            <div class="mpc-combo-sub">Base + Screws + Outdoor</div>
+                            <div class="mpc-combo-value">$<t t-esc="this.fmtNum(combos.base_outdoor, 2)"/></div>
+                        </div>
+                        <div class="mpc-combo-box">
+                            <div class="mpc-combo-title">Base + Seat</div>
+                            <div class="mpc-combo-sub">Base + Screws + Seat</div>
+                            <div class="mpc-combo-value">$<t t-esc="this.fmtNum(combos.base_seat, 2)"/></div>
+                        </div>
+                    </div>
+                    <div class="msp-table-card mt-2">
+                        <div class="msp-table-search">
+                            <div class="search-input-box">
+                                <i class="fa fa-search"></i>
+                                <input type="text" placeholder="Search part code or name (all BOMs)..." t-att-value="state.search" t-on-input="onTreeSearchInput"/>
+                            </div>
+                            <div class="table-legend">
+                                <span style="font-weight:700; color:#0f172a;">
+                                    <i class="fa fa-usd mr-1"></i> BOM Cost (rolled USD, per 1-device set)
+                                </span>
+                                <span class="text-muted" style="font-size:0.7rem;"><i class="fa fa-sort mr-1"></i> Click column headers to sort</span>
+                            </div>
+                            <div class="msp-tool-buttons">
+                                <button class="btn btn-outline-primary btn-sm" title="Expand all sub-assembly BOMs" t-on-click="expandAllCost">
+                                    <i class="fa fa-plus-square-o mr-1"></i> Expand All BOMs
+                                </button>
+                                <button class="btn btn-secondary btn-sm" title="Collapse all sub-assembly BOMs" t-on-click="collapseAllCost">
+                                    <i class="fa fa-minus-square-o mr-1"></i> Collapse All BOMs
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive mpc-tree-body">
+                            <table class="msp-table mpc-cost-table">
+                                <thead>
+                                    <tr>
+                                        <th class="th-product msp-th-sortable" style="cursor:pointer;" title="Sort by part" t-on-click="() => this.onCostSort('part')">
+                                            Part Name &amp; Code
+                                            <i t-attf-class="fa ml-1 #{state.costSort.key == 'part' ? (state.costSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                        </th>
+                                        <th class="th-bom-qty msp-th-sortable" style="cursor:pointer;" title="Sort by usage" t-on-click="() => this.onCostSort('usage')">
+                                            Usage Qty
+                                            <i t-attf-class="fa ml-1 #{state.costSort.key == 'usage' ? (state.costSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                        </th>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" title="Sort by cost" t-on-click="() => this.onCostSort('cost')">
+                                            BOM Cost
+                                            <i t-attf-class="fa ml-1 #{state.costSort.key == 'cost' ? (state.costSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                        </th>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" title="Sort by unit cost" t-on-click="() => this.onCostSort('unit')">
+                                            Unit Cost
+                                            <i t-attf-class="fa ml-1 #{state.costSort.key == 'unit' ? (state.costSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="(state.costData and state.costData.groups) || []" t-as="g" t-key="g.key">
+                                        <tr t-attf-class="group-row group-#{g.key}">
+                                            <td colspan="4">
+                                                <div class="group-title-badge">
+                                                    <i t-if="g.key == 'base'" class="fa fa-cube mr-1 text-primary"></i>
+                                                    <i t-elif="g.key == 'outdoor'" class="fa fa-leaf mr-1 text-success"></i>
+                                                    <i t-elif="g.key == 'seat'" class="fa fa-user mr-1 text-warning"></i>
+                                                    <i t-else="" class="fa fa-wrench mr-1" style="color:#64748b;"></i>
+                                                    <span><t t-esc="g.title"/></span>
+                                                    <span class="group-count ml-2">(<t t-esc="g.items.length"/> Parts)</span>
+                                                    <span class="ml-auto text-muted" style="font-size:0.75rem;">$<t t-esc="this.fmtNum(g.set_total, 2)"/> / set</span>
+                                                    <button type="button"
+                                                            t-attf-class="btn btn-sm msp-btn-toggle-group ml-2 #{state.collapsedGroups[g.key] ? 'msp-btn-group-show' : 'msp-btn-group-hide'}"
+                                                            t-on-click="() => this.toggleCostGroup(g.key)">
+                                                        <t t-if="state.collapsedGroups[g.key]"><i class="fa fa-eye mr-1"></i>Show</t>
+                                                        <t t-else=""><i class="fa fa-eye-slash mr-1"></i>Hide</t>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <t t-if="!state.collapsedGroups[g.key]">
+                                            <t t-call="matiamobility_planning.CostRows">
+                                                <t t-set="rows" t-value="this.sortedGroupItems(g)"/>
+                                                <t t-set="group_key" t-value="g.key"/>
+                                            </t>
+                                        </t>
+                                    </t>
+                                </tbody>
+                                <tbody>
+                                    <tr class="mpc-no-match" t-if="state.search and !this.hasVisibleCostRows()">
+                                        <td colspan="4">No parts match "<t t-esc="state.search"/>".</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <t t-if="state.activeTab === 2">
+                <div class="mpp-pane">
+                    <div class="msp-table-card mt-2">
+                        <div class="msp-table-search">
+                            <div class="table-legend">
+                                <span style="font-weight:700; color:#0f172a;">
+                                    <i class="fa fa-usd mr-1"></i> Prices (manual overrides)
+                                </span>
+                                <span class="text-muted" style="font-size:0.7rem;">Every product in the 4 groups, no quantities.</span>
+                            </div>
+                            <div class="msp-tool-buttons">
+                                <button class="btn btn-outline-success btn-sm" title="Save all edited Corrected prices and Locations in one go" t-on-click="saveAll">
+                                    <i class="fa fa-save mr-1"></i> Save All (<t t-esc="dirtyCount"/>)
+                                </button>
+                                <button class="btn btn-outline-primary btn-sm" title="Reload the price list" t-on-click="() => this.fetchPrices()">
+                                    <i class="fa fa-refresh mr-1"></i> Reload
+                                </button>
+                                <button class="btn btn-outline-primary btn-sm" title="Set purchase location TR for the checked rows" t-on-click="() => this.bulkLocation('tr')">
+                                    Set TR (<t t-esc="selCount"/>)
+                                </button>
+                                <button class="btn btn-outline-primary btn-sm" title="Set purchase location US for the checked rows" t-on-click="() => this.bulkLocation('us')">
+                                    Set US (<t t-esc="selCount"/>)
+                                </button>
+                                <button class="btn btn-secondary btn-sm" title="Delete the overrides of the checked rows" t-on-click="clearSelected">
+                                    <i class="fa fa-eraser mr-1"></i> Clear
+                                </button>
+                                <button class="btn btn-outline-warning btn-sm" title="Copy the computed USD into Corrected for the checked rows (overwrites)" t-on-click="resetSelected">
+                                    <i class="fa fa-copy mr-1"></i> Reset to USD (<t t-esc="selCount"/>)
+                                </button>
+                                <button class="btn btn-outline-warning btn-sm" title="Copy the standard-price USD into Corrected for the checked rows (overwrites)" t-on-click="copyStdSelected">
+                                    <i class="fa fa-copy mr-1"></i> Copy Std (<t t-esc="selCount"/>)
+                                </button>
+                                <button class="btn btn-outline-success btn-sm" title="Export the filtered rows to CSV" t-on-click="exportCsv">
+                                    <i class="fa fa-download mr-1"></i> Export
+                                </button>
+                                <button class="btn btn-outline-success btn-sm" title="Import an edited CSV back" t-on-click="triggerImport">
+                                    <i class="fa fa-upload mr-1"></i> Import
+                                </button>
+                                <input type="file" class="mpp-price-import-file d-none" accept=".csv" t-on-change="onImportFile"/>
+                            </div>
+                        </div>
+                        <div class="mpp-filter-count"><t t-esc="filteredPrices.length"/> of <t t-esc="state.priceCount"/> products<t t-if="state.priceOverrideCount"> (<t t-esc="state.priceOverrideCount"/> with manual values)</t></div>
+                        <div class="table-responsive">
+                            <table class="msp-table mpp-price-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:28px;"><input type="checkbox" title="Select all visible rows" t-on-change="toggleCheckAll"/></th>
+                                        <th style="cursor:pointer;" title="Sort by part" t-on-click="() => this.onPriceSort('part')">Part<t t-if="state.priceSort.key == 'part'"> <i t-attf-class="fa #{state.priceSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc'}"></i></t></th>
+                                        <th style="cursor:pointer;" title="Sort by type" t-on-click="() => this.onPriceSort('type')">Type<t t-if="state.priceSort.key == 'type'"> <i t-attf-class="fa #{state.priceSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc'}"></i></t></th>
+                                        <th style="cursor:pointer;" title="Sort by seller" t-on-click="() => this.onPriceSort('seller')">Seller<t t-if="state.priceSort.key == 'seller'"> <i t-attf-class="fa #{state.priceSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc'}"></i></t></th>
+                                        <th style="cursor:pointer;" title="Sort by last price" t-on-click="() => this.onPriceSort('last')">Last Price<t t-if="state.priceSort.key == 'last'"> <i t-attf-class="fa #{state.priceSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc'}"></i></t></th>
+                                        <th style="cursor:pointer;" title="Sort by USD (per stock UoM)" t-on-click="() => this.onPriceSort('usd')">USD<t t-if="state.priceSort.key == 'usd'"> <i t-attf-class="fa #{state.priceSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc'}"></i></t></th>
+                                        <th style="cursor:pointer;" title="Sort by last buy" t-on-click="() => this.onPriceSort('date')">Last Buy<t t-if="state.priceSort.key == 'date'"> <i t-attf-class="fa #{state.priceSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc'}"></i></t></th>
+                                        <th style="cursor:pointer;" title="Sort by standard price in USD" t-on-click="() => this.onPriceSort('std')">Std USD<t t-if="state.priceSort.key == 'std'"> <i t-attf-class="fa #{state.priceSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc'}"></i></t></th>
+                                        <th style="cursor:pointer;" title="Sort by corrected price (per purchase UoM)" t-on-click="() => this.onPriceSort('corr')">Corrected USD<t t-if="state.priceSort.key == 'corr'"> <i t-attf-class="fa #{state.priceSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc'}"></i></t></th>
+                                        <th style="cursor:pointer;" title="Sort by location" t-on-click="() => this.onPriceSort('loc')">Location<t t-if="state.priceSort.key == 'loc'"> <i t-attf-class="fa #{state.priceSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc'}"></i></t></th>
+                                        <th style="width:64px;"></th>
+                                    </tr>
+                                    <tr class="mpp-filter-row">
+                                        <td></td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="Code or name" t-att-value="state.priceFilters.part" t-on-input="(ev) => this.onPriceFilter('part', ev)"/></td>
+                                        <td>
+                                            <select class="form-control form-control-sm" t-att-value="state.priceFilters.type" t-on-change="(ev) => this.onPriceFilter('type', ev)">
+                                                <option value="">All</option>
+                                                <option value="buy">Buy</option>
+                                                <option value="subcontract">Subcontract</option>
+                                                <option value="make">Manufacture</option>
+                                                <option value="kit">Kit</option>
+                                                <option value="unknown">Unknown</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="Seller" t-att-value="state.priceFilters.seller" t-on-input="(ev) => this.onPriceFilter('seller', ev)"/></td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="Price/curr." t-att-value="state.priceFilters.last" t-on-input="(ev) => this.onPriceFilter('last', ev)"/></td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="USD" t-att-value="state.priceFilters.usd" t-on-input="(ev) => this.onPriceFilter('usd', ev)"/></td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="Mon YYYY" t-att-value="state.priceFilters.date" t-on-input="(ev) => this.onPriceFilter('date', ev)"/></td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="USD" t-att-value="state.priceFilters.std" t-on-input="(ev) => this.onPriceFilter('std', ev)"/></td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="USD" t-att-value="state.priceFilters.corr" t-on-input="(ev) => this.onPriceFilter('corr', ev)"/></td>
+                                        <td>
+                                            <select class="form-control form-control-sm" t-att-value="state.priceFilters.loc" t-on-change="(ev) => this.onPriceFilter('loc', ev)">
+                                                <option value="">All</option>
+                                                <option value="tr">TR</option>
+                                                <option value="us">US</option>
+                                                <option value="none">(empty)</option>
+                                            </select>
+                                        </td>
+                                        <td></td>
+                                    </tr>
+                                </thead>
+                                <tbody class="mpp-price-tbody">
+                                    <t t-foreach="filteredPrices" t-as="r" t-key="r.product_id">
+                                        <tr t-attf-class="item-row #{r.has_override ? 'mpp-row-manual' : ''} #{this.isDirty(r) ? 'mpp-row-dirty' : ''}">
+                                            <td><input type="checkbox" t-att-checked="state.priceSel[r.product_id]" t-on-change="(ev) => this.toggleCheck(r.product_id, ev)"/></td>
+                                            <td class="td-product">
+                                                <a href="#" t-on-click.prevent="() => this.openProduct(r.product_id)" title="Open product in new tab">[<t t-esc="r.code"/>] <t t-esc="r.name"/></a>
+                                                <t t-if="r.has_override"> <span class="badge badge-warning" title="Manual price/location stored in the database">manual</span></t>
+                                            </td>
+                                            <td>
+                                                <span t-if="r.route == 'buy'" class="badge badge-primary">Buy</span>
+                                                <span t-elif="r.route == 'subcontract'" class="badge badge-warning">Subcontract</span>
+                                                <span t-elif="r.route == 'make'" class="badge badge-success">Manufacture</span>
+                                                <span t-elif="r.route == 'kit'" class="badge badge-info">Kit</span>
+                                                <span t-else="" class="badge badge-secondary">Unknown</span>
+                                            </td>
+                                            <td class="td-seller"><t t-esc="r.seller"/></td>
+                                            <td style="white-space:nowrap;">
+                                                <t t-if="r.last_price"><t t-esc="this.fmtNum(r.last_price, 4)"/> <t t-esc="r.last_currency"/></t>
+                                                <t t-if="r.last_uom and r.last_uom != r.uom"> <span style="opacity:0.65;">/<t t-esc="r.last_uom"/></span></t>
+                                            </td>
+                                            <td style="white-space:nowrap;"><t t-if="r.last_usd"><t t-esc="this.fmtNum(r.last_usd, 4)"/></t></td>
+                                            <td><t t-esc="r.last_date"/></td>
+                                            <td>
+                                                <t t-if="r.std_needs_location"><span style="font-size:11px;opacity:0.65;" title="Set a location (TR/US) to see the standard USD">location needed</span></t>
+                                                <t t-elif="(r.std_usd_display || 0) > 0">
+                                                    <span style="white-space:nowrap;"><t t-esc="this.fmtNum(r.std_usd_display, 4)"/></span>
+                                                    <t t-if="r.std_rate_date"><div style="font-size:11px;opacity:0.7;"><t t-esc="r.std_rate_date"/><t t-if="r.std_rate_latest"> *</t></div></t>
+                                                </t>
+                                            </td>
+                                            <td style="white-space:nowrap;">
+                                                <t t-set="draft" t-value="state.priceDrafts[r.product_id]"/>
+                                                <input type="number" class="form-control form-control-sm mpp-corr-input"
+                                                       t-att-value="draft and draft.corrected !== undefined ? draft.corrected : ((r.corrected_display || r.corrected) ? r.corrected_display : '')"
+                                                       min="0" step="0.0001"
+                                                       t-att-disabled="r.route == 'make' or r.route == 'kit'"
+                                                       t-on-input="(ev) => this.onDraftInput(r, 'corrected', ev)"/>
+                                                <span style="font-size:11px;opacity:0.75;"> per <t t-esc="r.price_uom or r.uom or 'unit'"/></span>
+                                            </td>
+                                            <td>
+                                                <select class="form-control form-control-sm"
+                                                        t-att-value="draft and draft.location !== undefined ? draft.location : (r.location or '')"
+                                                        t-on-change="(ev) => this.onDraftInput(r, 'location', ev)">
+                                                    <option value="">-</option>
+                                                    <option value="tr">TR</option>
+                                                    <option value="us">US</option>
+                                                </select>
+                                            </td>
+                                            <td><button class="btn btn-sm btn-outline-primary" title="Save this row" t-on-click="() => this.saveRow(r)">Save</button></td>
+                                        </tr>
+                                    </t>
+                                    <tr t-if="!filteredPrices.length">
+                                        <td colspan="11"><div class="alert alert-info" style="margin:0.5rem;">No products match the filters.</div></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+        </div>
+    </t>
+
+    <t t-name="matiamobility_planning.CostRows" owl="1">
+        <t t-foreach="rows" t-as="r" t-key="r._nodeId + '_' + r_index">
+            <tr t-if="!r._hidden" t-attf-class="item-row #{r._level > 0 ? 'sub-bom-row sub-level-' + (r._level > 8 ? 8 : r._level) : ''}">
+                <td t-attf-class="td-product #{r._level > 0 ? 'td-sub-product' : ''}">
+                    <t t-if="r.is_cycle">
+                        <span class="msp-bom-spacer mr-1" title="Cycle: already in this branch"><i class="fa fa-refresh msp-cycle-icon"></i></span>
+                    </t>
+                    <t t-elif="r.has_bom">
+                        <button type="button" class="btn btn-sm btn-link msp-btn-sub-bom p-0 mr-1 text-primary"
+                                title="Click to view sub-assembly BOM components"
+                                t-on-click="() => this.toggleCostSub(r, group_key, r._chain ?? r.usage ?? 0, r._path || '')">
+                            <i t-attf-class="fa msp-bom-arrow #{r._expanded ? 'fa-caret-down' : 'fa-caret-right'}"></i>
+                        </button>
+                    </t>
+                    <t t-else="">
+                        <span class="msp-bom-spacer mr-1"><i class="fa fa-circle msp-no-bom-dot"></i></span>
+                    </t>
+                    <i t-if="r._level > 0" class="fa fa-level-up fa-rotate-90 sub-tree-icon mr-2 text-primary"></i>
+                    <span t-if="r.code" class="prod-code">[<t t-esc="r.code"/>]</span>
+                    <span class="prod-name" t-att-class="r.has_bom and !r.is_cycle ? 'cursor-pointer' : ''" t-on-click="() => this.toggleCostSub(r, group_key, r._chain ?? r.usage ?? 0, r._path || '')">
+                        <t t-esc="r.name"/>
+                    </span>
+                    <t t-if="r.has_bom and !r.is_cycle"> <span class="badge badge-light text-muted border ml-1" style="font-size:0.65rem;" title="Has Sub-Assembly BOM">BOM</span></t>
+                    <span t-if="r._level > 0" t-attf-class="msp-level-badge msp-lvl-#{r._level > 8 ? 8 : r._level}">L<t t-esc="r._level"/></span>
+                </td>
+                <td class="td-bom-qty">
+                    <t t-if="r._level > 0"><t t-esc="this.fmtQty(r._scaled)"/></t><t t-else=""><t t-esc="this.fmtQty(r.usage)"/></t>
+                    <t t-if="r.uom"> <small class="text-muted"><t t-esc="r.uom"/></small></t>
+                </td>
+                <td><span class="dev-badge">$<t t-esc="this.fmtNum(r._level > 0 ? r._ext : r.ext_usd, 2)"/></span></td>
+                <td class="td-unit-cost">$<t t-esc="this.fmtNum(r.unit_usd, 2)"/></td>
+            </tr>
+            <t t-if="r._expanded and r._children and r._children.length">
+                <t t-call="matiamobility_planning.CostRows">
+                    <t t-set="rows" t-value="r._children"/>
+                    <t t-set="group_key" t-value="group_key"/>
+                </t>
+            </t>
+        </t>
+    </t>
+
+</templates>

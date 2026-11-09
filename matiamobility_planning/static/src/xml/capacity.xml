@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="matiamobility_planning.Capacity" owl="1">
+        <div class="o-matiamobility-planning o_matia_stock_planning">
+            <div class="msp-header">
+                <div class="msp-title-area">
+                    <i class="fa fa-cubes"></i>
+                    <div>
+                        <h2 style="color: #ffffff !important; margin: 0; font-weight: 700;">TekRMD Device Capacity &amp; Stock Plan</h2>
+                        <p style="color: #cbd5e1 !important; margin: 0; font-size: 0.85rem;">Stock Capacity &amp; Production Requirement Analysis Based on BOMs</p>
+                    </div>
+                </div>
+                <div class="msp-actions">
+                    <button class="btn btn-outline-light btn-sm" title="Refresh Data" t-on-click="onRefresh">
+                        <i class="fa fa-refresh mr-1"></i> Refresh
+                    </button>
+                    <button class="btn btn-success btn-sm" title="Export Current Visible Table to Excel" t-on-click="onExportExcel">
+                        <i class="fa fa-file-excel-o mr-1"></i> Export Excel
+                    </button>
+                    <button class="btn btn-outline-light btn-sm" title="TR Count List" t-on-click="() => this.openCountSheet('tr')">
+                        <i class="fa fa-clipboard mr-1"></i> TR Count List
+                    </button>
+                    <button class="btn btn-outline-light btn-sm" title="US Count List" t-on-click="() => this.openCountSheet('us')">
+                        <i class="fa fa-clipboard mr-1"></i> US Count List
+                    </button>
+                </div>
+            </div>
+
+            <div class="msp-controls-card">
+                <div class="msp-filter-group">
+                    <span class="msp-filter-label"><i class="fa fa-building-o mr-1"></i> Included Locations:</span>
+                    <div class="msp-loc-options">
+                        <label class="form-check">
+                            <input type="checkbox" class="form-check-input" name="tr" t-att-checked="state.include_tr" t-on-change="onLocationChange"/>
+                            <span class="badge-loc badge-tr"><i class="fa fa-map-marker mr-1"></i> TR <span class="loc-sub">(WHTR/Stock)</span></span>
+                        </label>
+                        <label class="form-check">
+                            <input type="checkbox" class="form-check-input" name="usa" t-att-checked="state.include_usa" t-on-change="onLocationChange"/>
+                            <span class="badge-loc badge-usa"><i class="fa fa-map-marker mr-1"></i> USA <span class="loc-sub">(WHUS/Stock)</span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="msp-tool-buttons">
+                    <button class="btn btn-outline-primary btn-sm" title="Expand all sub-assembly BOMs" t-on-click="expandAll" t-att-disabled="state.expanding">
+                        <i class="fa fa-plus-square-o mr-1"></i> Expand All BOMs
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" title="Collapse all sub-assembly BOMs" t-on-click="collapseAll">
+                        <i class="fa fa-minus-square-o mr-1"></i> Collapse All BOMs
+                    </button>
+
+                    <button class="btn btn-secondary btn-sm" t-att-title="state.show_bom_qty ? 'Hide Usage Qty' : 'Show Usage Qty'" t-on-click="() => this.toggleFlag('show_bom_qty')">
+                        <i t-attf-class="fa #{state.show_bom_qty ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>
+                        <span t-if="state.show_bom_qty">Hide Usage Qty</span>
+                        <span t-else="">Show Usage Qty</span>
+                    </button>
+
+                    <button class="btn btn-secondary btn-sm" t-att-title="state.show_reserved ? 'Hide Reserved' : 'Show Reserved'" t-on-click="() => this.toggleFlag('show_reserved')">
+                        <i t-attf-class="fa #{state.show_reserved ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>
+                        <span t-if="state.show_reserved">Hide Reserved</span>
+                        <span t-else="">Show Reserved</span>
+                    </button>
+
+                    <button class="btn btn-secondary btn-sm" t-att-title="state.show_ncr ? 'Hide NCR Storage' : 'Show NCR Storage'" t-on-click="() => this.toggleFlag('show_ncr')">
+                        <i t-attf-class="fa #{state.show_ncr ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>
+                        <span t-if="state.show_ncr">Hide NCR</span>
+                        <span t-else="">Show NCR</span>
+                    </button>
+
+                    <t t-if="state.dynamic_targets.length &lt; 3">
+                        <div class="msp-add-col-inline" title="Enter device count and press Add">
+                            <input type="number" class="form-control form-control-sm" placeholder="e.g. 100" min="1"
+                                   style="width:90px; display:inline-block;" t-model="state.newTarget" t-on-keydown="onTargetKeydown"/>
+                            <button class="btn btn-primary btn-sm ml-1" t-on-click="addColumn">
+                                <i class="fa fa-plus-circle mr-1"></i> Add Column
+                            </button>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <button class="btn btn-secondary btn-sm" disabled="disabled" title="Maximum 3 dynamic columns reached">
+                            <i class="fa fa-plus-circle mr-1"></i> Add Column (Max 3)
+                        </button>
+                    </t>
+                </div>
+            </div>
+
+            <div class="msp-dynamic-chips-bar" t-if="state.dynamic_targets.length > 0">
+                <span class="chips-label"><i class="fa fa-columns mr-1"></i> Dynamic Columns:</span>
+                <t t-foreach="state.dynamic_targets" t-as="target" t-key="target">
+                    <span class="target-chip">
+                        <t t-esc="target"/> Devices Needed
+                        <i class="fa fa-times-circle chip-remove" title="Remove this column" t-on-click="() => this.removeColumn(target)"></i>
+                    </span>
+                </t>
+                <small class="text-muted ml-2">(Max 3 columns, remaining: <t t-esc="3 - state.dynamic_targets.length"/>)</small>
+            </div>
+
+            <div class="msp-kpi-grid">
+                <t t-set="base_grp" t-value="this.groupByKey('base')"/>
+                <div class="msp-kpi-card kpi-base">
+                    <div class="kpi-info">
+                        <div class="kpi-title">Base (Common Parts)</div>
+                        <div class="kpi-value" style="color: #2563eb;">
+                            <t t-if="base_grp"><t t-esc="base_grp.min_devices"/> Units</t>
+                            <t t-else="">-</t>
+                        </div>
+                        <div class="kpi-sub" t-if="base_grp" t-att-title="'Bottleneck: ' + base_grp.bottleneck_product">
+                            Bottleneck: <t t-esc="base_grp.bottleneck_product"/>
+                        </div>
+                    </div>
+                    <div class="kpi-icon" style="color: #2563eb;"><i class="fa fa-cube"></i></div>
+                </div>
+
+                <t t-set="outdoor_grp" t-value="this.groupByKey('outdoor')"/>
+                <div class="msp-kpi-card kpi-outdoor">
+                    <div class="kpi-info">
+                        <div class="kpi-title">Outdoor Parts</div>
+                        <div class="kpi-value" style="color: #059669;">
+                            <t t-if="outdoor_grp"><t t-esc="outdoor_grp.min_devices"/> Units</t>
+                            <t t-else="">-</t>
+                        </div>
+                        <div class="kpi-sub" t-if="outdoor_grp" t-att-title="'Bottleneck: ' + outdoor_grp.bottleneck_product">
+                            Bottleneck: <t t-esc="outdoor_grp.bottleneck_product"/>
+                        </div>
+                    </div>
+                    <div class="kpi-icon" style="color: #059669;"><i class="fa fa-sun-o"></i></div>
+                </div>
+
+                <t t-set="seat_grp" t-value="this.groupByKey('seat')"/>
+                <div class="msp-kpi-card kpi-seat">
+                    <div class="kpi-info">
+                        <div class="kpi-title">Seat Parts</div>
+                        <div class="kpi-value" style="color: #7c3aed;">
+                            <t t-if="seat_grp"><t t-esc="seat_grp.min_devices"/> Units</t>
+                            <t t-else="">-</t>
+                        </div>
+                        <div class="kpi-sub" t-if="seat_grp" t-att-title="'Bottleneck: ' + seat_grp.bottleneck_product">
+                            Bottleneck: <t t-esc="seat_grp.bottleneck_product"/>
+                        </div>
+                    </div>
+                    <div class="kpi-icon" style="color: #7c3aed;"><i class="fa fa-wheelchair"></i></div>
+                </div>
+
+                <t t-set="screws_grp" t-value="this.groupByKey('screws')"/>
+                <div class="msp-kpi-card kpi-screws">
+                    <div class="kpi-info">
+                        <div class="kpi-title">Common Screws</div>
+                        <div class="kpi-value" style="color: #64748b;">
+                            <t t-if="screws_grp"><t t-esc="screws_grp.min_devices"/> Units</t>
+                            <t t-else="">-</t>
+                        </div>
+                        <div class="kpi-sub" t-if="screws_grp" t-att-title="'Bottleneck: ' + screws_grp.bottleneck_product">
+                            Bottleneck: <t t-esc="screws_grp.bottleneck_product"/>
+                        </div>
+                    </div>
+                    <div class="kpi-icon" style="color: #64748b;"><i class="fa fa-wrench"></i></div>
+                </div>
+            </div>
+
+            <div class="msp-table-card">
+                <t t-if="state.loadError">
+                    <div class="alert alert-danger m-2">Failed to load capacity data: <t t-esc="state.loadError"/> <button class="btn btn-sm btn-outline-primary ml-1" t-on-click="onRefresh">Retry</button></div>
+                </t>
+                <div class="msp-table-search">
+                    <div class="search-input-box">
+                        <i class="fa fa-search"></i>
+                        <input type="text" placeholder="Search part code or name..." title="Search covers loaded rows only — expand sub-BOMs first to include their parts" t-att-value="state.search" t-on-input="onSearchInput"/>
+                        <span t-if="state.searchLoading" class="text-muted ml-1" style="font-size:0.75rem;">Searching...</span>
+                    </div>
+                    <div class="table-legend">
+                        <span><span class="dot-ok"></span> OK = Stock Sufficient</span>
+                        <span><span class="dot-need"></span> Red Number = Missing Parts for Target</span>
+                        <span class="legend-note" style="color: #0369a1; background: #f0f9ff; padding: 2px 8px; border-radius: 4px; border: 1px solid #bae6fd; font-size: 0.72rem; font-weight: 500;">
+                            <i class="fa fa-info-circle mr-1"></i> Reserved &amp; NCR quantities are excluded from capacity calculations
+                        </span>
+                        <span class="text-muted" style="font-size:0.7rem;"><i class="fa fa-sort mr-1"></i> Click column headers to sort</span>
+                        <span class="text-muted" style="font-size:0.7rem;"><span class="msp-level-badge msp-lvl-2">L2</span> Deeper BOM levels have their own colors</span>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="msp-table">
+                        <thead>
+                            <tr>
+                                <th class="th-product msp-th-sortable" t-on-click="() => this.onSort('name')">
+                                    Part Name &amp; Code
+                                    <i t-attf-class="fa ml-1 #{state.sort_col == 'name' ? (state.sort_dir == 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                </th>
+                                <th t-if="state.show_bom_qty" class="th-bom-qty msp-th-sortable" t-on-click="() => this.onSort('bom_qty')">
+                                    Usage Qty
+                                    <i t-attf-class="fa ml-1 #{state.sort_col == 'bom_qty' ? (state.sort_dir == 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                </th>
+                                <th class="th-stock msp-th-sortable" t-on-click="() => this.onSort('stock')" title="Total on-hand stock (includes reserved). Note: reserved and NCR quantities are excluded from device capacity calculations.">
+                                    On Hand <small class="text-white-50 ml-1" style="font-size:0.65rem; font-weight:400; opacity:0.85;">(incl. reserved)</small>
+                                    <i t-attf-class="fa ml-1 #{state.sort_col == 'stock' ? (state.sort_dir == 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                </th>
+                                <th t-if="state.show_reserved" class="th-reserved msp-th-sortable" t-on-click="() => this.onSort('reserved')">
+                                    Reserved
+                                    <i t-attf-class="fa ml-1 #{state.sort_col == 'reserved' ? (state.sort_dir == 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                </th>
+                                <th t-if="state.show_ncr" class="th-ncr msp-th-sortable" t-on-click="() => this.onSort('ncr')">
+                                    NCR Storage
+                                    <i t-attf-class="fa ml-1 #{state.sort_col == 'ncr' ? (state.sort_dir == 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                </th>
+                                <th class="th-max-dev msp-th-sortable" t-on-click="() => this.onSort('max_dev')">
+                                    Producible Devices
+                                    <i t-attf-class="fa ml-1 #{state.sort_col == 'max_dev' ? (state.sort_dir == 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                </th>
+                                <th class="th-req-20 msp-th-sortable" t-on-click="() => this.onSort('req_20')">
+                                    20 Devices Needed
+                                    <i t-attf-class="fa ml-1 #{state.sort_col == 'req_20' ? (state.sort_dir == 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                </th>
+                                <t t-foreach="state.dynamic_targets" t-as="target" t-key="target">
+                                    <th class="th-dynamic msp-th-sortable" t-on-click="() => this.onSort('dyn_' + target)">
+                                        <div class="dyn-header-content">
+                                            <span><t t-esc="target"/> Devices Needed</span>
+                                            <i t-attf-class="fa #{state.sort_col == 'dyn_' + target ? (state.sort_dir == 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
+                                            <i class="fa fa-times btn-remove-dyn" title="Remove Column" t-on-click="() => this.removeColumn(target)"></i>
+                                        </div>
+                                    </th>
+                                </t>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="state.groups" t-as="group" t-key="group.key">
+                                <tr t-attf-class="group-row group-#{group.key}" t-if="!state.hidden_groups[group.key]">
+                                    <td t-att-colspan="this.totalColumns()">
+                                        <div class="group-title-badge">
+                                            <i t-if="group.key == 'base'" class="fa fa-cube mr-1 text-primary"></i>
+                                            <i t-if="group.key == 'outdoor'" class="fa fa-sun-o mr-1 text-success"></i>
+                                            <i t-if="group.key == 'seat'" class="fa fa-wheelchair mr-1 text-warning"></i>
+                                            <i t-if="group.key == 'screws'" class="fa fa-wrench mr-1" style="color:#64748b;"></i>
+                                            <span><t t-esc="group.title"/></span>
+                                            <span class="group-count ml-2">(<t t-esc="group.items.length"/> Parts)</span>
+                                            <span class="ml-auto text-muted" style="font-size: 0.75rem;">
+                                                BOM: <t t-esc="group.bom_name"/>
+                                            </span>
+                                            <button type="button"
+                                                    t-attf-class="btn btn-sm ml-2 #{state.hidden_groups[group.key] ? 'msp-btn-group-show' : 'msp-btn-group-hide'}"
+                                                    t-att-title="state.hidden_groups[group.key] ? 'Show this BOM group' : 'Hide this BOM group (also excluded from Excel export)'"
+                                                    t-on-click="() => this.toggleGroup(group.key)"
+                                                    style="padding:1px 10px; font-size:0.75rem; font-weight:600;">
+                                                <t t-if="state.hidden_groups[group.key]">
+                                                    <i class="fa fa-eye mr-1"></i>Show
+                                                </t>
+                                                <t t-else="">
+                                                    <i class="fa fa-eye-slash mr-1"></i>Hide
+                                                </t>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <t t-call="matiamobility_planning.CapacityRows" t-if="!state.hidden_groups[group.key]">
+                                    <t t-set="rows" t-value="group.items"/>
+                                    <t t-set="group_key" t-value="group.key"/>
+                                </t>
+                            </t>
+                            <tr class="msp-no-match" t-if="state.search and !this.hasVisibleRows()">
+                                <td t-att-colspan="this.totalColumns()">No parts match "<t t-esc="state.search"/>".</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </t>
+
+    <t t-name="matiamobility_planning.CapacityRows" owl="1">
+        <t t-foreach="rows" t-as="item" t-key="item._nodeId + '_' + item_index">
+            <tr t-if="!item._hidden" t-attf-class="item-row #{item._level > 0 ? 'sub-bom-row sub-level-' + (item._level > 8 ? 8 : item._level) : ''}">
+                <td t-attf-class="td-product #{item._level > 0 ? 'td-sub-product' : ''}">
+                    <t t-if="item._isCycle">
+                        <span class="msp-bom-spacer mr-1" title="Circular BOM — already present above, not expanded deeper"><i class="fa fa-refresh msp-cycle-icon"></i></span>
+                    </t>
+                    <t t-elif="item.has_bom and !item._isCycle">
+                        <button type="button" class="btn btn-sm btn-link msp-btn-sub-bom p-0 mr-1 text-primary"
+                                title="Click to view sub-assembly BOM components"
+                                t-on-click="() => this.toggleSubBom(item)">
+                            <i t-attf-class="fa msp-bom-arrow #{item._expanded ? 'fa-caret-down' : 'fa-caret-right'}"></i>
+                        </button>
+                    </t>
+                    <t t-else="">
+                        <span class="msp-bom-spacer mr-1"><i class="fa fa-circle msp-no-bom-dot"></i></span>
+                    </t>
+                    <i t-if="item._level > 0" class="fa fa-level-up fa-rotate-90 sub-tree-icon mr-2 text-primary"></i>
+                    <span t-if="item.product_code" class="prod-code">[<t t-esc="item.product_code"/>]</span>
+                    <span class="prod-name" t-att-class="(!item._isCycle and item.has_bom) ? 'cursor-pointer' : ''"
+                          t-att-title="(!item._isCycle and item.has_bom) ? 'Click to show BOM components' : ''"
+                          t-on-click="() => this.toggleSubBom(item)">
+                        <t t-esc="item.product_name"/>
+                    </span>
+                    <t t-if="!item._isCycle and item.has_bom">
+                        <span class="badge badge-light text-muted border ml-1" style="font-size:0.65rem;" title="Has Sub-Assembly BOM">BOM</span>
+                    </t>
+                    <span t-if="item._level > 0" t-attf-class="msp-level-badge msp-lvl-#{item._level > 8 ? 8 : item._level}" t-att-title="'BOM Level ' + item._level">L<t t-esc="item._level"/></span>
+                </td>
+
+                <td t-if="state.show_bom_qty" class="td-bom-qty">
+                    <t t-esc="item.bom_qty"/> <small class="text-muted"><t t-esc="item.uom_name"/></small>
+                    <t t-if="item.parent_bom_qty and item.parent_bom_qty > 1">
+                        <small class="text-muted d-block" style="font-size:0.7rem;">(<t t-esc="item.sub_bom_qty"/> × <t t-esc="item.parent_bom_qty"/>)</small>
+                    </t>
+                </td>
+
+                <td class="td-stock">
+                    <t t-if="(item.stock_qty || 0) &lt;= 0">
+                        <span class="stock-zero">0</span>
+                    </t>
+                    <t t-else="">
+                        <t t-esc="item.stock_qty"/>
+                    </t>
+                </td>
+
+                <td t-if="state.show_reserved" class="td-reserved">
+                    <span t-attf-class="reserved-pill #{(item.reserved_qty || 0) > 0 ? 'reserved-has-qty' : ''}">
+                        <t t-esc="item.reserved_qty || 0"/>
+                    </span>
+                </td>
+
+                <td t-if="state.show_ncr" class="td-ncr">
+                    <span t-attf-class="ncr-pill #{(item.ncr_qty || 0) > 0 ? 'ncr-has-stock' : ''}">
+                        <t t-esc="item.ncr_qty || 0"/>
+                    </span>
+                </td>
+
+                <td class="td-max-dev">
+                    <t t-if="(item.max_devices || 0) &lt;= 0">
+                        <span class="dev-badge dev-critical">0</span>
+                    </t>
+                    <t t-else="">
+                        <span class="dev-normal"><t t-esc="item.max_devices"/></span>
+                    </t>
+                </td>
+
+                <td class="td-req td-req-20">
+                    <t t-if="item.req_20_status == 'OK'">
+                        <span class="badge-req-ok"><i class="fa fa-check mr-1"></i> OK</span>
+                    </t>
+                    <t t-else="">
+                        <span class="badge-req-need"><i class="fa fa-exclamation-triangle mr-1"></i><t t-esc="item.req_20_val"/></span>
+                    </t>
+                </td>
+
+                <t t-foreach="state.dynamic_targets" t-as="target" t-key="'dyn-' + item._nodeId + '-' + target">
+                    <t t-set="dyn_need" t-value="item.dynamic_needs and item.dynamic_needs[String(target)]"/>
+                    <td class="td-req td-dynamic">
+                        <t t-if="dyn_need and dyn_need.status == 'OK'">
+                            <span class="badge-req-ok"><i class="fa fa-check mr-1"></i> OK</span>
+                        </t>
+                        <t t-elif="dyn_need">
+                            <span class="badge-req-need"><i class="fa fa-exclamation-triangle mr-1"></i><t t-esc="dyn_need.val"/></span>
+                        </t>
+                        <t t-else="">-</t>
+                    </td>
+                </t>
+            </tr>
+            <t t-if="item._expanded and item._children and item._children.length">
+                <t t-call="matiamobility_planning.CapacityRows">
+                    <t t-set="rows" t-value="item._children"/>
+                    <t t-set="group_key" t-value="group_key"/>
+                </t>
+            </t>
+        </t>
+    </t>
+
+</templates>

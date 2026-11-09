@@ -1,0 +1,1691 @@
+/* Matia TekRMD Stock Planning Styles */
+
+/*
+ * Force Odoo wrapper containers to allow mobile touch-scroll.
+ * On mobile, .o_action_manager and .o_main_content can trap scroll.
+ */
+.o_action_manager,
+.o_main_content,
+.o_action_manager > .o_action,
+.o_action_manager .o_view_controller {
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+}
+
+@media (max-width: 991px) {
+    /* Allow native mobile scroll by letting the page/body scroll instead of inner containers */
+    .o_action_manager {
+        overflow: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+    .o_main_content {
+        overflow: visible !important;
+    }
+    .o_action_manager > .o_action {
+        overflow: visible !important;
+        height: auto !important;
+        min-height: 100% !important;
+    }
+}
+
+/* Shared Capacity template root.
+ * The Production Plan reuses every msp- class below (tables, KPI cards,
+ * badges, pills, search bars, sub-BOM rows), so the scope covers both
+ * dashboard roots. Capacity-only blocks (.msp-header, .msp-controls-card,
+ * .msp-dynamic-chips-bar) simply match nothing under procurement. */
+.o_matia_stock_planning,
+.o_matia_procurement_plan,
+.o_matia_product_cost {
+    display: flex;
+    flex-direction: column;
+    /* Desktop: fill the action panel height and scroll internally */
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    background-color: #f8fafc;
+    padding: 1.5rem;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #1e293b;
+
+    /* Header Bar */
+    .msp-header {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+        color: #ffffff !important;
+        padding: 1.25rem 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+
+        .msp-title-area {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+
+            i {
+                font-size: 1.75rem;
+                color: #38bdf8 !important;
+            }
+
+            h2 {
+                margin: 0;
+                font-size: 1.4rem;
+                font-weight: 700;
+                letter-spacing: -0.025em;
+                color: #ffffff !important;
+                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+            }
+
+            p {
+                margin: 0;
+                font-size: 0.85rem;
+                color: #cbd5e1 !important;
+            }
+        }
+
+        .msp-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+
+            .btn {
+                font-weight: 600;
+            }
+        }
+    }
+
+    /* Filters & Controls Card */
+    .msp-controls-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1.25rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+
+        .msp-filter-group {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            flex-wrap: wrap;
+
+            .msp-filter-label {
+                font-size: 0.875rem;
+                font-weight: 600;
+                color: #475569;
+                margin-right: 0.25rem;
+            }
+
+            .msp-loc-options {
+                display: flex;
+                align-items: center;
+                gap: 1.25rem;
+                flex-wrap: wrap;
+            }
+
+            .form-check {
+                display: flex;
+                align-items: center;
+                gap: 0.4rem;
+                margin-bottom: 0;
+                user-select: none;
+                cursor: pointer;
+
+                input[type="checkbox"] {
+                    width: 1.15rem;
+                    height: 1.15rem;
+                    cursor: pointer;
+                }
+
+                .badge-loc {
+                    padding: 0.35rem 0.65rem;
+                    border-radius: 6px;
+                    font-size: 0.8rem;
+                    font-weight: 600;
+                    white-space: nowrap;
+                    .loc-sub {
+                        font-weight: 500;
+                        opacity: 0.9;
+                    }
+                }
+                .badge-tr {
+                    background-color: #fee2e2;
+                    color: #991b1b;
+                    border: 1px solid #fecaca;
+                }
+                .badge-usa {
+                    background-color: #dbeafe;
+                    color: #1e40af;
+                    border: 1px solid #bfdbfe;
+                }
+            }
+        }
+
+        .msp-tool-buttons {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+
+            .msp-btn-expand-all {
+                background-color: #f0fdf4 !important;
+                color: #166534 !important;
+                border: 1px solid #86efac !important;
+                font-weight: 600;
+
+                &:hover {
+                    background-color: #dcfce7 !important;
+                    color: #14532d !important;
+                    border-color: #4ade80 !important;
+                }
+            }
+
+            .msp-btn-collapse-all {
+                background-color: #f8fafc !important;
+                color: #334155 !important;
+                border: 1px solid #cbd5e1 !important;
+                font-weight: 600;
+
+                &:hover {
+                    background-color: #f1f5f9 !important;
+                    color: #0f172a !important;
+                    border-color: #94a3b8 !important;
+                }
+            }
+
+            .msp-btn-toggle-bom,
+            .msp-btn-toggle-reserved,
+            .msp-btn-toggle-ncr {
+                background-color: #f8fafc !important;
+                color: #475569 !important;
+                border: 1px solid #cbd5e1 !important;
+                font-weight: 600;
+
+                &:hover {
+                    background-color: #f1f5f9 !important;
+                    color: #1e293b !important;
+                    border-color: #94a3b8 !important;
+                }
+            }
+
+            .msp-add-col-inline {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+
+                input.msp-col-target-input {
+                    width: 90px;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 6px;
+                    font-size: 0.85rem;
+                    text-align: center;
+                    font-weight: 600;
+
+                    &:focus {
+                        border-color: #0284c7;
+                        outline: none;
+                        box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+                    }
+                }
+            }
+        }
+    }
+
+    /* KPI Summary Cards (4 BOM Groups) */
+    .msp-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.85rem;
+        margin-bottom: 1.25rem;
+
+        @media (max-width: 991px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        @media (max-width: 576px) {
+            grid-template-columns: 1fr;
+        }
+
+        .msp-kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+
+            &::before {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 4px;
+                height: 100%;
+            }
+
+            &.kpi-base::before    { background-color: #3b82f6; }
+            &.kpi-outdoor::before { background-color: #10b981; }
+            &.kpi-seat::before    { background-color: #8b5cf6; }
+            &.kpi-screws::before  { background-color: #64748b; }
+
+            .kpi-info {
+                .kpi-title {
+                    font-size: 0.775rem;
+                    font-weight: 600;
+                    text-transform: uppercase;
+                    color: #64748b;
+                    letter-spacing: 0.05em;
+                }
+                .kpi-value {
+                    font-size: 1.65rem;
+                    font-weight: 800;
+                    color: #0f172a;
+                    margin-top: 0.2rem;
+                }
+                .kpi-sub {
+                    font-size: 0.775rem;
+                    color: #475569;
+                    margin-top: 0.2rem;
+                    word-break: break-word;
+                    line-height: 1.35;
+                }
+            }
+
+            .kpi-icon {
+                font-size: 1.85rem;
+                opacity: 0.25;
+            }
+        }
+    }
+
+    /* Dynamic Target Chips Bar */
+    .msp-dynamic-chips-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+        flex-wrap: wrap;
+
+        .chips-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .target-chip {
+            background-color: #e0e7ff;
+            color: #3730a3;
+            border: 1px solid #c7d2fe;
+            border-radius: 9999px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+
+            .chip-remove {
+                cursor: pointer;
+                color: #4f46e5;
+                font-weight: bold;
+                &:hover {
+                    color: #dc2626;
+                }
+            }
+        }
+    }
+
+    /* Table Container */
+    .msp-table-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+
+        .msp-table-search {
+            padding: 0.75rem 1.25rem;
+            border-bottom: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+
+            .search-input-box {
+                position: relative;
+                max-width: 320px;
+                width: 100%;
+
+                i {
+                    position: absolute;
+                    left: 0.75rem;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    color: #94a3b8;
+                }
+
+                input {
+                    padding-left: 2.25rem;
+                    border-radius: 6px;
+                    border: 1px solid #cbd5e1;
+                    font-size: 0.85rem;
+                    width: 100%;
+                    height: 34px;
+
+                    &:focus {
+                        border-color: #0284c7;
+                        outline: none;
+                        box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+                    }
+                }
+            }
+
+            .table-legend {
+                display: flex;
+                gap: 1rem;
+                font-size: 0.75rem;
+                color: #64748b;
+
+                span {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0.3rem;
+                }
+                .dot-ok {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    background-color: #10b981;
+                }
+                .dot-need {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    background-color: #ef4444;
+                }
+            }
+        }
+
+        .table-responsive {
+            margin: 0;
+            max-height: calc(100vh - 380px);
+            overflow-y: auto;
+        }
+
+        table.msp-table {
+            width: 100%;
+            margin-bottom: 0;
+            border-collapse: separate;
+            border-spacing: 0;
+
+            thead {
+                position: sticky;
+                top: 0;
+                z-index: 10;
+                background-color: #0f172a !important;
+                color: #ffffff !important;
+
+                th {
+                    font-size: 0.8rem;
+                    font-weight: 600;
+                    letter-spacing: 0.03em;
+                    padding: 0.75rem 0.85rem;
+                    border: none;
+                    text-align: center;
+                    vertical-align: middle;
+                    white-space: nowrap;
+                    background-color: #0f172a !important;
+                    color: #ffffff !important;
+                    user-select: none;
+                    -webkit-user-select: none;
+
+                    &:focus,
+                    &:active {
+                        background-color: #0f172a !important;
+                        color: #ffffff !important;
+                        outline: none !important;
+                        box-shadow: none !important;
+                    }
+
+                    &.th-product {
+                        text-align: left;
+                        width: auto;
+                        white-space: nowrap;
+                    }
+
+                    /* Sortable column headers - prevent turning white on click/focus */
+                    &.msp-th-sortable {
+                        cursor: pointer;
+                        user-select: none;
+                        -webkit-user-select: none;
+                        transition: background-color 0.15s ease, color 0.15s ease;
+                        background-color: #0f172a !important;
+                        color: #ffffff !important;
+
+                        &:hover {
+                            background-color: #1e293b !important;
+                            color: #ffffff !important;
+                        }
+
+                        &:active,
+                        &:focus {
+                            background-color: #334155 !important;
+                            color: #ffffff !important;
+                            outline: none !important;
+                            box-shadow: none !important;
+                        }
+
+                        .msp-sort-icon {
+                            font-size: 0.7rem;
+                            opacity: 0.75;
+                            vertical-align: middle;
+                            color: #ffffff !important;
+                        }
+
+                        &.th-dynamic .msp-sort-icon {
+                            color: #c7d2fe !important;
+                        }
+                    }
+
+                    &.th-dynamic {
+                        background-color: #1e1b4b !important;
+                        color: #c7d2fe !important;
+                        border-left: 1px solid #312e81;
+
+                        &:hover {
+                            background-color: #2e2a72 !important;
+                            color: #ffffff !important;
+                        }
+
+                        &:active,
+                        &:focus {
+                            background-color: #3730a3 !important;
+                            color: #ffffff !important;
+                            outline: none !important;
+                            box-shadow: none !important;
+                        }
+
+                        .dyn-header-content {
+                            display: inline-flex;
+                            align-items: center;
+                            gap: 0.4rem;
+
+                            .btn-remove-dyn {
+                                color: #f87171;
+                                cursor: pointer;
+                                font-size: 0.9rem;
+                                &:hover {
+                                    color: #ef4444;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            tbody {
+                /* Group Header Row */
+                tr.group-row {
+                    background-color: #f1f5f9;
+                    font-weight: 700;
+                    font-size: 0.85rem;
+                    cursor: pointer;
+                    user-select: none;
+
+                    &.group-base {
+                        background-color: #eff6ff;
+                        color: #1e40af;
+                        border-top: 2px solid #bfdbfe;
+                    }
+                    &.group-outdoor {
+                        background-color: #ecfdf5;
+                        color: #065f46;
+                        border-top: 2px solid #a7f3d0;
+                    }
+                    &.group-seat {
+                        background-color: #faf5ff;
+                        color: #6b21a8;
+                        border-top: 2px solid #e9d5ff;
+                    }
+                    &.group-screws {
+                        background-color: #f8fafc;
+                        color: #334155;
+                        border-top: 2px solid #cbd5e1;
+                    }
+
+                    td {
+                        padding: 0.6rem 0.85rem;
+                        vertical-align: middle;
+
+                        .group-title-badge {
+                            font-size: 0.825rem;
+                            font-weight: 700;
+                            display: flex;
+                            align-items: center;
+                            gap: 0.5rem;
+                            width: 100%;
+                        }
+
+                        .group-count {
+                            font-size: 0.75rem;
+                            font-weight: 500;
+                            opacity: 0.8;
+                        }
+
+                        /* Show / Hide BOM group buttons */
+                        .msp-btn-toggle-group {
+                            flex-shrink: 0;
+                            border-radius: 5px;
+                            font-size: 0.72rem !important;
+                            padding: 2px 10px !important;
+                            line-height: 1.5;
+                        }
+                        .msp-btn-group-hide {
+                            color: #b91c1c !important;
+                            border-color: #fca5a5 !important;
+                            background-color: #fff1f2 !important;
+                            &:hover {
+                                background-color: #fee2e2 !important;
+                                border-color: #f87171 !important;
+                            }
+                        }
+                        .msp-btn-group-show {
+                            color: #1e40af !important;
+                            border-color: #93c5fd !important;
+                            background-color: #eff6ff !important;
+                            &:hover {
+                                background-color: #dbeafe !important;
+                                border-color: #60a5fa !important;
+                            }
+                        }
+                    }
+                }
+
+                /* Data Rows */
+                tr.item-row {
+                    border-bottom: 1px solid #f1f5f9;
+                    transition: background-color 0.15s ease;
+
+                    &:hover {
+                        background-color: #f8fafc;
+                    }
+
+                    td {
+                        padding: 0.55rem 0.85rem;
+                        font-size: 0.825rem;
+                        vertical-align: middle;
+                        text-align: center;
+                        border-bottom: 1px solid #f1f5f9;
+
+                        &.td-product {
+                            text-align: left;
+                            white-space: nowrap;
+                            width: auto;
+                            .prod-code {
+                                font-weight: 600;
+                                color: #0284c7;
+                                margin-right: 0.35rem;
+                                white-space: nowrap;
+                            }
+                            .prod-name {
+                                color: #334155;
+                                white-space: nowrap;
+                            }
+                        }
+
+                        &.td-bom-qty {
+                            font-weight: 600;
+                            color: #475569;
+                        }
+
+                        &.td-stock {
+                            font-weight: 700;
+                            color: #0f172a;
+
+                            .stock-zero {
+                                display: inline-block;
+                                background-color: #fee2e2;
+                                color: #b91c1c;
+                                border: 1px solid #fca5a5;
+                                padding: 0.2rem 0.5rem;
+                                border-radius: 5px;
+                                font-weight: 700;
+                            }
+                        }
+
+                        &.td-reserved {
+                            color: #64748b;
+                            .reserved-pill {
+                                background-color: #f1f5f9;
+                                border: 1px solid #e2e8f0;
+                                padding: 0.15rem 0.45rem;
+                                border-radius: 4px;
+                                font-size: 0.75rem;
+                                font-weight: 500;
+                            }
+                            .reserved-has-qty {
+                                background-color: #ffedd5;
+                                color: #c2410c;
+                                border-color: #fed7aa;
+                                font-weight: 600;
+                            }
+                        }
+
+                        &.td-ncr {
+                            color: #64748b;
+                            .ncr-pill {
+                                background-color: #f1f5f9;
+                                border: 1px solid #e2e8f0;
+                                padding: 0.15rem 0.45rem;
+                                border-radius: 4px;
+                                font-size: 0.75rem;
+                                font-weight: 500;
+                            }
+                            .ncr-has-stock {
+                                background-color: #fef3c7;
+                                color: #92400e;
+                                border-color: #fde68a;
+                                font-weight: 600;
+                            }
+                        }
+
+                        &.td-max-dev {
+                            .dev-badge {
+                                display: inline-block;
+                                padding: 0.25rem 0.6rem;
+                                border-radius: 6px;
+                                font-weight: 700;
+                                min-width: 40px;
+                            }
+                            .dev-critical {
+                                background-color: #fee2e2;
+                                color: #b91c1c;
+                                border: 1px solid #fca5a5;
+                            }
+                            .dev-normal {
+                                font-weight: 600;
+                                color: #334155;
+                            }
+                        }
+
+                        &.td-req {
+                            .badge-req-ok {
+                                background-color: #dcfce7;
+                                color: #15803d;
+                                border: 1px solid #86efac;
+                                font-weight: 700;
+                                padding: 0.25rem 0.65rem;
+                                border-radius: 6px;
+                                display: inline-flex;
+                                align-items: center;
+                                gap: 0.25rem;
+                            }
+                            .badge-req-need {
+                                background-color: #fee2e2;
+                                color: #b91c1c;
+                                border: 1px solid #fca5a5;
+                                font-weight: 700;
+                                padding: 0.25rem 0.65rem;
+                                border-radius: 6px;
+                                display: inline-block;
+                                min-width: 40px;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /* Sub-assembly BOM Accordion & Table Rows */
+    .msp-bom-spacer {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        flex-shrink: 0;
+        vertical-align: middle;
+
+        .msp-no-bom-dot {
+            font-size: 0.35rem;
+            color: #cbd5e1;
+        }
+    }
+
+    .msp-btn-sub-bom {
+        text-decoration: none !important;
+        font-size: 0.9rem;
+        vertical-align: middle;
+        transition: transform 0.2s ease;
+        line-height: 1;
+        width: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        .msp-bom-arrow {
+            transition: transform 0.2s ease;
+        }
+
+        &.expanded .msp-bom-arrow {
+            transform: rotate(90deg);
+        }
+    }
+
+    .msp-clickable-prod {
+        cursor: pointer;
+        &:hover {
+            color: #0284c7 !important;
+            text-decoration: underline;
+        }
+    }
+
+    /* L1..L5 badges for nested BOM rows */
+    .msp-level-badge {
+        display: inline-block;
+        font-size: 0.62rem;
+        font-weight: 700;
+        line-height: 1.4;
+        padding: 0 5px;
+        border-radius: 4px;
+        margin-left: 6px;
+        vertical-align: middle;
+        border: 1px solid transparent;
+        white-space: nowrap;
+    }
+    .msp-lvl-1 { background-color: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .msp-lvl-2 { background-color: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+    .msp-lvl-3 { background-color: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+    .msp-lvl-4 { background-color: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+    .msp-lvl-5 { background-color: #fce7f3; color: #9d174d; border-color: #fbcfe8; }
+    .msp-lvl-6 { background-color: #fef9c3; color: #854d0e; border-color: #fde047; }
+    .msp-lvl-7 { background-color: #cffafe; color: #0e7490; border-color: #67e8f9; }
+    .msp-lvl-8 { background-color: #e2e8f0; color: #334155; border-color: #94a3b8; }
+
+    .msp-cycle-icon {
+        font-size: 0.7rem;
+        color: #f59e0b;
+    }
+
+    tr.sub-bom-row {
+        background-color: #f8fafc;
+        border-left: 3px solid #38bdf8;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background-color: #f1f5f9 !important;
+        }
+
+        /* Deeper BOM levels keep the same layout, only the accent color changes */
+        &.sub-level-2 {
+            background-color: #faf5ff;
+            border-left-color: #a78bfa;
+            &:hover { background-color: #f5f3ff !important; }
+        }
+        &.sub-level-3 {
+            background-color: #ecfdf5;
+            border-left-color: #34d399;
+            &:hover { background-color: #d1fae5 !important; }
+        }
+        &.sub-level-4 {
+            background-color: #fff7ed;
+            border-left-color: #fb923c;
+            &:hover { background-color: #ffedd5 !important; }
+        }
+        &.sub-level-5 {
+            background-color: #fdf2f8;
+            border-left-color: #f472b6;
+            &:hover { background-color: #fce7f3 !important; }
+        }
+        &.sub-level-6 {
+            background-color: #fefce8;
+            border-left-color: #eab308;
+            &:hover { background-color: #fef9c3 !important; }
+        }
+        &.sub-level-7 {
+            background-color: #ecfeff;
+            border-left-color: #06b6d4;
+            &:hover { background-color: #cffafe !important; }
+        }
+        &.sub-level-8 {
+            background-color: #f1f5f9;
+            border-left-color: #64748b;
+            &:hover { background-color: #e2e8f0 !important; }
+        }
+
+        td {
+            font-size: 0.8rem !important;
+            padding: 0.45rem 0.85rem !important;
+            background-color: transparent !important;
+
+            &.td-sub-product {
+                /* No indent — icon + row tint already signals sub-product */
+                white-space: normal;
+
+                .sub-tree-icon {
+                    color: #0284c7;
+                    font-size: 0.8rem;
+                    flex-shrink: 0;
+                }
+
+                .sub-prod-code {
+                    color: #0369a1;
+                    font-weight: 600;
+                    margin-right: 0.35rem;
+                    white-space: nowrap;
+                    flex-shrink: 0;
+                }
+
+                .prod-name {
+                    white-space: normal;
+                    word-break: break-word;
+                    min-width: 0;
+                }
+            }
+        }
+    }
+
+    /* Mobile & Responsive UX Enhancements */
+    @media (max-width: 991px) {
+        /* KEY FIX: Don't try to scroll inside ourselves — let Odoo's action container or body scroll.
+           height:auto + overflow-y:visible hands scroll control to the parent. */
+        height: auto !important;
+        min-height: 100% !important;
+        overflow-y: visible !important;
+        overflow-x: visible !important;
+        padding: 0.5rem 0.5rem 8rem 0.5rem !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+
+        .msp-header {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.65rem;
+            padding: 0.85rem;
+            margin-bottom: 0.85rem;
+
+            .msp-title-area {
+                h2 { font-size: 1.1rem; }
+                p { font-size: 0.78rem; }
+            }
+
+            .msp-actions {
+                width: 100%;
+                flex-wrap: wrap;
+                justify-content: flex-start;
+                gap: 0.4rem;
+
+                .btn {
+                    font-size: 0.78rem;
+                    padding: 0.3rem 0.6rem;
+                }
+            }
+        }
+
+        .msp-controls-card {
+            padding: 0.65rem 0.75rem;
+            gap: 0.5rem;
+
+            .msp-filter-group {
+                gap: 0.5rem;
+                width: 100%;
+
+                .msp-filter-label {
+                    width: 100%;
+                    font-size: 0.78rem;
+                }
+
+                /* TR + USA badges side-by-side on mobile */
+                .msp-loc-options {
+                    display: flex;
+                    flex-direction: row;
+                    flex-wrap: nowrap;
+                    gap: 0.5rem;
+                    width: 100%;
+
+                    .form-check {
+                        flex: 1 1 0;
+                        gap: 0.3rem;
+
+                        .badge-loc {
+                            font-size: 0.72rem;
+                            padding: 0.3rem 0.5rem;
+                            text-align: center;
+                            /* Location detail drops to its own line so both fit side-by-side */
+                            .loc-sub {
+                                display: block;
+                                font-size: 0.68rem;
+                                font-weight: 500;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        .msp-kpi-grid {
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 0.5rem;
+            margin-bottom: 0.85rem;
+
+            .msp-kpi-card {
+                padding: 0.7rem 0.85rem;
+
+                .kpi-info .kpi-value {
+                    font-size: 1.25rem;
+                }
+            }
+        }
+
+        .msp-dynamic-chips-bar {
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        .msp-table-card {
+            border-radius: 8px;
+            overflow: hidden;
+
+            .msp-table-search {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.5rem;
+                padding: 0.65rem 0.75rem;
+
+                .search-input-box {
+                    max-width: 100%;
+                    width: 100%;
+                }
+
+                .table-legend {
+                    flex-wrap: wrap;
+                    gap: 0.4rem;
+                    font-size: 0.68rem;
+
+                    .legend-note {
+                        width: 100%;
+                        font-size: 0.68rem !important;
+                    }
+                }
+            }
+
+            /* Critical: remove the inner height cap and allow horizontal scroll only.
+               The page itself will scroll vertically (no nested vertical trap). */
+            .table-responsive {
+                max-height: none !important;
+                height: auto !important;
+                overflow-y: visible !important;
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch;
+                touch-action: pan-x pan-y;
+            }
+
+            table.msp-table {
+                min-width: 600px; /* prevent table from collapsing too small */
+
+                thead th,
+                tbody td {
+                    padding: 0.45rem 0.55rem !important;
+                    font-size: 0.73rem !important;
+                    white-space: nowrap;
+                }
+
+                thead th.th-product,
+                tbody td.td-product {
+                    /* Main column: no wrap, ends where the name ends */
+                    min-width: 0;
+                    max-width: none;
+                    white-space: nowrap;
+                    width: auto;
+                }
+
+                tbody td.td-product {
+                    .prod-code,
+                    .prod-name {
+                        white-space: nowrap;
+                    }
+                }
+
+                /* Sub-products may wrap the name, but never the [part code] */
+                tbody td.td-sub-product {
+                    white-space: normal;
+                    .sub-prod-code {
+                        white-space: nowrap;
+                    }
+                    .prod-name {
+                        white-space: normal;
+                        word-break: break-word;
+                    }
+                }
+
+                /* Smaller sort icons on mobile */
+                .msp-sort-icon {
+                    display: none !important;
+                }
+            }
+        }
+
+        /* Group row toggle buttons smaller on mobile */
+        .group-title-badge {
+            font-size: 0.8rem;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        padding: 0.35rem 0.35rem 8rem 0.35rem !important;
+
+        .msp-kpi-grid {
+            grid-template-columns: 1fr 1fr !important;
+        }
+
+        .msp-header .msp-title-area h2 {
+            font-size: 0.95rem;
+        }
+    }
+}
+/* Matia Production Plan.
+ * Table / KPI / badge / search styling comes from the shared Capacity
+ * template (stock_planning.scss scope covers .o_matia_procurement_plan).
+ * Only Production-specific chrome lives here: header, step tabs.
+ * The Product Cost page reuses the mpp- tab/price classes, so the
+ * scope covers its root too (its own combos live at the bottom). */
+.o_matia_procurement_plan,
+.o_matia_product_cost {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    background-color: #f8fafc;
+    padding: 1.5rem;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #1e293b;
+
+    /* Header Bar (same layout as Capacity .msp-header, own brand color) */
+    .mpp-header {
+        background: linear-gradient(135deg, #7c2d12 0%, #431407 100%) !important;
+        color: #ffffff !important;
+        padding: 1.25rem 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+
+        .mpp-title-area {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+
+            i {
+                font-size: 1.75rem;
+                color: #fdba74 !important;
+            }
+
+            h2 {
+                margin: 0;
+                font-size: 1.4rem;
+                font-weight: 700;
+                letter-spacing: -0.025em;
+                color: #ffffff !important;
+                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+            }
+
+            p {
+                margin: 0;
+                font-size: 0.85rem;
+                color: #fed7aa !important;
+            }
+        }
+
+        .mpp-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+
+            .btn {
+                font-weight: 600;
+            }
+
+            // Unsaved Needed edits: dot badge on Rebuild so the
+            // bulk-apply step is discoverable.
+            .mpp-btn-rebuild.mpp-dirty {
+                position: relative;
+                box-shadow: 0 0 0 2px #fff7ed, 0 0 0 4px #f59e0b;
+
+                &::after {
+                    content: '';
+                    position: absolute;
+                    top: -5px;
+                    right: -5px;
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 50%;
+                    background: #dc2626;
+                    border: 2px solid #ffffff;
+                }
+            }
+        }
+    }
+
+    /* Release-lock + section-heading tokens: single source for
+     * the lock signal colors used by the release bar, the lock
+     * banner and the per-row Locked hints. */
+    $mpp-lock-bg: #fffbeb;
+    $mpp-lock-border: #fde68a;
+    $mpp-lock-text: #92400e;
+
+    .mpp-lock-banner {
+        background-color: $mpp-lock-bg;
+        border: 1px solid $mpp-lock-border;
+        color: $mpp-lock-text;
+        font-weight: 600;
+    }
+
+    /* Release preview section headings (h3, same visual size as
+     * the former h6 so the layout does not shift). */
+    .mpp-rel-h {
+        font-size: 0.8rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Keyboard focus ring for the tablist (tabs are keyboard
+     * operable: Enter/Space activates, arrows move). */
+    .mpp-nav-tabs .mpp-nav-tab:focus-visible {
+        outline: 2px solid #7c2d12;
+        outline-offset: 2px;
+    }
+
+    /* Step navigation: white card strip, Capacity-like active accent */
+    .mpp-nav-tabs {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        padding: 0.5rem 0.75rem;
+        margin-bottom: 0;
+
+        .nav-item {
+            margin-bottom: 0;
+        }
+
+        .mpp-nav-tab {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 0.5rem 1rem;
+
+            i {
+                opacity: 0.7;
+            }
+
+            &:hover {
+                color: #0f172a;
+                background-color: #f1f5f9;
+                border-color: #e2e8f0;
+            }
+
+            &.active {
+                color: #9a3412;
+                background-color: #fff7ed;
+                border-color: #fed7aa;
+            }
+        }
+    }
+
+    /* Header-embedded tabs: the step navigation lives inside the dark
+     * header bar, left of Refresh / Recalculate. Transparent strip with
+     * outline-light pills; the active tab pops on white. */
+    .mpp-nav-tabs--header {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+
+        .mpp-nav-tab {
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            border-radius: 6px;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.8rem;
+            padding: 0.3rem 0.75rem;
+            white-space: nowrap;
+
+            i {
+                opacity: 0.85;
+            }
+
+            &:hover {
+                color: #ffffff;
+                background-color: rgba(255, 255, 255, 0.12);
+                border-color: rgba(255, 255, 255, 0.7);
+            }
+
+            &.active {
+                color: #0f172a;
+                background-color: #ffffff;
+                border-color: #ffffff;
+            }
+        }
+    }
+
+    /* Thin vertical divider between the header tabs and the
+     * Refresh / Recalculate buttons. */
+    .mpp-header-sep {
+        display: inline-block;
+        width: 1px;
+        align-self: stretch;
+        min-height: 22px;
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+    .mpp-qty,
+    .mpp-need {
+        max-width: 110px;
+        margin: 0 auto;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    // Plan cost header: same KPI + combo cards as the Product Cost
+    // page (shared .msp-kpi-card / .mpc-combo-box styles apply via the
+    // common scope). Each of the 4 group cards holds its N input below
+    // the totals, so the old standalone fill bar is gone.
+    .mpp-cost-kpi-grid .msp-kpi-card {
+        flex-wrap: wrap;
+
+        .kpi-info {
+            flex: 1 1 auto;
+
+            // Approx per-device line under the netted total.
+            .kpi-avg {
+                font-size: 0.8rem;
+                font-weight: 700;
+                color: #0369a1;
+                margin-top: 0.2rem;
+            }
+        }
+
+        .mpp-fill-n {
+            flex: 1 1 100%;
+            margin-top: 0.45rem;
+            text-align: center;
+            font-weight: 700;
+        }
+    }
+    // Slot bar under the header: study selector 0-9 + save.
+    .mpp-slot-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-top: 0;
+        padding: 0.5rem 0.75rem;
+        flex-wrap: wrap;
+    }
+    .mpp-slot-title {
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .mpp-slot-select {
+        width: auto;
+        min-width: 150px;
+        font-weight: 600;
+    }
+    // Slot description between the select and Save (user rule).
+    .mpp-slot-note {
+        flex: 1 1 220px;
+        min-width: 160px;
+        max-width: 420px;
+    }
+    .mpp-slot-status {
+        font-size: 0.75rem;
+    }
+
+    @media (max-width: 991px) {
+        height: auto !important;
+        min-height: 100% !important;
+        overflow-y: visible !important;
+        overflow-x: visible !important;
+        padding: 0.5rem 0.5rem 8rem 0.5rem !important;
+
+        .mpp-header {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.65rem;
+            padding: 0.85rem;
+            margin-bottom: 0.85rem;
+
+            .mpp-title-area {
+                h2 { font-size: 1.1rem; }
+                p { font-size: 0.78rem; }
+            }
+
+            .mpp-actions {
+                width: 100%;
+                flex-wrap: wrap;
+                justify-content: flex-start;
+                gap: 0.4rem;
+
+                .btn {
+                    font-size: 0.78rem;
+                    padding: 0.3rem 0.6rem;
+                }
+            }
+        }
+
+        .mpp-header-sep {
+            display: none;
+        }
+
+        .mpp-nav-tabs {
+            overflow-x: auto;
+            flex-wrap: nowrap;
+
+            .nav-item {
+                flex-shrink: 0;
+            }
+        }
+    }
+
+    /* Shared-pool producible: amber number + tiny share note. */
+    .td-max-dev {
+        .dev-normal.dev-shared {
+            color: #b45309;
+        }
+
+        .msp-shared-note {
+            font-size: 0.68rem;
+            color: #b45309;
+            white-space: nowrap;
+            margin-top: 0.1rem;
+        }
+    }
+
+    /* Compact Plan table (Tab 1): 14 columns must fit small screens.
+     * This file loads after stock_planning.scss, so these
+     * same-specificity rules win without touching Capacity. */
+    .msp-table-card table.msp-table {
+        thead th {
+            padding: 0.6rem 0.5rem;
+            font-size: 0.75rem;
+        }
+        tbody tr.item-row td {
+            padding: 0.45rem 0.5rem;
+            font-size: 0.8rem;
+        }
+        td.td-seller {
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        td.td-max-dev, td.td-stock, td.td-bom-qty, td.td-req {
+            white-space: nowrap;
+        }
+    }
+    /* Tab 2 supplier parts: expandable rows show which parts are
+       bought from each supplier. Sub-rows reuse the tree level-1
+       tint; the supplier name looks clickable. */
+    .mpp-sup-name {
+        cursor: pointer;
+        border-radius: 3px;
+    }
+    .mpp-sup-name:hover {
+        text-decoration: underline;
+        color: #1d4ed8;
+    }
+    .mpp-sup-name:focus-visible,
+    .mpp-btn-sup-toggle:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 1px;
+    }
+    // Open supplier row stays highlighted so the user sees which
+    // supplier owns the detail lines below it (no page jump +
+    // visible anchor replaces the lost scroll context).
+    table.msp-table tbody tr.mpp-sup-open td {
+        background-color: #eff6ff;
+    }
+    table.msp-table tbody tr.mpp-sup-open td:first-child {
+        box-shadow: inset 3px 0 0 #2563eb;
+    }
+    table.msp-table tbody tr.mpp-sup-sub-row td {
+        background-color: #f0f9ff;
+        font-size: 0.78rem;
+        padding: 0.4rem 0.5rem;
+        border-top: 1px dashed #bae6fd;
+        vertical-align: middle;
+    }
+    // Detail lines mirror the 6 supplier columns, so every cell
+    // lines up with its header (order right, route centered,
+    // totals right, last-buy note left).
+    table.msp-table tbody tr.mpp-sup-sub-row td.td-product {
+        text-align: left;
+        white-space: normal;
+    }
+    table.msp-table tbody tr.mpp-sup-sub-row td.mpp-sup-sub-prod {
+        padding-left: 1.7rem;
+    }
+    table.msp-table tbody tr.mpp-sup-sub-row td.td-stock {
+        white-space: nowrap;
+    }
+    // Supplier company group Show/Hide: same pill look as the Plan
+    // tab group toggles (selector there is .msp-btn-toggle-group).
+    table.msp-table tbody tr.group-row td .mpp-btn-sup-group-toggle {
+        flex-shrink: 0;
+        border-radius: 5px;
+        font-size: 0.72rem !important;
+        padding: 2px 10px !important;
+        line-height: 1.5;
+    }
+    .mpp-need {
+        max-width: 84px;
+        padding: 0.2rem 0.4rem;
+    }
+
+    /* Table filter mode (whole-forest search): match count line,
+       in-row location trail, clickable match names. */
+    .mpp-filter-count {
+        font-size: 0.78rem;
+        color: #475569;
+        padding: 0.5rem 0.75rem 0;
+    }
+
+    .mpp-match-trail {
+        font-size: 0.68rem;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 420px;
+        margin-top: 0.1rem;
+
+        .mpp-trail-group {
+            font-weight: 700;
+            color: #0369a1;
+        }
+    }
+
+    .mpp-search-sep {
+        color: #94a3b8;
+        margin: 0 0.15rem;
+    }
+
+    .mpp-match-jump {
+        cursor: pointer;
+    }
+
+    .mpp-match-jump:hover {
+        text-decoration: underline;
+    }
+
+    /* Tab 3 Prices: per-column filter row, manual inputs,
+       override highlight. Table chrome itself reuses msp-table. */
+    table.msp-table.mpp-price-table {
+        thead tr.mpp-filter-row td {
+            padding: 0.3rem 0.4rem;
+            background-color: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+        .mpp-price-filter {
+            width: 100%;
+            min-width: 70px;
+            font-size: 0.75rem;
+            padding: 0.15rem 0.4rem;
+        }
+        .mpp-corr-input {
+            width: 96px;
+            font-size: 0.78rem;
+            padding: 0.15rem 0.4rem;
+            /* form-control is block: keep it inline so the "per X"
+               note stays beside the input, not below it. */
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .mpp-loc-select {
+            width: 72px;
+            font-size: 0.78rem;
+            padding: 0.15rem 0.3rem;
+        }
+        tbody tr.mpp-row-manual td {
+            background-color: #fffbeb;
+        }
+        tbody tr.mpp-row-checked td {
+            background-color: #eff6ff;
+        }
+        // Row hover: td-level so it wins over the manual/
+        // checked cell backgrounds (the generic tr hover sits
+        // underneath them and stays invisible there).
+        tbody tr.item-row:hover td {
+            background-color: #f1f5f9;
+        }
+        tbody tr.mpp-row-manual:hover td {
+            background-color: #fef3c7;
+        }
+        tbody tr.mpp-row-checked:hover td {
+            background-color: #dbeafe;
+        }
+        tbody tr.mpp-row-manual.mpp-row-checked:hover td {
+            background-color: #fde68a;
+        }
+        // Unsaved edits: amber left bar, same warning language
+        // as the Plan rebuild dot (.mpp-btn-rebuild.mpp-dirty).
+        tbody tr.mpp-row-dirty td:first-child {
+            box-shadow: inset 3px 0 0 #f59e0b;
+        }
+        .mpp-prod-link {
+            cursor: pointer;
+        }
+        .mpp-prod-link:hover {
+            text-decoration: underline;
+        }
+        tbody tr.mpp-row-manual.mpp-row-checked td {
+            background-color: #fef3c7;
+        }
+    }
+
+    /* Temporary highlight when jumping to a search hit. */
+    .msp-flash td {
+        animation: msp-flash-bg 2.2s ease-out;
+    }
+
+    @keyframes msp-flash-bg {
+        0% {
+            background-color: #fef9c3;
+        }
+
+        100% {
+            background-color: transparent;
+        }
+    }
+
+    /* Product Cost combos: 3 boxes above the cost table (base already
+     * includes screws; rendered on the Cost page and the Plan header). */
+    .mpc-combo-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .mpc-combo-box {
+        flex: 1 1 200px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #64748b;
+        border-radius: 8px;
+        padding: 0.6rem 0.9rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+
+        .mpc-combo-title {
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #0f172a;
+        }
+
+        .mpc-combo-sub {
+            font-size: 0.72rem;
+            color: #64748b;
+        }
+
+        .mpc-combo-value {
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #0f172a;
+        }
+    }
+
+    .mpc-combo-box.mpc-combo-full {
+        border-left-color: #2563eb;
+        background: #eff6ff;
+
+        .mpc-combo-value {
+            color: #1e40af;
+        }
+    }
+}
+
+/* Re-rendered supplier/production tables: full innerHTML replacement
+ * destroys Chrome's scroll anchor (the clicked row), which jumps the
+ * page to top after RFQ/MO actions. Disabling anchor heuristics here
+ * lets _preserveSupScroll (procurement_plan.js) own the position. */
+.o_matia_procurement_plan {
+    .mpp-sup-body,
+    .mpp-prod-body,
+    .mpp-sup-cards {
+        overflow-anchor: none;
+    }
+}

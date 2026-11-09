@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Client actions: capacity + cost + plan dashboards. -->
+    <record id="action_matiamobility_planning_capacity" model="ir.actions.client">
+        <field name="name">Device Capacity</field>
+        <field name="tag">matiamobility_planning.capacity</field>
+        <field name="target">main</field>
+    </record>
+    <record id="action_matiamobility_planning_cost" model="ir.actions.client">
+        <field name="name">Product Cost</field>
+        <field name="tag">matiamobility_planning.cost</field>
+        <field name="target">main</field>
+    </record>
+    <record id="action_matiamobility_planning_plan" model="ir.actions.client">
+        <field name="name">Production Plan</field>
+        <field name="tag">matiamobility_planning.plan</field>
+        <field name="target">main</field>
+    </record>
+</odoo>
