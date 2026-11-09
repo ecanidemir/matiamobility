@@ -635,3 +635,20 @@
   `installed`, servis `active`, log temiz (Traceback yok). Taze yedek alinmadi
   (kullanici karari).
 - "Iceride Uret" / "Fasona Ver" + wizard + ilk-kullanimda BOM kopya artik canli.
+
+## Donusum gorunurluk kurallari (2026-11-10, purchase 1.4.0 staging GECER 11/11)
+
+- Kural: "Iceride Uret" (PO satiri) ve "Fasona Ver" (UE) butonlari (a) US sirketinde
+  (company.country_id.code = US) ve (b) adi "Finished Goods" olan kategorideki
+  urunlerde GORUNMEZ; ayni kural sunucu tarafinda da guard (UserError).
+- Eslesme: kategori ad zinciri buyuk/kucuk harf duyarsiz karsilastirilir (xml_id yok,
+  canli teyitli); Semi-Finished engellenmez (sadece tam "Finished Goods" dugumu ve
+  alt dugumleri). Ulke sabiti `CONVERSION_BLOCKED_COUNTRY = "US"`.
+- Gizleme yontemi: store=False compute alanlari (`x_convertible_to_mo`, yeni
+  `x_convertible_to_sub`) + view'da `invisible="not x_..."`; eski
+  `subcontractor_id or state in (...)` ifadesi kaldirildi.
+- Staging testi 11/11 PASS (`scratch/test_hide_flags.py`): US PO satirlari/UE'leri
+  False, FG satiri False + guard mesaji, TR Raw-Commodity True, Semi-Finished True.
+- Ders (errors-log + Mem0): FG urunlerinin cogu US sirketine ait; baska sirketin
+  urununu TR PO'suna eklemek "read access to Product Variant" hatasi verir
+  (multi-company kurali, ACL degil).
