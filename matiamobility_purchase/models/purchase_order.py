@@ -31,6 +31,11 @@ class PurchaseOrder(models.Model):
         compute="_compute_x_subcontract",
         store=False,
     )
+    x_sub_picking_count = fields.Integer(
+        string="Fason Transfer",
+        compute="_compute_x_subcontract",
+        store=False,
+    )
 
     @api.depends(
         "order_line.product_qty", "order_line.product_id", "order_line.product_uom_id"
@@ -43,6 +48,7 @@ class PurchaseOrder(models.Model):
         for order in self:
             missing, _meta = order._get_x_subcontract_missing()
             order.x_sub_missing_count = len(missing)
+            order.x_sub_picking_count = len(_meta.get("res_pickings", []))
             if not missing:
                 order.x_sub_missing_summary = ""
                 continue
@@ -240,5 +246,28 @@ class PurchaseOrder(models.Model):
             "res_model": "stock.picking",
             "res_id": target.id,
             "view_mode": "form",
+            "target": "current",
+        }
+
+    def action_view_subcontract_pickings(self):
+        """Open all internal pickings linked to this PO via origin.
+
+        PO's own receipt button only shows purchase-line-linked moves,
+        so RES transfers never appear there. This opens the origin-based
+        list where drafts live.
+
+        @return: window action on stock.picking.
+        """
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Fason Transferler"),
+            "res_model": "stock.picking",
+            "view_mode": "list,form",
+            "domain": [
+                ("origin", "=", self.name),
+                ("picking_type_id.code", "=", "internal"),
+            ],
+            "context": {"default_origin": self.name},
             "target": "current",
         }
