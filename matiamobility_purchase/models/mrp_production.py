@@ -9,7 +9,7 @@ the vendor/price source when the MO came from one (MO origin points at
 the receipt picking whose origin is the PO); otherwise a wizard asks.
 """
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
@@ -20,6 +20,25 @@ class MrpProduction(models.Model):
     """Add subcontract conversion to manufacturing orders."""
 
     _inherit = "mrp.production"
+
+    x_is_subcontract = fields.Boolean(
+        string="Fason ÜE",
+        compute="_compute_x_is_subcontract",
+        store=False,
+    )
+
+    @api.depends("subcontractor_id")
+    def _compute_x_is_subcontract(self):
+        """Mirror the subcontract flag for view visibility.
+
+        A local field is used (instead of ``subcontractor_id`` directly)
+        because the 19.0 view validator rejects the foreign field in this
+        inherited header (proven on staging 2026-11-09).
+
+        @return: None (sets computed field).
+        """
+        for mo in self:
+            mo.x_is_subcontract = bool(mo.subcontractor_id)
 
     def action_convert_to_subcontract(self):
         """Move this MO to subcontract purchase (old PO or wizard).
