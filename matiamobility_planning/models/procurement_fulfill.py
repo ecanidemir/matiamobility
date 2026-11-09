@@ -920,6 +920,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                     'reason': _('No normal-type BOM found.'),
                 })
                 continue
+            mo = False
             try:
                 mo = env_sudo['mrp.production'].create({
                     'product_id': line.product_id.id,
@@ -934,13 +935,21 @@ class MatiamobilityPlanningFulfill(models.Model):
                     'date_start': fields.Datetime.now(),
                     'origin': plan.name,
                 })
-                mo._onchange_move_raw()
-                mo._onchange_move_finished()
-                mo._onchange_workorder_ids()
+                # NOTE (19): raw/finished moves + workorders are
+                # COMPUTED (_compute_move_raw_ids /
+                # _compute_move_finished_ids / _compute_workorder_ids);
+                # the 15-era _onchange_* calls no longer exist.
             except Exception as exc:
                 _logger.exception(
                     'Planning MO creation failed for line %s (%s).',
                     line.id, line.product_id.default_code)
+                if mo:
+                    try:
+                        mo.unlink()
+                    except Exception as _ex:
+                        _logger.warning(
+                            'Planning MO cleanup failed for line %s: %s',
+                            line.id, _ex)
                 skipped.append({
                     'line_id': line.id,
                     'code': line.product_id.default_code or '',
