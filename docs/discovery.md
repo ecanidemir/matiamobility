@@ -569,3 +569,8 @@
 - `matiamobility_purchase` 1.0.0 kuruldu: state `installed`, log temiz (0.22s, 72 query), servis `active`.
 - Install hatası düzeltildi: `@depends` + compute'ta ezber `product_uom` → doğrusu `product_uom_id` (`12d6b5d`, fields_get teyitli, hafızaya işlendi).
 - PO 82'de compute canlı doğrulandı: eksik 4 kalem (341x1, 61x1, 181x28, 871x160). Buton testi (taslak RES oluşturma) ayrı onaylı.
+
+## Staging hayalet temizlik (2026-11-09)
+
+- Staging disk temizdi (`inventory` var, `stock` yok) ama DB'de `matiamobility_stock` hayaleti duruyordu (prod'daki 692 olayının aynısı).
+- Odoo shell ile silindi (sadece `uninstalled` kaydı, veri etkilenmez): liste 5 modül, tamamı `installed`.
