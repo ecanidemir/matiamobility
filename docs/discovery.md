@@ -558,3 +558,8 @@
 - `matiamobility_stock` -> `matiamobility_inventory` rename (`105c927` + `585c733`, subagent, commit/push OK). Gerekce: yeni moduller Odoo uygulama adiyla acilir (Purchase/Inventory); kurulu moduller (`base`, `qc`) rename edilmez. `stock` prod'da `uninstalled` oldugu icin migration'siz.
 - Fason kalici cozum tasarimi onayli: `plans/purchase_subcontract_resupply.md`. Kural: PO'da `ihtiyac (BOMxadet) - net (RES-iade) - bekleyen = eksik`; buton `Eksikleri Gonder` Taslak RES varsa ekler, yoksa yeni taslak acar (Hazir'a dokunmaz, PO 82 ornegi). Yeni modul `matiamobility_purchase` (`depends: purchase, stock, mrp`) icinde yasayacak.
 - Siradaki: panel Update now -> staging'de `matiamobility_inventory` Install testi; `purchase` iskeleti implementasyon bekliyor (prod kurulumlar ayri onayli).
+
+## Inventory kurulum (2026-11-09, prod GEÇER)
+
+- `matiamobility_inventory` 1.0.0 prod'a kuruldu: state `installed`, log temiz (0.23s, 49 query, Traceback yok), servis `active`.
+- Hayalet `matiamobility_stock` kaydı (692) unlink ile temizlendi; liste 4 modüle indi.
