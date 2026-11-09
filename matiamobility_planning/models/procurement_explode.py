@@ -628,9 +628,9 @@ class MatiamobilityPlanningExplode(models.Model):
         if tmpl_ids:
             for s in Supplier.search_read([
                     ('product_tmpl_id', 'in', tmpl_ids),
-            ], ['product_tmpl_id', 'name', 'price', 'min_qty',
+            ], ['product_tmpl_id', 'partner_id', 'price', 'min_qty',
                 'currency_id', 'product_uom_id', 'sequence']):
-                _sn = s.get('name')
+                _sn = s.get('partner_id')
                 _sid = _sn[0] if _sn else False
                 if _sid and _sid in own_partners:
                     continue
@@ -677,7 +677,8 @@ class MatiamobilityPlanningExplode(models.Model):
                     env_sudo, plan, price,
                     cur[0] if cur else False,
                     line.product_id.display_name)
-                cand = [s for s in sellers if s['name'][0] == lp[0]]
+                cand = [s for s in sellers
+                        if (s.get('partner_id') or [0])[0] == lp[0]]
                 if cand and cand[0].get('min_qty') \
                         and (line.order_qty or 0) > 0 \
                         and line.order_qty < cand[0]['min_qty']:
@@ -703,7 +704,7 @@ class MatiamobilityPlanningExplode(models.Model):
                     env_sudo, plan, price,
                     seller_cur[0] if seller_cur else False,
                     line.product_id.display_name)
-                seller_pid = seller['name'][0]
+                seller_pid = (seller.get('partner_id') or [False])[0]
             if not seller_pid:
                 vals['note'] = _('No supplier (no seller defined).')
                 self._planning_write_if_changed(line, vals)
