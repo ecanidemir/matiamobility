@@ -31,13 +31,9 @@ class PurchaseOrder(models.Model):
         compute="_compute_x_subcontract",
         store=False,
     )
-    x_sub_picking_count = fields.Integer(
-        string="Fason Transfer",
-        compute="_compute_x_subcontract",
-        store=False,
-    )
 
     @api.depends(
+        "state",
         "order_line.product_qty", "order_line.product_id", "order_line.product_uom_id"
     )
     def _compute_x_subcontract(self):
@@ -46,9 +42,12 @@ class PurchaseOrder(models.Model):
         @return: None (sets computed fields).
         """
         for order in self:
+            if order.state not in ("purchase", "done"):
+                order.x_sub_missing_count = 0
+                order.x_sub_missing_summary = ""
+                continue
             missing, _meta = order._get_x_subcontract_missing()
             order.x_sub_missing_count = len(missing)
-            order.x_sub_picking_count = len(_meta.get("res_pickings", []))
             if not missing:
                 order.x_sub_missing_summary = ""
                 continue
@@ -67,10 +66,15 @@ class PurchaseOrder(models.Model):
         ``internal``) minus their returns via ``origin_returned_move_id``.
         Pending covers draft/confirmed/assigned/partially_available moves.
 
-        @return: tuple (missing dict, meta dict with res picking reference).
+        Metadata holds ``res_pickings`` and ``comp_groups`` mapping each
+        component to its subcontract MO production group, so created
+        moves join the standard Resupply chain (MO picking_ids).
+
+        @return: tuple (missing dict, meta dict).
         """
         self.ensure_one()
         req = defaultdict(float)
+        comp_groups = {}
         for line in self.order_line:
             if line.display_type:
                 continue
@@ -93,6 +97,11 @@ class PurchaseOrder(models.Model):
                 )
             if not bom:
                 continue
+            line_mos = (
+                line.move_ids.filtered(lambda m: m.is_subcontract)
+                .move_orig_ids.production_id
+            )
+            group = line_mos[:1].production_group_id
             try:
                 line_qty = line.product_uom_id._compute_quantity(
                     line.product_qty, finished.uom_id, rounding_method="HALF-UP"
@@ -110,6 +119,8 @@ class PurchaseOrder(models.Model):
                 )
                 if comp.uom_id.compare(need, 0.0) > 0:
                     req[comp.id] += need
+                    if comp.id not in comp_groups and group:
+                        comp_groups[comp.id] = group.id
 
         if not req:
             return {}, {}
@@ -170,7 +181,7 @@ class PurchaseOrder(models.Model):
             if product.uom_id.compare(gap, 0.0) > 0:
                 missing[product] = gap
 
-        meta = {"res_pickings": res_pickings}
+        meta = {"res_pickings": res_pickings, "comp_groups": comp_groups}
         return missing, meta
 
     def action_send_subcontract_missing(self):
@@ -217,7 +228,9 @@ class PurchaseOrder(models.Model):
                 }
             )
         Move = self.env["stock.move"]
+        comp_groups = meta.get("comp_groups", {})
         for product, qty in missing.items():
+            group_id = comp_groups.get(product.id, False)
             existing = target.move_ids.filtered(
                 lambda m, p=product: m.product_id.id == p.id
                 and m.state not in ("done", "cancel")
@@ -226,6 +239,8 @@ class PurchaseOrder(models.Model):
                 existing.product_uom_qty += product.uom_id._compute_quantity(
                     qty, existing.product_uom, rounding_method="HALF-UP"
                 )
+                if group_id and not existing.production_group_id:
+                    existing.production_group_id = group_id
             else:
                 Move.create(
                     {
@@ -236,6 +251,7 @@ class PurchaseOrder(models.Model):
                         "location_dest_id": target.location_dest_id.id,
                         "picking_id": target.id,
                         "company_id": target.company_id.id,
+                        "production_group_id": group_id,
                     }
                 )
         self.message_post(
@@ -246,28 +262,5 @@ class PurchaseOrder(models.Model):
             "res_model": "stock.picking",
             "res_id": target.id,
             "view_mode": "form",
-            "target": "current",
-        }
-
-    def action_view_subcontract_pickings(self):
-        """Open all internal pickings linked to this PO via origin.
-
-        PO's own receipt button only shows purchase-line-linked moves,
-        so RES transfers never appear there. This opens the origin-based
-        list where drafts live.
-
-        @return: window action on stock.picking.
-        """
-        self.ensure_one()
-        return {
-            "type": "ir.actions.act_window",
-            "name": _("Fason Transferler"),
-            "res_model": "stock.picking",
-            "view_mode": "list,form",
-            "domain": [
-                ("origin", "=", self.name),
-                ("picking_type_id.code", "=", "internal"),
-            ],
-            "context": {"default_origin": self.name},
             "target": "current",
         }
