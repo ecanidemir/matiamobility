@@ -20,7 +20,9 @@ edilir. Eldeki miktar talebi karsilamiyorsa ``ValidationError`` ile durur.
     "website": "https://matia.cloudpepper.site",
     "license": "AGPL-3",
     "depends": ["stock"],
-    "data": [],
+    "data": [
+        "views/stock_picking_views.xml",
+    ],
     "installable": True,
     "application": False,
     "auto_install": False,
