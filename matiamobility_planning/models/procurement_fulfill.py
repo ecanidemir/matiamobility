@@ -931,7 +931,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                     'location_src_id': src.id,
                     'location_dest_id': dst.id,
                     'company_id': plan.company_id.id,
-                    'date_planned_start': fields.Datetime.now(),
+                    'date_start': fields.Datetime.now(),
                     'origin': plan.name,
                 })
                 mo._onchange_move_raw()
