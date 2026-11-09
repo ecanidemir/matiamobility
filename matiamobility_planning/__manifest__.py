@@ -29,6 +29,10 @@ Owl2 frontend, no stored fields on stateless services.""",
     ],
     'assets': {
         'web.assets_backend': [
+            'matiamobility_planning/static/src/xml/capacity.xml',
+            'matiamobility_planning/static/src/xml/cost.xml',
+            'matiamobility_planning/static/src/xml/plan.xml',
+            'matiamobility_planning/static/src/xml/export_dialog.xml',
             'matiamobility_planning/static/src/scss/*.scss',
             'matiamobility_planning/static/src/js/capacity.js',
             'matiamobility_planning/static/src/js/cost.js',
