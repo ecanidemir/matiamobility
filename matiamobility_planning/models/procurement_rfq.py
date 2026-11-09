@@ -949,15 +949,17 @@ class MatiamobilityPlanningRfq(models.Model):
             'supplier_summary': self.get_supplier_summary(plan.id),
         }
 
-    def _plan_summary(self, env_sudo, plan):
+    def _plan_summary(self, env_sudo, plan, ovr_map=None):
         """Extend the preview summary with linked RFQ info.
 
         @param env_sudo: sudo environment.
         @param plan: planning plan record.
+        @param ovr_map: optional pre-fetched price-overrides map
+            (passed through to the base summary).
         @return: summary dict with rfq info on supplier groups.
         """
         res = super(MatiamobilityPlanningRfq, self)._plan_summary(
-            env_sudo, plan)
+            env_sudo, plan, ovr_map)
         po_by_seller = {}
         for po in plan.purchase_order_ids:
             if po.state == 'cancel':
