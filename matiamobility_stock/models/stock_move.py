@@ -1,0 +1,169 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Hard block on outgoing moves that would drive stock negative.
+
+Choke point is :meth:`stock.move._action_done`, which covers delivery
+pickings, internal transfers, MO component consumption (raw moves) and
+scrap (``stock.scrap.do_scrap`` all funnel through it). Finished-product
+receipt moves (source ``production``) are naturally exempt since only
+``internal`` sources are checked.
+Sale-order confirmation itself never deducts stock, so it is intentionally
+not blocked — the delivery validation is.
+"""
+
+from collections import defaultdict
+
+from odoo import _, models
+from odoo.exceptions import ValidationError
+
+
+class StockMove(models.Model):
+    """Block outgoing stock moves that would make quantity negative.
+
+    Only moves whose source location ``usage`` is ``internal`` are checked.
+    Inventory adjustments (``is_inventory``), non-storable products and
+    incoming moves are exempt by design.
+    """
+
+    _inherit = "stock.move"
+
+    def _action_done(self, cancel_backorder=False):
+        """Validate stock availability before marking moves done.
+
+        @param cancel_backorder: passed through to super.
+        @return: recordset returned by super.
+        """
+        self._check_matiamobility_no_negative_stock()
+        return super()._action_done(cancel_backorder=cancel_backorder)
+
+    def _check_matiamobility_no_negative_stock(self):
+        """Raise if any checked move would drive its source quant negative.
+
+        Groups demand per (product, location) so multi-line pickings and MOs
+        are judged as a whole. For tracked products with lot-specific lines,
+        an additional per-lot check runs where usable stock is
+        lot-quants + untracked-quants (mirrors ``_synchronize_quant``).
+
+        @return: None.
+        """
+        moves = self.filtered(lambda m: m.state not in ("done", "cancel"))
+        if not moves:
+            return
+
+        Quant = self.env["stock.quant"].sudo()
+        demand_total = defaultdict(float)
+        meta_total = {}
+        demand_lot = defaultdict(float)
+        meta_lot = {}
+
+        for move in moves:
+            if move.is_inventory:
+                continue
+            if not move.is_storable:
+                continue
+            if not move.product_id or not move.location_id:
+                continue
+            if move.location_id.usage != "internal":
+                continue
+            qty_done = move.quantity or 0.0
+            if qty_done <= 0:
+                continue
+            if move.picking_id and not move.picked:
+                continue
+            product = move.product_id
+            demand = move.product_uom._compute_quantity(
+                qty_done, product.uom_id, rounding_method="HALF-UP"
+            )
+            if product.uom_id.compare(demand, 0.0) <= 0:
+                continue
+            key = (product.id, move.location_id.id)
+            demand_total[key] += demand
+            if key not in meta_total:
+                meta_total[key] = (product, move.location_id)
+
+            if product.tracking == "none":
+                continue
+            lines = move.move_line_ids.filtered(lambda ml: ml.quantity and ml.quantity > 0)
+            for ml in lines:
+                ml_loc = ml.location_id or move.location_id
+                if ml_loc.usage != "internal":
+                    continue
+                ml_qty = ml.product_uom_id._compute_quantity(
+                    ml.quantity, product.uom_id, rounding_method="HALF-UP"
+                )
+                if product.uom_id.compare(ml_qty, 0.0) <= 0:
+                    continue
+                lot_id = ml.lot_id.id if ml.lot_id else False
+                if not lot_id:
+                    continue
+                lkey = (product.id, ml_loc.id, lot_id)
+                demand_lot[lkey] += ml_qty
+                if lkey not in meta_lot:
+                    meta_lot[lkey] = (product, ml_loc, ml.lot_id)
+
+        errors = []
+        for (product_id, location_id), demand in demand_total.items():
+            product, location = meta_total[(product_id, location_id)]
+            quants = Quant.search(
+                [
+                    ("product_id", "=", product_id),
+                    ("location_id", "child_of", location_id),
+                ]
+            )
+            onhand = sum(quants.mapped("quantity"))
+            if product.uom_id.compare(onhand - demand, 0.0) < 0:
+                shortage = demand - onhand
+                errors.append(
+                    _(
+                        "%(product)s ürünü %(location)s konumunda "
+                        "%(shortage)s %(uom)s eksiye düşüyor, bu yüzden izin verilmedi. "
+                        "(Elde: %(onhand)s, Talep: %(demand)s)",
+                        product=product.display_name,
+                        location=location.complete_name,
+                        shortage=("%g" % shortage),
+                        uom=product.uom_id.name,
+                        onhand=("%g" % onhand),
+                        demand=("%g" % demand),
+                    )
+                )
+
+        for (product_id, location_id, lot_id), demand in demand_lot.items():
+            product, location, lot = meta_lot[(product_id, location_id, lot_id)]
+            lot_quants = Quant.search(
+                [
+                    ("product_id", "=", product_id),
+                    ("location_id", "child_of", location_id),
+                    ("lot_id", "=", lot_id),
+                ]
+            )
+            untracked_quants = Quant.search(
+                [
+                    ("product_id", "=", product_id),
+                    ("location_id", "child_of", location_id),
+                    ("lot_id", "=", False),
+                ]
+            )
+            usable = sum(lot_quants.mapped("quantity")) + sum(
+                untracked_quants.mapped("quantity")
+            )
+            if product.uom_id.compare(usable - demand, 0.0) < 0:
+                shortage = demand - usable
+                errors.append(
+                    _(
+                        "%(product)s ürünü %(location)s konumunda lot %(lot)s için "
+                        "%(shortage)s %(uom)s eksiye düşüyor, bu yüzden izin verilmedi. "
+                        "(Elde: %(onhand)s, Talep: %(demand)s)",
+                        product=product.display_name,
+                        location=location.complete_name,
+                        lot=lot.name,
+                        shortage=("%g" % shortage),
+                        uom=product.uom_id.name,
+                        onhand=("%g" % usable),
+                        demand=("%g" % demand),
+                    )
+                )
+
+        if errors:
+            raise ValidationError(
+                _("Negatif stok engellendi:\n%s", "\n".join(errors))
+            )
