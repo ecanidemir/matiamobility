@@ -16,7 +16,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from .common import copy_bom_for_type, find_bom
+from .common import conversion_block_reason, copy_bom_for_type, find_bom
 
 
 class PurchaseOrder(models.Model):
@@ -292,12 +292,13 @@ class PurchaseOrderLine(models.Model):
                 find_bom(line.env, line.product_id, "subcontract", company)
             )
 
-    @api.depends("product_id", "order_id.company_id")
+    @api.depends("product_id", "order_id.company_id", "order_id.state")
     def _compute_x_convertible_to_mo(self):
         """Flag lines that can move to in-house manufacturing.
 
         Convertible means a subcontract BOM exists (direct use) or a
-        normal BOM exists (copied on first use).
+        normal BOM exists (copied on first use), and neither the company
+        nor the product category blocks conversion.
 
         @return: None (sets computed field).
         """
@@ -306,6 +307,9 @@ class PurchaseOrderLine(models.Model):
                 line.x_convertible_to_mo = False
                 continue
             company = line.order_id.company_id or line.env.company
+            if conversion_block_reason(company, line.product_id):
+                line.x_convertible_to_mo = False
+                continue
             line.x_convertible_to_mo = bool(
                 find_bom(line.env, line.product_id, "subcontract", company)
                 or find_bom(line.env, line.product_id, "normal", company)
@@ -331,6 +335,9 @@ class PurchaseOrderLine(models.Model):
             raise UserError(
                 _("Bu satır artık taşınamaz (PO durumu: %s).") % order.state
             )
+        blocked = conversion_block_reason(order.company_id, self.product_id)
+        if blocked:
+            raise UserError(blocked)
         finished = self.product_id
         sub_bom = find_bom(self.env, finished, "subcontract", order.company_id)
         if not sub_bom:

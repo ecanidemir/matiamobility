@@ -12,6 +12,33 @@ Odoo forbids there; byproducts block a subcontract copy).
 from odoo import _
 from odoo.exceptions import UserError
 
+#: Category (matched by name up the parent chain) whose products never
+#: show the PO <-> MO conversion buttons.
+CONVERSION_BLOCKED_CATEGORY = "Finished Goods"
+
+#: Company country code whose records never show the conversion buttons.
+CONVERSION_BLOCKED_COUNTRY = "US"
+
+
+def conversion_block_reason(company, product):
+    """Check whether the PO <-> MO conversion is ruled out.
+
+    Blocked when the company sits in the excluded country or the product
+    belongs to the excluded category (ancestors included, case-insensitive).
+
+    @param company: ``res.company`` (single, may be empty).
+    @param product: ``product.product`` (single, may be empty).
+    @return: False when allowed, else the reason (translated).
+    """
+    if company and (company.country_id.code or "").upper() == CONVERSION_BLOCKED_COUNTRY:
+        return _("Dönüşüm bu şirkette kapalı.")
+    categ = product.product_tmpl_id.categ_id if product else False
+    while categ:
+        if (categ.name or "").strip().casefold() == CONVERSION_BLOCKED_CATEGORY.casefold():
+            return _("%s kategorisindeki ürünlerde dönüşüm kapalı.") % categ.name
+        categ = categ.parent_id
+    return False
+
 
 def find_bom(env, product, bom_type, company=False):
     """Find the active BOM of a type for a product variant.

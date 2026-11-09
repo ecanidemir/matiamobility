@@ -9,17 +9,50 @@ the vendor/price source when the MO came from one (MO origin points at
 the receipt picking whose origin is the PO); otherwise a wizard asks.
 """
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from .common import copy_bom_for_type, find_bom, find_supplierinfo
+from .common import conversion_block_reason, copy_bom_for_type, find_bom, find_supplierinfo
 
 
 class MrpProduction(models.Model):
     """Add subcontract conversion to manufacturing orders."""
 
     _inherit = "mrp.production"
+
+    x_convertible_to_sub = fields.Boolean(
+        string="Fasona Uygun",
+        compute="_compute_x_convertible_to_sub",
+        store=False,
+    )
+
+    @api.depends("subcontractor_id", "product_id", "company_id", "state", "bom_id")
+    def _compute_x_convertible_to_sub(self):
+        """Flag MOs that can move to subcontract purchase.
+
+        Convertible means an open normal MO whose company and product
+        category allow conversion and which has (or can copy) a
+        subcontract BOM.
+
+        @return: None (sets computed field).
+        """
+        for mo in self:
+            if (
+                mo.subcontractor_id
+                or mo.state in ("done", "cancel")
+                or not mo.product_id
+                or conversion_block_reason(mo.company_id, mo.product_id)
+            ):
+                mo.x_convertible_to_sub = False
+                continue
+            mo.x_convertible_to_sub = bool(
+                find_bom(mo.env, mo.product_id, "subcontract", mo.company_id)
+                or (
+                    mo.bom_id
+                    and mo.bom_id.type in ("normal", "subcontract")
+                )
+            )
 
     def action_convert_to_subcontract(self):
         """Move this MO to subcontract purchase (old PO or wizard).
@@ -60,7 +93,10 @@ class MrpProduction(models.Model):
         }
 
     def _check_convertible(self):
-        """Guard: only normal, untouched, open MOs can move.
+        """Guard: only convertible, untouched, open MOs can move.
+
+        Covers state, prior production, consumed raws and the
+        company/category blocklist (so future callers inherit it).
 
         @return: None (raises on violation).
         """
@@ -71,6 +107,9 @@ class MrpProduction(models.Model):
             raise UserError(
                 _("Bu ÜE artık taşınamaz (durum: %s).") % self.state
             )
+        blocked = conversion_block_reason(self.company_id, self.product_id)
+        if blocked:
+            raise UserError(blocked)
         if (
             float_compare(
                 self.qty_produced,
