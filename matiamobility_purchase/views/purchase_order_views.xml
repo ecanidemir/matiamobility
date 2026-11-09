@@ -22,4 +22,21 @@
             </xpath>
         </field>
     </record>
+    <record id="view_purchase_order_form_convert_line" model="ir.ui.view">
+        <field name="name">purchase.order.form.convert.line</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/list" position="inside">
+                <button
+                    name="action_convert_to_mo"
+                    string="İçeride Üret"
+                    type="object"
+                    groups="purchase.group_purchase_user,mrp.group_mrp_user"
+                    invisible="display_type or not x_has_subcontract_bom or state not in ('draft', 'purchase')"
+                />
+                <field name="x_has_subcontract_bom" column_invisible="True"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

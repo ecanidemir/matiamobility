@@ -14,6 +14,9 @@ from collections import defaultdict
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import float_compare
+
+from .common import find_bom
 
 
 class PurchaseOrder(models.Model):
@@ -81,20 +84,9 @@ class PurchaseOrder(models.Model):
             finished = line.product_id
             if not finished:
                 continue
-            Bom = self.env["mrp.bom"]
-            bom = Bom.search(
-                [("type", "=", "subcontract"), ("product_id", "=", finished.id)],
-                limit=1,
+            bom = find_bom(
+                self.env, finished, "subcontract", self.company_id
             )
-            if not bom:
-                bom = Bom.search(
-                    [
-                        ("type", "=", "subcontract"),
-                        ("product_tmpl_id", "=", finished.product_tmpl_id.id),
-                        ("product_id", "=", False),
-                    ],
-                    limit=1,
-                )
             if not bom:
                 continue
             line_mos = (
@@ -264,3 +256,241 @@ class PurchaseOrder(models.Model):
             "view_mode": "form",
             "target": "current",
         }
+
+
+class PurchaseOrderLine(models.Model):
+    """Subcontract PO line: one-button move to in-house manufacturing."""
+
+    _inherit = "purchase.order.line"
+
+    x_has_subcontract_bom = fields.Boolean(
+        string="Fason BOM Var",
+        compute="_compute_x_has_subcontract_bom",
+        store=False,
+    )
+
+    @api.depends("product_id", "order_id.company_id")
+    def _compute_x_has_subcontract_bom(self):
+        """Flag lines whose product has an active subcontract BOM.
+
+        @return: None (sets computed field).
+        """
+        for line in self:
+            line.x_has_subcontract_bom = bool(
+                line.product_id
+                and find_bom(
+                    line.env,
+                    line.product_id,
+                    "subcontract",
+                    line.order_id.company_id or line.env.company,
+                )
+            )
+
+    def action_convert_to_mo(self):
+        """Move this subcontract line to a draft manufacturing order.
+
+        Draft PO: the line is unlinked (no chain exists yet). Confirmed PO:
+        only untouched chains are converted (no done receipt/RES/production);
+        the line's moves are cancelled in place because a confirmed line
+        cannot be unlinked, and the converted line stays on the cancelled PO
+        as an audit trace. A PO left without lines is cancelled.
+
+        @return: window action opening the new manufacturing order.
+        """
+        self.ensure_one()
+        if self.display_type or not self.product_id:
+            raise UserError(_("Yalnızca ürün satırları içeride üretilebilir."))
+        order = self.order_id
+        if order.state not in ("draft", "purchase"):
+            raise UserError(
+                _("Bu satır artık taşınamaz (PO durumu: %s).") % order.state
+            )
+        finished = self.product_id
+        sub_bom = find_bom(self.env, finished, "subcontract", order.company_id)
+        if not sub_bom:
+            raise UserError(
+                _("%s ürününün fason BOM'u yok.") % finished.display_name
+            )
+        normal_bom = find_bom(self.env, finished, "normal", order.company_id)
+        if not normal_bom:
+            raise UserError(
+                _("%s ürününün normal (iç üretim) BOM'u yok, taslak ÜE açılamaz.")
+                % finished.display_name
+            )
+        try:
+            mo_qty = self.product_uom_id._compute_quantity(
+                self.product_qty, finished.uom_id, rounding_method="HALF-UP"
+            )
+        except Exception:
+            mo_qty = self.product_qty
+        if finished.uom_id.compare(mo_qty, 0.0) <= 0:
+            raise UserError(_("Taşınacak miktar sıfır, işlem yapılmadı."))
+
+        if order.state == "draft":
+            order_name = order.name
+            company = order.company_id
+            order_id = order.id
+            Line = self.env["purchase.order.line"]
+            self.unlink()
+            left = Line.search_count(
+                [("order_id", "=", order_id), ("display_type", "=", False)]
+            )
+            if left == 0:
+                order.button_cancel()
+            mo = Line._create_inhouse_mo(
+                finished, mo_qty, normal_bom, company, order_name
+            )
+            order.message_post(
+                body=_("%s satırı iç üretime taşındı: %s")
+                % (finished.display_name, mo.name),
+            )
+        else:
+            self._cancel_subcontract_chain(order, finished, sub_bom)
+            mo = self._create_inhouse_mo(
+                finished, mo_qty, normal_bom, order.company_id, order.name
+            )
+            order.message_post(
+                body=_("%s satırı iç üretime taşındı (teslim alınmayacak): %s")
+                % (finished.display_name, mo.name),
+            )
+            remaining = order.order_line.filtered(
+                lambda l, sid=self.id: l.id != sid and not l.display_type
+            )
+            if not remaining:
+                order.button_cancel()
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "mrp.production",
+            "res_id": mo.id,
+            "view_mode": "form",
+            "target": "current",
+        }
+
+    def _cancel_subcontract_chain(self, order, finished, sub_bom):
+        """Cancel the untouched subcontract chain of this PO line.
+
+        Everything is scoped to this line's own chain: the subcontract MOs
+        reached through the line's moves, their raw (RES) moves, plus manual
+        top-up RES moves carrying the same production group. Other lines'
+        chains are never touched, even when BOMs share components. Guards
+        first (any done receipt/RES/production blocks), then cancels.
+
+        @param order: ``purchase.order`` record (single, confirmed).
+        @param finished: ``product.product`` being moved (single).
+        @param sub_bom: ``mrp.bom`` subcontract BOM of the product.
+        @return: None.
+        """
+        rounding = self.product_uom_id.rounding
+        if float_compare(self.qty_received, 0.0, precision_rounding=rounding) > 0:
+            raise UserError(
+                _("%s satırında teslimat var, önce manuel iade gerekir.")
+                % finished.display_name
+            )
+        sub_mos = (
+            self.move_ids.filtered(lambda m: m.is_subcontract)
+            .move_orig_ids.production_id
+        )
+        if not sub_mos:
+            raise UserError(
+                _("%s satırının fason ÜE'si bulunamadı, önce manuel kapatın.")
+                % finished.display_name
+            )
+        for mo in sub_mos:
+            if mo.state == "done":
+                raise UserError(
+                    _("%s fason ÜE'si bitmiş (%s), önce manuel kapatın.")
+                    % (finished.display_name, mo.name)
+                )
+        for mo in sub_mos:
+            if (
+                float_compare(
+                    mo.qty_produced,
+                    0.0,
+                    precision_rounding=mo.product_uom_id.rounding,
+                )
+                > 0
+            ):
+                raise UserError(
+                    _("%s fason ÜE'sinde üretim var (%s), önce manuel kapatın.")
+                    % (finished.display_name, mo.name)
+                )
+        comp_ids = set(sub_bom.bom_line_ids.product_id.ids)
+        chain_raw = sub_mos.move_raw_ids.filtered(
+            lambda m: m.product_id.id in comp_ids and m.state != "cancel"
+        )
+        if any(m.state == "done" for m in chain_raw):
+            raise UserError(
+                _("%s bileşenleri taşeronda tüketilmiş (done), önce manuel iade gerekir.")
+                % finished.display_name
+            )
+        groups = sub_mos.production_group_id
+        orphans = self.env["stock.move"]
+        if groups:
+            res_pickings = self.env["stock.picking"].search(
+                [
+                    ("origin", "=", order.name),
+                    ("company_id", "=", order.company_id.id),
+                ]
+            ).filtered(
+                lambda p: p.picking_type_id.code == "internal"
+                and p.location_id.usage == "internal"
+                and p.location_dest_id.usage == "internal"
+            )
+            orphans = res_pickings.move_ids.filtered(
+                lambda m: m.product_id.id in comp_ids
+                and m.production_group_id.id in groups.ids
+                and m.id not in chain_raw.ids
+                and m.state != "cancel"
+            )
+            if any(m.state == "done" for m in orphans):
+                raise UserError(
+                    _("%s bileşenleri taşerona gitmiş (done RES), önce manuel iade gerekir.")
+                    % finished.display_name
+                )
+        for mo in sub_mos.filtered(lambda m: m.state != "cancel"):
+            mo.action_cancel()
+        for move in (chain_raw | orphans).filtered(
+            lambda m: m.state != "cancel"
+        ):
+            move._action_cancel()
+        for move in self.move_ids.filtered(
+            lambda m: not m.is_subcontract and m.state not in ("done", "cancel")
+        ):
+            move._action_cancel()
+
+    @api.model
+    def _create_inhouse_mo(self, finished, qty, bom, company, origin):
+        """Create a draft in-house manufacturing order.
+
+        @param finished: ``product.product`` to produce (single).
+        @param qty: quantity in the product's own UoM.
+        @param bom: ``mrp.bom`` normal BOM to build with.
+        @param company: ``res.company`` record (single).
+        @param origin: origin reference (PO name).
+        @return: created ``mrp.production`` record.
+        """
+        picking_type = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "mrp_operation"),
+                ("active", "=", True),
+                ("company_id", "=", company.id),
+            ],
+            limit=1,
+        )
+        if not picking_type:
+            raise UserError(_("Uygun üretim operasyon tipi bulunamadı."))
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": qty,
+                "product_uom_id": finished.uom_id.id,
+                "bom_id": bom.id,
+                "company_id": company.id,
+                "origin": origin,
+                "picking_type_id": picking_type.id,
+            }
+        )
+        mo.message_post(
+            body=_("%s PO satırından iç üretime taşındı.") % origin,
+        )
+        return mo

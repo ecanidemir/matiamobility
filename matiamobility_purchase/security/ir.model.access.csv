@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_matiamobility_purchase_convert_wizard_purchase,Fason Tedarik Secimi (Satin Alma),model_matiamobility_purchase_convert_wizard,purchase.group_purchase_user,1,1,1,1
+access_matiamobility_purchase_convert_wizard_mrp,Fason Tedarik Secimi (Uretim),model_matiamobility_purchase_convert_wizard,mrp.group_mrp_user,1,1,1,1

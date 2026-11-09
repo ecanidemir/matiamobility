@@ -601,3 +601,10 @@
 
 - Push 0880ac2 + panel Update now + base Upgrade 2.2.1 GEÇER: state installed, registry 1053, TRY aktif. tests/ iskeleti deploy edildi (logda test satiri YOK: normal `-u` test kosturmaz; ilk gercek kosu `--test-enable --test-tags /matiamobility_base` ile SSH'dan yapilacak).
 - Ortak havuz odoo19-core GitHubda (19.0.1.0.2); iki proje references ile bagli; skill pack matia 26 / arge 25+.
+
+## PO-MO donusum tasarimi (2026-11-09, kod YOK - tasarim onayli)
+
+- Istek: PO satirindaki fason urunu tek butonla MO'ya tasi (RES iptal + ayni miktar taslak MO); tersi MO'dan PO'ya.
+- Kararlar: sadece untouched zincir (done varsa engelle); MO hep taslak, BOM yoksa engelle; tedarikci once eski PO yoksa wizard; son satirsa PO cancel.
+- Kritik kisit: onayli PO satiri DB'den silinemez — move iptali + chatter bag; gercek unlink yalniz taslak satirda. Iptallerde el-state YOK, `action_cancel` basamagi.
+- Tasarim: `plans/purchase_mo_conversion.md`. Siradaki: staging `fields_get` (satir/move/uretim/BOM alanlari) + reviewer, sonra implementasyon. Prod ayri onayli.
