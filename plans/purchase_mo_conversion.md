@@ -110,3 +110,20 @@ Tarih: 2026-11-09 | Kapsam: `matiamobility_purchase` | Durum: tasarım (canlı �
 - Denetim: `odoo-reviewer` 3 kritik buldu (satır-ötesi cancel sızıntısı,
   draft dalda ölü kayıt, şirketsiz BOM) → üçü kapatıldı + teyit turunda
   1 ek NameError (`fields` importu) yakalanıp düzeltildi. Hüküm: push verilebilir.
+
+## 10. Staging test (2026-11-09, 8/8 GEÇER — iz kalmadı)
+
+- Kurulum: pull + `odoo-bin -u matiamobility_purchase --stop-after-init` (CLI, servis
+  stop/start), 1.2.0 `installed`, servis `active`. 2 view hatası yolda düzeltildi:
+  (a) `subcontractor_id`'yi view'da kullanmak `-u`'da ParseError verdi (kısmi
+  registry — bkz errors-log `u19-partial-registry-depends`); (b) gerçek çözüm
+  `depends += mrp_subcontracting` oldu, görünürlük doğrudan alanla.
+- Senaryolar (`scratch/test_conversion_staging.py --write`, ürün M2S1WN01):
+  A taslak-PO→MO (WHTR/MO/26-01878 taslak, satır silindi);
+  B onaylı-PO→MO (WHTR/MO/26-01879 taslak, SBC/26-00700 + RES/26-00359 +
+  IN/26-00183 cancel teyitli, boş PO cancel);
+  C1 MO→wizard (eski PO yoksa wizard); C2 wizard→PO (PO/26-00159 taslak
+  3.0x100.0 supplierinfo fiyatıyla, MO cancel); D guard (BOM'suz satırda Fault).
+- C2 ilk denemesi `_convert_to_subcontract_po`'yu RPC'den çağırdı → underscore
+  metotlar remote çağrılamaz (beklenen Odoo davranışı); wizard üzerinden retest GEÇER.
+- Temizlik: TEST-CONV/TEST-WIZ kaydı 0 (PO/MO/fiş), yetim zincir unlink ile silindi.

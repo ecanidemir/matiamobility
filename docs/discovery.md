@@ -608,3 +608,13 @@
 - Kararlar: sadece untouched zincir (done varsa engelle); MO hep taslak, BOM yoksa engelle; tedarikci once eski PO yoksa wizard; son satirsa PO cancel.
 - Kritik kisit: onayli PO satiri DB'den silinemez — move iptali + chatter bag; gercek unlink yalniz taslak satirda. Iptallerde el-state YOK, `action_cancel` basamagi.
 - Tasarim: `plans/purchase_mo_conversion.md`. Siradaki: staging `fields_get` (satir/move/uretim/BOM alanlari) + reviewer, sonra implementasyon. Prod ayri onayli.
+
+## PO-MO donusum canli (2026-11-09, staging GEÇER 8/8 - prod bekliyor)
+
+- `matiamobility_purchase` 1.2.0 staging'de `installed`: PO satirinda "Iceride Uret",
+  UE formunda "Fasona Ver" + tedarikci wizard. Test: taslak/onayli PO->MO, MO->PO
+  (wizard), guard'lar; SBC/RES/giris zincir iptali teyitli, TEST izi 0.
+- Dersler: `-u` kismi-registry'de baska modul alanina erisim patlar -> `depends`
+  (`mrp_subcontracting`); underscore metotlar RPC'den cagrilamaz (wizard yolu).
+  Detay `plans/purchase_mo_conversion.md` §10, hata `errors-log: u19-partial-registry-depends`.
+- Siradaki (ayri onayli): prod `Update now` + `matiamobility_purchase` Upgrade 1.2.0.
