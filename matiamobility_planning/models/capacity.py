@@ -1079,13 +1079,11 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
             """
             out = []
             for key in ('tekrmd', 'other', 'ncr', 'spare'):
-                show_type = key == 'tekrmd'
                 out.append({
                     'key': key,
                     'title': labels['scope_titles'][key],
-                    'headers': list(labels['tekrmd_headers'])
-                    if show_type else list(labels['plain_headers']),
-                    'show_type': show_type,
+                    'headers': list(labels['tekrmd_headers']),
+                    'show_type': True,
                     'rows': [],
                     'count': 0,
                 })
@@ -1254,7 +1252,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
 
         lists = []
         for key in ('tekrmd', 'other', 'ncr', 'spare'):
-            show_type = key == 'tekrmd'
+            show_type = True
             rows = []
             for pid, loc_qty in buckets[key].items():
                 pr = info.get(pid) or {}
@@ -1300,26 +1298,19 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
                     row['type_label'] = cat_name
                     row['categ_rank'] = _categ_rank(cat_name)
                 rows.append(row)
-            if show_type:
-                rows.sort(key=lambda r: (
-                    r.get('categ_rank', 99),
-                    (r['code'] or '').lower(),
-                    (r['name'] or '').lower()))
-                for r in rows:
-                    r.pop('categ_rank', None)
-            else:
-                rows.sort(key=lambda r: (
-                    [n.lower() for n in r['locs']],
-                    (r['code'] or '').lower(),
-                    (r['name'] or '').lower()))
+            rows.sort(key=lambda r: (
+                r.get('categ_rank', 99),
+                (r['code'] or '').lower(),
+                (r['name'] or '').lower()))
+            for r in rows:
+                r.pop('categ_rank', None)
             for idx, row in enumerate(rows, 1):
                 row['no'] = idx
             lists.append({
                 'key': key,
                 'title': labels['scope_titles'][key],
-                'headers': list(labels['tekrmd_headers'])
-                if show_type else list(labels['plain_headers']),
-                'show_type': show_type,
+                'headers': list(labels['tekrmd_headers']),
+                'show_type': True,
                 'rows': rows,
                 'count': len(rows),
             })
