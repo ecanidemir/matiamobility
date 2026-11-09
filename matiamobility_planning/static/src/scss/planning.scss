@@ -360,6 +360,10 @@
         border-radius: 10px;
         box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
         overflow: hidden;
+        /* Flex item + overflow:hidden büzüşür (min-height:auto->0) ve
+           tabloyu görünmez kırpar; kökün kaydırabilmesi için kart
+           tam içerik boyunda kalır (büzüşme yok). */
+        flex: 0 0 auto;
 
         .msp-table-search {
             padding: 0.75rem 1.25rem;
