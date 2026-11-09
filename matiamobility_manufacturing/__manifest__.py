@@ -7,13 +7,14 @@
 Matia Manufacturing
 ===================
 
-Manufacturing Order kapatma tek kapidan gecer (Produce / Produce All):
+Closing a manufacturing order goes through a single gate (Produce / Produce All):
 
-* Is emri bazinda gerceklesen sure (dk, Odoo native timeline'a isler).
-* Mamul + tuketilen lot/seri zorunlulugu (TEKRMD `26J16B01`, diger `YYWWNN`).
-* Stok yetersizse sert durus (urun/konum/elde/ihtiyac detayli).
-* QC plani varsa `done+pass` check olmadan kapanis engellenir.
-* Fason uretimler (subcontractor) kapsam disi: standard akisa birakilir.
+* Actual time per work order (minutes, written to the native Odoo timeline).
+* Mandatory finished product + consumed lot/serial (TEKRMD ``26J16B01``,
+  others ``YYWWNN``).
+* Hard stop when stock is insufficient (product/location/on-hand/demand detail).
+* If a QC plan exists, closing is blocked until a ``done+pass`` check exists.
+* Subcontract manufacturing is out of scope and follows the standard flow.
 """,
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",

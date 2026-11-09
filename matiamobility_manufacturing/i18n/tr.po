@@ -1,0 +1,589 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* matiamobility_manufacturing
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-09 21:15+0000\n"
+"PO-Revision-Date: 2026-11-09 21:15+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(count)d serials entered but %(expected)g units are produced; one serial per unit is required."
+msgstr "%(count)d seri girildi ama %(expected)g birim üretiliyor; birim başına bir seri zorunludur."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(product)s at %(location)s: need %(need)s %(uom)s but only %(onhand)s on hand; produce is blocked."
+msgstr "%(product)s / %(location)s: %(need)s %(uom)s gerekiyor ama elde yalnızca %(onhand)s var; üretime izin verilmedi."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(product)s consumes %(units)d unit(s): enter exactly %(units)d serial(s), one per line (%(have)d entered)."
+msgstr "%(product)s %(units)d birim tüketiyor: tam olarak %(units)d seri girin, her satıra bir tane (%(have)d girildi)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(product)s has %(lines)d unit lines for %(units)d units; fix the lines manually."
+msgstr "%(product)s için %(units)d birime karşılık %(lines)d satır var; satırları elle düzeltin."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(product)s has %(open)d open unit line(s) for %(free)d new serial(s); fix the component lines."
+msgstr "%(product)s için %(free)d yeni seriye karşılık %(open)d boş birim satırı var; bileşen satırlarını düzeltin."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "A lot is required for this product."
+msgstr "Bu ürün için lot zorunludur."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__duration
+msgid "Actual (min)"
+msgstr "Gerçekleşen (dk)"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_mrp_production__manual_duration
+msgid "Actual time for orders without work orders (minutes)."
+msgstr "İş emri olmayan üretimler için gerçekleşen süre (dakika)."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__manual_duration
+msgid "Actual time for orders without work orders."
+msgstr "İş emri olmayan üretimler için gerçekleşen süre."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__duration
+msgid "Actual time in minutes; writes to the work order timeline."
+msgstr "Dakika cinsinden gerçekleşen süre; iş emri zaman çizelgesine yazılır."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__product_id
+msgid "By-Product"
+msgstr "Yan Ürün"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__byproduct_line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
+msgid "By-Products"
+msgstr "Yan Ürünler"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
+msgid "Cancel"
+msgstr "Vazgeç"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__company_id
+msgid "Company"
+msgstr "Şirket"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__product_id
+msgid "Component"
+msgstr "Bileşen"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__consumed_line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
+msgid "Components"
+msgstr "Bileşenler"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model,name:matiamobility_manufacturing.model_matiamobility_manufacturing_produce_wizard
+msgid "Controlled MO Produce"
+msgstr "Kontrollü Üretim Kaydı"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
+msgid "Controlled Produce"
+msgstr "Kontrollü Üretim"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model,name:matiamobility_manufacturing.model_matiamobility_manufacturing_produce_wizard_byproduct_line
+msgid "Controlled Produce Byproduct Line"
+msgstr "Kontrollü Üretim Yan Ürün Satırı"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model,name:matiamobility_manufacturing.model_matiamobility_manufacturing_produce_wizard_consumed_line
+msgid "Controlled Produce Consumed Line"
+msgstr "Kontrollü Üretim Tüketim Satırı"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model,name:matiamobility_manufacturing.model_matiamobility_manufacturing_produce_wizard_wo_line
+msgid "Controlled Produce Workorder Line"
+msgstr "Kontrollü Üretim İş Emri Satırı"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Controlled produce: %(qty)s %(uom)s, time recorded, lots validated."
+msgstr "Kontrollü üretim: %(qty)s %(uom)s, süre kaydedildi, lotlar doğrulandı."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__new_lot_name
+msgid "Create this lot instead of picking an existing one."
+msgstr "Mevcut bir lot seçmek yerine bu lotu oluştur."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__create_uid
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__create_uid
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__create_uid
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__create_uid
+msgid "Created by"
+msgstr "Oluşturan"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__create_date
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__create_date
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__create_date
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__create_date
+msgid "Created on"
+msgstr "Oluşturma tarihi"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__display_name
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__display_name
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__display_name
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__display_name
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_mrp_production__display_name
+msgid "Display Name"
+msgstr "Görünen Ad"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__product_tracking
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__tracking
+msgid "Ensure the traceability of a storable product in your warehouse."
+msgstr "Deponuzdaki stoklanan bir ürünün izlenebilirliğini sağlayın."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Enter the time spent on %(wo)s (minutes, above zero)."
+msgstr "%(wo)s için harcanan süreyi girin (dakika, sıfırdan büyük)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Enter the total time (min); zero is not accepted."
+msgstr "Toplam süreyi girin (dk); sıfır kabul edilmez."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__duration_expected
+msgid "Expected (min)"
+msgstr "Beklenen (dk)"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__product_tracking
+msgid "Finished Tracking"
+msgstr "Mamul Takibi"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Fractional line quantity cannot take serials (%(product)s)."
+msgstr "Kesirli satır miktarına seri atanamaz (%(product)s)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Fractional quantity cannot take serials (%(product)s)."
+msgstr "Kesirli miktara seri atanamaz (%(product)s)."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__has_workorders
+msgid "Has Work Orders"
+msgstr "İş Emri Var"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_mrp_production__id
+msgid "ID"
+msgstr "Kimlik"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__is_tekrmd
+msgid "Is TEKRMD"
+msgstr "TEKRMD mı"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__write_uid
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__write_uid
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__write_uid
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__write_uid
+msgid "Last Updated by"
+msgstr "Son Güncelleyen"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__write_date
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__write_date
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__write_date
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__write_date
+msgid "Last Updated on"
+msgstr "Son Güncelleme Tarihi"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__lot_id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_id
+msgid "Lot"
+msgstr "Lot"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Lot %(lot)s at %(location)s holds %(usable)s %(uom)s but %(need)s is needed for %(product)s."
+msgstr "%(location)s konumundaki %(lot)s lotunda %(usable)s %(uom)s var ama %(product)s için %(need)s gerekiyor."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Lot %(lot)s belongs to another product."
+msgstr "%(lot)s lotu başka bir ürüne ait."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Lot is required for %(product)s."
+msgstr "%(product)s için lot zorunludur."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Lot required. Format is 6 digits: YY + week (01-53) + sequence, e.g. 264001. Other lengths are rejected."
+msgstr "Lot zorunludur. Format 6 hanedir: YY + hafta (01-53) + sıra, örn. 264001. Farklı uzunluklar reddedilir."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_id
+msgid "Lot-tracked components: the lot consumed."
+msgstr "Lot takipli bileşenler: tüketilen lot."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__lot_id
+msgid "Lot-tracked finished product: the lot produced."
+msgstr "Lot takipli mamul: üretilen lot."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__format_help
+msgid "Lot/Serial Requirement"
+msgstr "Lot/Seri Kuralı"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Lot/serial '%(name)s' has an invalid week (01-53)."
+msgstr "'%(name)s' lot/serisinde geçersiz hafta (01-53)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Lot/serial '%(name)s' is invalid. Format is 6 digits: YY + week (01-53) + sequence, e.g. 264001."
+msgstr "'%(name)s' lot/serisi geçersiz. Format 6 hanedir: YY + hafta (01-53) + sıra, örn. 264001."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Lotted line must be a single unit (%(product)s)."
+msgstr "Lotlu satır tek birim olmalıdır (%(product)s)."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_mrp_production__manual_duration
+msgid "Manual Time (min)"
+msgstr "Manuel Süre (dk)"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+msgid "Manual time cannot be negative."
+msgstr "Manuel süre negatif olamaz."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model,name:matiamobility_manufacturing.model_mrp_production
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__mo_id
+msgid "Manufacturing Order"
+msgstr "Üretim Emri"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__move_id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__move_id
+msgid "Move"
+msgstr "Hareket"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Negative by-product quantity (%(product)s)."
+msgstr "Yan ürün miktarı negatif olamaz (%(product)s)."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__new_lot_name
+msgid "New Lot Name"
+msgstr "Yeni Lot Adı"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "No QC plan: free to produce."
+msgstr "Kalite planı yok: üretim serbest."
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
+msgid "One serial per line, e.g. 26J16B01"
+msgstr "Her satıra bir seri, örn. 26J16B01"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
+msgid "Open QC"
+msgstr "Kaliteyi Aç"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__operation_id
+msgid "Operation"
+msgstr "Operasyon"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Order %(mo)s is not ready to produce (state %(state)s)."
+msgstr "%(mo)s üretime hazır değil (durum %(state)s)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Order quantity must be positive."
+msgstr "Üretim miktarı sıfırdan büyük olmalıdır."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__expected_qty
+msgid "Planned quantity for this produce run (move UoM)."
+msgstr "Bu üretim turu için planlanan miktar (hareket birimi)."
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
+msgid "Produce"
+msgstr "Üret"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Producing %(qty)s exceeds the remaining %(remaining)s."
+msgstr "Üretilecek %(qty)s, kalan %(remaining)s miktarını aşıyor."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Producing quantity must be positive."
+msgstr "Üretilecek miktar sıfırdan büyük olmalıdır."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__product_id
+msgid "Product"
+msgstr "Ürün"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__product_default_code
+msgid "Product Code"
+msgstr "Ürün Kodu"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__qc_applies
+msgid "QC Applies"
+msgstr "Kalite Uygulanır"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "QC Check"
+msgstr "Kalite Kontrolü"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__qc_ok
+msgid "QC OK"
+msgstr "Kalite Uygun"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__qc_status
+msgid "QC Status"
+msgstr "Kalite Durumu"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "QC check %(check)s is not passed (state %(state)s, verdict %(verdict)s)."
+msgstr "%(check)s kalite kontrolü geçmedi (durum %(state)s, sonuç %(verdict)s)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "QC gate blocks this order: %(status)s"
+msgstr "Kalite kapısı bu emri engelliyor: %(status)s"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "QC module is not installed."
+msgstr "Kalite modülü kurulu değil."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "QC passed (%(check)s)."
+msgstr "Kalite geçti (%(check)s)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "QC plan exists but no check was run."
+msgstr "Kalite planı var ama kontrol yapılmadı."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__quantity
+msgid "Quantity"
+msgstr "Miktar"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__qty_producing
+msgid "Quantity Producing"
+msgstr "Üretilecek Miktar"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+msgid "Select a single manufacturing order; controlled produce handles one order at a time."
+msgstr "Tek bir üretim emri seçin; kontrollü üretim aynı anda tek emri işler."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Selected lot belongs to another product."
+msgstr "Seçilen lot başka bir ürüne ait."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Serial %(lot)s at %(location)s: %(need)s needed but %(available)s on hand."
+msgstr "%(location)s konumundaki %(lot)s serisi: %(need)s gerekiyor ama elde %(available)s var."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Serial '%(name)s' has an invalid day (01-31)."
+msgstr "'%(name)s' serisinde geçersiz gün (01-31)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Serial '%(name)s' has an invalid sequence (01-99)."
+msgstr "'%(name)s' serisinde geçersiz sıra (01-99)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Serial '%(name)s' is invalid. TEKRMD format is 8 characters: YY + month (A-L) + day (01-31) + model (A-H) + sequence, e.g. 26J16B01."
+msgstr "'%(name)s' serisi geçersiz. TEKRMD formatı 8 hanedir: YY + ay (A-L) + gün (01-31) + model (A-H) + sıra, örn. 26J16B01."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Serial required (TEKRMD finished good). Format is 8 characters: YY + month (A-L) + day (01-31) + model (A-H) + sequence, e.g. 26J16B01. Other lengths are rejected."
+msgstr "Seri zorunludur (TEKRMD mamul). Format 8 hanedir: YY + ay (A-L) + gün (01-31) + model (A-H) + sıra, örn. 26J16B01. Farklı uzunluklar reddedilir."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Serial required. Format is 6 digits: YY + week (01-53) + sequence, e.g. 264001. Other lengths are rejected."
+msgstr "Seri zorunludur. Format 6 hanedir: YY + hafta (01-53) + sıra, örn. 264001. Farklı uzunluklar reddedilir."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Serial(s) %(names)s are reserved for %(product)s and must stay in the list. Reserved: %(reserved)s."
+msgstr "%(product)s için ayrılmış %(names)s seri(leri) listede kalmalıdır. Ayrılanlar: %(reserved)s."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__serial_text
+msgid "Serial-tracked components: one serial per unit consumed."
+msgstr "Seri takipli bileşenler: tüketilen her birim için bir seri."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__serial_text
+msgid "Serial-tracked finished product: one serial per unit."
+msgstr "Seri takipli mamul: her birim için bir seri."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__serial_text
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__serial_text
+msgid "Serials (one per line)"
+msgstr "Seriler (her satıra bir tane)"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__serials_required
+msgid "Serials Needed"
+msgstr "Gereken Seri"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__expected_qty
+msgid "To Consume"
+msgstr "Tüketilecek"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__manual_duration
+msgid "Total Time (min)"
+msgstr "Toplam Süre (dk)"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__tracking
+msgid "Tracking"
+msgstr "Takip"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__product_uom_id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__product_uom_id
+msgid "Unit"
+msgstr "Birim"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__serials_required
+msgid "Unit count still missing a serial at wizard open."
+msgstr "Sihirbaz açıldığında serisi eksik birim sayısı."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__wo_state
+msgid "WO State"
+msgstr "İş Emri Durumu"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__wizard_id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__wizard_id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__wizard_id
+msgid "Wizard"
+msgstr "Sihirbaz"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__wo_id
+msgid "Work Order"
+msgstr "İş Emri"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__workorder_line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
+msgid "Work Orders"
+msgstr "İş Emirleri"

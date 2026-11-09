@@ -9,6 +9,7 @@ backorder wizards still chain afterwards.
 """
 
 import re
+from collections import Counter
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -369,27 +370,34 @@ class ManufacturingProduceWizard(models.TransientModel):
             consumed = []
             for move in mo.move_raw_ids.filtered(lambda m: m.state not in ("done", "cancel")):
                 expected = move.product_uom_qty * factor
-                serials_required = 0
-                if (
-                    move.product_id.tracking == "serial"
-                    and move.product_uom.compare(expected, 0.0) > 0
-                ):
-                    units = move.product_uom._compute_quantity(
-                        expected, move.product_id.uom_id, rounding_method="HALF-UP"
+                vals = {"move_id": move.id, "expected_qty": expected}
+                tracking = move.product_id.tracking
+                units = 0
+                if move.product_uom.compare(expected, 0.0) > 0:
+                    units = int(
+                        round(
+                            move.product_uom._compute_quantity(
+                                expected,
+                                move.product_id.uom_id,
+                                rounding_method="HALF-UP",
+                            )
+                        )
                     )
-                    prelotted = len(
-                        move.move_line_ids.filtered(lambda ml: ml.lot_id and ml.quantity)
-                    )
-                    serials_required = max(int(round(units)) - prelotted, 0)
-                consumed.append(
-                    Command.create(
-                        {
-                            "move_id": move.id,
-                            "expected_qty": expected,
-                            "serials_required": serials_required,
-                        }
-                    )
-                )
+                if tracking == "serial":
+                    # Pre-fill what Odoo reserved: the user reviews/edits the
+                    # list instead of retyping, but an empty list still fails.
+                    reserved = [
+                        ml.lot_id.name
+                        for ml in move.move_line_ids.sorted("id")
+                        if ml.lot_id and ml.quantity > 0
+                    ]
+                    vals["serial_text"] = "\n".join(reserved)
+                    vals["serials_required"] = max(units - len(reserved), 0)
+                elif tracking == "lot":
+                    lots = move.move_line_ids.mapped("lot_id")
+                    if len(lots) == 1:
+                        vals["lot_id"] = lots.id
+                consumed.append(Command.create(vals))
             if consumed:
                 res["consumed_line_ids"] = consumed
         if "byproduct_line_ids" in fields_list:
@@ -595,17 +603,19 @@ class ManufacturingProduceWizard(models.TransientModel):
                 )
 
     def _write_workorder_times(self):
-        """Write actual times to open work orders.
+        """Write actual times to open work orders (must be positive).
 
-        @raises UserError: when a time is negative.
+        @raises UserError: when a time is missing or negative.
         """
         for line in self.workorder_line_ids:
             if line.wo_id.state in ("done", "cancel"):
                 continue
-            if line.duration < 0:
+            if line.wo_id.product_uom_id.compare(line.duration, 0.0) <= 0:
                 raise UserError(
-                    _("Negative time is not allowed (%(wo)s).",
-                      wo=line.wo_id.display_name)
+                    _(
+                        "Enter the time spent on %(wo)s (minutes, above zero).",
+                        wo=line.wo_id.display_name,
+                    )
                 )
             if line.wo_id.duration != line.duration:
                 line.wo_id.write({"duration": line.duration})
@@ -765,23 +775,93 @@ class ManufacturingProduceWizard(models.TransientModel):
                     _("Fractional quantity cannot take serials (%(product)s).",
                       product=move.product_id.display_name)
                 )
-            unit_lines = self._normalize_unit_lines(move, int(round(units)))
-            prelotted = [ml for ml in unit_lines if ml.lot_id]
-            open_lines = [ml for ml in unit_lines if not ml.lot_id]
-            if len(serials) != len(open_lines):
+            units = int(round(units))
+            unit_lines = self._normalize_unit_lines(move, units)
+            if len(serials) != units:
                 raise ValidationError(
                     _(
-                        "%(product)s needs %(need)d serials "
-                        "(%(have)d entered, %(kept)d already set).",
+                        "%(product)s consumes %(units)d unit(s): enter exactly "
+                        "%(units)d serial(s), one per line (%(have)d entered).",
                         product=move.product_id.display_name,
-                        need=len(open_lines),
+                        units=units,
                         have=len(serials),
-                        kept=len(prelotted),
                     )
                 )
-            for move_line, serial in zip(open_lines, serials):
+            reserved_counts = Counter(
+                ml.lot_id.name for ml in unit_lines if ml.lot_id
+            )
+            entered_counts = Counter(serials)
+            missing = [
+                name
+                for name, count in reserved_counts.items()
+                if entered_counts[name] < count
+            ]
+            if missing:
+                raise ValidationError(
+                    _(
+                        "Serial(s) %(names)s are reserved for %(product)s and "
+                        "must stay in the list. Reserved: %(reserved)s.",
+                        names=", ".join(sorted(missing)),
+                        product=move.product_id.display_name,
+                        reserved=", ".join(sorted(reserved_counts)),
+                    )
+                )
+            # Serials without a line yet: assign them to the open unit lines.
+            free_serials = list(
+                (
+                    entered_counts - reserved_counts
+                ).elements()
+            )
+            open_lines = [ml for ml in unit_lines if not ml.lot_id]
+            if len(free_serials) != len(open_lines):
+                raise ValidationError(
+                    _(
+                        "%(product)s has %(open)d open unit line(s) for "
+                        "%(free)d new serial(s); fix the component lines.",
+                        product=move.product_id.display_name,
+                        open=len(open_lines),
+                        free=len(free_serials),
+                    )
+                )
+            free_counts = Counter(free_serials)
+            lots = {}
+            for serial, count in free_counts.items():
                 lot = self._find_or_create_lot(move.product_id, serial)
-                move_line.lot_id = lot.id
+                self._check_serial_availability(move, lot, count)
+                lots[serial] = lot
+            for move_line, serial in zip(open_lines, free_serials):
+                move_line.lot_id = lots[serial].id
+
+    def _check_serial_availability(self, move, lot, needed):
+        """Block when the typed serial itself has no stock to consume.
+
+        @param move: ``stock.move`` (single).
+        @param lot: ``stock.lot`` entered by the user.
+        @param needed: units of this lot required by the move.
+        @raises ValidationError: when the lot cannot cover the need.
+        """
+        product = move.product_id
+        if product.uom_id.compare(needed, 0.0) <= 0:
+            return
+        quants = self.env["stock.quant"].sudo().search(
+            [
+                ("product_id", "=", product.id),
+                ("lot_id", "=", lot.id),
+                ("location_id", "child_of", move.location_id.id),
+            ]
+        )
+        available = sum(quants.mapped("quantity"))
+        if product.uom_id.compare(available - needed, 0.0) < 0:
+            raise ValidationError(
+                _(
+                    "Serial %(lot)s at %(location)s: %(need)s needed but "
+                    "%(available)s on hand.",
+                    lot=lot.display_name,
+                    location=move.location_id.complete_name,
+                    need=("%g" % needed),
+                    available=("%g" % available),
+                )
+            )
 
     def _normalize_unit_lines(self, move, units):
         """Split move lines so every unit has its own line.
