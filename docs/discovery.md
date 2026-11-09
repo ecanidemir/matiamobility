@@ -563,3 +563,9 @@
 
 - `matiamobility_inventory` 1.0.0 prod'a kuruldu: state `installed`, log temiz (0.23s, 49 query, Traceback yok), servis `active`.
 - Hayalet `matiamobility_stock` kaydı (692) unlink ile temizlendi; liste 4 modüle indi.
+
+## Purchase kurulum (2026-11-09, prod GEÇER)
+
+- `matiamobility_purchase` 1.0.0 kuruldu: state `installed`, log temiz (0.22s, 72 query), servis `active`.
+- Install hatası düzeltildi: `@depends` + compute'ta ezber `product_uom` → doğrusu `product_uom_id` (`12d6b5d`, fields_get teyitli, hafızaya işlendi).
+- PO 82'de compute canlı doğrulandı: eksik 4 kalem (341x1, 61x1, 181x28, 871x160). Buton testi (taslak RES oluşturma) ayrı onaylı.
