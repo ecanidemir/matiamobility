@@ -618,3 +618,13 @@
   (`mrp_subcontracting`); underscore metotlar RPC'den cagrilamaz (wizard yolu).
   Detay `plans/purchase_mo_conversion.md` §10, hata `errors-log: u19-partial-registry-depends`.
 - Siradaki (ayri onayli): prod `Update now` + `matiamobility_purchase` Upgrade 1.2.0.
+
+## BOM otomatik kopya (2026-11-09, staging 5/5 - prod bekliyor)
+
+- `matiamobility_purchase` 1.3.0 + `matiamobility_planning` 1.1.0 staging'de
+  `installed`, servis `active`. Ilk kullanimda BOM kopya (cevirme yok):
+  M2C2HN06 fason kopya + PO onayi SBC'yi otomatik acti; fason-only urunde
+  normal kopya + MO. TEST izi 0.
+- Dersler: rename-deadlock (deprecated alias), picking-bos kopya, supplier_rank
+  staging'de 0. Detay `plans/purchase_mo_conversion.md` §11.
+- Siradaki (ayri onayli): prod `Update now` + purchase 1.3.0 + planning 1.1.0 Upgrade.

@@ -1,4 +1,4 @@
-﻿# errors-log.md
+# errors-log.md
 
 2026-11-04 | Windows OpenSSH `UNPROTECTED PRIVATE KEY FILE` (BUILTIN\Users ACL) | cause: repo .ssh key izinleri açık -> fix: `icacls inheritance:r + grant:r "kullanici:(R)"`
 2026-11-05 | Odoo 19 MCP 401/False (parola noktasızdı) | cause: yanlış parola; transport şüphesi yanıltıcıydı -> fix: XML-RPC authenticate ile ham test (uid=2), sonra MCP restart. Not: JSON-2 + doğru parola kombo'su hâlâ test edilmedi.
@@ -46,3 +46,5 @@
 2026-11-09 | owl-template-bare-global (ctx.String is not a function, add column crash) | Owl sablon derleyicisi ciplak global (String/parseFloat) kullanimini ctx.String olarak derler, ctx'te yok -> crash; bosken calisan foreach dolunca patlar -> Sablonlarda ciplak global YASAK: capacity.xml String(target)->target (JS key coercion yeterli); plan.xml parseFloat'li reduce -> this.costKpiTotal(g) metodu
 2026-11-09 | owl-template-if-in-handler (Cost compile Unexpected identifier v3) | Owl derleyici t-on-click icindeki if deyimini degisken sanip ctx[if] uretti; uretilen koddaki eksik noktali virgul SyntaxError verdi, tum Cost sablonu oldu -> Sablonlarda deyim blogu YASAK: cost.xml Recalculate -> onRecalculate() metodu; plan.xml Cancel -> cancelRfq(), attention checkbox -> onAttentionInput(ev)
 2026-11-09 | u19-partial-registry-depends (-u ValueError: Wrong @depends, subcontractor_id not found) | -u sirasinda modul grafigi kismi registry ile init olur; bagimsiz modullerin alani henuz yoktur (calisan registry tam oldugu icin fields_get aldatir) -> baska modulun alanina @depends/view erisimi varsa depends ekle (ornek: mrp_subcontracting)
+2026-11-09 | u19-rename-deadlock (store=False alan rename sonrasi -u ParseError: eski arch_db yeni registryde validate olur) | DBdeki eski view arch kalir, -u validasyondan gecemez -> rename ile birlikte deprecated alias birak (sonraki surumde kaldir); prod 1.0.0 oldugu icin oraya islemezdi, staging 1.1.0/1.2.0 tasidigi icin patladi
+

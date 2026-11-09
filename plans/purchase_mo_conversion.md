@@ -127,3 +127,25 @@ Tarih: 2026-11-09 | Kapsam: `matiamobility_purchase` | Durum: tasarım (canlı �
 - C2 ilk denemesi `_convert_to_subcontract_po`'yu RPC'den çağırdı → underscore
   metotlar remote çağrılamaz (beklenen Odoo davranışı); wizard üzerinden retest GEÇER.
 - Temizlik: TEST-CONV/TEST-WIZ kaydı 0 (PO/MO/fiş), yetim zincir unlink ile silindi.
+
+## 11. BOM otomatik kopya (2026-11-09, staging 5/5 GEÇER — iz kalmadı)
+
+- Karar (kullanıcı): ilk kullanımda kopyala (yerinde çevirme YOK — Odoo operasyonlu
+  BOM'u fasona çevirmeyi ValidationError ile yasaklar; PO onayı fason zinciri için
+  vendor'un `subcontractor_ids`'inde olmasını şart koşar, yoksa sessizce normal giriş).
+- `copy_bom_for_type` (common.py): bileşen birebir, operasyonlar fason hedefte
+  ayıklanır, yan ürün fason kopyayı engeller, boş BOM engellenir, code `-FSN`/`-IN`
+  (idempotent), `picking_type_id` fason kopyada bilerek boş (receipt tipiyle eşleşme
+  şartı), `subcontractor_ids` vendor'lu, chatter çapraz bağlı. Çevirme yok, append-only.
+- PO→MO: sub yoksa normalden fason kopya (PO partneri taşeron yazılır), normal yoksa
+  sub'dan normal kopya; buton görünürlüğü `x_convertible_to_mo` (ikisinden biri).
+  MO→PO: vendor önce (eski PO/wizard), sonra fason kopya `_convert` içinde.
+- Planning: capacity resolver'lara `type=normal` filtresi (planning 1.1.0);
+  explode type-aware olduğu için dokunulmadı. Gerekçe: id-sıralı seçim ileride fason
+  BOM'u seçip kapasite yükünü sessizce sıfırlayabilirdi.
+- Test (`test_bom_copy.py --write`, 5/5): M2C2HN06 normal→fason kopya (id 505,
+  1 satır, vendor'lu, picking-bos) + PO onayı→SBC/26-00701 OTOMATİK (vendor eşleşme
+  kanıtı); fason-only ürün (şablon 304) taslak PO→MO + normal kopya (operasyonsuz).
+  Temizlik: TEST-COPY kaydı 0, kopya BOM'lar unlink ile silindi.
+- Dersler: `u19-rename-deadlock` (store=False rename → deprecated alias şart);
+  `supplier_rank` staging'de hep 0 (fatura göç dışı) → test vendor'ı supplierinfo'dan.
