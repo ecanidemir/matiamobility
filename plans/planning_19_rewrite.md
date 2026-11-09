@@ -64,6 +64,12 @@
   Performans: sirket/UoM/FX cache'ler, needs_per_top + explode bulk okuma, override aktarma, coverage product filtresi, deque, findNode index, chunk'li expandAll, tekli lookup yerine bulk read.
   Bilincli birakilanlar (15 parity / not): H2 t-model (mevcut desen calisiyor), H3 unknown-currency sablonu, H5 make-coverage (15 ile ayni), H13 product_id onceligi (kod ustun), P1/P2 union (riskli refactor, staging olcumu gerekli), capacity `total_stock_qty` kaldirildi, `_np_txt`/`fields` importu silindi.
   Erteelenen agir isler (davranis riski, staging olcumu sart): cost_slots union patlatma, `_last_buys` limit/sayfalama, toplu write, liste sanallastirma, cost expandAll'a tek bulk endpoint. `py_compile` + 4x `node --check` + 7x XML temiz. Push yok, canli temas yok.
+- [x] Derin denetim turu-6 (2026-11-09, 5 subagent, daha once bakilmayan mercekler) + staging smoke (20/25 -> duzeltmeler):
+  Kablolama: TAMAM (9 dosya/9 desen, 6 template/6 t-name + 3 t-call, 3 action/3 tag/4 menu, render id + 7 route eslesmesi, 5 model/5 ACL, depends eksiksiz, data sirasi + scss `**` genisletildi).
+  Kontrat (4 HATA duzeltildi): capacity `notify` helper eksikti (crash maskeleme); tree export Est sutunu sifirdi (`rowEst` ile dolduruldu); capacity_only/cost_only zarfi yanlisti (live tabloya dusuyordu, `capacity_payload` eklendi); startup `release_state`/`can_create_docs` uretmiyordu (summary'e eklendi). 3 olu metot silindi.
+  Guvenlik (2 HATA): 400'e `mode` yansimasi (text/plain statik metin); portal'a tum sudo metotlar acikti (`_planning_require_internal` tek noktada). Uyarilar: slot sahipligi yok (not), sinirsiz plan (dusuk risk, not), str(exc) generic yapildi, XLSX formula self-only (not).
+  Upgrade (2 HATA): `ir.sequence` kaydi YOKTU (MPP fallback + isim cakismasi; data/sequence.xml eklendi); copy() ismi sifirlamiyordu (sequence + '(copy)' fallback); price.override copy guard eklendi.
+  Canli sema (19): `uom_po_id` YOK + `product_uom`->`product_uom_id` (supplierinfo/PO-line/BOM-line/production) tum okuma/yazma siteleri duzeltildi; `procurement.group` YOK (MO grubu kaldirildi, origin baglar); `ir.property` YOK (std artik with_company/allowed_company_ids ile okunuyor, canli dogrulandi); `mrp.bom.code` VAR (yanlis alarm), route_ids/purchase_ok/seller_ids VAR (yanlis alarm), `move_type` stock.move'da VAR (fulfill'deki procurement.group'indi, kaldirildi).
   Dogrulama: `py_compile` + 4x `node --check` + 7x XML temiz. Push yok, canli temas yok.
 
 ## Doğrulama (her faz)

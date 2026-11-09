@@ -56,6 +56,10 @@ export class CapacityDashboard extends Component {
 
     /* ---------- helpers ---------- */
 
+    notify(message, title, type) {
+        this.notification.add(message, { title: title || "Error", type: type || "danger" });
+    }
+
     groupByKey(key) {
         return (this.state.groups || []).find((g) => g.key === key) || null;
     }
@@ -783,7 +787,7 @@ export class CapacityDashboard extends Component {
                 onExport: (sel, withSup, withCost, withCap) => {
                     if (!sel.length && !withSup && !withCost && !withCap) return;
                     if (!sel.length && withCap && !withSup && !withCost) {
-                        this.postExcel({ ...payload, mode: "capacity_only" });
+                        this.postExcel({ mode: "capacity_only", capacity_payload: payload });
                         return;
                     }
                     if (withSup && !sel.length) {
@@ -793,7 +797,7 @@ export class CapacityDashboard extends Component {
                         return;
                     }
                     if (!sel.length) {
-                        this.postExcel({ mode: "cost_only", withCost: 1, withCapacity: withCap ? 1 : 0 }, "/matiamobility_planning/export_xlsx");
+                        this.postExcel({ mode: "cost_only", withCost: 1, withCapacity: withCap ? 1 : 0, capacity_payload: withCap ? payload : null }, "/matiamobility_planning/export_xlsx");
                         return;
                     }
                     this.postExcel({ mode: "cost_slots", slots: sel, withSupplier: withSup, withCost, withCapacity: withCap, capacity_payload: withCap ? payload : null }, "/matiamobility_planning/export_xlsx");

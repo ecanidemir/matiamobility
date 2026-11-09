@@ -89,6 +89,13 @@ class MatiamobilityPlanningPlan(models.Model):
         @return: new plan record.
         """
         default = dict(default or {})
+        if 'name' not in default:
+            seq = self.env['ir.sequence'].next_by_code(
+                'matiamobility.planning.plan')
+            if not seq:
+                base = (self[:1].name if self else '') or 'MPP'
+                seq = '%s (copy)' % base
+            default['name'] = seq
         default.update({
             'release_state': 'draft',
             'release_snapshot': False,
@@ -133,55 +140,6 @@ class MatiamobilityPlanningPlan(models.Model):
         """
         for plan in self:
             plan.mo_count = len(plan.mo_ids)
-
-    @api.model
-    def get_entry_products(self):
-        """ONLY the top products of the 4 kits (no sub-products).
-
-        Read-only; TR + US unreserved stock, NCR excluded.
-
-        @return: {'items': [...], 'total': int}.
-        """
-        env_sudo = _planning_env_sudo(self)
-        kits = _planning_find_kit_boms(env_sudo)
-        if not kits:
-            raise UserError(_('Kit BOMs not found.'))
-
-        top_map = {}
-        for kit in kits:
-            for line in kit['bom'].bom_line_ids:
-                p = line.product_id
-                if p.id not in top_map:
-                    top_map[p.id] = {
-                        'product_id': p.id,
-                        'product_code': p.default_code or '',
-                        'product_name': p.name or '',
-                        'display_name': p.display_name or p.name,
-                        'kit_key': kit['key'],
-                    }
-
-        pids = list(top_map)
-        split = _planning_stock_split(env_sudo, pids)
-
-        items = []
-        for pid, info in sorted(
-                top_map.items(),
-                key=lambda kv: kv[1]['display_name'] or ''):
-            oh_t, rs_t, oh_u, rs_u = split.get(pid, (0.0, 0.0, 0.0, 0.0))
-            a_t = max(0.0, oh_t - rs_t)
-            a_u = max(0.0, oh_u - rs_u)
-            items.append(dict(
-                info,
-                stock_tr=oh_t,
-                reserved_tr=rs_t,
-                avail_tr=a_t,
-                stock_usa=oh_u,
-                reserved_usa=rs_u,
-                avail_usa=a_u,
-                fill_base=max(0.0, oh_t + oh_u),
-                qty_input=0,
-            ))
-        return {'items': items, 'total': len(items)}
 
     @api.model
     def create_plan(self, items):

@@ -629,7 +629,7 @@ class MatiamobilityPlanningExplode(models.Model):
             for s in Supplier.search_read([
                     ('product_tmpl_id', 'in', tmpl_ids),
             ], ['product_tmpl_id', 'name', 'price', 'min_qty',
-                'currency_id', 'product_uom', 'sequence']):
+                'currency_id', 'product_uom_id', 'sequence']):
                 _sn = s.get('name')
                 _sid = _sn[0] if _sn else False
                 if _sid and _sid in own_partners:
@@ -688,7 +688,7 @@ class MatiamobilityPlanningExplode(models.Model):
                     key=lambda s: (s.get('sequence') or 99,
                                    s['price']))[0]
                 price = float(seller['price'] or 0.0)
-                s_uom = seller.get('product_uom')
+                s_uom = seller.get('product_uom_id')
                 if s_uom and line.uom_id and s_uom[0] != line.uom_id.id:
                     s_uom_rec = env_sudo['uom.uom'].browse(s_uom[0])
                     price = line.uom_id._compute_quantity(

@@ -11,6 +11,7 @@ from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
 from .procurement_helpers import (
+    _planning_can_create_docs,
     _planning_env_sudo,
     _planning_find_kit_boms,
     _planning_own_partner_ids,
@@ -116,7 +117,7 @@ class MatiamobilityPlanningSummary(models.Model):
                     ('order_id.state', '!=', 'cancel'),
             ] + list(_extra),
                     ['product_id', 'partner_id', 'date_planned',
-                     'price_unit', 'currency_id', 'product_uom',
+                     'price_unit', 'currency_id', 'product_uom_id',
                      'order_id'],
                     order='date_planned desc, id desc'):
                 _cp = c.get('product_id')
@@ -166,7 +167,7 @@ class MatiamobilityPlanningSummary(models.Model):
                 'partner_id': best.get('partner_id'),
                 'price_unit': float(best.get('price_unit') or 0.0),
                 'currency_id': best.get('currency_id'),
-                'product_uom': best.get('product_uom'),
+                'product_uom': best.get('product_uom_id'),
                 'order_id': _oid or False,
                 'buy_dt': best_dt,
                 'company_id': cid,
@@ -450,6 +451,8 @@ class MatiamobilityPlanningSummary(models.Model):
             'slot': plan.slot if isinstance(plan.slot, int) else -1,
             'slot_note': plan.note or '',
             'state': plan.state,
+            'release_state': getattr(plan, 'release_state', 'draft'),
+            'can_create_docs': bool(_planning_can_create_docs(self)),
             'total_cost': plan.total_cost,
             'groups': groups,
             'suppliers': list(suppliers.values()),

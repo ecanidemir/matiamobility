@@ -104,12 +104,28 @@ def _planning_own_partner_ids(env_sudo):
     return own
 
 
+def _planning_require_internal(self):
+    """Refuse portal/share callers before any sudo elevation.
+
+    All RPC entry points funnel through `_planning_env_sudo`;
+    checking here (on the CALLER env, never the sudo env) closes
+    every sudo method to non-internal users at a single point.
+
+    @param self: model recordset (caller env).
+    @raise AccessError: caller is not an internal user.
+    """
+    from odoo.exceptions import AccessError as _AE
+    if not self.env.user.has_group('base.group_user'):
+        raise _AE('Internal users only.')
+
+
 def _planning_env_sudo(self):
     """Sudo env covering all companies.
 
     @param self: model recordset.
     @return: sudo environment.
     """
+    _planning_require_internal(self)
     all_company_ids = self.env['res.company'].with_context(
         active_test=False).sudo().search([]).ids
     return self.with_context(

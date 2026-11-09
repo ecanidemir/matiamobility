@@ -3,7 +3,8 @@
 
 19 degisikligi: ``_sql_constraints`` YASAK -> ``models.Constraint``.
 """
-from odoo import fields, models
+from odoo import _, fields, models
+from odoo.exceptions import UserError
 
 
 class MatiamobilityPlanningPriceOverride(models.Model):
@@ -34,3 +35,13 @@ class MatiamobilityPlanningPriceOverride(models.Model):
         'UNIQUE(product_id)',
         'Only one price override per product is allowed.',
     )
+
+    def copy(self, default=None):
+        """Block duplication: the UNIQUE(product_id) would explode.
+
+        @param default: unused, duplication is always refused.
+        @raise UserError: always.
+        """
+        raise UserError(_(
+            'Price overrides cannot be duplicated. '
+            'Edit the original instead.'))

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="0">
+    <!-- Plan numbers: shared across companies (origin ties RFQs/MOs).
+         Missing sequence -> plans fall back to 'MPP' and collide in
+         watcher/group matching, so this record is required. -->
+    <record id="seq_matiamobility_planning_plan" model="ir.sequence">
+        <field name="name">Matia Planning Plan</field>
+        <field name="code">matiamobility.planning.plan</field>
+        <field name="prefix">MPP</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

@@ -479,7 +479,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                 if not _pl.product_id:
                     continue
                 _add(_pl.product_id.id, _pl.product_qty,
-                     _pl.product_uom, po.id, po.name)
+                     _pl.product_uom_id, po.id, po.name)
         # (comment preserved from port: manual POs found by date).
         # Scoped to the plan's products so the read stays small.
         _plan_pids = list({l.product_id.id for l in plan.line_ids
@@ -491,12 +491,12 @@ class MatiamobilityPlanningFulfill(models.Model):
                      ('order_id.state', '!=', 'cancel'),
                      ('product_id', 'in', _plan_pids),
                      ('display_type', '=', False)],
-                    ['product_id', 'product_qty', 'product_uom',
+                    ['product_id', 'product_qty', 'product_uom_id',
                      'order_id'])
             except Exception:
                 _rows = []
-            _uids = {_r['product_uom'][0] for _r in (_rows or [])
-                     if _r.get('product_uom')}
+            _uids = {_r['product_uom_id'][0] for _r in (_rows or [])
+                     if _r.get('product_uom_id')}
             try:
                 _uoms = {u.id: u for u in
                          env_sudo['uom.uom'].browse(list(_uids))}
@@ -508,8 +508,8 @@ class MatiamobilityPlanningFulfill(models.Model):
                 if not _pid or _oid in linked_ids:
                     continue
                 _uom = None
-                if _r.get('product_uom'):
-                    _uom = _uoms.get(_r['product_uom'][0])
+                if _r.get('product_uom_id'):
+                    _uom = _uoms.get(_r['product_uom_id'][0])
                 _add(_pid, _r.get('product_qty'), _uom, _oid,
                      (_r.get('order_id') or [False, ''])[1])
         res = {}
@@ -830,20 +830,9 @@ class MatiamobilityPlanningFulfill(models.Model):
             raise UserError(_(
                 'No manufacturing operation type found for the plan '
                 'company.'))
-        group = env_sudo['procurement.group'].search(
-            [('name', '=', plan.name)], limit=1, order='id')
-        if not group:
-            try:
-                group = env_sudo['procurement.group'].create({
-                    'name': plan.name, 'move_type': 'direct',
-                })
-            except Exception as exc:
-                _logger.warning(
-                    'Planning MO: procurement group creation failed for '
-                    'plan %s: %s', plan.name, exc)
-                raise UserError(_(
-                    'Could not prepare manufacturing orders for %s. '
-                    'Please try again.') % plan.name)
+        # NOTE (19): procurement.group modeli 19'da YOK (canli
+        # fields_get ile dogrulandi). MO'lar plana 'origin' ile baglanir;
+        # grup aramasi/olusturmasi kaldirildi.
         src = picking.default_location_src_id
         if not src:
             src = env_sudo['stock.location'].search([
@@ -944,7 +933,6 @@ class MatiamobilityPlanningFulfill(models.Model):
                     'company_id': plan.company_id.id,
                     'date_planned_start': fields.Datetime.now(),
                     'origin': plan.name,
-                    'procurement_group_id': group.id,
                 })
                 mo._onchange_move_raw()
                 mo._onchange_move_finished()
@@ -956,7 +944,8 @@ class MatiamobilityPlanningFulfill(models.Model):
                 skipped.append({
                     'line_id': line.id,
                     'code': line.product_id.default_code or '',
-                    'reason': str(exc),
+                    'reason': _('Could not create the manufacturing '
+                                'order; see server log.'),
                 })
                 continue
             try:

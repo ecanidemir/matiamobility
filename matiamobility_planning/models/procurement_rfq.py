@@ -126,7 +126,7 @@ class MatiamobilityPlanningRfq(models.Model):
         """
         prod = line.product_id
         line_uom = line.uom_id
-        po_uom = prod.uom_po_id or line_uom or prod.uom_id
+        po_uom = line_uom or prod.uom_id
         if not line_uom or not po_uom or line_uom.id == po_uom.id:
             return {
                 'uom_id': (line_uom.id if line_uom
@@ -290,8 +290,8 @@ class MatiamobilityPlanningRfq(models.Model):
             if _target:
                 try:
                     _add = line.uom_id._compute_quantity(
-                        _rem, _target.product_uom) \
-                        if line.uom_id and _target.product_uom \
+                        _rem, _target.product_uom_id) \
+                        if line.uom_id and _target.product_uom_id \
                         else _rem
                 except Exception:
                     _logger.warning(
@@ -313,8 +313,8 @@ class MatiamobilityPlanningRfq(models.Model):
                 _qty_info[line.id] = (
                     _old_po,
                     _old_po + _add,
-                    _target.product_uom.name
-                    if _target.product_uom else '',
+                    _target.product_uom_id.name
+                    if _target.product_uom_id else '',
                 )
                 _amount += _add * (_target.price_unit or 0.0)
             else:
@@ -325,7 +325,7 @@ class MatiamobilityPlanningRfq(models.Model):
                     'order_id': po.id,
                     'product_id': line.product_id.id,
                     'product_qty': _vals['qty'],
-                    'product_uom': _vals['uom_id'],
+                    'product_uom_id': _vals['uom_id'],
                     'price_unit': _vals['price'],
                     'name': self._rfq_std_line_name(po, line.product_id),
                     'date_planned': fields.Date.today(),
@@ -341,8 +341,8 @@ class MatiamobilityPlanningRfq(models.Model):
                 _qty_info[line.id] = (
                     None,
                     _vals['qty'],
-                    _po_line.product_uom.name
-                    if _po_line.product_uom else '',
+                    _po_line.product_uom_id.name
+                    if _po_line.product_uom_id else '',
                 )
                 _amount += _vals['qty'] * _vals['price']
         if _delta:
@@ -547,8 +547,7 @@ class MatiamobilityPlanningRfq(models.Model):
         for line in lines:
             _oqty = (qty_map or {}).get(line.id, line.order_qty)
             prod = line.product_id
-            src_uom = (line.uom_id or prod.uom_id
-                       or prod.uom_po_id)
+            src_uom = (line.uom_id or prod.uom_id)
             src_uom_name = src_uom.name if src_uom else ''
             _code = prod.default_code or ''
             _pname = prod.name or ''
@@ -616,81 +615,6 @@ class MatiamobilityPlanningRfq(models.Model):
             ''.join(items))
         self.env['purchase.order'].browse(po.id).message_post(
             body=body, message_type='comment')
-
-    @api.model
-    def get_rfq_preview(self, plan_id):
-        """Preview the draft RFQs that would be created (no writes).
-
-        API-only helper (no dashboard calls it yet; kept for
-        integrations and a future Suppliers-tab preview button).
-
-        @param plan_id: database id of the plan.
-        @return: dict with supplier groups, line counts, subtotals,
-            skipped counters and already linked RFQs.
-        """
-        env_sudo, plan = self._rfq_plan(plan_id)
-        groups, skipped = self._rfq_groups(plan)
-        usd = env_sudo['res.currency'].search(
-            [('name', '=', 'USD')], limit=1)
-        overrides = _planning_price_overrides(env_sudo)
-        preview_groups = []
-        for grp in groups:
-            _plines = []
-            for line in grp['lines']:
-                _eff = self._rfq_line_eff(
-                    env_sudo, usd, plan, line, overrides)
-                _rem = grp['qty_map'].get(line.id,
-                                          line.order_qty)
-                _pvals = self._rfq_po_line_vals(
-                    line, _rem, _eff['price'])
-                _puom = line.product_id.uom_po_id or line.uom_id
-                _plines.append({
-                    'product_id': line.product_id.id,
-                    'code': line.product_id.default_code or '',
-                    'name': line.product_id.display_name,
-                    'order_qty': _rem,
-                    'covered_qty': (line.order_qty or 0.0) - _rem,
-                    'last_price': _eff['price'],
-                    'last_currency': _eff['currency_name'],
-                    'po_qty': _pvals['qty'],
-                    'po_uom_id': _pvals['uom_id'],
-                    'po_uom': _puom.name if _puom else '',
-                    'po_price': _pvals['price'],
-                })
-            _eff_cur = self._rfq_resolve_currency(
-                env_sudo, grp['company_id'], grp['currency_id'])
-            _up = self._rfq_find_updatable(
-                plan, grp['seller_id'], grp['company_id'], _eff_cur)
-            preview_groups.append({
-                'seller_id': grp['seller_id'],
-                'seller_name': grp['seller_name'],
-                'currency_id': grp['currency_id'],
-                'currency_name': grp['currency_name'],
-                'company_id': grp['company_id'],
-                'company': grp['company'],
-                'line_count': len(grp['lines']),
-                'subtotal': grp['subtotal'],
-                'lines': _plines,
-                'updatable_po': ({
-                    'id': _up.id, 'name': _up.name,
-                } if _up else False),
-            })
-        return {
-            'plan_id': plan.id,
-            'plan_name': plan.name,
-            'supplier_count': len(preview_groups),
-            'line_count': sum(len(g['lines']) for g in groups),
-            'groups': preview_groups,
-            'skipped': skipped,
-            'existing_rfq_count': len(
-                [po for po in plan.purchase_order_ids
-                 if po.state != 'cancel']),
-            'existing_rfqs': [{
-                'id': po.id, 'name': po.name,
-                'partner': po.partner_id.display_name,
-            } for po in plan.purchase_order_ids
-                if po.state != 'cancel'],
-        }
 
     @api.model
     def action_create_draft_rfqs(self, plan_id, confirm=False,
@@ -815,7 +739,7 @@ class MatiamobilityPlanningRfq(models.Model):
                         'order_id': po.id,
                         'product_id': line.product_id.id,
                         'product_qty': _vals['qty'],
-                        'product_uom': _vals['uom_id'],
+                        'product_uom_id': _vals['uom_id'],
                         'price_unit': _vals['price'],
                         'name': self._rfq_std_line_name(
                             po, line.product_id),
@@ -981,7 +905,7 @@ class MatiamobilityPlanningRfq(models.Model):
                         'order_id': po.id,
                         'product_id': line.product_id.id,
                         'product_qty': _vals2['qty'],
-                        'product_uom': _vals2['uom_id'],
+                        'product_uom_id': _vals2['uom_id'],
                         'price_unit': _vals2['price'],
                         'name': self._rfq_std_line_name(
                             po, line.product_id),

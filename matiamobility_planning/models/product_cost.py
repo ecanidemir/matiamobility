@@ -169,7 +169,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         prod_info = {}
         for pr in Product.browse(pids).read(
                 ['default_code', 'name', 'product_tmpl_id',
-                 'uom_id', 'uom_po_id']):
+                 'uom_id']):
             prod_info[pr['id']] = pr
         return kits, tops, children, prod_info
 
@@ -303,9 +303,10 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         TR side: TR-company standard_price (TRY), converted to USD
         with the TR-company USD rate of the estimated last-change day
         (from stock valuation layers). US side: US-company
-        standard_price row (already USD). 19 NOTU: ``ir.property`` ve
-        kur okumalari fail-safe sarmalidir (alan adlari kurulum oncesi
-        ``fields_get`` ile dogrulanacak); okunamazsa sifir doner.
+        standard_price row (already USD). 19 NOTU: ``ir.property``
+        modeli YOK -> sirket bazli deger ``allowed_company_ids``
+        context'i ile urunden okunur (canli dogrulandi); kur
+        okumalari fail-safe sarmalidir, okunamazsa sifir doner.
 
         @param env_sudo: sudo environment.
         @param pids: product.product IDs.
@@ -318,34 +319,28 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             return out
         tr_id, us_id = _planning_company_ids(env_sudo)
         stds_tr, stds_us = {}, {}
+        # 19 NOTU: ir.property MODELI YOK (canli fields_get). Sirket
+        # bazli standard_price, allowed_company_ids context'i ile
+        # dogrudan urun uzerinden okunur (canli dogrulandi).
         try:
-            std_field = env_sudo['ir.model.fields'].search(
-                [('model', '=', 'product.product'),
-                 ('name', '=', 'standard_price')], limit=1)
-            if std_field:
-                _res = ['product.product,%d' % p for p in pids]
-                for prow in env_sudo['ir.property'].search_read(
-                        [('fields_id', '=', std_field.id),
-                         ('res_id', 'in', _res)],
-                        ['res_id', 'company_id', 'value_float']):
+            Product = env_sudo['product.product']
+            for _cid, _bucket in ((tr_id, stds_tr),
+                                  (us_id, stds_us)):
+                if not _cid:
+                    continue
+                try:
+                    _rows = Product.with_context(
+                        allowed_company_ids=[_cid]).browse(
+                        pids).read(['standard_price'])
+                except Exception:
+                    _rows = []
+                for _pr in _rows:
                     try:
-                        _pid = int(
-                            (prow.get('res_id') or ',').split(',')[1])
-                    except (IndexError, TypeError, ValueError):
-                        continue
-                    try:
-                        _val = float(prow.get('value_float') or 0.0)
+                        _val = float(_pr.get('standard_price') or 0.0)
                     except (TypeError, ValueError):
                         continue
-                    _cc = prow.get('company_id')
-                    _cid = _cc[0] if _cc else False
-                    if tr_id and _cid == tr_id:
-                        stds_tr[_pid] = _val
-                    elif us_id and _cid == us_id:
-                        stds_us[_pid] = _val
-                    elif not _cid:
-                        stds_tr.setdefault(_pid, _val)
-                        stds_us.setdefault(_pid, _val)
+                    if _val > 0:
+                        _bucket[_pr['id']] = _val
         except Exception as exc:
             _logger.warning(
                 'MPC standard_price property read failed: %s; '
@@ -662,7 +657,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         for kp in Product.browse(
                 [p for p in pids if p not in prod_info]).read(
                 ['default_code', 'name', 'product_tmpl_id',
-                 'uom_id', 'uom_po_id']):
+                 'uom_id']):
             prod_info[kp['id']] = kp
         if not pids:
             return {'items': [], 'count': 0, 'override_count': 0}
@@ -676,7 +671,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             pm = price_map.get(pid, {})
             route = routes.get(pid, 'unknown')
             _pu = info.get('uom_id')
-            _ppu = info.get('uom_po_id') or _pu
+            _ppu = _pu
             stock_uid = _pu[0] if _pu else False
             po_uid = _ppu[0] if _ppu else stock_uid
             price_uom_txt = _planning_uom_en(
@@ -788,7 +783,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         Product = env_sudo['product.product']
         prod_info = {}
         for pr in Product.browse(pids).read(
-                ['default_code', 'name', 'uom_id', 'uom_po_id']):
+                ['default_code', 'name', 'uom_id']):
             prod_info[pr['id']] = pr
         for pid in pids:
             route = routes.get(pid, 'unknown')
@@ -804,7 +799,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 skipped.append(pr_code)
                 continue
             _su = info.get('uom_id')
-            _ppu = info.get('uom_po_id') or _su
+            _ppu = _su
             _su = _su[0] if _su else False
             _ppu = _ppu[0] if _ppu else _su
             _pf = _planning_stock_per_po_factor(
@@ -843,10 +838,10 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         prod_tmpl = {}
         _code_by_pid = {}
         for pr in Product.browse(pids).read(
-                ['default_code', 'name', 'uom_id', 'uom_po_id',
+                ['default_code', 'name', 'uom_id',
                  'product_tmpl_id']):
-            _su = pr.get('uom_id') or pr.get('uom_po_id')
-            _pu = pr.get('uom_po_id') or _su
+            _su = pr.get('uom_id')
+            _pu = _su
             prod_uoms[pr['id']] = (
                 _su[0] if _su else False, _pu[0] if _pu else False)
             _pt = pr.get('product_tmpl_id')

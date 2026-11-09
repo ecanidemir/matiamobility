@@ -959,7 +959,8 @@ class MatiamobilityPlanExportController(http.Controller):
             return self._export_capacity_only(data)
         if data.get('mode') is not None:
             return request.make_response(
-                'Unknown export mode: %s.' % data.get('mode'), status=400)
+                'Unknown export mode.', status=400,
+                headers=[('Content-Type', 'text/plain')])
         groups = data.get('groups', [])
         total = data.get('total', 0)
 

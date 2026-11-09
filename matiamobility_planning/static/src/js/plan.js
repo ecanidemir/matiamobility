@@ -688,7 +688,7 @@ export class PlanDashboard extends Component {
                     producible: r.producible, need: r.need, planned: this.rowNet(r),
                     seller: r.seller, source: r.last_company, last: r.last_price ? r.last_price + " " + (r.last_currency || "") : "",
                     usd: r.last_usd, date: r.last_date, rolled_usd: r.rolled_usd,
-                    scratch_usd: r.scratch_usd, est_usd: r.est_usd, breakdown: r.top_breakdown,
+                    scratch_usd: r.scratch_usd, est_usd: this.rowEst(r, 0), breakdown: r.top_breakdown,
                 });
                 this.collectSubRows(rows, r, 1, q);
             }
@@ -706,7 +706,7 @@ export class PlanDashboard extends Component {
                 tr: ch.avail_tr, us: ch.avail_us, avail: this.availTotal(ch),
                 producible: ch.producible, need: "", planned: this.rowNet(ch),
                 seller: ch.seller, source: ch.last_company, last: "", usd: ch.last_usd, date: ch.last_date,
-                rolled_usd: ch.rolled_usd, scratch_usd: ch.scratch_usd, est_usd: ch.est_usd, breakdown: "",
+                rolled_usd: ch.rolled_usd, scratch_usd: ch.scratch_usd, est_usd: this.rowEst(ch, level), breakdown: "",
             });
             this.collectSubRows(rows, ch, level + 1, q);
         }
@@ -906,11 +906,11 @@ export class PlanDashboard extends Component {
             dirtyMsg = "Unsaved Needed/description changes are NOT included for other slots - Save first.";
         }
         let slots = this.state.slots || [];
-        let canAdmin = true;
+        let canAdmin = false;
         try {
             const res = await this.orm.call(PLAN_MODEL, "get_slot_list", []);
             slots = (res && res.slots) || slots;
-            canAdmin = !res || res.can_export_admin !== false;
+            canAdmin = !!(res && res.can_export_admin);
         } catch (e) {
             void e;
         }
