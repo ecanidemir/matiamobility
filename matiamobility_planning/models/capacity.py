@@ -385,6 +385,8 @@ def _cap_resolve_bom(env_sudo, pid, tmpl_id, overrides=None, cache=None):
 
     Without a location the legacy searches run unchanged (variant first,
     then template). With a location, the same company's BOM wins first.
+    Only normal BOMs are considered: capacity load comes from operations,
+    which subcontract BOMs never carry.
 
     @param env_sudo: sudo environment.
     @param pid: product.product ID.
@@ -408,6 +410,7 @@ def _cap_resolve_bom(env_sudo, pid, tmpl_id, overrides=None, cache=None):
         bom = Bom.search([
             ('product_id', '=', pid),
             ('company_id', '=', co),
+            ('type', '=', 'normal'),
             ('active', '=', True),
         ], limit=1, order='id')
         if not bom and tmpl_id:
@@ -415,11 +418,13 @@ def _cap_resolve_bom(env_sudo, pid, tmpl_id, overrides=None, cache=None):
                 ('product_tmpl_id', '=', tmpl_id),
                 ('product_id', '=', False),
                 ('company_id', '=', co),
+                ('type', '=', 'normal'),
                 ('active', '=', True),
             ], limit=1, order='id')
     if not bom and pid:
         bom = Bom.search([
             ('active', '=', True),
+            ('type', '=', 'normal'),
             ('product_id', '=', pid),
         ], limit=1, order='id')
     if not bom and tmpl_id:
@@ -427,11 +432,13 @@ def _cap_resolve_bom(env_sudo, pid, tmpl_id, overrides=None, cache=None):
             ('active', '=', True),
             ('product_id', '=', False),
             ('product_tmpl_id', '=', tmpl_id),
+            ('type', '=', 'normal'),
         ], limit=1, order='id')
     if not bom and tmpl_id:
         bom = Bom.search([
             ('active', '=', True),
             ('product_tmpl_id', '=', tmpl_id),
+            ('type', '=', 'normal'),
         ], limit=1, order='id')
     if cache is not None:
         cache[ckey] = bom.id if bom else False
@@ -488,6 +495,7 @@ def _cap_search_kit_forest(env_sudo, query, cap=100):
                 if not bom:
                     bom = env_sudo['mrp.bom'].search([
                         ('active', '=', True),
+                        ('type', '=', 'normal'),
                         ('product_tmpl_id', '=',
                          prod.product_tmpl_id.id),
                         ('product_id', '=', prod.id),
@@ -495,6 +503,7 @@ def _cap_search_kit_forest(env_sudo, query, cap=100):
                 if not bom:
                     bom = env_sudo['mrp.bom'].search([
                         ('active', '=', True),
+                        ('type', '=', 'normal'),
                         ('product_tmpl_id', '=',
                          prod.product_tmpl_id.id),
                     ], limit=1, order='id')

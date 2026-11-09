@@ -13,7 +13,7 @@ from odoo import _, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from .common import find_bom, find_supplierinfo
+from .common import copy_bom_for_type, find_bom, find_supplierinfo
 
 
 class MrpProduction(models.Model):
@@ -24,6 +24,9 @@ class MrpProduction(models.Model):
     def action_convert_to_subcontract(self):
         """Move this MO to subcontract purchase (old PO or wizard).
 
+        A missing subcontract BOM is auto-copied from the MO's normal BOM
+        on first use (never converted in place).
+
         @return: window action opening the draft PO, or the wizard.
         """
         self.ensure_one()
@@ -31,9 +34,13 @@ class MrpProduction(models.Model):
         finished = self.product_id
         sub_bom = find_bom(self.env, finished, "subcontract", self.company_id)
         if not sub_bom:
-            raise UserError(
-                _("%s ürününün fason BOM'u yok.") % finished.display_name
-            )
+            if self.bom_id and self.bom_id.type == "subcontract":
+                sub_bom = self.bom_id
+            elif not (self.bom_id and self.bom_id.type == "normal"):
+                raise UserError(
+                    _("%s ürününün BOM'u yok, fason için bileşen listesi bulunamadı.")
+                    % finished.display_name
+                )
         partner, price = self._find_previous_vendor(finished)
         if not partner:
             return {
@@ -124,7 +131,9 @@ class MrpProduction(models.Model):
         """Create the draft PO, cancel the MO, link both chatters.
 
         The PO is created first so a failure never leaves a cancelled MO
-        without its replacement.
+        without its replacement. A missing subcontract BOM is auto-copied
+        from the MO's normal BOM (the vendor is registered on the copy,
+        which the standard PO-confirm flow requires).
 
         @param partner: ``res.partner`` vendor (single).
         @param price_unit: unit price for the PO line.
@@ -134,6 +143,22 @@ class MrpProduction(models.Model):
         self.ensure_one()
         self._check_convertible()
         finished = self.product_id
+        sub_bom = find_bom(self.env, finished, "subcontract", self.company_id)
+        if not sub_bom and self.bom_id and self.bom_id.type == "subcontract":
+            sub_bom = self.bom_id
+        if not sub_bom:
+            if not (self.bom_id and self.bom_id.type == "normal"):
+                raise UserError(
+                    _("%s ürününün BOM'u yok, fason için bileşen listesi bulunamadı.")
+                    % finished.display_name
+                )
+            sub_bom = copy_bom_for_type(
+                self.env, self.bom_id, "subcontract", subcontractor=partner
+            )
+            self.message_post(
+                body=_("Fason BOM otomatik açıldı: %s (%s bileşen, operasyonsuz).")
+                % (sub_bom.display_name, len(sub_bom.bom_line_ids)),
+            )
         buy_qty = self.product_qty - self.qty_produced
         if self.product_uom_id.compare(buy_qty, 0.0) <= 0:
             raise UserError(_("Taşınacak miktar sıfır, işlem yapılmadı."))

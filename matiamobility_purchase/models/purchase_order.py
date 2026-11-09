@@ -16,7 +16,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from .common import find_bom
+from .common import copy_bom_for_type, find_bom
 
 
 class PurchaseOrder(models.Model):
@@ -263,27 +263,29 @@ class PurchaseOrderLine(models.Model):
 
     _inherit = "purchase.order.line"
 
-    x_has_subcontract_bom = fields.Boolean(
-        string="Fason BOM Var",
-        compute="_compute_x_has_subcontract_bom",
+    x_convertible_to_mo = fields.Boolean(
+        string="İç Üretime Uygun",
+        compute="_compute_x_convertible_to_mo",
         store=False,
     )
 
     @api.depends("product_id", "order_id.company_id")
-    def _compute_x_has_subcontract_bom(self):
-        """Flag lines whose product has an active subcontract BOM.
+    def _compute_x_convertible_to_mo(self):
+        """Flag lines that can move to in-house manufacturing.
+
+        Convertible means a subcontract BOM exists (direct use) or a
+        normal BOM exists (copied on first use).
 
         @return: None (sets computed field).
         """
         for line in self:
-            line.x_has_subcontract_bom = bool(
-                line.product_id
-                and find_bom(
-                    line.env,
-                    line.product_id,
-                    "subcontract",
-                    line.order_id.company_id or line.env.company,
-                )
+            if not line.product_id:
+                line.x_convertible_to_mo = False
+                continue
+            company = line.order_id.company_id or line.env.company
+            line.x_convertible_to_mo = bool(
+                find_bom(line.env, line.product_id, "subcontract", company)
+                or find_bom(line.env, line.product_id, "normal", company)
             )
 
     def action_convert_to_mo(self):
@@ -293,7 +295,8 @@ class PurchaseOrderLine(models.Model):
         only untouched chains are converted (no done receipt/RES/production);
         the line's moves are cancelled in place because a confirmed line
         cannot be unlinked, and the converted line stays on the cancelled PO
-        as an audit trace. A PO left without lines is cancelled.
+        as an audit trace. A PO left without lines is cancelled. Missing
+        BOMs are auto-copied on first use (never converted in place).
 
         @return: window action opening the new manufacturing order.
         """
@@ -308,14 +311,34 @@ class PurchaseOrderLine(models.Model):
         finished = self.product_id
         sub_bom = find_bom(self.env, finished, "subcontract", order.company_id)
         if not sub_bom:
-            raise UserError(
-                _("%s ürününün fason BOM'u yok.") % finished.display_name
+            normal_source = find_bom(self.env, finished, "normal", order.company_id)
+            if not normal_source:
+                raise UserError(
+                    _("%s ürününün BOM'u yok, iç üretim için bileşen listesi bulunamadı.")
+                    % finished.display_name
+                )
+            sub_bom = copy_bom_for_type(
+                self.env, normal_source, "subcontract",
+                subcontractor=order.partner_id,
+            )
+            order.message_post(
+                body=_("%s ürünü için fason BOM otomatik açıldı: %s (%s bileşen, operasyonsuz).")
+                % (
+                    finished.display_name,
+                    sub_bom.display_name,
+                    len(sub_bom.bom_line_ids),
+                ),
             )
         normal_bom = find_bom(self.env, finished, "normal", order.company_id)
         if not normal_bom:
-            raise UserError(
-                _("%s ürününün normal (iç üretim) BOM'u yok, taslak ÜE açılamaz.")
-                % finished.display_name
+            normal_bom = copy_bom_for_type(self.env, sub_bom, "normal")
+            order.message_post(
+                body=_("%s ürünü için iç-üretim BOM otomatik açıldı: %s (%s bileşen, operasyonsuz tek adım).")
+                % (
+                    finished.display_name,
+                    normal_bom.display_name,
+                    len(normal_bom.bom_line_ids),
+                ),
             )
         try:
             mo_qty = self.product_uom_id._compute_quantity(
