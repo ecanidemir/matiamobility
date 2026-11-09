@@ -545,6 +545,14 @@
 - Gelen kirik: Reply-To catchall@ dogru ama fetchmail `gmail_in` yalnizca enes@ kutusunu poll ediyor (hep 0); catchall@ -> enes@ Workspace yonlendirmesi yoksa reply chatter'a dusmez. F1'deki "gelen" yalnizca fetchmail kaydiymis.
 - Secenekler: A) from_filter=`matiamobility.com` (tek server, retestli; SPF bounce@ uzerinden pass, relay domain-ici From'a izin veriyor - teyit sart) B) per-user 8 server (cekirdek 19 destegi var, credential bakimi yuksek). 422 temizligi ayri onayli. Prod write YOK.
 
+## Mail dongusu canli teyit (2026-11-09, GECER)
+
+- from_filter `matiamobility.com` yazildi (kullanici, UI); smtp_user bos (relay IP-auth, dogru).
+- Workspace Default routing catchall@+bounce@ -> tek ucretsiz Gmail (`matia.mail.gateway@gmail.com`); gmail_in o kutuda, Test & Confirm done.
+- Giden: log `from 'enes@matiamobility.com'`; header From kullanici, Reply-To catchall@, Return-Path bounce@, SPF/DKIM/DMARC pass.
+- Gelen: tedarikci reply chatter'da (msg 10743); log `direct reply to res.partner 422` + `Fetched 1, 1 succeeded`. Detay `scratch/mail_from.md` §9.
+- 422 + test mesaj temizligi AYRI onay bekliyor.
+
 ## NCR C-grubu ceviri isleme (2026-11-09, repo-only - Upgrade bekliyor)
 
 - 15 msgstr dolduruldu + 3 chatter alani BOS (`Action Needed`, `Responsible User`, `Font awesome...`).
@@ -574,3 +582,22 @@
 
 - Staging disk temizdi (`inventory` var, `stock` yok) ama DB'de `matiamobility_stock` hayaleti duruyordu (prod'daki 692 olayının aynısı).
 - Odoo shell ile silindi (sadece `uninstalled` kaydı, veri etkilenmez): liste 5 modül, tamamı `installed`.
+
+## Mail final mimari (2026-11-09, GECER - standart kurgu)
+
+- Harici-gateway denemesi birakildi (To'da yabanci adres sizintisi: Delivered-To+To -> to_filtered -> X-Msg-To-Add; kod-kanitli). Standarta donuldu.
+- `odoo@matiamobility.com` gercek Workspace kullanicisi (2FA + app-password); alias `bounce@` ayni kutuda. `gmail_in` bu kutuyu poll ediyor (done).
+- Alias Domain: catchall=`odoo`, bounce=`bounce` -> Reply-To `odoo@`, Return-Path `bounce@`. Giden relay ayni (from_filter=`matiamobility.com`, smtp_user bos).
+- Uctan uca teyit: TEST 321 giden `From: Enes Canidemir <enes@...>`, Reply-To `odoo@`, SPF/DKIM/DMARC pass; tedarikci cevabi `direct reply to res.partner 422` + chatter + bildirim enes@'a (To'da gateway YOK).
+- Email Queue Manager saatlik->5 dk'ya alindi (kuyrukta kalan bildirim 13:51'de degil, tetiklemeyle 13:14:59'da gitti; verify `sent`).
+- Kalemler: Workspace 2 yonlendirme kurali silinecek; gateway Gmail/kart 423 + 422 + test mesajlari temizligi AYRI onayli; odoo_19 MCP 10061 veriyor (servis active, SSH+psql ile dogrulandi).
+
+## Test artik temizligi (2026-11-09, onayli - GECER)
+
+- Partner 422 (TEST Tedarikci) + 423 (gateway) silindi: 12 mesaj + 11 bildirim + 1 takip (psql, is-belge 0 teyitli: satis/satin-alma/irsaliye/muhasebe/tedarikci-fiyat 0; bagli kullanici 0). Diger modelli 8 follower'a dokunulmadi.
+- Kalan (kullanicida): Workspace 2 yonlendirme kurali silinecek; gateway Gmail akibeti (sil/yedek).
+
+## Odoo19 uzman-setup deploy (2026-11-09)
+
+- Push 0880ac2 + panel Update now + base Upgrade 2.2.1 GEÇER: state installed, registry 1053, TRY aktif. tests/ iskeleti deploy edildi (logda test satiri YOK: normal `-u` test kosturmaz; ilk gercek kosu `--test-enable --test-tags /matiamobility_base` ile SSH'dan yapilacak).
+- Ortak havuz odoo19-core GitHubda (19.0.1.0.2); iki proje references ile bagli; skill pack matia 26 / arge 25+.

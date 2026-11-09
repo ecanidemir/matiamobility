@@ -87,6 +87,19 @@
       "cloudpepper": {
         "type": "remote",
         "url": "https://mcp.cloudpepper.io"
+      },
+      // Resmi GitHub MCP (remote, PAT header). X-MCP-Toolsets ile daraltildi
+      // (baglam siskinligi + yanlislikla write azaltma). GITHUB_PAT User-env'de
+      // tutulur (setup_new_machine.ps1 adim 2); degisiklikte restart sart.
+      "github": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "enabled": true,
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:GITHUB_PAT}",
+          "X-MCP-Toolsets": "context,repos,issues,pull_requests"
+        }
       }
     }
   }
