@@ -628,3 +628,10 @@
 - Dersler: rename-deadlock (deprecated alias), picking-bos kopya, supplier_rank
   staging'de 0. Detay `plans/purchase_mo_conversion.md` §11.
 - Siradaki (ayri onayli): prod `Update now` + purchase 1.3.0 + planning 1.1.0 Upgrade.
+
+## Prod kurulum (2026-11-09, GEÇER - yedeksiz, kullanici onayli)
+
+- `matiamobility_purchase` 1.3.0 + `matiamobility_planning` 1.1.0 prod'da
+  `installed`, servis `active`, log temiz (Traceback yok). Taze yedek alinmadi
+  (kullanici karari).
+- "Iceride Uret" / "Fasona Ver" + wizard + ilk-kullanimda BOM kopya artik canli.
