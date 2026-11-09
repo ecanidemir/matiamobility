@@ -1,6 +1,6 @@
 {
     "name": "Matia Purchase",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Matia",
     "summary": "Matia satinalma eklentileri.",
     "description": """
@@ -21,7 +21,7 @@ zincirler donusur (done teslimat/uretim varsa buton engeller).
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",
     "license": "AGPL-3",
-    "depends": ["purchase", "stock", "mrp"],
+    "depends": ["purchase", "stock", "mrp", "mrp_subcontracting"],
     "data": [
         "security/ir.model.access.csv",
         "views/purchase_order_views.xml",

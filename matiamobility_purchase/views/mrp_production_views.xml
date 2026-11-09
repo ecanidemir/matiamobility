@@ -6,13 +6,13 @@
         <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
-                <field name="x_is_subcontract" invisible="1"/>
+                <field name="subcontractor_id" invisible="1"/>
                 <button
                     name="action_convert_to_subcontract"
                     string="Fasona Ver"
                     type="object"
                     groups="purchase.group_purchase_user,mrp.group_mrp_user"
-                    invisible="x_is_subcontract or state in ('done', 'cancel')"
+                    invisible="subcontractor_id or state in ('done', 'cancel')"
                 />
             </xpath>
         </field>
