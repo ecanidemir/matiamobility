@@ -224,6 +224,10 @@ export class PlanDashboard extends Component {
         return n.toLocaleString(undefined, { minimumFractionDigits: dec || 0, maximumFractionDigits: dec !== undefined ? dec : 2 });
     }
 
+    costKpiTotal(g) {
+        return (g.items || []).reduce((s, it) => s + (parseFloat(it.rolled_total_usd) || 0), 0);
+    }
+
     needOf(item) {
         const v = this.state.needMap[item.product_id] ?? this.state.needMap[String(item.product_id)];
         return v === undefined || v === null ? 0 : Math.max(0, v);

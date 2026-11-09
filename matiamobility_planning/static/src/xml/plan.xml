@@ -73,7 +73,7 @@
                             <div t-attf-class="msp-kpi-card kpi-#{g.key}">
                                 <div class="kpi-info">
                                     <div class="kpi-title"><t t-esc="g.title"/> Parts</div>
-                                    <div class="kpi-value">$<t t-esc="this.fmtNum(g.items.reduce((s, it) => s + (parseFloat(it.rolled_total_usd) || 0), 0), 2)"/></div>
+                                    <div class="kpi-value">$<t t-esc="this.fmtNum(this.costKpiTotal(g), 2)"/></div>
                                     <div class="kpi-sub"><t t-esc="g.items.length"/> tops · net of stock</div>
                                 </div>
                                 <div class="msp-tool-buttons mt-1">

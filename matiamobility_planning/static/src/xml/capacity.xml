@@ -344,7 +344,7 @@
                 </td>
 
                 <t t-foreach="state.dynamic_targets" t-as="target" t-key="'dyn-' + item._nodeId + '-' + target">
-                    <t t-set="dyn_need" t-value="item.dynamic_needs and item.dynamic_needs[String(target)]"/>
+                    <t t-set="dyn_need" t-value="item.dynamic_needs and item.dynamic_needs[target]"/>
                     <td class="td-req td-dynamic">
                         <t t-if="dyn_need and dyn_need.status == 'OK'">
                             <span class="badge-req-ok"><i class="fa fa-check mr-1"></i> OK</span>
