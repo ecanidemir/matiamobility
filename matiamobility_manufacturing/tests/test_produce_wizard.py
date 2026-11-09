@@ -1,0 +1,91 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Controlled produce tests (TransactionCase, rollback).
+
+Policy: no business-data counts; only module presence, validator behavior
+and wizard entry guards.
+"""
+
+from odoo.exceptions import UserError, ValidationError
+from odoo.tests.common import TransactionCase, tagged
+
+from ..wizards.produce_wizard import _validate_tekrmd_serial, _validate_ywwnn
+
+
+@tagged("post_install", "matiamobility_manufacturing")
+class TestProduceWizard(TransactionCase):
+    """Wizard entry and serial/lot format gates."""
+
+    def test_00_module_installed(self):
+        """Module must be installed."""
+        mod = self.env["ir.module.module"].search(
+            [("name", "=", "matiamobility_manufacturing")], limit=1
+        )
+        self.assertTrue(mod, "module record missing")
+        self.assertEqual(mod.state, "installed")
+
+    def test_01_tekrmd_valid(self):
+        """A well-formed TEKRMD serial passes."""
+        _validate_tekrmd_serial("26J16B01")
+
+    def test_02_tekrmd_invalid(self):
+        """Bad month/model/day/length fail."""
+        for bad in ("26M16B01", "26J16Z01", "26J32B01", "26J16B1", "264001"):
+            with self.assertRaises(ValidationError, msg=bad):
+                _validate_tekrmd_serial(bad)
+
+    def test_03_ywwnn_valid(self):
+        """A well-formed YYWWNN lot passes."""
+        _validate_ywwnn("264001")
+
+    def test_04_ywwnn_invalid(self):
+        """Bad week/length/letters fail."""
+        for bad in ("265401", "26401", "2640011", "26J16B01"):
+            with self.assertRaises(ValidationError, msg=bad):
+                _validate_ywwnn(bad)
+
+    def _make_mo(self):
+        """Create and confirm a simple order (no tracking, no work orders).
+
+        @return: confirmed ``mrp.production``.
+        """
+        comp = self.env["product.product"].create(
+            {"name": "TEST MFG COMP", "is_storable": True}
+        )
+        finished = self.env["product.product"].create(
+            {"name": "TEST MFG FG", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": 1.0})
+                ],
+            }
+        )
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": 2.0,
+                "bom_id": bom.id,
+            }
+        )
+        mo.action_confirm()
+        return mo
+
+    def test_05_wizard_opens(self):
+        """Produce on a ready order opens our wizard, not the standard close."""
+        mo = self._make_mo()
+        self.assertIn(mo.state, ("confirmed", "progress", "to_close"))
+        action = mo.button_mark_done()
+        self.assertEqual(
+            action.get("res_model"),
+            "matiamobility.manufacturing.produce.wizard",
+        )
+
+    def test_06_multi_guard(self):
+        """Multi-select produce is rejected with a message."""
+        mo = self._make_mo()
+        with self.assertRaises(UserError):
+            (mo + mo).button_mark_done()

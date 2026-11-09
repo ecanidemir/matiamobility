@@ -1,0 +1,889 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Controlled produce wizard: time + lot/serial + availability + QC gate.
+
+Entry point is :meth:`mrp.production.button_mark_done` (both Produce and
+Produce All call it in Odoo 19). Confirm writes durations, quantities and
+lots, then delegates to the standard close so the built-in consumption and
+backorder wizards still chain afterwards.
+"""
+
+import re
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Command
+
+_TEKRMD_SERIAL_RE = re.compile(r"^(\d{2})([A-L])(\d{2})([A-H])(\d{2})$")
+_YWWNN_RE = re.compile(r"^(\d{2})(\d{2})(\d{2})$")
+
+
+def _parse_name_lines(text):
+    """Split pasted serial text into a deduplicated name list.
+
+    @param text: raw textarea content (one name per line).
+    @return: ordered unique non-empty names.
+    """
+    seen = set()
+    names = []
+    for line in (text or "").splitlines():
+        name = line.strip()
+        if name and name not in seen:
+            seen.add(name)
+            names.append(name)
+    return names
+
+
+def _validate_tekrmd_serial(name):
+    """Validate a TEKRMD finished-good serial (YY + month A-L + day + model A-H + seq).
+
+    Format: 26J16B01 = year 26, month J, day 16, model B, 2nd unit that day.
+    Length is fixed at 8; any other length fails the regex.
+
+    @param name: candidate serial string.
+    @raises ValidationError: on any format violation.
+    """
+    match = _TEKRMD_SERIAL_RE.match(name or "")
+    if not match:
+        raise ValidationError(
+            _(
+                "Serial '%(name)s' is invalid. TEKRMD format is 8 characters: "
+                "YY + month (A-L) + day (01-31) + model (A-H) + sequence, "
+                "e.g. 26J16B01.",
+                name=name,
+            )
+        )
+    day = int(match.group(3))
+    seq = int(match.group(5))
+    if not 1 <= day <= 31:
+        raise ValidationError(
+            _("Serial '%(name)s' has an invalid day (01-31).", name=name)
+        )
+    if not 1 <= seq <= 99:
+        raise ValidationError(
+            _("Serial '%(name)s' has an invalid sequence (01-99).", name=name)
+        )
+
+
+def _validate_ywwnn(name):
+    """Validate a YYWWNN lot/serial (year + ISO week 01-53 + sequence).
+
+    @param name: candidate lot/serial string.
+    @raises ValidationError: on any format violation.
+    """
+    match = _YWWNN_RE.match(name or "")
+    if not match:
+        raise ValidationError(
+            _(
+                "Lot/serial '%(name)s' is invalid. Format is 6 digits: "
+                "YY + week (01-53) + sequence, e.g. 264001.",
+                name=name,
+            )
+        )
+    week = int(match.group(2))
+    if not 1 <= week <= 53:
+        raise ValidationError(
+            _("Lot/serial '%(name)s' has an invalid week (01-53).", name=name)
+        )
+
+
+class ManufacturingProduceWizardWoLine(models.TransientModel):
+    """One work order row with the actual time to record."""
+
+    _name = "matiamobility.manufacturing.produce.wizard.wo.line"
+    _description = "Controlled Produce Workorder Line"
+
+    wizard_id = fields.Many2one(
+        string="Wizard",
+        comodel_name="matiamobility.manufacturing.produce.wizard",
+        required=True,
+        ondelete="cascade",
+    )
+    wo_id = fields.Many2one(
+        string="Work Order",
+        comodel_name="mrp.workorder",
+        required=True,
+        readonly=True,
+        ondelete="cascade",
+    )
+    operation_id = fields.Many2one(
+        string="Operation",
+        comodel_name="mrp.routing.workcenter",
+        related="wo_id.operation_id",
+        readonly=True,
+    )
+    duration_expected = fields.Float(
+        string="Expected (min)",
+        related="wo_id.duration_expected",
+        readonly=True,
+    )
+    wo_state = fields.Selection(
+        string="WO State",
+        related="wo_id.state",
+        readonly=True,
+    )
+    duration = fields.Float(
+        string="Actual (min)",
+        required=True,
+        help="Actual time in minutes; writes to the work order timeline.",
+    )
+
+
+class ManufacturingProduceWizardConsumedLine(models.TransientModel):
+    """One consumed-move row with the lots actually used."""
+
+    _name = "matiamobility.manufacturing.produce.wizard.consumed.line"
+    _description = "Controlled Produce Consumed Line"
+
+    wizard_id = fields.Many2one(
+        string="Wizard",
+        comodel_name="matiamobility.manufacturing.produce.wizard",
+        required=True,
+        ondelete="cascade",
+    )
+    move_id = fields.Many2one(
+        string="Move",
+        comodel_name="stock.move",
+        required=True,
+        readonly=True,
+        ondelete="cascade",
+    )
+    product_id = fields.Many2one(
+        string="Component",
+        comodel_name="product.product",
+        related="move_id.product_id",
+        readonly=True,
+    )
+    tracking = fields.Selection(
+        string="Tracking",
+        related="product_id.tracking",
+        readonly=True,
+    )
+    expected_qty = fields.Float(
+        string="To Consume",
+        readonly=True,
+        help="Planned quantity for this produce run (move UoM).",
+    )
+    product_uom_id = fields.Many2one(
+        string="Unit",
+        comodel_name="uom.uom",
+        related="move_id.product_uom",
+        readonly=True,
+    )
+    lot_id = fields.Many2one(
+        string="Lot",
+        comodel_name="stock.lot",
+        domain="[('product_id', '=', product_id)]",
+        help="Lot-tracked components: the lot consumed.",
+    )
+    serial_text = fields.Text(
+        string="Serials (one per line)",
+        help="Serial-tracked components: one serial per unit consumed.",
+    )
+    serials_required = fields.Integer(
+        string="Serials Needed",
+        readonly=True,
+        help="Unit count still missing a serial at wizard open.",
+    )
+
+
+class ManufacturingProduceWizardByproductLine(models.TransientModel):
+    """One by-product move row with the quantity to record."""
+
+    _name = "matiamobility.manufacturing.produce.wizard.byproduct.line"
+    _description = "Controlled Produce Byproduct Line"
+
+    wizard_id = fields.Many2one(
+        string="Wizard",
+        comodel_name="matiamobility.manufacturing.produce.wizard",
+        required=True,
+        ondelete="cascade",
+    )
+    move_id = fields.Many2one(
+        string="Move",
+        comodel_name="stock.move",
+        required=True,
+        readonly=True,
+        ondelete="cascade",
+    )
+    product_id = fields.Many2one(
+        string="By-Product",
+        comodel_name="product.product",
+        related="move_id.product_id",
+        readonly=True,
+    )
+    product_uom_id = fields.Many2one(
+        string="Unit",
+        comodel_name="uom.uom",
+        related="move_id.product_uom",
+        readonly=True,
+    )
+    quantity = fields.Float(
+        string="Quantity",
+        required=True,
+    )
+
+
+class ManufacturingProduceWizard(models.TransientModel):
+    """Collect time, lots and checks, then run the standard close."""
+
+    _name = "matiamobility.manufacturing.produce.wizard"
+    _description = "Controlled MO Produce"
+
+    mo_id = fields.Many2one(
+        string="Manufacturing Order",
+        comodel_name="mrp.production",
+        required=True,
+        readonly=True,
+    )
+    product_id = fields.Many2one(
+        string="Product",
+        comodel_name="product.product",
+        related="mo_id.product_id",
+        readonly=True,
+    )
+    product_tracking = fields.Selection(
+        string="Finished Tracking",
+        related="mo_id.product_tracking",
+        readonly=True,
+    )
+    product_default_code = fields.Char(
+        string="Product Code",
+        related="product_id.default_code",
+        readonly=True,
+    )
+    company_id = fields.Many2one(
+        string="Company",
+        comodel_name="res.company",
+        related="mo_id.company_id",
+        readonly=True,
+    )
+    qty_producing = fields.Float(
+        string="Quantity Producing",
+        required=True,
+        digits="Product Unit",
+    )
+    manual_duration = fields.Float(
+        string="Total Time (min)",
+        help="Actual time for orders without work orders.",
+    )
+    is_tekrmd = fields.Boolean(
+        string="Is TEKRMD",
+        compute="_compute_format_info",
+        store=False,
+    )
+    has_workorders = fields.Boolean(
+        string="Has Work Orders",
+        compute="_compute_mo_flags",
+        store=False,
+    )
+    format_help = fields.Text(
+        string="Lot/Serial Requirement",
+        compute="_compute_format_info",
+        store=False,
+    )
+    lot_id = fields.Many2one(
+        string="Lot",
+        comodel_name="stock.lot",
+        domain="[('product_id', '=', product_id)]",
+        help="Lot-tracked finished product: the lot produced.",
+    )
+    new_lot_name = fields.Char(
+        string="New Lot Name",
+        help="Create this lot instead of picking an existing one.",
+    )
+    serial_text = fields.Text(
+        string="Serials (one per line)",
+        help="Serial-tracked finished product: one serial per unit.",
+    )
+    workorder_line_ids = fields.One2many(
+        string="Work Orders",
+        comodel_name="matiamobility.manufacturing.produce.wizard.wo.line",
+        inverse_name="wizard_id",
+    )
+    consumed_line_ids = fields.One2many(
+        string="Components",
+        comodel_name="matiamobility.manufacturing.produce.wizard.consumed.line",
+        inverse_name="wizard_id",
+    )
+    byproduct_line_ids = fields.One2many(
+        string="By-Products",
+        comodel_name="matiamobility.manufacturing.produce.wizard.byproduct.line",
+        inverse_name="wizard_id",
+    )
+    qc_status = fields.Char(
+        string="QC Status",
+        compute="_compute_qc",
+        store=False,
+        readonly=True,
+    )
+    qc_ok = fields.Boolean(
+        string="QC OK",
+        compute="_compute_qc",
+        store=False,
+    )
+    qc_applies = fields.Boolean(
+        string="QC Applies",
+        compute="_compute_qc",
+        store=False,
+    )
+
+    @api.model
+    def default_get(self, fields_list):
+        """Prefill quantity, work orders, components and by-products.
+
+        @param fields_list: fields the client asked for.
+        @return: defaults dict with O2M create commands.
+        """
+        res = super().default_get(fields_list)
+        mo_id = self.env.context.get("default_mo_id") or res.get("mo_id")
+        if not mo_id:
+            return res
+        mo = self.env["mrp.production"].browse(mo_id)
+        if not mo.exists():
+            return res
+        remaining = mo.product_qty - mo.qty_produced
+        qty = mo.qty_producing
+        if mo.product_uom_id.compare(qty, 0.0) <= 0:
+            qty = remaining
+        if mo.product_uom_id.compare(qty, 0.0) < 0:
+            qty = 0.0
+        res["qty_producing"] = qty
+        factor = qty / mo.product_qty if mo.product_uom_id.compare(mo.product_qty, 0.0) > 0 else 0.0
+        if "workorder_line_ids" in fields_list:
+            wo_lines = []
+            for wo in mo.workorder_ids.filtered(lambda w: w.state != "cancel"):
+                wo_lines.append(
+                    Command.create(
+                        {
+                            "wo_id": wo.id,
+                            "duration": wo.duration,
+                        }
+                    )
+                )
+            if wo_lines:
+                res["workorder_line_ids"] = wo_lines
+        if "consumed_line_ids" in fields_list:
+            consumed = []
+            for move in mo.move_raw_ids.filtered(lambda m: m.state not in ("done", "cancel")):
+                expected = move.product_uom_qty * factor
+                serials_required = 0
+                if (
+                    move.product_id.tracking == "serial"
+                    and move.product_uom.compare(expected, 0.0) > 0
+                ):
+                    units = move.product_uom._compute_quantity(
+                        expected, move.product_id.uom_id, rounding_method="HALF-UP"
+                    )
+                    prelotted = len(
+                        move.move_line_ids.filtered(lambda ml: ml.lot_id and ml.quantity)
+                    )
+                    serials_required = max(int(round(units)) - prelotted, 0)
+                consumed.append(
+                    Command.create(
+                        {
+                            "move_id": move.id,
+                            "expected_qty": expected,
+                            "serials_required": serials_required,
+                        }
+                    )
+                )
+            if consumed:
+                res["consumed_line_ids"] = consumed
+        if "byproduct_line_ids" in fields_list:
+            byproducts = []
+            for move in mo.move_byproduct_ids.filtered(lambda m: m.state not in ("done", "cancel")):
+                qty_done = move.quantity
+                if move.product_uom.compare(qty_done, 0.0) <= 0:
+                    qty_done = move.product_uom_qty * factor
+                byproducts.append(
+                    Command.create({"move_id": move.id, "quantity": qty_done})
+                )
+            if byproducts:
+                res["byproduct_line_ids"] = byproducts
+        return res
+
+    @api.depends("product_tracking", "product_default_code")
+    def _compute_format_info(self):
+        """Describe the expected finished lot/serial format (early warning).
+
+        @return: None (writes computed fields).
+        """
+        for wizard in self:
+            # Single decision point: TEKRMD finished goods use the 8-char
+            # serial; everything else tracked uses YYWWNN.
+            wizard.is_tekrmd = bool((wizard.product_default_code or "").startswith("TEKRMD"))
+            tracking = wizard.product_tracking
+            if tracking == "serial" and wizard.is_tekrmd:
+                wizard.format_help = _(
+                    "Serial required (TEKRMD finished good). Format is 8 characters: "
+                    "YY + month (A-L) + day (01-31) + model (A-H) + sequence, "
+                    "e.g. 26J16B01. Other lengths are rejected."
+                )
+            elif tracking == "serial":
+                wizard.format_help = _(
+                    "Serial required. Format is 6 digits: YY + week (01-53) + sequence, "
+                    "e.g. 264001. Other lengths are rejected."
+                )
+            elif tracking == "lot":
+                wizard.format_help = _(
+                    "Lot required. Format is 6 digits: YY + week (01-53) + sequence, "
+                    "e.g. 264001. Other lengths are rejected."
+                )
+            else:
+                wizard.format_help = False
+
+    @api.depends("mo_id")
+    def _compute_mo_flags(self):
+        """Flag work-order presence for view visibility.
+
+        @return: None (writes computed fields).
+        """
+        for wizard in self:
+            wizard.has_workorders = bool(
+                wizard.mo_id and wizard.mo_id.workorder_ids
+            )
+
+    @api.depends("mo_id")
+    def _compute_qc(self):
+        """Report whether the QC gate is satisfied.
+
+        Skipped when the QC module is absent. A plan for the product
+        template requires a done check with a pass verdict.
+
+        @return: None (writes computed fields).
+        """
+        for wizard in self:
+            wizard.qc_applies = False
+            wizard.qc_ok = True
+            wizard.qc_status = _("No QC plan: free to produce.")
+            if "matiamobility.qc.check" not in self.env:
+                continue
+            if "matiamobility.qc.plan" not in self.env:
+                continue
+            if not wizard.mo_id or not wizard.mo_id.product_id:
+                continue
+            template = wizard.mo_id.product_id.product_tmpl_id
+            plan = self.env["matiamobility.qc.plan"].sudo().search(
+                [("product_tmpl_id", "=", template.id), ("active", "=", True)],
+                limit=1,
+            )
+            if not plan:
+                continue
+            wizard.qc_applies = True
+            check = self.env["matiamobility.qc.check"].sudo().search(
+                [("production_id", "=", wizard.mo_id.id)], limit=1
+            )
+            if check and check.state == "done" and check.verdict == "pass":
+                wizard.qc_ok = True
+                wizard.qc_status = _("QC passed (%(check)s).", check=check.display_name)
+            elif check:
+                wizard.qc_ok = False
+                wizard.qc_status = _(
+                    "QC check %(check)s is not passed (state %(state)s, verdict %(verdict)s).",
+                    check=check.display_name,
+                    state=check.state,
+                    verdict=check.verdict,
+                )
+            else:
+                wizard.qc_ok = False
+                wizard.qc_status = _("QC plan exists but no check was run.")
+
+    def action_open_qc(self):
+        """Open the MO's QC check, creating it when missing.
+
+        @return: check form action.
+        @raises UserError: when the QC module is absent.
+        """
+        self.ensure_one()
+        if "matiamobility.qc.check" not in self.env:
+            raise UserError(_("QC module is not installed."))
+        check = self.env["matiamobility.qc.check"].search(
+            [("production_id", "=", self.mo_id.id)], limit=1
+        )
+        if not check:
+            check = self.env["matiamobility.qc.check"].create(
+                {
+                    "source_type": "production",
+                    "production_id": self.mo_id.id,
+                    "product_id": self.mo_id.product_id.id,
+                    "product_uom_qty": self.mo_id.product_qty,
+                    "uom_id": self.mo_id.product_uom_id.id,
+                    "company_id": self.mo_id.company_id.id,
+                }
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("QC Check"),
+            "res_model": "matiamobility.qc.check",
+            "res_id": check.id,
+            "view_mode": "form",
+            "target": "new",
+        }
+
+    def _check_guards(self, mo):
+        """Validate state, quantity and the QC gate.
+
+        @param mo: the manufacturing order (single).
+        @return: remaining quantity in the MO UoM.
+        @raises UserError: on guard violation.
+        """
+        if mo.state not in ("confirmed", "progress", "to_close"):
+            raise UserError(
+                _("Order %(mo)s is not ready to produce (state %(state)s).",
+                  mo=mo.display_name, state=mo.state)
+            )
+        if mo.product_uom_id.compare(self.qty_producing, 0.0) <= 0:
+            raise UserError(_("Producing quantity must be positive."))
+        remaining = mo.product_qty - mo.qty_produced
+        if mo.product_uom_id.compare(self.qty_producing, remaining) > 0:
+            raise UserError(
+                _(
+                    "Producing %(qty)s exceeds the remaining %(remaining)s.",
+                    qty=self.qty_producing,
+                    remaining=remaining,
+                )
+            )
+        if self.qc_applies and not self.qc_ok:
+            raise UserError(
+                _("QC gate blocks this order: %(status)s", status=self.qc_status)
+            )
+        return remaining
+
+    def _check_availability(self, mo, factor):
+        """Hard stop when components on hand cannot cover this run.
+
+        Mirrors the negative-stock block language (product/location/on-hand/need).
+
+        @param mo: the manufacturing order (single).
+        @param factor: share of the full order this run produces.
+        @raises ValidationError: on any shortage.
+        """
+        quant_model = self.env["stock.quant"].sudo()
+        for move in mo.move_raw_ids.filtered(lambda m: m.state not in ("done", "cancel")):
+            product = move.product_id
+            if not product or not move.is_storable:
+                continue
+            if not move.location_id or move.location_id.usage != "internal":
+                continue
+            demand = move.product_uom_qty * factor
+            if move.product_uom.compare(demand, 0.0) <= 0:
+                continue
+            need = move.product_uom._compute_quantity(
+                demand, product.uom_id, rounding_method="HALF-UP"
+            )
+            quants = quant_model.search(
+                [
+                    ("product_id", "=", product.id),
+                    ("location_id", "child_of", move.location_id.id),
+                ]
+            )
+            onhand = sum(quants.mapped("quantity"))
+            if product.uom_id.compare(onhand - need, 0.0) < 0:
+                raise ValidationError(
+                    _(
+                        "%(product)s at %(location)s: need %(need)s %(uom)s "
+                        "but only %(onhand)s on hand; produce is blocked.",
+                        product=product.display_name,
+                        location=move.location_id.complete_name,
+                        need=("%g" % need),
+                        uom=product.uom_id.name,
+                        onhand=("%g" % onhand),
+                    )
+                )
+
+    def _write_workorder_times(self):
+        """Write actual times to open work orders.
+
+        @raises UserError: when a time is negative.
+        """
+        for line in self.workorder_line_ids:
+            if line.wo_id.state in ("done", "cancel"):
+                continue
+            if line.duration < 0:
+                raise UserError(
+                    _("Negative time is not allowed (%(wo)s).",
+                      wo=line.wo_id.display_name)
+                )
+            if line.wo_id.duration != line.duration:
+                line.wo_id.write({"duration": line.duration})
+
+    def _find_or_create_lot(self, product, name):
+        """Reuse an existing lot or create it (company-aware).
+
+        @param product: ``product.product`` (single).
+        @param name: lot/serial name.
+        @return: ``stock.lot`` record.
+        """
+        lot = self.env["stock.lot"].search(
+            [
+                ("name", "=", name),
+                ("product_id", "=", product.id),
+                "|",
+                ("company_id", "=", False),
+                ("company_id", "=", self.mo_id.company_id.id),
+            ],
+            limit=1,
+        )
+        if lot:
+            return lot
+        return self.env["stock.lot"].create(
+            {
+                "name": name,
+                "product_id": product.id,
+                "company_id": self.mo_id.company_id.id,
+            }
+        )
+
+    def _apply_finished_lots(self, mo):
+        """Set the produced lots/serials with format enforcement.
+
+        @param mo: the manufacturing order (single).
+        @raises ValidationError: on format or count violations.
+        """
+        product = mo.product_id
+        tracking = mo.product_tracking
+        if tracking == "none":
+            return
+        if tracking == "lot":
+            name = (self.new_lot_name or "").strip()
+            lot = self.lot_id
+            if name:
+                _validate_ywwnn(name)
+                lot = self._find_or_create_lot(product, name)
+            if not lot:
+                raise ValidationError(_("A lot is required for this product."))
+            if lot.product_id != product:
+                raise ValidationError(_("Selected lot belongs to another product."))
+            _validate_ywwnn(lot.name)
+            mo.write({"lot_producing_ids": [Command.set(lot.ids)]})
+            return
+        serials = _parse_name_lines(self.serial_text)
+        expected = mo.product_uom_id._compute_quantity(
+            self.qty_producing, product.uom_id, rounding_method="HALF-UP"
+        )
+        if product.uom_id.compare(len(serials), expected) != 0:
+            raise ValidationError(
+                _(
+                    "%(count)d serials entered but %(expected)g units are produced; "
+                    "one serial per unit is required.",
+                    count=len(serials),
+                    expected=expected,
+                )
+            )
+        check = _validate_tekrmd_serial if self.is_tekrmd else _validate_ywwnn
+        for serial in serials:
+            check(serial)
+        lots = self.env["stock.lot"]
+        for serial in serials:
+            lots |= self._find_or_create_lot(product, serial)
+        mo.write({"lot_producing_ids": [Command.set(lots.ids)]})
+
+    def _check_consumed_lot_availability(self, move, lot):
+        """Block when the chosen lot itself cannot cover the move.
+
+        Product-level availability may pass on other lots; this checks the
+        lot the user picked (lot quants + untracked quants, mirroring
+        ``_synchronize_quant``).
+
+        @param move: ``stock.move`` (single, quantity already set).
+        @param lot: chosen ``stock.lot``.
+        @raises ValidationError: when the lot cannot cover the move.
+        """
+        product = move.product_id
+        need = move.product_uom._compute_quantity(
+            move.quantity, product.uom_id, rounding_method="HALF-UP"
+        )
+        if product.uom_id.compare(need, 0.0) <= 0:
+            return
+        quant_model = self.env["stock.quant"].sudo()
+        domain = [
+            ("product_id", "=", product.id),
+            ("location_id", "child_of", move.location_id.id),
+        ]
+        lot_qty = sum(
+            quant_model.search(domain + [("lot_id", "=", lot.id)]).mapped("quantity")
+        )
+        free_qty = sum(
+            quant_model.search(domain + [("lot_id", "=", False)]).mapped("quantity")
+        )
+        usable = lot_qty + free_qty
+        if product.uom_id.compare(usable - need, 0.0) < 0:
+            raise ValidationError(
+                _(
+                    "Lot %(lot)s at %(location)s holds %(usable)s %(uom)s "
+                    "but %(need)s is needed for %(product)s.",
+                    lot=lot.display_name,
+                    location=move.location_id.complete_name,
+                    usable=("%g" % usable),
+                    uom=product.uom_id.name,
+                    need=("%g" % need),
+                    product=product.display_name,
+                )
+            )
+
+    def _assign_consumed_lots(self, mo):
+        """Write consumed lots onto move lines (presence enforced).
+
+        Consumed lots keep supplier values: format is NOT validated here,
+        only presence. Serial moves are normalized to one line per unit.
+
+        @param mo: the manufacturing order (single).
+        @raises ValidationError: on missing lots or count mismatch.
+        """
+        for line in self.consumed_line_ids:
+            move = line.move_id
+            if move.state in ("done", "cancel"):
+                continue
+            tracking = move.product_id.tracking
+            if tracking == "none":
+                continue
+            if tracking == "lot":
+                if not line.lot_id:
+                    raise ValidationError(
+                        _("Lot is required for %(product)s.",
+                          product=move.product_id.display_name)
+                    )
+                if line.lot_id.product_id != move.product_id:
+                    raise ValidationError(
+                        _("Lot %(lot)s belongs to another product.",
+                          lot=line.lot_id.display_name)
+                    )
+                self._check_consumed_lot_availability(move, line.lot_id)
+                for move_line in move.move_line_ids:
+                    if not move_line.lot_id:
+                        move_line.lot_id = line.lot_id.id
+                continue
+            serials = _parse_name_lines(line.serial_text)
+            units = move.product_uom._compute_quantity(
+                move.quantity, move.product_id.uom_id, rounding_method="HALF-UP"
+            )
+            if move.product_id.uom_id.compare(units, round(units)) != 0:
+                raise ValidationError(
+                    _("Fractional quantity cannot take serials (%(product)s).",
+                      product=move.product_id.display_name)
+                )
+            unit_lines = self._normalize_unit_lines(move, int(round(units)))
+            prelotted = [ml for ml in unit_lines if ml.lot_id]
+            open_lines = [ml for ml in unit_lines if not ml.lot_id]
+            if len(serials) != len(open_lines):
+                raise ValidationError(
+                    _(
+                        "%(product)s needs %(need)d serials "
+                        "(%(have)d entered, %(kept)d already set).",
+                        product=move.product_id.display_name,
+                        need=len(open_lines),
+                        have=len(serials),
+                        kept=len(prelotted),
+                    )
+                )
+            for move_line, serial in zip(open_lines, serials):
+                lot = self._find_or_create_lot(move.product_id, serial)
+                move_line.lot_id = lot.id
+
+    def _normalize_unit_lines(self, move, units):
+        """Split move lines so every unit has its own line.
+
+        Lines that already carry a lot must be unit lines already.
+
+        @param move: ``stock.move`` (single).
+        @param units: expected unit count (int).
+        @return: ordered list of unit-quantity move lines.
+        @raises ValidationError: on fractional lines or count mismatch.
+        """
+        product_uom = move.product_id.uom_id
+        unit_lines = []
+        for move_line in move.move_line_ids.sorted("id"):
+            qty = move_line.product_uom_id._compute_quantity(
+                move_line.quantity, product_uom, rounding_method="HALF-UP"
+            )
+            if product_uom.compare(qty, 0.0) <= 0:
+                continue
+            if product_uom.compare(qty, round(qty)) != 0:
+                raise ValidationError(
+                    _("Fractional line quantity cannot take serials (%(product)s).",
+                      product=move.product_id.display_name)
+                )
+            count = int(round(qty))
+            if move_line.lot_id and count != 1:
+                raise ValidationError(
+                    _("Lotted line must be a single unit (%(product)s).",
+                      product=move.product_id.display_name)
+                )
+            unit_qty = product_uom._compute_quantity(
+                1.0, move_line.product_uom_id, rounding_method="HALF-UP"
+            )
+            move_line.write({"quantity": unit_qty})
+            unit_lines.append(move_line)
+            for _ignore in range(count - 1):
+                unit_lines.append(
+                    move_line.copy({"quantity": unit_qty, "lot_id": False})
+                )
+        if len(unit_lines) != units:
+            raise ValidationError(
+                _(
+                    "%(product)s has %(lines)d unit lines for %(units)d units; "
+                    "fix the lines manually.",
+                    product=move.product_id.display_name,
+                    lines=len(unit_lines),
+                    units=units,
+                )
+            )
+        return unit_lines
+
+    def _apply_byproducts(self, mo):
+        """Write by-product quantities from the wizard.
+
+        @param mo: the manufacturing order (single).
+        """
+        for line in self.byproduct_line_ids:
+            move = line.move_id
+            if move.state in ("done", "cancel"):
+                continue
+            if move.product_uom.compare(line.quantity, 0.0) < 0:
+                raise UserError(
+                    _("Negative by-product quantity (%(product)s).",
+                      product=move.product_id.display_name)
+                )
+            vals = {"quantity": line.quantity}
+            if move.product_uom.compare(line.quantity, 0.0) > 0:
+                vals["picked"] = True
+            move.write(vals)
+
+    def action_confirm(self):
+        """Validate everything, write it, then run the standard close.
+
+        @return: close action of the standard flow (may chain the
+            consumption/backorder wizards).
+        """
+        self.ensure_one()
+        mo = self.mo_id
+        if mo.product_uom_id.compare(mo.product_qty, 0.0) <= 0:
+            raise UserError(_("Order quantity must be positive."))
+        self._compute_qc()
+        self._check_guards(mo)
+        factor = self.qty_producing / mo.product_qty
+        self._check_availability(mo, factor)
+        self._write_workorder_times()
+        mo.write({"qty_producing": self.qty_producing})
+        self._apply_finished_lots(mo)
+        mo.set_qty_producing()
+        if not mo.workorder_ids:
+            if self.manual_duration <= 0:
+                raise UserError(
+                    _("Enter the total time (min); zero is not accepted.")
+                )
+            mo.write({"manual_duration": self.manual_duration})
+        self._assign_consumed_lots(mo)
+        self._apply_byproducts(mo)
+        mo.message_post(
+            body=_(
+                "Controlled produce: %(qty)s %(uom)s, time recorded, lots validated.",
+                qty=self.qty_producing,
+                uom=mo.product_uom_id.display_name,
+            )
+        )
+        res = mo.with_context(skip_produce_wizard=True).button_mark_done()
+        if res is True:
+            return {"type": "ir.actions.act_window_close"}
+        return res

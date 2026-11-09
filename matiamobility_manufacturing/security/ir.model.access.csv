@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mfg_produce_wizard,Produce Wizard,model_matiamobility_manufacturing_produce_wizard,mrp.group_mrp_user,1,1,1,1
+access_mfg_produce_wizard_wo,Produce Wizard WO Line,model_matiamobility_manufacturing_produce_wizard_wo_line,mrp.group_mrp_user,1,1,1,1
+access_mfg_produce_wizard_consumed,Produce Wizard Consumed Line,model_matiamobility_manufacturing_produce_wizard_consumed_line,mrp.group_mrp_user,1,1,1,1
+access_mfg_produce_wizard_byproduct,Produce Wizard Byproduct Line,model_matiamobility_manufacturing_produce_wizard_byproduct_line,mrp.group_mrp_user,1,1,1,1

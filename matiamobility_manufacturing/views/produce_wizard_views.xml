@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_produce_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.manufacturing.produce.wizard.form</field>
+        <field name="model">matiamobility.manufacturing.produce.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Controlled Produce">
+                <div class="alert alert-warning" role="alert" invisible="not format_help">
+                    <field name="format_help" nolabel="1" readonly="1"/>
+                </div>
+                <div class="alert alert-danger" role="alert" invisible="qc_ok or not qc_applies">
+                    <field name="qc_status" nolabel="1" readonly="1"/>
+                </div>
+                <div class="alert alert-success" role="status" invisible="not qc_ok or not qc_applies">
+                    <field name="qc_status" nolabel="1" readonly="1"/>
+                </div>
+                <group>
+                    <group>
+                        <field name="mo_id" readonly="1"/>
+                        <field name="product_id" readonly="1"/>
+                        <field name="qty_producing"/>
+                    </group>
+                    <group>
+                        <field name="manual_duration" invisible="has_workorders"/>
+                        <field name="lot_id" invisible="product_tracking != 'lot'"/>
+                        <field name="new_lot_name" invisible="product_tracking != 'lot'"/>
+                    </group>
+                </group>
+                <field name="serial_text" invisible="product_tracking != 'serial'"
+                    placeholder="One serial per line, e.g. 26J16B01"/>
+                <notebook>
+                    <page string="Work Orders" invisible="not has_workorders">
+                        <field name="workorder_line_ids">
+                            <list editable="bottom">
+                                <field name="wo_id" readonly="1"/>
+                                <field name="operation_id" readonly="1"/>
+                                <field name="duration_expected" readonly="1"/>
+                                <field name="duration"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="Components" invisible="not consumed_line_ids">
+                        <field name="consumed_line_ids">
+                            <list editable="bottom">
+                                <field name="move_id" readonly="1" column_invisible="1"/>
+                                <field name="product_id" readonly="1"/>
+                                <field name="expected_qty" readonly="1"/>
+                                <field name="lot_id" invisible="tracking != 'lot'"/>
+                                <field name="serial_text" invisible="tracking != 'serial'"/>
+                                <field name="serials_required" readonly="1"
+                                    invisible="tracking != 'serial'"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="By-Products" invisible="not byproduct_line_ids">
+                        <field name="byproduct_line_ids">
+                            <list editable="bottom">
+                                <field name="move_id" readonly="1" column_invisible="1"/>
+                                <field name="product_id" readonly="1"/>
+                                <field name="quantity"/>
+                            </list>
+                        </field>
+                    </page>
+                </notebook>
+                <footer>
+                    <button name="action_confirm" string="Produce" type="object"
+                        class="btn-primary"/>
+                    <button name="action_open_qc" string="Open QC" type="object"
+                        invisible="qc_ok or not qc_applies"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
