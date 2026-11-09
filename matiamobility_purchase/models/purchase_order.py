@@ -33,7 +33,7 @@ class PurchaseOrder(models.Model):
     )
 
     @api.depends(
-        "order_line.product_qty", "order_line.product_id", "order_line.product_uom"
+        "order_line.product_qty", "order_line.product_id", "order_line.product_uom_id"
     )
     def _compute_x_subcontract(self):
         """Compute missing subcontract components for display.
@@ -88,7 +88,7 @@ class PurchaseOrder(models.Model):
             if not bom:
                 continue
             try:
-                line_qty = line.product_uom._compute_quantity(
+                line_qty = line.product_uom_id._compute_quantity(
                     line.product_qty, finished.uom_id, rounding_method="HALF-UP"
                 )
             except Exception:
