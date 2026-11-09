@@ -23,7 +23,7 @@ export class CapacityDashboard extends Component {
         this.dialog = useService("dialog");
         this.state = useState({
             include_tr: true,
-            include_usa: false,
+            include_usa: true,
             show_bom_qty: true,
             show_reserved: true,
             show_ncr: true,

@@ -424,8 +424,11 @@
 
         .table-responsive {
             margin: 0;
-            max-height: calc(100vh - 380px);
-            overflow-y: auto;
+            /* No inner vertical trap: the page itself scrolls,
+               the table grows with its content (same as mobile).
+               thead stays sticky against the page scroll. */
+            overflow-y: visible;
+            overflow-x: auto;
         }
 
         table.msp-table {
