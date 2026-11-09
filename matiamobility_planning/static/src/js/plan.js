@@ -1002,6 +1002,10 @@ export class PlanDashboard extends Component {
         }
     }
 
+    cancelRfq() {
+        this.state.pendingRfq = null;
+    }
+
     async confirmRfq(create) {
         const p = this.state.pendingRfq;
         if (!p) return;
@@ -1074,6 +1078,11 @@ export class PlanDashboard extends Component {
     toggleRelCheck(lineId, ev) {
         if (ev.target.checked) this.state.relChecked[lineId] = true;
         else delete this.state.relChecked[lineId];
+    }
+
+    onAttentionInput(ev) {
+        this.state.relAttentionOnly = ev.target.checked;
+        this.refreshRelease();
     }
 
     async confirmRelease() {

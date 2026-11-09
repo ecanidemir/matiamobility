@@ -35,7 +35,7 @@
                         </li>
                     </ul>
                     <span class="mpp-header-sep"/>
-                    <button class="btn btn-outline-light btn-sm" title="Recompute everything live" t-on-click="() => { this.fetchCost(); if (state.priceLoaded) this.fetchPrices(); }">
+                    <button class="btn btn-outline-light btn-sm" title="Recompute everything live" t-on-click="onRecalculate">
                         <i class="fa fa-refresh mr-1"></i> Recalculate
                     </button>
                     <button class="btn btn-success btn-sm" title="Export the cost tree to Excel" t-on-click="onExportExcel">
@@ -337,7 +337,6 @@
                     <t t-else="">
                         <span class="msp-bom-spacer mr-1"><i class="fa fa-circle msp-no-bom-dot"></i></span>
                     </t>
-                    <i t-if="r._level > 0" class="fa fa-level-up fa-rotate-90 sub-tree-icon mr-2 text-primary"></i>
                     <span t-if="r.code" class="prod-code">[<t t-esc="r.code"/>]</span>
                     <span class="prod-name" t-att-class="r.has_bom and !r.is_cycle ? 'cursor-pointer' : ''" t-on-click="() => this.toggleCostSub(r, group_key, r._chain ?? r.usage ?? 0, r._path || '')">
                         <t t-esc="r.name"/>

@@ -284,7 +284,6 @@
                     <t t-else="">
                         <span class="msp-bom-spacer mr-1"><i class="fa fa-circle msp-no-bom-dot"></i></span>
                     </t>
-                    <i t-if="item._level > 0" class="fa fa-level-up fa-rotate-90 sub-tree-icon mr-2 text-primary"></i>
                     <span t-if="item.product_code" class="prod-code">[<t t-esc="item.product_code"/>]</span>
                     <span class="prod-name" t-att-class="(!item._isCycle and item.has_bom) ? 'cursor-pointer' : ''"
                           t-att-title="(!item._isCycle and item.has_bom) ? 'Click to show BOM components' : ''"

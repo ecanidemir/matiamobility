@@ -889,12 +889,6 @@
                 /* No indent — icon + row tint already signals sub-product */
                 white-space: normal;
 
-                .sub-tree-icon {
-                    color: #0284c7;
-                    font-size: 0.8rem;
-                    flex-shrink: 0;
-                }
-
                 .sub-prod-code {
                     color: #0369a1;
                     font-weight: 600;

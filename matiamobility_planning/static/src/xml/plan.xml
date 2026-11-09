@@ -205,7 +205,7 @@
                                         <div>
                                             <button class="btn btn-sm btn-outline-primary mr-1" t-on-click="() => this.confirmRfq(false)">Update RFQ</button>
                                             <button class="btn btn-sm btn-outline-secondary mr-1" t-on-click="() => this.confirmRfq(true)">Create new</button>
-                                            <button class="btn btn-sm btn-link" t-on-click="() => { this.state.pendingRfq = null; }">Cancel</button>
+                                            <button class="btn btn-sm btn-link" t-on-click="cancelRfq">Cancel</button>
                                         </div>
                                     </div>
                                 </div>
@@ -276,7 +276,7 @@
                         <t t-else="">
                             <h3 class="mpp-rel-h">Tracking (rev <t t-esc="state.releaseData.released_rev"/>)</h3>
                             <div class="mpp-table-search">
-                                <label><input type="checkbox" class="mpp-rel-attention" t-att-checked="state.relAttentionOnly" t-on-change="(ev) => { this.state.relAttentionOnly = ev.target.checked; this.refreshRelease(); }"/> Attention only</label>
+                                <label><input type="checkbox" class="mpp-rel-attention" t-att-checked="state.relAttentionOnly" t-on-change="onAttentionInput"/> Attention only</label>
                                 <button class="btn btn-sm btn-outline-primary mpp-btn-release-refresh" t-on-click="refreshRelease">Refresh</button>
                                 <t t-if="state.canCreateDocs">
                                 <button class="btn btn-sm btn-outline-success mpp-btn-release-confirm-docs" t-on-click="confirmDocs">Confirm all drafts</button>
@@ -330,7 +330,6 @@
                     <t t-else="">
                         <span class="msp-bom-spacer mr-1"><i class="fa fa-circle msp-no-bom-dot"></i></span>
                     </t>
-                    <i t-if="r._level > 0" class="fa fa-level-up fa-rotate-90 sub-tree-icon mr-2 text-primary"></i>
                     <span t-if="r.code" class="prod-code">[<t t-esc="r.code"/>]</span>
                     <span class="prod-name" t-att-title="r.top_breakdown or r.share_note or ''" t-on-click="() => this.toggleSubBom(r, group_key)"><t t-esc="r.name"/></span>
                     <span t-if="r._level > 0" t-attf-class="msp-level-badge msp-lvl-#{r._level > 8 ? 8 : r._level}">L<t t-esc="r._level"/></span>

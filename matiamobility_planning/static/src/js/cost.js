@@ -91,6 +91,11 @@ export class CostDashboard extends Component {
         }
     }
 
+    onRecalculate() {
+        this.fetchCost();
+        if (this.state.priceLoaded) this.fetchPrices();
+    }
+
     prepareCostRows() {
         for (const g of this.state.costData.groups || []) {
             for (const it of g.items || []) {
