@@ -1233,6 +1233,25 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
             for pr in Product.browse(list(all_pids)).read(
                     ['default_code', 'name', 'uom_id', 'categ_id']):
                 info[pr['id']] = pr
+        # Count-list default order (user rule): category rank first,
+        # then product code. Rank: Finished > Semi-Finished > Critical
+        # > Commodity(Common) > Shop > Spare; anything else sorts last.
+        def _categ_rank(cat_name):
+            cn = (cat_name or '').lower()
+            if 'semi' in cn:
+                return 1
+            if 'finish' in cn:
+                return 0
+            if 'critical' in cn:
+                return 2
+            if 'commod' in cn or 'common' in cn:
+                return 3
+            if 'shop' in cn:
+                return 4
+            if 'spare' in cn:
+                return 5
+            return 99
+
         lists = []
         for key in ('tekrmd', 'other', 'ncr', 'spare'):
             show_type = key == 'tekrmd'
@@ -1277,14 +1296,17 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
                 }
                 if show_type:
                     categ = pr.get('categ_id')
-                    row['type_label'] = categ[1] if categ else ''
+                    cat_name = categ[1] if categ else ''
+                    row['type_label'] = cat_name
+                    row['categ_rank'] = _categ_rank(cat_name)
                 rows.append(row)
             if show_type:
                 rows.sort(key=lambda r: (
-                    (r.get('type_label') or '').lower(),
-                    [n.lower() for n in r['locs']],
+                    r.get('categ_rank', 99),
                     (r['code'] or '').lower(),
                     (r['name'] or '').lower()))
+                for r in rows:
+                    r.pop('categ_rank', None)
             else:
                 rows.sort(key=lambda r: (
                     [n.lower() for n in r['locs']],
