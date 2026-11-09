@@ -486,7 +486,7 @@ msgstr "Tespit Yeri"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Detected at"
-msgstr ""
+msgstr "Tespit yeri"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
@@ -569,7 +569,7 @@ msgstr "Uygunsuzluğu değerlendirip kararı yazın."
 #. module: matiamobility_qc
 #: model:res.groups,comment:matiamobility_qc.group_ncr_manager
 msgid "Evaluates NCRs, records dispositions, closes NCRs."
-msgstr ""
+msgstr "NCR'leri değerlendirir, kararları kaydeder, NCR'leri kapatır."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
@@ -977,7 +977,7 @@ msgstr "Lot/Seri"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr_label
 msgid "Lot/Serial:"
-msgstr ""
+msgstr "Lot/Seri:"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -1028,7 +1028,7 @@ msgstr "NCR'nin açıldığı üretim emri (varsa)."
 #. module: matiamobility_qc
 #: model:ir.module.category,name:matiamobility_qc.module_category_ncr
 msgid "Matia NCR"
-msgstr ""
+msgstr "Matia NCR"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__risk_level__medium
@@ -1075,7 +1075,7 @@ msgstr "NCR %s"
 #. module: matiamobility_qc
 #: model:res.groups.privilege,name:matiamobility_qc.privilege_ncr
 msgid "NCR Access"
-msgstr ""
+msgstr "NCR Erişimi"
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_wizard
@@ -1085,7 +1085,7 @@ msgstr "NCR Açma Sihirbazı"
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_wizard_line
 msgid "NCR Creation Wizard Line"
-msgstr ""
+msgstr "NCR Açma Satırı"
 
 #. module: matiamobility_qc
 #: model:ir.actions.report,name:matiamobility_qc.action_report_ncr
@@ -1110,7 +1110,7 @@ msgstr "NCR Alanı"
 #. module: matiamobility_qc
 #: model:res.groups,name:matiamobility_qc.group_ncr_manager
 msgid "NCR Manager"
-msgstr ""
+msgstr "NCR Yöneticisi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__name
@@ -1120,7 +1120,7 @@ msgstr "NCR Numarası"
 #. module: matiamobility_qc
 #: model:res.groups,name:matiamobility_qc.group_ncr_user
 msgid "NCR Reporter"
-msgstr ""
+msgstr "NCR Raporlayan"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -1162,7 +1162,7 @@ msgstr "NCR kopyalanamaz; yenisini açın."
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "New"
-msgstr ""
+msgstr "Yeni"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -1390,7 +1390,7 @@ msgstr ""
 #. module: matiamobility_qc
 #: model:res.groups,comment:matiamobility_qc.group_ncr_user
 msgid "Opens NCRs and files reports; decides nothing."
-msgstr ""
+msgstr "NCR açar ve raporlar; karar vermez."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__linked_mo_id
@@ -1443,7 +1443,7 @@ msgstr "Plan Adı"
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__plan_version
 msgid "Plan Revision"
-msgstr ""
+msgstr "Plan Revizyonu"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__plan_html
@@ -1607,7 +1607,7 @@ msgstr "Raporlayan"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Reported by"
-msgstr ""
+msgstr "Raporlayan"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__corrective_proposal
@@ -1728,7 +1728,7 @@ msgstr "Risk Düzeyi"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Risk:"
-msgstr ""
+msgstr "Risk:"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_has_sms_error
@@ -1976,7 +1976,7 @@ msgstr "Tedarikçi"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 msgid "Vendor Return"
-msgstr ""
+msgstr "Tedarikçiye İade"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_picking_id
@@ -2063,4 +2063,4 @@ msgstr "Bağımsız"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 msgid "— Prepared by"
-msgstr ""
+msgstr "— Hazırlayan"
