@@ -268,6 +268,29 @@ class PurchaseOrderLine(models.Model):
         compute="_compute_x_convertible_to_mo",
         store=False,
     )
+    # Deprecated alias (pre-1.3.0 name). Kept so view archs stored in
+    # databases upgraded from 1.1.0/1.2.0 still validate while the upgrade
+    # replaces them; new code uses x_convertible_to_mo.
+    x_has_subcontract_bom = fields.Boolean(
+        string="Fason BOM Var (kullanımdışı)",
+        compute="_compute_x_has_subcontract_bom",
+        store=False,
+    )
+
+    @api.depends("product_id", "order_id.company_id")
+    def _compute_x_has_subcontract_bom(self):
+        """Deprecated alias of the subcontract half of x_convertible_to_mo.
+
+        @return: None (sets computed field).
+        """
+        for line in self:
+            if not line.product_id:
+                line.x_has_subcontract_bom = False
+                continue
+            company = line.order_id.company_id or line.env.company
+            line.x_has_subcontract_bom = bool(
+                find_bom(line.env, line.product_id, "subcontract", company)
+            )
 
     @api.depends("product_id", "order_id.company_id")
     def _compute_x_convertible_to_mo(self):
