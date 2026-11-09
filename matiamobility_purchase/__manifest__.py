@@ -1,11 +1,11 @@
 {
-    "name": "Matia Purchase Subcontract",
+    "name": "Matia Purchase",
     "version": "19.0.1.0.0",
     "category": "Matia",
-    "summary": "Fason resupply eksik takip: PO + BOM vs net RES + tek tusla tamamlama.",
+    "summary": "Matia satinalma eklentileri.",
     "description": """
-Matia Purchase Subcontract
-==========================
+Matia Purchase
+==============
 
 PO onayinca Odoo otomatik RES acar (Stock -> Subcontracting).
 Iade sonrasi Odoo otomatik yeni giden acmaz; eksik havada kalir.
