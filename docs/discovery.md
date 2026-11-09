@@ -552,3 +552,9 @@
 - Case-drift cifti dogrulandi: `Detected At`->`Tespit Yeri` (eski, aynen) + `Detected at`->`Tespit yeri` (yeni).
 - Not: working-copy'de gorulen CRLF, Windows autocrlf artefakti; blob LF + BOM'suz teyitli (islem yok).
 - Siradaki: panel Update now -> Apps'te `matiamobility_qc` Upgrade (staging; prod Upgrade ayri onayli).
+
+## Modul isim semasi + fason takip (2026-11-09, pushlandi - Install bekliyor)
+
+- `matiamobility_stock` -> `matiamobility_inventory` rename (`105c927` + `585c733`, subagent, commit/push OK). Gerekce: yeni moduller Odoo uygulama adiyla acilir (Purchase/Inventory); kurulu moduller (`base`, `qc`) rename edilmez. `stock` prod'da `uninstalled` oldugu icin migration'siz.
+- Fason kalici cozum tasarimi onayli: `plans/purchase_subcontract_resupply.md`. Kural: PO'da `ihtiyac (BOMxadet) - net (RES-iade) - bekleyen = eksik`; buton `Eksikleri Gonder` Taslak RES varsa ekler, yoksa yeni taslak acar (Hazir'a dokunmaz, PO 82 ornegi). Yeni modul `matiamobility_purchase` (`depends: purchase, stock, mrp`) icinde yasayacak.
+- Siradaki: panel Update now -> staging'de `matiamobility_inventory` Install testi; `purchase` iskeleti implementasyon bekliyor (prod kurulumlar ayri onayli).
