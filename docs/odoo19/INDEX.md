@@ -7,7 +7,8 @@ Odoo sorusunda ÖNCE çekirdek sayfayı oku, sonra buradaki proje kapılarını 
 
 - `matiamobility_base` (infra-as-code, `noupdate="0"`), `matiamobility_qc`,
   `matiamobility_inventory`, `matiamobility_purchase`.
-- `matiamobility_planning`: izole ağaçta (`planning-19`), main'e merge + push YOK.
+- `matiamobility_planning` main'de, prod'da kurulu ve kullanımda (eski
+  `planning-19` izolasyon notu GEÇERSİZ — modül merge edildi).
 
 ## Kapılar (ZORUNLU)
 
