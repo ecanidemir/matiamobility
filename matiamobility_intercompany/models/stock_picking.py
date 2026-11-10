@@ -1,0 +1,188 @@
+"""Fill the destination receipt of an intercompany delivery.
+
+``purchase_sale_inter_company`` creates the sale order of the selling company
+from the purchase order of the buying company. Odoo 19 has no glue module for
+stock, so nothing carries the shipped quantities or lot/serial numbers to the
+receipt of the buying company. This module does exactly that, and nothing else:
+the receipt is left open so the buying company validates it by hand.
+"""
+
+import logging
+
+from odoo import fields, models
+from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
+
+
+class StockPicking(models.Model):
+    """Pair an intercompany delivery with the receipt of the other company."""
+
+    _inherit = "stock.picking"
+
+    # No check_company on purpose: the counterpart transfer always belongs to
+    # the other company, so a company check would reject the link itself.
+    intercompany_picking_id = fields.Many2one(
+        comodel_name="stock.picking",
+        string="Intercompany Transfer",
+        copy=False,
+        index=True,
+        help="Transfer of the other company that this transfer is paired with.",
+    )
+
+    def _is_intercompany_delivery(self):
+        """Return whether this transfer ships goods to another company.
+
+        A transfer is an intercompany delivery when it leaves towards a customer
+        or transit location and its sale order was generated from a purchase
+        order of another company.
+        """
+        self.ensure_one()
+        return bool(
+            not self.return_id
+            and self.location_dest_id.usage in ("customer", "transit")
+            and self.sale_id.sudo().auto_purchase_order_id
+        )
+
+    def _action_done(self):
+        """Validate the transfers, then fill the paired receipts."""
+        res = super()._action_done()
+        deliveries = self.filtered(
+            lambda picking: picking.state == "done"
+            and picking._is_intercompany_delivery()
+        )
+        for delivery in deliveries:
+            delivery._sync_intercompany_receipt()
+        return res
+
+    def _sync_intercompany_receipt(self):
+        """Copy the shipped quantities and lots to the destination receipt.
+
+        A problem here must never roll back the delivery, so the work runs in a
+        savepoint and is reported with an activity instead of an error.
+        """
+        self.ensure_one()
+        try:
+            with self.env.cr.savepoint():
+                self._do_sync_intercompany_receipt()
+        except Exception as error:  # noqa: BLE001 - reported, never raised
+            _logger.exception("Intercompany receipt sync failed for %s", self.name)
+            try:
+                self._notify_intercompany_sync_failure(error)
+            except Exception:  # noqa: BLE001 - never break the delivery
+                _logger.exception(
+                    "Intercompany sync notification failed for %s", self.name
+                )
+
+    def _do_sync_intercompany_receipt(self):
+        """Fill the open receipt of the purchase order behind this delivery."""
+        self.ensure_one()
+        purchase = self.sale_id.sudo().auto_purchase_order_id
+        if not purchase:
+            return
+        dest_picking = purchase.sudo()._get_intercompany_open_receipt()
+        if not dest_picking:
+            raise UserError(
+                self.env._(
+                    "No open receipt found on purchase order %(po)s for "
+                    "delivery %(delivery)s.",
+                    po=purchase.name,
+                    delivery=self.name,
+                )
+            )
+        dest_picking.intercompany_picking_id = self
+        self.sudo().intercompany_picking_id = dest_picking
+        for move in self.move_ids.filtered(lambda move: move.state != "cancel"):
+            self._sync_intercompany_move(move, dest_picking)
+
+    def _sync_intercompany_move(self, move, dest_picking):
+        """Copy one delivered move to the matching receipt move."""
+        self.ensure_one()
+        purchase_line = move.sale_line_id.sudo().auto_purchase_line_id
+        if not purchase_line:
+            return
+        dest_move = purchase_line.move_ids.filtered(
+            lambda candidate: candidate.picking_id == dest_picking
+            and candidate.state not in ("done", "cancel")
+        )[:1]
+        if not dest_move:
+            raise UserError(
+                self.env._(
+                    "No open receipt line found on purchase order %(po)s for "
+                    "product %(product)s.",
+                    po=dest_picking.purchase_id.name,
+                    product=move.product_id.display_name,
+                )
+            )
+        source_lines = move.move_line_ids.filtered(lambda line: line.quantity > 0)
+        if not source_lines:
+            return
+        dest_move = dest_move.sudo()
+        free_lines = dest_move.move_line_ids
+        created_lines = self.env["stock.move.line"]
+        for source_line in source_lines:
+            dest_line = self._pick_intercompany_dest_line(free_lines, source_line)
+            if dest_line:
+                free_lines -= dest_line
+                dest_line.write({"quantity": source_line.quantity, "picked": True})
+            else:
+                dest_line = created_lines.create(
+                    dest_move._prepare_move_line_vals(
+                        quantity=source_line.quantity
+                    )
+                )
+                dest_line.write({"picked": True})
+                created_lines |= dest_line
+            if source_line.lot_id:
+                dest_line.write({"lot_id": source_line._get_intercompany_lot().id})
+        # Only clean up the lines created here that ended up unused.
+        unused = created_lines.filtered(lambda line: not line.quantity)
+        if unused:
+            unused.unlink()
+
+    def _pick_intercompany_dest_line(self, free_lines, source_line):
+        """Return the receipt line that should receive ``source_line``.
+
+        A receipt line holding the same lot and still empty is reused, so a lot
+        or serial number keeps its quantity. A line that already carries a
+        quantity is never overwritten.
+        """
+        if source_line.lot_id:
+            same_lot = free_lines.filtered(
+                lambda line: line.lot_id == source_line.lot_id
+                and not line.quantity
+            )[:1]
+            if same_lot:
+                return same_lot
+        return free_lines.filtered(lambda line: not line.quantity)[:1]
+
+    def _notify_intercompany_sync_failure(self, error):
+        """Schedule an activity so a human can complete the receipt."""
+        self.ensure_one()
+        purchase = self.sale_id.sudo().auto_purchase_order_id
+        target = self
+        user = self.company_id.intercompany_sync_notify_user_id or self.sale_id.user_id
+        if purchase:
+            dest_picking = purchase.sudo()._get_intercompany_open_receipt()
+            if dest_picking:
+                # The work is on the buying side, so notify someone who can
+                # actually open that receipt.
+                target = dest_picking
+                user = (
+                    purchase.company_id.intercompany_sync_notify_user_id
+                    or purchase.company_id.intercompany_sale_user_id
+                    or user
+                )
+        note = self.env._(
+            "The intercompany receipt could not be filled from delivery "
+            "%(delivery)s (purchase order %(po)s): %(error)s",
+            delivery=self.name,
+            po=purchase.name if purchase else "",
+            error=str(error),
+        )
+        target.sudo().activity_schedule(
+            "mail.mail_activity_data_warning",
+            fields.Date.context_today(self),
+            note=note,
+            user_id=(user or self.env.user).id,
+        )

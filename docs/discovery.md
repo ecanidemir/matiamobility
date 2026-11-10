@@ -818,3 +818,26 @@
   kosmstu; raporlandi, itiraz yok). 1.0.2 staging'e henuz kurulmadi -> 1.0.3
   toplu gecer (1.0.2 dahil). Siradaki (ayri onayli): push -> staging 1.0.3
   Upgrade + aksiyon testi.
+
+## Intercompany transfer modulu (2026-11-10, kodlandi - staging testi bekliyor)
+
+- Kapsam: TR<->US faturali transfer (PO->SO->OUT/IN). OCA `multi-company@19.0`
+  staging'e git-attach edildi (dirs: purchase_sale_inter_company,
+  account_invoice_inter_company); ikisi de `installed` (19.0.1.0.1 / 19.0.1.0.6).
+- `matiamobility_intercompany` 1.0.0 yazildi: OCA 19.0'da stok glue'si YOK
+  (`purchase_sale_stock_inter_company` 18.0'da kaldi) -> miktar + lot/seri
+  tasima ve `_get_location_final` korumasi bize ait. Receipt ASLA validate
+  edilmez, fiyata dokunulmaz (kullanici karari).
+- 19 canli dogrulama: `res.partner.ref_company_ids` VAR, `move_line.picked` VAR,
+  `_prepare_move_line_vals(quantity=)` VAR, `picking._action_done()` argumansiz
+  (backorder CONTEXT `cancel_backorder`), `product.template.company_id` tek M2o
+  (`company_ids` YOK), `purchase.order.note` var `notes` yok,
+  `sale_order_line._get_location_final()` cekirdekte override icin acik.
+- Reviewer 6 kritik bulgu verdi, hepsi kapatildi: ayni-lot miktar ezilmesi,
+  transit `usage` atlanmasi, bildirim hatasinin teslimati rollback etmesi,
+  aktivite kullanicisinin yanlis sirketten secilmesi, iade picking'inin receipt
+  sanilmasi, `_get_location_final` guard'inin olu kodu.
+- Cekirdek yol notu: Odoo 19'da core addons `src/addons/` altinda
+  (`odoo/addons/` degil) - SSH grep'te ilk deneme bu yuzden bos dondu.
+- Siradaki (ayri onayli): push -> staging Upgrade + 8 senaryoluk test matrisi
+  (`plans/intercompany_transfer.md`), sonra prod.
