@@ -92,3 +92,54 @@ class TestProduceWizard(TransactionCase):
         mo2 = self._make_mo()
         res = (mo + mo2).button_mark_done()
         self.assertTrue(res is True or isinstance(res, dict))
+
+    def test_07_partial_reservation_trim(self):
+        """Partial produce keeps the still-reserved serials, drops the rest."""
+        comp = self.env["product.product"].create(
+            {"name": "TEST TRIM COMP", "tracking": "serial", "is_storable": True}
+        )
+        finished = self.env["product.product"].create(
+            {"name": "TEST TRIM FG", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": 1.0})
+                ],
+            }
+        )
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": 5.0,
+                "bom_id": bom.id,
+            }
+        )
+        names = ["26520%d" % i for i in range(1, 6)]
+        for name in names:
+            lot = self.env["stock.lot"].create(
+                {"name": name, "product_id": comp.id}
+            )
+            self.env["stock.quant"]._update_available_quantity(
+                comp, mo.location_src_id, 1.0, lot_id=lot
+            )
+        mo.action_confirm()
+        self.assertEqual(len(mo.move_raw_ids.move_line_ids), 5)
+        wiz = (
+            self.env["matiamobility.manufacturing.produce.wizard"]
+            .with_context(default_mo_id=mo.id)
+            .create({"qty_producing": 3.0, "manual_duration": 5.0})
+        )
+        line = wiz.consumed_line_ids
+        self.assertEqual(len(line.serial_text.splitlines()), 5)
+        res = wiz.action_confirm()
+        if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
+            backorder = self.env["mrp.production.backorder"].with_context(
+                **res.get("context", {})
+            ).create({})
+            backorder.action_backorder()
+        self.assertEqual(mo.state, "done")
+        used = sorted(mo.move_raw_ids.mapped("lot_ids.name"))
+        self.assertEqual(used, sorted(names[:3]))

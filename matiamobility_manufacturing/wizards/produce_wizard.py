@@ -801,9 +801,9 @@ class ManufacturingProduceWizard(models.TransientModel):
             tracking = move.product_id.tracking
             if tracking == "none":
                 continue
+            if move.product_uom.compare(move.quantity, 0.0) <= 0:
+                continue
             if tracking == "lot":
-                if move.product_uom.compare(move.quantity, 0.0) <= 0:
-                    continue
                 if not line.lot_id:
                     raise ValidationError(
                         _("Lot is required for %(product)s.",
@@ -837,11 +837,16 @@ class ManufacturingProduceWizard(models.TransientModel):
                 # more serials than this run consumes. Keep exactly the serials
                 # still reserved on the remaining lines; anything else in this
                 # situation is ambiguous and stays a hard error below.
+                # Multiset-aware: a duplicated reservation can never satisfy
+                # the counts, so it falls through to the hard error.
                 still_reserved = [
                     ml.lot_id.name for ml in unit_lines if ml.lot_id
                 ]
-                if len(still_reserved) == units and set(serials) >= set(
-                    still_reserved
+                still_counts = Counter(still_reserved)
+                entered_counts = Counter(serials)
+                if len(still_reserved) == units and all(
+                    entered_counts[name] >= count
+                    for name, count in still_counts.items()
                 ):
                     serials = still_reserved
             if len(serials) != units:
