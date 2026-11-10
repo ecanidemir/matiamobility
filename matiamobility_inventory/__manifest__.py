@@ -1,6 +1,6 @@
 {
     "name": "Matia Inventory",
-    "version": "19.0.1.0.1",
+    "version": "19.0.1.0.2",
     "category": "Matia",
     "summary": "Matia inventory extensions (negative stock block, clear quantities).",
     "description": """
@@ -26,6 +26,7 @@ validation stops with ``ValidationError``.
     "depends": ["stock"],
     "data": [
         "views/stock_picking_views.xml",
+        "views/stock_quant_views.xml",
     ],
     "installable": True,
     "application": False,

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!--
+        Locations (stock-locations) editable list: lot/serial tracked products
+        must not get a quant row without a lot. Core leaves lot_id optional
+        here (the form view requires it), so a stray lotsuz zero-quant gets
+        created and then locks itself via readonly="id or ...".
+    -->
+    <record id="view_stock_quant_tree_editable_lot_guard" model="ir.ui.view">
+        <field name="name">stock.quant.list.editable.lot.guard</field>
+        <field name="model">stock.quant</field>
+        <field name="inherit_id" ref="stock.view_stock_quant_tree_editable"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='lot_id']" position="attributes">
+                <attribute name="required">tracking in ('lot', 'serial')</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
