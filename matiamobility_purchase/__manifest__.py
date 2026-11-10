@@ -2,21 +2,24 @@
     "name": "Matia Purchase",
     "version": "19.0.1.4.0",
     "category": "Matia",
-    "summary": "Matia satinalma eklentileri.",
+    "summary": "Matia purchase and subcontracting extensions.",
     "description": """
 Matia Purchase
 ==============
 
-PO onayinca Odoo otomatik RES acar (Stock -> Subcontracting).
-Iade sonrasi Odoo otomatik yeni giden acmaz; eksik havada kalir.
+When a purchase order is confirmed, Odoo automatically creates a Resupply
+(Stock -> Subcontracting) transfer. After a return, Odoo does not create a
+new outgoing transfer automatically, so the shortage stays in the air.
 
-Bu modul PO formunda eksigi gosterir (ihtiyac - net - bekleyen)
-ve tek butonla tamamlar: Taslak RES varsa ustune ekler,
-yoksa yeni taslak acar. Hazir (assigned) fislere dokunmaz.
+This module shows the shortage on the purchase order form
+(required - net - pending) and completes it with a single button: it appends
+to a draft Resupply transfer if one exists, otherwise it creates a new draft.
+Ready (assigned) transfers are left untouched.
 
-Ayrica cift yonlu donusum: PO satirinda "Iceride Uret" (fason -> taslak UE),
-UE formunda "Fasona Ver" (normal UE -> taslak PO). Yalnizca dokunulmamis
-zincirler donusur (done teslimat/uretim varsa buton engeller).
+It also adds two-way conversion: "Produce In-House" on a PO line
+(subcontract -> draft MO) and "Convert to Subcontract" on an MO form
+(normal MO -> draft subcontract PO). Only untouched chains are converted;
+if a delivery or production is done, the button is blocked.
 """,
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",

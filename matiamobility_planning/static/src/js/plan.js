@@ -832,7 +832,7 @@ export class PlanDashboard extends Component {
         for (const s of this.state.slots || []) notes[s.slot] = s.note || "";
         const plans = [];
         const failed = [];
-        this.notify("Collecting " + slots.length + " slots...", "Export", "info");
+        this.notify(_t("Collecting %(n)s slots...", { n: slots.length }), _t("Export"), "info");
         try {
             for (const s of slots) {
                 try {
@@ -865,7 +865,7 @@ export class PlanDashboard extends Component {
                     });
                 } catch (e) {
                     failed.push(s);
-                    this.notify("Slot " + s + ": " + ((e && e.message) || String(e)), _t("Error"), "danger");
+                    this.notify(_t("Slot %(s)s: %(err)s", { s: s, err: (e && e.message) || String(e) }), _t("Error"), "danger");
                 }
             }
         } finally {
@@ -878,7 +878,7 @@ export class PlanDashboard extends Component {
             this.state.exporting = false;
         }
         if (failed.length) {
-            this.notify("Slots failed: " + failed.join(", ") + " — export cancelled, nothing posted.", _t("Incomplete"), "warning");
+            this.notify(_t("Slots failed: %(items)s — export cancelled, nothing posted.", { items: failed.join(", ") }), _t("Incomplete"), "warning");
             return;
         }
         if (plans.length === 1 && !withSupplier) {
@@ -995,7 +995,7 @@ export class PlanDashboard extends Component {
                 const names = [];
                 for (const c of (res && res.created) || []) names.push(c.name || ("#" + c.id));
                 for (const u of (res && res.updated) || []) names.push(u.name || ("#" + u.id));
-                this.notify(names.length ? _t("Draft RFQ(s): ") + names.join(", ") : _t("Draft RFQ(s) created."), _t("RFQs created"), "success");
+                this.notify(names.length ? _t("Draft RFQ(s): %(items)s", { items: names.join(", ") }) : _t("Draft RFQ(s) created."), _t("RFQs created"), "success");
             }
         } catch (e) {
             this.notify((e && e.message) || String(e), _t("Error"), "danger");
@@ -1103,7 +1103,7 @@ export class PlanDashboard extends Component {
                     const parts = [];
                     for (const n of (res.rfq_created || []).concat(res.rfq_updated || [])) parts.push(n);
                     for (const n of (res.mo_created || []).concat(res.mo_relinked || [])) parts.push(n);
-                    this.notify(_t("Plan released (rev ") + res.rev + "). " + (parts.length ? parts.join(", ") : ""), _t("Released"), "success");
+                    this.notify(_t("Plan released (rev %(rev)s). %(items)s", { rev: res.rev, items: parts.length ? parts.join(", ") : "" }), _t("Released"), "success");
                 } catch (e) {
                     this.notify((e && e.message) || String(e), _t("Error"), "danger");
                 }
@@ -1123,8 +1123,9 @@ export class PlanDashboard extends Component {
                     const res = await this.orm.call(PLAN_MODEL, "action_release_confirm_docs", [pid]);
                     await this.refreshRelease();
                     const failed = res.failed || [];
+                    const failPart = failed.length ? _t(" — failed: %(items)s", { items: failed.join("; ") }) : "";
                     this.notify(
-                        _t("Confirmed: ") + (res.confirmed || []).join(", ") + (failed.length ? " — " + _t("failed: ") + failed.join("; ") : ""),
+                        _t("Confirmed: %(items)s%(fail)s", { items: (res.confirmed || []).join(", "), fail: failPart }),
                         failed.length ? _t("Partially confirmed") : _t("Confirm RFQs"),
                         failed.length ? "warning" : "success"
                     );
@@ -1175,10 +1176,10 @@ export class PlanDashboard extends Component {
 
     trackStatusLabel(code) {
         const map = {
-            no_mo: "No MO", mo_draft: "MO draft", mo_open: "MO open", mo_done: "MO done",
-            mo_cancelled: "MO cancelled", no_rfq: "No RFQ", rfq_draft: "RFQ draft",
-            rfq_sent: "RFQ sent", po_confirmed: "PO confirmed", po_cancelled: "PO cancelled",
-            no_need: "No order", unknown: "Unknown",
+            no_mo: _t("No MO"), mo_draft: _t("MO draft"), mo_open: _t("MO open"), mo_done: _t("MO done"),
+            mo_cancelled: _t("MO cancelled"), no_rfq: _t("No RFQ"), rfq_draft: _t("RFQ draft"),
+            rfq_sent: _t("RFQ sent"), po_confirmed: _t("PO confirmed"), po_cancelled: _t("PO cancelled"),
+            no_need: _t("No order"), unknown: _t("Unknown"),
         };
         return map[code] || code;
     }

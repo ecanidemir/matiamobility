@@ -2,19 +2,21 @@
     "name": "Matia Inventory",
     "version": "19.0.1.0.0",
     "category": "Matia",
-    "summary": "Matia envanter eklentileri.",
+    "summary": "Matia inventory extensions (negative stock block, clear quantities).",
     "description": """
 Matia Inventory
 ===============
 
-Kaynak lokasyonu ``internal`` olan her cikis (teslimat, internal transfer,
-MO tuketim, hurda, NCR cikisi) ``stock.move._action_done`` oncesinde kontrol
-edilir. Eldeki miktar talebi karsilamiyorsa ``ValidationError`` ile durur.
+Every outgoing move whose source location is ``internal`` (delivery, internal
+transfer, MO consumption, scrap, NCR exit) is checked before
+``stock.move._action_done``. If on-hand quantity does not cover demand,
+validation stops with ``ValidationError``.
 
-* Sayim duzeltmeleri (``is_inventory``) muaf — sayilan adet zaten >= 0.
-* Stok tutulmayan urunler (``is_storable=False``) muaf.
-* Girisler (kaynak internal degil) muaf.
-* Hata mesaji urun + konum + miktari acik yazar.
+* Inventory adjustments (``is_inventory``) are exempt — counted qty is >= 0.
+* Non-storable products (``is_storable=False``) are exempt.
+* Incoming moves (source not internal) are exempt.
+* Error messages report product, location, and exact shortage.
+* Header button on transfers to clear done quantities on open lines.
 """,
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",

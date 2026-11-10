@@ -23,7 +23,7 @@ msgstr ""
 #. module: matiamobility_qc
 #: model:ir.actions.report,print_report_name:matiamobility_qc.action_report_ncr_label
 msgid "'NCR-Label-%s' % object.name"
-msgstr ""
+msgstr "'NCR-Etiket-%s' % object.name"
 
 #. module: matiamobility_qc
 #: model:ir.actions.report,print_report_name:matiamobility_qc.action_report_qc_plan
@@ -209,7 +209,7 @@ msgstr "İptal edildi; miktar kaynağa geri alındı."
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__check_id
 msgid "Check"
-msgstr ""
+msgstr "Kontrol"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__check_date
@@ -2046,7 +2046,7 @@ msgstr "Kontrol sırasında denetçiye gösterilen iş talimatı."
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 msgid "on"
-msgstr ""
+msgstr "— Tarih:"
 
 #. module: matiamobility_qc
 #. odoo-python

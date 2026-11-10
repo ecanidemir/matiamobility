@@ -398,6 +398,15 @@ class Ncr(models.Model):
         "cancelled": (),
     }
 
+    def _state_label(self, state_key):
+        """Return the translated selection label for a state key.
+
+        :param state_key: state selection key (e.g. ``'draft'``).
+        :return: translated human-readable label for ``state_key``.
+        """
+        labels = dict(self._fields["state"]._description_selection(self.env))
+        return labels.get(state_key, state_key)
+
     def write(self, vals):
         """Enforce the state machine, required fields, and group rights.
 
@@ -416,8 +425,8 @@ class Ncr(models.Model):
                     raise UserError(
                         _(
                             "Illegal transition %(src)s → %(dst)s on %(ncr)s.",
-                            src=rec.state,
-                            dst=target,
+                            src=rec._state_label(rec.state),
+                            dst=rec._state_label(target),
                             ncr=rec.name,
                         )
                     )
@@ -427,7 +436,7 @@ class Ncr(models.Model):
                     raise UserError(
                         _(
                             "Status %(target)s can only be set by its button on %(ncr)s.",
-                            target=target,
+                            target=rec._state_label(target),
                             ncr=rec.name,
                         )
                     )
@@ -465,9 +474,7 @@ class Ncr(models.Model):
                         _(
                             "Only the NCR Manager group can edit %(ncr)s in status %(state)s.",
                             ncr=rec.name,
-                            state=dict(
-                                rec._fields["state"].selection
-                            ).get(rec.state),
+                            state=rec._state_label(rec.state),
                         )
                     )
                 if (
@@ -510,7 +517,7 @@ class Ncr(models.Model):
             if not val(field):
                 raise UserError(
                     _("Before %(target)s, fill in: %(label)s.",
-                      target=target, label=label)
+                      target=self._state_label(target), label=label)
                 )
 
         if target == "submitted":

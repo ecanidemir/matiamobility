@@ -9,7 +9,7 @@
                 <field name="x_convertible_to_sub" invisible="1"/>
                 <button
                     name="action_convert_to_subcontract"
-                    string="Fasona Ver"
+                    string="Convert to Subcontract"
                     type="object"
                     groups="purchase.group_purchase_user,mrp.group_mrp_user"
                     invisible="not x_convertible_to_sub"

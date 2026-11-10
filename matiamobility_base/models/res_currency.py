@@ -92,7 +92,7 @@ class ResCurrency(models.Model):
         end_date = fields.Date.context_today(self)
         start_date = end_date - datetime.timedelta(days=_TCMB_BACKFILL_DAYS_OFFSET)
         stats = self.backfill_tcmb_rates(start_date, end_date)
-        message = _("TCMB tamamladi: %s olusturuldu, %s guncellendi, %s atlandi, %s hatali.") % (
+        message = _("TCMB completed: %s created, %s updated, %s skipped, %s failed.") % (
             stats.get("created", 0),
             stats.get("updated", 0),
             stats.get("skipped", 0),
@@ -103,7 +103,7 @@ class ResCurrency(models.Model):
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
-                "title": _("TCMB Kurlari"),
+                "title": _("TCMB Exchange Rates"),
                 "message": message,
                 "type": "success" if not stats.get("errors") else "warning",
                 "sticky": False,

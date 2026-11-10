@@ -115,9 +115,9 @@ class StockMove(models.Model):
                 shortage = demand - onhand
                 errors.append(
                     _(
-                        "%(product)s ürünü %(location)s konumunda "
-                        "%(shortage)s %(uom)s eksiye düşüyor, bu yüzden izin verilmedi. "
-                        "(Elde: %(onhand)s, Talep: %(demand)s)",
+                        "Product %(product)s at location %(location)s would go negative by "
+                        "%(shortage)s %(uom)s, which is not allowed. "
+                        "(On Hand: %(onhand)s, Demand: %(demand)s)",
                         product=product.display_name,
                         location=location.complete_name,
                         shortage=("%g" % shortage),
@@ -150,9 +150,9 @@ class StockMove(models.Model):
                 shortage = demand - usable
                 errors.append(
                     _(
-                        "%(product)s ürünü %(location)s konumunda lot %(lot)s için "
-                        "%(shortage)s %(uom)s eksiye düşüyor, bu yüzden izin verilmedi. "
-                        "(Elde: %(onhand)s, Talep: %(demand)s)",
+                        "Product %(product)s at location %(location)s for lot %(lot)s "
+                        "would go negative by %(shortage)s %(uom)s, which is not allowed. "
+                        "(On Hand: %(onhand)s, Demand: %(demand)s)",
                         product=product.display_name,
                         location=location.complete_name,
                         lot=lot.name,
@@ -165,5 +165,5 @@ class StockMove(models.Model):
 
         if errors:
             raise ValidationError(
-                _("Negatif stok engellendi:\n%s", "\n".join(errors))
+                _("Negative stock blocked:\n%s", "\n".join(errors))
             )

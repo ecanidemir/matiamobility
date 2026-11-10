@@ -8,7 +8,7 @@
             <xpath expr="//header" position="inside">
                 <button
                     name="action_send_subcontract_missing"
-                    string="Eksikleri Gönder"
+                    string="Resupply Missing"
                     type="object"
                     groups="purchase.group_purchase_user"
                     invisible="x_sub_missing_count == 0"
@@ -30,7 +30,7 @@
             <xpath expr="//field[@name='order_line']/list" position="inside">
                 <button
                     name="action_convert_to_mo"
-                    string="İçeride Üret"
+                    string="Produce In-House"
                     type="object"
                     groups="purchase.group_purchase_user,mrp.group_mrp_user"
                     invisible="display_type or not x_convertible_to_mo or state not in ('draft', 'purchase')"

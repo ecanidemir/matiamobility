@@ -25,12 +25,12 @@ class PurchaseOrder(models.Model):
     _inherit = "purchase.order"
 
     x_sub_missing_count = fields.Integer(
-        string="Fason Eksik Kalem",
+        string="Subcontract Missing Items",
         compute="_compute_x_subcontract",
         store=False,
     )
     x_sub_missing_summary = fields.Text(
-        string="Fason Eksik Ozet",
+        string="Subcontract Missing Summary",
         compute="_compute_x_subcontract",
         store=False,
     )
@@ -184,7 +184,7 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         missing, meta = self._get_x_subcontract_missing()
         if not missing:
-            raise UserError(_("Fason eksik yok, gönderilecek ürün bulunamadı."))
+            raise UserError(_("No missing subcontract components found to send."))
         res_pickings = meta.get("res_pickings") or self.env["stock.picking"]
         target = res_pickings.filtered(lambda p: p.state == "draft")[:1]
         if not target:
@@ -203,12 +203,12 @@ class PurchaseOrder(models.Model):
                     limit=1,
                 )
                 if not picking_type:
-                    raise UserError(_("Uygun Resupply operasyon tipi bulunamadı."))
+                    raise UserError(_("No suitable Resupply operation type found."))
                 src = picking_type.default_location_src_id
                 dest = picking_type.default_location_dest_id
                 if not src or not dest:
                     raise UserError(
-                        _("Resupply operasyon tipinde kaynak/hedef lokasyon eksik.")
+                        _("Source or destination location is missing on the Resupply operation type.")
                     )
             target = self.env["stock.picking"].create(
                 {
@@ -247,7 +247,7 @@ class PurchaseOrder(models.Model):
                     }
                 )
         self.message_post(
-            body=_("Fason eksik tamamlandı: %s") % target.name,
+            body=_("Subcontract missing components resupplied: %s") % target.name,
         )
         return {
             "type": "ir.actions.act_window",
@@ -264,7 +264,7 @@ class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
 
     x_convertible_to_mo = fields.Boolean(
-        string="İç Üretime Uygun",
+        string="Convertible to In-House MO",
         compute="_compute_x_convertible_to_mo",
         store=False,
     )
@@ -272,7 +272,7 @@ class PurchaseOrderLine(models.Model):
     # databases upgraded from 1.1.0/1.2.0 still validate while the upgrade
     # replaces them; new code uses x_convertible_to_mo.
     x_has_subcontract_bom = fields.Boolean(
-        string="Fason BOM Var (kullanımdışı)",
+        string="Has Subcontract BOM (Deprecated)",
         compute="_compute_x_has_subcontract_bom",
         store=False,
     )
@@ -329,11 +329,11 @@ class PurchaseOrderLine(models.Model):
         """
         self.ensure_one()
         if self.display_type or not self.product_id:
-            raise UserError(_("Yalnızca ürün satırları içeride üretilebilir."))
+            raise UserError(_("Only product lines can be converted to in-house manufacturing."))
         order = self.order_id
         if order.state not in ("draft", "purchase"):
             raise UserError(
-                _("Bu satır artık taşınamaz (PO durumu: %s).") % order.state
+                _("This line can no longer be converted (PO state: %s).") % order.state
             )
         blocked = conversion_block_reason(order.company_id, self.product_id)
         if blocked:
@@ -344,7 +344,7 @@ class PurchaseOrderLine(models.Model):
             normal_source = find_bom(self.env, finished, "normal", order.company_id)
             if not normal_source:
                 raise UserError(
-                    _("%s ürününün BOM'u yok, iç üretim için bileşen listesi bulunamadı.")
+                    _("Product %s has no BOM; component list not found for in-house manufacturing.")
                     % finished.display_name
                 )
             sub_bom = copy_bom_for_type(
@@ -352,7 +352,7 @@ class PurchaseOrderLine(models.Model):
                 subcontractor=order.partner_id,
             )
             order.message_post(
-                body=_("%s ürünü için fason BOM otomatik açıldı: %s (%s bileşen, operasyonsuz).")
+                body=_("Subcontract BOM automatically created for %s: %s (%s components, no operations).")
                 % (
                     finished.display_name,
                     sub_bom.display_name,
@@ -363,7 +363,7 @@ class PurchaseOrderLine(models.Model):
         if not normal_bom:
             normal_bom = copy_bom_for_type(self.env, sub_bom, "normal")
             order.message_post(
-                body=_("%s ürünü için iç-üretim BOM otomatik açıldı: %s (%s bileşen, operasyonsuz tek adım).")
+                body=_("In-house BOM automatically created for %s: %s (%s components, single-step without operations).")
                 % (
                     finished.display_name,
                     normal_bom.display_name,
@@ -377,7 +377,7 @@ class PurchaseOrderLine(models.Model):
         except Exception:
             mo_qty = self.product_qty
         if finished.uom_id.compare(mo_qty, 0.0) <= 0:
-            raise UserError(_("Taşınacak miktar sıfır, işlem yapılmadı."))
+            raise UserError(_("Quantity to convert is zero; no action taken."))
 
         if order.state == "draft":
             order_name = order.name
@@ -394,7 +394,7 @@ class PurchaseOrderLine(models.Model):
                 finished, mo_qty, normal_bom, company, order_name
             )
             order.message_post(
-                body=_("%s satırı iç üretime taşındı: %s")
+                body=_("Line %s moved to in-house manufacturing: %s")
                 % (finished.display_name, mo.name),
             )
         else:
@@ -403,7 +403,7 @@ class PurchaseOrderLine(models.Model):
                 finished, mo_qty, normal_bom, order.company_id, order.name
             )
             order.message_post(
-                body=_("%s satırı iç üretime taşındı (teslim alınmayacak): %s")
+                body=_("Line %s moved to in-house manufacturing (will not be received): %s")
                 % (finished.display_name, mo.name),
             )
             remaining = order.order_line.filtered(
@@ -436,7 +436,7 @@ class PurchaseOrderLine(models.Model):
         rounding = self.product_uom_id.rounding
         if float_compare(self.qty_received, 0.0, precision_rounding=rounding) > 0:
             raise UserError(
-                _("%s satırında teslimat var, önce manuel iade gerekir.")
+                _("Line %s already has received quantities; please return them manually first.")
                 % finished.display_name
             )
         sub_mos = (
@@ -445,13 +445,13 @@ class PurchaseOrderLine(models.Model):
         )
         if not sub_mos:
             raise UserError(
-                _("%s satırının fason ÜE'si bulunamadı, önce manuel kapatın.")
+                _("Subcontract MO for line %s was not found; please close it manually first.")
                 % finished.display_name
             )
         for mo in sub_mos:
             if mo.state == "done":
                 raise UserError(
-                    _("%s fason ÜE'si bitmiş (%s), önce manuel kapatın.")
+                    _("Subcontract MO for %s is already done (%s); please handle it manually first.")
                     % (finished.display_name, mo.name)
                 )
         for mo in sub_mos:
@@ -464,7 +464,7 @@ class PurchaseOrderLine(models.Model):
                 > 0
             ):
                 raise UserError(
-                    _("%s fason ÜE'sinde üretim var (%s), önce manuel kapatın.")
+                    _("Subcontract MO for %s has produced quantities (%s); please close it manually first.")
                     % (finished.display_name, mo.name)
                 )
         comp_ids = set(sub_bom.bom_line_ids.product_id.ids)
@@ -473,7 +473,7 @@ class PurchaseOrderLine(models.Model):
         )
         if any(m.state == "done" for m in chain_raw):
             raise UserError(
-                _("%s bileşenleri taşeronda tüketilmiş (done), önce manuel iade gerekir.")
+                _("Components for %s are already consumed at subcontractor (done); please return them manually first.")
                 % finished.display_name
             )
         groups = sub_mos.production_group_id
@@ -497,7 +497,7 @@ class PurchaseOrderLine(models.Model):
             )
             if any(m.state == "done" for m in orphans):
                 raise UserError(
-                    _("%s bileşenleri taşerona gitmiş (done RES), önce manuel iade gerekir.")
+                    _("Components for %s have already been sent to the subcontractor (done RES); please return them manually first.")
                     % finished.display_name
                 )
         for mo in sub_mos.filtered(lambda m: m.state != "cancel"):
@@ -531,7 +531,7 @@ class PurchaseOrderLine(models.Model):
             limit=1,
         )
         if not picking_type:
-            raise UserError(_("Uygun üretim operasyon tipi bulunamadı."))
+            raise UserError(_("No suitable manufacturing operation type found."))
         mo = self.env["mrp.production"].create(
             {
                 "product_id": finished.id,
@@ -544,6 +544,6 @@ class PurchaseOrderLine(models.Model):
             }
         )
         mo.message_post(
-            body=_("%s PO satırından iç üretime taşındı.") % origin,
+            body=_("Moved to in-house manufacturing from PO line %s.") % origin,
         )
         return mo

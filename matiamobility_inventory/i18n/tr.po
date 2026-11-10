@@ -1,0 +1,45 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* matiamobility_inventory
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-10 00:00+0000\n"
+"PO-Revision-Date: 2026-11-10 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_picking_form_clear_quantities
+msgid "Clear Quantities"
+msgstr "Miktarları Sıfırla"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_move.py:0
+msgid "Negative stock blocked:\n%s"
+msgstr "Negatif stok engellendi:\n%s"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_move.py:0
+msgid "Product %(product)s at location %(location)s for lot %(lot)s would go negative by %(shortage)s %(uom)s, which is not allowed. (On Hand: %(onhand)s, Demand: %(demand)s)"
+msgstr "%(product)s ürünü %(location)s konumunda lot %(lot)s için %(shortage)s %(uom)s eksiye düşüyor, bu yüzden izin verilmedi. (Elde: %(onhand)s, Talep: %(demand)s)"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_move.py:0
+msgid "Product %(product)s at location %(location)s would go negative by %(shortage)s %(uom)s, which is not allowed. (On Hand: %(onhand)s, Demand: %(demand)s)"
+msgstr "%(product)s ürünü %(location)s konumunda %(shortage)s %(uom)s eksiye düşüyor, bu yüzden izin verilmedi. (Elde: %(onhand)s, Talep: %(demand)s)"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_picking.py:0
+msgid "There are no open lines to clear."
+msgstr "Sıfırlanacak açık satır yok."

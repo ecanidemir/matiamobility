@@ -30,6 +30,13 @@ prosedür ve pin tablosu `docs/thirdparty.md`'de. Kaynak yoksa ihtiyaç
   her düzeltilen hatayı `log_error` ile kaydet (secret asla).
 - **Discovery:** her seans `docs/discovery.md` oku; kalıcı bulguyu sona ekle.
 - **Yıkıcı işlem öncesi onay:** veri silme, toplu update, canlı write.
+- **Çift dil (EN + TR) — DEĞİŞMEZ KURAL:** kullanıcının ekranda gördüğü HER metin
+  (buton, alan etiketi, `help`, wizard, hata/uyarı, chatter, bildirim, menü, rapor,
+  QWeb/OWL şablonu, export başlığı) kaynak kodda **İngilizce (`en_US`)** yazılır ve
+  modülün `i18n/tr.po` dosyasında **Türkçe (`tr_TR`)** karşılığı bulunur. Kullanıcı
+  hangi dilde çalışıyorsa o dili görür. Kaynak koda Türkçe metin gömmek, `_()`/`_t()`
+  sarmalamayı atlamak veya `tr.po`yu güncellememek YASAK. Kapı:
+  `python scripts/lint_i18n.py` → 0 hata olmadan commit/push yok.
 
 ## Repository Structure (hedef)
 
@@ -43,6 +50,10 @@ prosedür ve pin tablosu `docs/thirdparty.md`'de. Kaynak yoksa ihtiyaç
 
 - **Workflow:** her degisiklikte `.agents/workflows/dev_flow.md` adimlarini izle (planla -> gelistir -> dogrula -> dokumante et -> deploy -> post-deploy dogrula). TUI'da `/dev-flow` komutu ayni akisi calistirir.
 - **Review:** buyuk degisikliklerde `@odoo-reviewer` subagent ile salt-okunur denetim iste.
+- **i18n kapisi (ZORUNLU, her push oncesi):** `python scripts/lint_i18n.py` 0 hata vermeli. Script
+  (a) kaynak kodda Turkce metin (harf veya ASCII Turkce kelime), (b) `i18n/tr.po`'da eksik/bos `msgid`
+  cevirisi, (c) `#. module:` / `#:` occurrence satiri eksik kayit arar. `matiamobility_*` modullerinin
+  HER birinde `i18n/tr.po` bulunmak zorundadir.
 - **Memory ritüeli (ZORUNLU):** hata ayıklamadan once `search_memories` + `.agents/memory/HOT.md`'yi oku (argerobotik'ten taşınan 10 desen dahil); her düzeltilen hatayı `log_error` tool'u ile kaydet (dosya + Mem0 çift yazımı otomatik yapar; fallback: `.agents/memory/errors-log.md` + `add_memory`, scope `project`). TUI'da `/log-error <parmak-izi>` ayni kaydi yapar; oturum hataları `error-logger` plugin ile otomatik ham loglanır (`[auto]` satırları `/log-error` ile kürate edilir). Detay: `.agents/rules.md` §9 ve global `error-memory` skill. Secret asla loglama.
 - **No-Update Records:** infra kayıtları `noupdate="0"` tutulur (infra-as-code). Farklı bir `noupdate="1"` kaydıyla karşılaşırsan değişiklik upgrade'te uygulanmaz — önce manifest/data stratejisini gözden geçir.
 - **Remote Audit:** `scripts/` altında XML-RPC audit scriptleri yaz; canlı doğrulamayı `odoo_19` MCP ile salt-okunur yap.

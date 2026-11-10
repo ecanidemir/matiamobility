@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Printable TR/US stock-count sheets (Count List buttons).
-         QWeb page + per-scope xlsx download; wording comes from the
-         server (TR page Turkish, US page English). -->
+         QWeb page + per-scope xlsx download.
          Full standalone page rendered by controllers/count_sheet.py.
          Four scope tabs (tekrmd / other / ncr / spare) switch the
          visible table on screen; printing outputs the visible tab.
-         All wording comes from the server (TR page Turkish, US page
-         English), so this template stays language-neutral. -->
+         All wording comes from the server, driven by user language. -->
     <template id="count_sheet_page" name="Stock Count Sheet">
         <html t-att-lang="sheet.get('lang', 'en')">
             <head>

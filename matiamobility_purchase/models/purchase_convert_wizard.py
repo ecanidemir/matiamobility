@@ -10,15 +10,15 @@ class PurchaseConvertWizard(models.TransientModel):
     """Ask vendor/price/date, then move the MO to subcontract purchase."""
 
     _name = "matiamobility.purchase.convert.wizard"
-    _description = "Fason Tedarik Seçimi"
+    _description = "Subcontract Vendor Selection"
 
     mo_id = fields.Many2one(
-        "mrp.production", string="Üretim Emri", required=True, ondelete="cascade"
+        "mrp.production", string="Manufacturing Order", required=True, ondelete="cascade"
     )
-    partner_id = fields.Many2one("res.partner", string="Tedarikçi", required=True)
-    price_unit = fields.Float(string="Birim Fiyat", default=0.0)
+    partner_id = fields.Many2one("res.partner", string="Vendor", required=True)
+    price_unit = fields.Float(string="Unit Price", default=0.0)
     date_planned = fields.Datetime(
-        string="Planlanan Tarih", default=lambda self: fields.Datetime.now()
+        string="Planned Date", default=lambda self: fields.Datetime.now()
     )
 
     def action_confirm(self):
@@ -28,7 +28,7 @@ class PurchaseConvertWizard(models.TransientModel):
         """
         self.ensure_one()
         if not self.partner_id:
-            raise UserError(_("Tedarikçi seçilmedi."))
+            raise UserError(_("No vendor selected."))
         po = self.mo_id._convert_to_subcontract_po(
             self.partner_id, self.price_unit, self.date_planned
         )

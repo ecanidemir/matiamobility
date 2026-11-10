@@ -668,3 +668,43 @@
   scratch'te QC kurulu degilse kapi sessiz kapali kalir (scratch'e `-i` sart).
 - Siradaki (ayri onayli): prod `Update now` + `matiamobility_manufacturing`
   Install 1.0.0 (stored alan `manual_duration` var: push->Update->Upgrade pes pese).
+
+## US 156 tamamlanmis MO geri yukleme (2026-11-10, staging + prod GECER)
+
+- Kok neden: 07.11'de `mo_del312.py` eski-formatli (`WHUS/MO/00006..00161`) ikizleri
+  zaten silmisken, 08.11 Tur-3 M (`tur3_M_ghost_delete.py`) kalan 156 gercek
+  `15-arsiv:WHUS/MO/...` kaydini hayalet sanip silmis; Dalga-3 senkronunda prod'dan da
+  dusmustu.
+- Geri yukleme (`scratch/restore_us_mo_stg.py`, `finish_us_mo_stg.py`,
+  `restore_us_mo_prod.py`, `verify_us_mo_parity.py`): 15'teki 156 `done` US MO
+  (`WHUS/MO/22-00001..26-00076`) once staging'e, ardindan prod'a iptal-arsiv kabugu
+  (`state=cancel`, `origin=15-arsiv:WHUS/MO/...`, gercek `date_start`/`date_deadline`)
+  olarak geri yuklendi + 150 Ingilizce uretilen-seri chatter notu (`<p>Serial(s) produced
+  in Odoo 15: ...</p>`) yazildi.
+- Dogrulama (STG == PRD birebir): US MO toplam 161 (156 cancel + 5 acik), alan farki 0,
+  bagli 18.543 `stock.move` tamami `cancel` (stok/kuant etkisi 0), MO seri chatter
+  TR 235 + EN 150 = 385/385, `WHUS/MO/23-00009` -> `16B08A06R` E2E zinciri kapali,
+  `SLC Sequence production` (id 33 + 2026 date_range id 12) `number_next=77` korundu.
+
+## Cift dil kapisi + planning TR cevirisi (2026-11-10, repo-only - push/commit YOK)
+
+- Kural kalici: ekranda gorunen HER metin kaynakta Ingilizce + `i18n/tr.po` Turkce
+  (AGENTS.md, `.agents/rules.md` §1, `dev_flow.md`, `/dev-flow` komutu, odoo-reviewer).
+  Kapi: `python scripts/lint_i18n.py` (0 hata olmadan push yok; `--strict` bos msgstr'yi
+  de hata sayar, `--list` kaynak metinleri doker). HOT.md'ye islenen `i18n-cift-dil-kurali` deseni.
+- Kapi su an 7 modulde 0 hata 0 uyari (normal + `--strict`).
+- `matiamobility_planning/i18n/tr.po` sifirdan yazildi (486 kayit, LF, dup 0):
+  model occurrence (`ir.model.fields*`, `ir.model,name`), code (`odoo-python`),
+  JS/OWL (`odoo-javascript` + `code:addons/...`). Paylasilan dizgilerde (Unknown/TR/US)
+  model + code cift occurrence (tek msgid, iki `#:`).
+- Kaynak tarafi duzeltmeler (planning 1.1.0 -> 1.2.0): sayim listesi artik kullanici
+  dilinden besleniyor (`company` yalnizca depoyu secer); JS bildirim/onay iletilerinin
+  tamami `_t()` + adlandirilmis yer tutucu (`%(n)s`, `%(items)s`); dinamik
+  `t-att-title` ifadeleri `_t()` donduren getter'lara tasindi (Bottleneck/BOM Level/
+  grup/tooltip). `t-att-title="r.top_breakdown or ..."` veri oldugu icin aynen durur.
+- Lint dersleri (kodlandi): `Selection` ilk argumani da etiket sayilir (pozisyonel);
+  `selection_add` dahil; alan cikarma yalniz `fields.X` cagrilarinda (domain listesi
+  yanlis-pozitif veriyordu); `t-att-*` dinamik attr regex disi (sadece duz attr);
+  tek tirnakli `_description` de toplanir.
+- Siradaki (ayri onayli): push -> panel Update now -> staging'de planning 1.2.0 Upgrade
+  + TR/EN gorunum teyidi -> prod Upgrade (stored alan yok, pencere riski yok).

@@ -9,7 +9,7 @@ sadece HTTP cevaplari ve dosya adlarini bilir. QWeb sablonu Faz 5'te
 import io
 from datetime import datetime
 
-from odoo import http
+from odoo import _, http
 from odoo.http import request
 
 try:
@@ -91,7 +91,7 @@ class MatiamobilityCountSheetController(http.Controller):
         if not xlsxwriter:
             lines = ['\ufeff' + '%s - %s' % (title, sheet.get(
                 'generated', ''))]
-            lines.append(';'.join(['No'] + list(headers)))
+            lines.append(';'.join([_('No')] + list(headers)))
             for row in rows:
                 lines.append(';'.join(
                     [str(row.get('no', ''))] + _cells(row)))
@@ -108,7 +108,7 @@ class MatiamobilityCountSheetController(http.Controller):
 
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
-        ws = workbook.add_worksheet('Count List')
+        ws = workbook.add_worksheet(_('Count List'))
         title_fmt = workbook.add_format({
             'bold': True, 'font_size': 14, 'font_color': '#1e293b'})
         info_fmt = workbook.add_format({
@@ -127,10 +127,10 @@ class MatiamobilityCountSheetController(http.Controller):
         ws.write(row_idx, 0, title, title_fmt)
         row_idx += 1
         ws.write(row_idx, 0, '%s | %s: %s' % (
-            sheet.get('generated', ''), 'Rows', len(rows)), info_fmt)
+            sheet.get('generated', ''), _('Rows'), len(rows)), info_fmt)
         row_idx += 2
         ws.set_row(row_idx, 28)
-        for col_idx, head in enumerate(['No'] + list(headers)):
+        for col_idx, head in enumerate([_('No')] + list(headers)):
             ws.write(row_idx, col_idx, head, header_fmt)
         row_idx += 1
         for row in rows:

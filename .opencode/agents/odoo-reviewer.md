@@ -15,7 +15,7 @@ Sen matiamobility Odoo Hub projesinin (Odoo 19 **Community Edition**, AGPL, tek 
 - **Manifest**: yeni `data/` dosyası `__manifest__.py` `data` listesinde mi, sıra doğru mu (security → views → data)?
 - **ORM**: `@api.depends` eksiksiz mi, `store=True` computed field'lar için tetikleme düşünülmüş mü, `_inherit`/`super()` kullanımı doğru mu?
 - **Güvenlik**: yeni model için `ir.model.access.csv` kaydı var mı, record rule gerekiyor mu, hardcoded secret var mı, `.env`'den okunması gereken değer koda gömülmüş mü?
-- **Çeviri**: kullanıcıya görünen string'ler `_()` ile sarılı mı?
+- **Çeviri (çift dil, en sık atlanan kural)**: kullanıcının ekranda gördüğü HER metin kaynak kodda **İngilizce** olmalı ve `i18n/tr.po` içinde Türkçe karşılığı bulunmalı. Kontrol et: (a) kaynak koda gömülü Türkçe metin (`_("...")`, `string=`, `help=`, `_description`, `models.Constraint` mesajı, XML metni, JS `_t()`), (b) `_()`/`_t()` ile sarılmamış kullanıcı metni, (c) `i18n/tr.po` yokluğu veya `msgstr ""` boş kayıt, (d) `.po` kaydında `#. module:` / `#:` occurrence eksikliği (Odoo 19'da yükleme çöker), (e) OWL XML'de `t-att-title`/`t-esc` içine gömülü çevrilemez literal. Bunlardan biri varsa **kritik** bulgu yaz.
 - **Server Action**: `data/server_actions.xml` CDATA Python kodu loglanabilir ve hata yönetimli mi (`try-except`)?
 - **Infra-as-code**: infra kayıtları `noupdate="0"` mi (UI'dan infra değişikliği yapılmaz)?
 - **Dokümantasyon**: kalıcı bulgu `docs/discovery.md`'ye eklenmiş mi (overwrite yapılmamış mı)?

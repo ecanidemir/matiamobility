@@ -57,7 +57,7 @@ export class CapacityDashboard extends Component {
     /* ---------- helpers ---------- */
 
     notify(message, title, type) {
-        this.notification.add(message, { title: title || "Error", type: type || "danger" });
+        this.notification.add(message, { title: title || _t("Error"), type: type || "danger" });
     }
 
     groupByKey(key) {
@@ -259,6 +259,36 @@ export class CapacityDashboard extends Component {
         this.state[flag] = !this.state[flag];
     }
 
+    /* ---------- translatable dynamic titles (t-att-title is not extracted) ---------- */
+
+    showBomQtyTitle() {
+        return this.state.show_bom_qty ? _t("Hide Usage Qty") : _t("Show Usage Qty");
+    }
+
+    showReservedTitle() {
+        return this.state.show_reserved ? _t("Hide Reserved") : _t("Show Reserved");
+    }
+
+    showNcrTitle() {
+        return this.state.show_ncr ? _t("Hide NCR") : _t("Show NCR");
+    }
+
+    bottleneckTitle(product) {
+        return _t("Bottleneck: %(p)s", { p: product });
+    }
+
+    groupToggleTitle(key) {
+        return this.state.hidden_groups[key] ? _t("Show this BOM group") : _t("Hide this BOM group (also excluded from Excel export)");
+    }
+
+    subBomTitle(item) {
+        return !item._isCycle && item.has_bom ? _t("Click to view sub-assembly BOM components") : "";
+    }
+
+    bomLevelTitle(item) {
+        return _t("BOM Level %(n)s", { n: item._level });
+    }
+
     async addColumn() {
         const raw = (this.state.newTarget || "").trim();
         if (this.state.dynamic_targets.length >= 3) {
@@ -455,7 +485,7 @@ export class CapacityDashboard extends Component {
             this.state.expanding = false;
         }
         if (fails) {
-            this.notification.add(fails + " " + _t("sub-assemblies could not be loaded."), {
+            this.notification.add(_t("%(n)s sub-assemblies could not be loaded.", { n: fails }), {
                 title: _t("Partially Expanded"), type: "warning",
             });
         } else {

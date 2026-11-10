@@ -1,0 +1,295 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* matiamobility_purchase
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-10 00:00+0000\n"
+"PO-Revision-Date: 2026-11-10 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: \n"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order__x_sub_missing_count
+msgid "Subcontract Missing Items"
+msgstr "Eksik Fason Kalemleri"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order__x_sub_missing_summary
+msgid "Subcontract Missing Summary"
+msgstr "Eksik Fason Özeti"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order__x_convertible_to_mo
+msgid "Convertible to In-House MO"
+msgstr "İçeride Üretime Çevrilebilir"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order__x_has_subcontract_bom
+msgid "Has Subcontract BOM (Deprecated)"
+msgstr "Fason Reçetesi Var (Kullanımdan Kalktı)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_mrp_production__x_convertible_to_sub
+msgid "Convertible to Subcontract"
+msgstr "Fasona Çevrilebilir"
+
+#. module: matiamobility_purchase
+#: model:ir.model,name:matiamobility_purchase.model_matiamobility_purchase_convert_wizard
+msgid "Subcontract Vendor Selection"
+msgstr "Fason Tedarikçi Seçimi"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_convert_wizard__mo_id
+msgid "Manufacturing Order"
+msgstr "Üretim Emri"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_convert_wizard__partner_id
+msgid "Vendor"
+msgstr "Tedarikçi"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_convert_wizard__price_unit
+msgid "Unit Price"
+msgstr "Birim Fiyat"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_convert_wizard__date_planned
+msgid "Planned Date"
+msgstr "Planlanan Tarih"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_form_subcontract
+msgid "Resupply Missing"
+msgstr "Eksikleri İkmal Et"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_form_convert_line
+msgid "Produce In-House"
+msgstr "İçeride Üret"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_mrp_production_form_convert
+msgid "Convert to Subcontract"
+msgstr "Fasona Çevir"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_convert_wizard_form
+msgid "Convert to Subcontract Purchase"
+msgstr "Fason Satın Almaya Çevir"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_convert_wizard_form
+msgid "Create Subcontract PO"
+msgstr "Fason Satın Alma Emri Oluştur"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_convert_wizard_form
+msgid "Cancel"
+msgstr "İptal"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/common.py:0
+msgid "Conversion is disabled for this company."
+msgstr "Bu şirket için dönüşüm devre dışı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/common.py:0
+msgid "Conversion is disabled for products in category %s."
+msgstr "%s kategorisindeki ürünler için dönüşüm devre dışı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/common.py:0
+msgid "BOM %s has no components; nothing to copy."
+msgstr "%s reçetesinde bileşen yok; kopyalanacak bir şey yok."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/common.py:0
+msgid "BOM %s has by-products; cannot create a subcontract copy (Odoo does not allow by-products on subcontract BOMs)."
+msgstr "%s reçetesinde yan ürün var; fason kopyası oluşturulamaz (Odoo fason reçetelerde yan ürüne izin vermez)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/mrp_production.py:0
+msgid "Product %s has no BOM; component list not found for subcontracting."
+msgstr "%s ürününün reçetesi yok; fason üretim için bileşen listesi bulunamadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/mrp_production.py:0
+msgid "This MO is already a subcontract manufacturing order."
+msgstr "Bu üretim emri zaten bir fason üretim emridir."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/mrp_production.py:0
+msgid "This MO can no longer be converted (state: %s)."
+msgstr "Bu üretim emri artık dönüştürülemez (durum: %s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/mrp_production.py:0
+msgid "This MO already has produced quantities; please close it manually first."
+msgstr "Bu üretim emrinde üretilmiş miktar var; lütfen önce elle kapatın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/mrp_production.py:0
+msgid "This MO has consumed raw materials; please return them manually first."
+msgstr "Bu üretim emri hammadde tüketti; lütfen önce elle iade edin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/mrp_production.py:0
+msgid "Subcontract BOM automatically created: %s (%s components, no operations)."
+msgstr "Fason reçetesi otomatik oluşturuldu: %s (%s bileşen, operasyon yok)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/mrp_production.py:0
+msgid "Quantity to convert is zero; no action taken."
+msgstr "Dönüştürülecek miktar sıfır; işlem yapılmadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/mrp_production.py:0
+msgid "Moved to subcontract purchase from MO %s."
+msgstr "%s üretim emrinden fason satın almaya taşındı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/mrp_production.py:0
+msgid "Moved to subcontract purchase: %s"
+msgstr "Fason satın almaya taşındı: %s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_convert_wizard.py:0
+msgid "No vendor selected."
+msgstr "Tedarikçi seçilmedi."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "No missing subcontract components found to send."
+msgstr "Gönderilecek eksik fason bileşeni bulunamadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "No suitable Resupply operation type found."
+msgstr "Uygun İkmal operasyon tipi bulunamadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Source or destination location is missing on the Resupply operation type."
+msgstr "İkmal operasyon tipinde kaynak veya hedef konum eksik."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Subcontract missing components resupplied: %s"
+msgstr "Eksik fason bileşenleri ikmal edildi: %s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Only product lines can be converted to in-house manufacturing."
+msgstr "Yalnızca ürün satırları içeride üretime dönüştürülebilir."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "This line can no longer be converted (PO state: %s)."
+msgstr "Bu satır artık dönüştürülemez (satın alma durumu: %s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Product %s has no BOM; component list not found for in-house manufacturing."
+msgstr "%s ürününün reçetesi yok; içeride üretim için bileşen listesi bulunamadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Subcontract BOM automatically created for %s: %s (%s components, no operations)."
+msgstr "%s için fason reçetesi otomatik oluşturuldu: %s (%s bileşen, operasyon yok)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "In-house BOM automatically created for %s: %s (%s components, single-step without operations)."
+msgstr "%s için içeride üretim reçetesi otomatik oluşturuldu: %s (%s bileşen, operasyonsuz tek adım)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Line %s moved to in-house manufacturing: %s"
+msgstr "%s satırı içeride üretime taşındı: %s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Line %s moved to in-house manufacturing (will not be received): %s"
+msgstr "%s satırı içeride üretime taşındı (teslim alınmayacak): %s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Line %s already has received quantities; please return them manually first."
+msgstr "%s satırında teslim alınmış miktar var; lütfen önce elle iade edin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Subcontract MO for line %s was not found; please close it manually first."
+msgstr "%s satırının fason üretim emri bulunamadı; lütfen önce elle kapatın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Subcontract MO for %s is already done (%s); please handle it manually first."
+msgstr "%s için fason üretim emri zaten tamamlanmış (%s); lütfen önce elle işleyin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Subcontract MO for %s has produced quantities (%s); please close it manually first."
+msgstr "%s için fason üretim emrinde üretilmiş miktar var (%s); lütfen önce elle kapatın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Components for %s are already consumed at subcontractor (done); please return them manually first."
+msgstr "%s için bileşenler fasoncuda tüketilmiş (tamamlandı); lütfen önce elle iade edin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Components for %s have already been sent to the subcontractor (done RES); please return them manually first."
+msgstr "%s için bileşenler fasoncuya gönderilmiş (tamamlanmış ikmal); lütfen önce elle iade edin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "No suitable manufacturing operation type found."
+msgstr "Uygun üretim operasyon tipi bulunamadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Moved to in-house manufacturing from PO line %s."
+msgstr "%s satın alma satırından içeride üretime taşındı."

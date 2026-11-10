@@ -50,19 +50,19 @@
                         <i class="fa fa-minus-square-o mr-1"></i> Collapse All BOMs
                     </button>
 
-                    <button class="btn btn-secondary btn-sm" t-att-title="state.show_bom_qty ? 'Hide Usage Qty' : 'Show Usage Qty'" t-on-click="() => this.toggleFlag('show_bom_qty')">
+                    <button class="btn btn-secondary btn-sm" t-att-title="showBomQtyTitle()" t-on-click="() => this.toggleFlag('show_bom_qty')">
                         <i t-attf-class="fa #{state.show_bom_qty ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>
                         <span t-if="state.show_bom_qty">Hide Usage Qty</span>
                         <span t-else="">Show Usage Qty</span>
                     </button>
 
-                    <button class="btn btn-secondary btn-sm" t-att-title="state.show_reserved ? 'Hide Reserved' : 'Show Reserved'" t-on-click="() => this.toggleFlag('show_reserved')">
+                    <button class="btn btn-secondary btn-sm" t-att-title="showReservedTitle()" t-on-click="() => this.toggleFlag('show_reserved')">
                         <i t-attf-class="fa #{state.show_reserved ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>
                         <span t-if="state.show_reserved">Hide Reserved</span>
                         <span t-else="">Show Reserved</span>
                     </button>
 
-                    <button class="btn btn-secondary btn-sm" t-att-title="state.show_ncr ? 'Hide NCR Storage' : 'Show NCR Storage'" t-on-click="() => this.toggleFlag('show_ncr')">
+                    <button class="btn btn-secondary btn-sm" t-att-title="showNcrTitle()" t-on-click="() => this.toggleFlag('show_ncr')">
                         <i t-attf-class="fa #{state.show_ncr ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>
                         <span t-if="state.show_ncr">Hide NCR</span>
                         <span t-else="">Show NCR</span>
@@ -105,7 +105,7 @@
                             <t t-if="base_grp"><t t-esc="base_grp.min_devices"/> Units</t>
                             <t t-else="">-</t>
                         </div>
-                        <div class="kpi-sub" t-if="base_grp" t-att-title="'Bottleneck: ' + base_grp.bottleneck_product">
+                        <div class="kpi-sub" t-if="base_grp" t-att-title="bottleneckTitle(base_grp.bottleneck_product)">
                             Bottleneck: <t t-esc="base_grp.bottleneck_product"/>
                         </div>
                     </div>
@@ -120,7 +120,7 @@
                             <t t-if="outdoor_grp"><t t-esc="outdoor_grp.min_devices"/> Units</t>
                             <t t-else="">-</t>
                         </div>
-                        <div class="kpi-sub" t-if="outdoor_grp" t-att-title="'Bottleneck: ' + outdoor_grp.bottleneck_product">
+                        <div class="kpi-sub" t-if="outdoor_grp" t-att-title="bottleneckTitle(outdoor_grp.bottleneck_product)">
                             Bottleneck: <t t-esc="outdoor_grp.bottleneck_product"/>
                         </div>
                     </div>
@@ -135,7 +135,7 @@
                             <t t-if="seat_grp"><t t-esc="seat_grp.min_devices"/> Units</t>
                             <t t-else="">-</t>
                         </div>
-                        <div class="kpi-sub" t-if="seat_grp" t-att-title="'Bottleneck: ' + seat_grp.bottleneck_product">
+                        <div class="kpi-sub" t-if="seat_grp" t-att-title="bottleneckTitle(seat_grp.bottleneck_product)">
                             Bottleneck: <t t-esc="seat_grp.bottleneck_product"/>
                         </div>
                     </div>
@@ -150,7 +150,7 @@
                             <t t-if="screws_grp"><t t-esc="screws_grp.min_devices"/> Units</t>
                             <t t-else="">-</t>
                         </div>
-                        <div class="kpi-sub" t-if="screws_grp" t-att-title="'Bottleneck: ' + screws_grp.bottleneck_product">
+                        <div class="kpi-sub" t-if="screws_grp" t-att-title="bottleneckTitle(screws_grp.bottleneck_product)">
                             Bottleneck: <t t-esc="screws_grp.bottleneck_product"/>
                         </div>
                     </div>
@@ -238,7 +238,7 @@
                                             </span>
                                             <button type="button"
                                                     t-attf-class="btn btn-sm ml-2 #{state.hidden_groups[group.key] ? 'msp-btn-group-show' : 'msp-btn-group-hide'}"
-                                                    t-att-title="state.hidden_groups[group.key] ? 'Show this BOM group' : 'Hide this BOM group (also excluded from Excel export)'"
+                                                    t-att-title="groupToggleTitle(group.key)"
                                                     t-on-click="() => this.toggleGroup(group.key)"
                                                     style="padding:1px 10px; font-size:0.75rem; font-weight:600;">
                                                 <t t-if="state.hidden_groups[group.key]">
@@ -286,14 +286,14 @@
                     </t>
                     <span t-if="item.product_code" class="prod-code">[<t t-esc="item.product_code"/>]</span>
                     <span class="prod-name" t-att-class="(!item._isCycle and item.has_bom) ? 'cursor-pointer' : ''"
-                          t-att-title="(!item._isCycle and item.has_bom) ? 'Click to show BOM components' : ''"
+                          t-att-title="subBomTitle(item)"
                           t-on-click="() => this.toggleSubBom(item)">
                         <t t-esc="item.product_name"/>
                     </span>
                     <t t-if="!item._isCycle and item.has_bom">
                         <span class="badge badge-light text-muted border ml-1" style="font-size:0.65rem;" title="Has Sub-Assembly BOM">BOM</span>
                     </t>
-                    <span t-if="item._level > 0" t-attf-class="msp-level-badge msp-lvl-#{item._level > 8 ? 8 : item._level}" t-att-title="'BOM Level ' + item._level">L<t t-esc="item._level"/></span>
+                    <span t-if="item._level > 0" t-attf-class="msp-level-badge msp-lvl-#{item._level > 8 ? 8 : item._level}" t-att-title="bomLevelTitle(item)">L<t t-esc="item._level"/></span>
                 </td>
 
                 <td t-if="state.show_bom_qty" class="td-bom-qty">

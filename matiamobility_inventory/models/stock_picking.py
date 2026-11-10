@@ -29,7 +29,7 @@ class StockPicking(models.Model):
             lambda m: m.state not in ("done", "cancel")
         )
         if not open_moves:
-            raise UserError(_("Sıfırlanacak açık satır yok."))
+            raise UserError(_("There are no open lines to clear."))
         for move in open_moves:
             move.quantity = 0
             move.move_line_ids.filtered(

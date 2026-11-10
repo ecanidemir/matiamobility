@@ -44,13 +44,13 @@ class IrModuleModule(models.Model):
         )
         modules = candidates.filtered(lambda m: m.name.startswith(_MATIA_PREFIX))
         if not modules:
-            message = _("Yukseltilecek Matia modulu bulunamadi.")
+            message = _("No installed Matia module found to upgrade.")
             _logger.info("Matia uygulamalarini guncelle: %s", message)
             return {
                 "type": "ir.actions.client",
                 "tag": "display_notification",
                 "params": {
-                    "title": _("Matia Uygulamalari"),
+                    "title": _("Matia Apps"),
                     "message": message,
                     "type": "warning",
                     "sticky": False,

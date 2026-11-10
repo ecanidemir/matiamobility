@@ -31,11 +31,11 @@ def conversion_block_reason(company, product):
     @return: False when allowed, else the reason (translated).
     """
     if company and (company.country_id.code or "").upper() == CONVERSION_BLOCKED_COUNTRY:
-        return _("Dönüşüm bu şirkette kapalı.")
+        return _("Conversion is disabled for this company.")
     categ = product.product_tmpl_id.categ_id if product else False
     while categ:
         if (categ.name or "").strip().casefold() == CONVERSION_BLOCKED_CATEGORY.casefold():
-            return _("%s kategorisindeki ürünlerde dönüşüm kapalı.") % categ.name
+            return _("Conversion is disabled for products in category %s.") % categ.name
         categ = categ.parent_id
     return False
 
@@ -86,12 +86,12 @@ def copy_bom_for_type(env, source, target_type, subcontractor=False):
     """
     if not source.bom_line_ids:
         raise UserError(
-            _("%s BOM'unda bileşen yok, kopyalanacak liste bulunamadı.")
+            _("BOM %s has no components; nothing to copy.")
             % source.display_name
         )
     if target_type == "subcontract" and source.byproduct_ids:
         raise UserError(
-            _("%s BOM'unda yan ürün var, fason kopya açılamaz (Odoo fason BOM'da yan ürüne izin vermez).")
+            _("BOM %s has by-products; cannot create a subcontract copy (Odoo does not allow by-products on subcontract BOMs).")
             % source.display_name
         )
     vals = {

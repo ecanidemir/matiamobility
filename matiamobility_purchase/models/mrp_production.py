@@ -22,7 +22,7 @@ class MrpProduction(models.Model):
     _inherit = "mrp.production"
 
     x_convertible_to_sub = fields.Boolean(
-        string="Fasona Uygun",
+        string="Convertible to Subcontract",
         compute="_compute_x_convertible_to_sub",
         store=False,
     )
@@ -71,7 +71,7 @@ class MrpProduction(models.Model):
                 sub_bom = self.bom_id
             elif not (self.bom_id and self.bom_id.type == "normal"):
                 raise UserError(
-                    _("%s ürününün BOM'u yok, fason için bileşen listesi bulunamadı.")
+                    _("Product %s has no BOM; component list not found for subcontracting.")
                     % finished.display_name
                 )
         partner, price = self._find_previous_vendor(finished)
@@ -102,10 +102,10 @@ class MrpProduction(models.Model):
         """
         self.ensure_one()
         if self.subcontractor_id:
-            raise UserError(_("Bu ÜE zaten fason üretim."))
+            raise UserError(_("This MO is already a subcontract manufacturing order."))
         if self.state in ("done", "cancel"):
             raise UserError(
-                _("Bu ÜE artık taşınamaz (durum: %s).") % self.state
+                _("This MO can no longer be converted (state: %s).") % self.state
             )
         blocked = conversion_block_reason(self.company_id, self.product_id)
         if blocked:
@@ -118,10 +118,10 @@ class MrpProduction(models.Model):
             )
             > 0
         ):
-            raise UserError(_("Bu ÜE'de üretim var, önce manuel kapatın."))
+            raise UserError(_("This MO already has produced quantities; please close it manually first."))
         if any(m.state == "done" for m in self.move_raw_ids):
             raise UserError(
-                _("Bu ÜE'nin çekilmiş hammaddesi var, önce manuel iade gerekir.")
+                _("This MO has consumed raw materials; please return them manually first.")
             )
 
     def _find_previous_vendor(self, finished):
@@ -188,19 +188,19 @@ class MrpProduction(models.Model):
         if not sub_bom:
             if not (self.bom_id and self.bom_id.type == "normal"):
                 raise UserError(
-                    _("%s ürününün BOM'u yok, fason için bileşen listesi bulunamadı.")
+                    _("Product %s has no BOM; component list not found for subcontracting.")
                     % finished.display_name
                 )
             sub_bom = copy_bom_for_type(
                 self.env, self.bom_id, "subcontract", subcontractor=partner
             )
             self.message_post(
-                body=_("Fason BOM otomatik açıldı: %s (%s bileşen, operasyonsuz).")
+                body=_("Subcontract BOM automatically created: %s (%s components, no operations).")
                 % (sub_bom.display_name, len(sub_bom.bom_line_ids)),
             )
         buy_qty = self.product_qty - self.qty_produced
         if self.product_uom_id.compare(buy_qty, 0.0) <= 0:
-            raise UserError(_("Taşınacak miktar sıfır, işlem yapılmadı."))
+            raise UserError(_("Quantity to convert is zero; no action taken."))
         po = self.env["purchase.order"].create(
             {
                 "partner_id": partner.id,
@@ -222,10 +222,10 @@ class MrpProduction(models.Model):
             }
         )
         po.message_post(
-            body=_("%s ÜE'sinden fason temine taşındı.") % self.name,
+            body=_("Moved to subcontract purchase from MO %s.") % self.name,
         )
         self.action_cancel()
         self.message_post(
-            body=_("Fason temine taşındı: %s") % po.name,
+            body=_("Moved to subcontract purchase: %s") % po.name,
         )
         return po

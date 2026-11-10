@@ -4,7 +4,7 @@
         <field name="name">matiamobility.purchase.convert.wizard.form</field>
         <field name="model">matiamobility.purchase.convert.wizard</field>
         <field name="arch" type="xml">
-            <form>
+            <form string="Convert to Subcontract Purchase">
                 <group>
                     <field name="mo_id" readonly="True"/>
                     <field name="partner_id"/>
@@ -14,11 +14,11 @@
                 <footer>
                     <button
                         name="action_confirm"
-                        string="Fason PO Aç"
+                        string="Create Subcontract PO"
                         type="object"
                         class="btn-primary"
                     />
-                    <button string="Vazgeç" special="cancel"/>
+                    <button string="Cancel" special="cancel"/>
                 </footer>
             </form>
         </field>

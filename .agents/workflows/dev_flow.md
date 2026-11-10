@@ -24,12 +24,14 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her
 - **Manifest guncelle**: Yeni `data` dosyasi eklendiyse `__manifest__.py` `data` listesine ekle (sira onemli: security -> views -> data).
 - **External dependency**: Yeni Python paketi gerekirse `external_dependencies: {"python": [...]}` ekle.
 - **Skill-first**: Odoo Python/XML yazmadan ONCE ilgili skill'i yukle (odoo-19, odoo-dev, ...); supheli alan/yapi icin `fields_get` ile dogrula.
+- **Cift dil (EN + TR, ZORUNLU)**: Ekranda gorunen her metin kaynak kodda Ingilizce yazilir (`_()`, `string=`, `help=`, `_description`, XML metinleri, JS `_t()`) ve modulun `i18n/tr.po` dosyasina Turkce karsiligi eklenir. Yeni modulde `i18n/tr.po` dosyasini da olustur. Odoo 19'da her `.po` kaydinda `#. module:` + `#:` zorunlu.
 
 ## 3. Test
 
 - **Otomatik test**: modul `tests/` (TransactionCase, rollback'li). Recete + N>0 kurali: `odoo19-core` `modules/testing.md`. Manuel akis testleri tamamlayici.
 - **Dogrulama**: `odoo_19` MCP ile `search_read`/`fields_get` uzerinden veri dogrula (`aggregate_records` `__count` Fault verir — dagilim icin `search_records` kullan).
 - **Computed field kontrolu**: `stored=True` computed field degisti ise Server Action ile `modified()` tetikle.
+- **i18n kapisi**: `python scripts/lint_i18n.py` 0 hata verene kadar duzelt. (kaynak Ingilizce + `i18n/tr.po` Turkce tam).
 - **Master veri (F2)**: 15'ten okuma `MATIA_*` User-env ile salt-okunur XML-RPC; 19'a yazma `odoo_19` MCP (preview -> validate -> execute, her yazma ayri onayli).
 
 ## 4. Dokumantasyon
@@ -58,3 +60,4 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her
 - Oturumda duzeltilen her hata `log_error` tool'u (`/log-error`) ile kayda girmis mi? Girilmemisse simdi cagir.
 - `powershell -File scripts/lint_error_log.ps1` temiz mi? `[auto]` birikmisse kurate et, secret suphesi varsa temizle.
 - 3. tekrara ulasan desen `HOT.md`'ye terfi etti mi?
+- **i18n kapisi temiz mi?** `python scripts/lint_i18n.py` (0 hata). Degilse once cevirileri tamamla, sonra push.

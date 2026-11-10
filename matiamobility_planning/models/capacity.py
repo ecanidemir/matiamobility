@@ -1015,47 +1015,30 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
         if company not in ('tr', 'us'):
             raise UserError(_("Count sheet company must be 'tr' or 'us'."))
         is_tr = company == 'tr'
-        if is_tr:
-            labels = {
-                'lang': 'tr',
-                'title': 'TR Stok Sayım Listesi',
-                'print_label': 'Yazdır',
-                'excel_label': "Excel'e Aktar",
-                'empty_label': 'Kayıt yok',
-                'file_base': 'TekRMD_TR_Sayim_Listesi',
-                'scope_titles': {
-                    'tekrmd': 'Stok - TekRMD (4 BOM)',
-                    'other': 'Stok - Diğer Parçalar',
-                    'ncr': 'NCR',
-                    'spare': 'Spare',
-                },
-                'tekrmd_headers': ['Kod', 'Ürün Adı', 'Kategori',
-                                   'Depo / Lokasyon', 'Miktar',
-                                   'Lot/Seri'],
-                'plain_headers': ['Kod', 'Ürün Adı', 'Depo / Lokasyon',
-                                  'Miktar', 'Lot/Seri'],
-            }
-        else:
-            labels = {
-                'lang': 'en',
-                'title': 'US Stock Count List',
-                'print_label': 'Print',
-                'excel_label': 'Export Excel',
-                'empty_label': 'No records',
-                'file_base': 'TekRMD_US_Count_List',
-                'scope_titles': {
-                    'tekrmd': 'Stock - TekRMD (4 BOMs)',
-                    'other': 'Stock - Other Parts',
-                    'ncr': 'NCR',
-                    'spare': 'Spare',
-                },
-                'tekrmd_headers': ['Code', 'Product Name', 'Category',
-                                   'Warehouse Location', 'Quantity',
-                                   'Lot/Serial'],
-                'plain_headers': ['Code', 'Product Name',
-                                   'Warehouse Location', 'Quantity',
-                                   'Lot/Serial'],
-            }
+        title = _("TR Stock Count List") if is_tr else _("US Stock Count List")
+        file_base = 'TekRMD_TR_Count_List' if is_tr else 'TekRMD_US_Count_List'
+        labels = {
+            'lang': (self.env.lang or 'en_US').split('_')[0],
+            'title': title,
+            'print_label': _("Print"),
+            'excel_label': _("Export Excel"),
+            'empty_label': _("No records"),
+            'file_base': file_base,
+            'scope_titles': {
+                'tekrmd': _("Stock - TekRMD (4 BOMs)"),
+                'other': _("Stock - Other Parts"),
+                'ncr': _("NCR"),
+                'spare': _("Spare"),
+            },
+            'tekrmd_headers': [
+                _("Code"), _("Product Name"), _("Category"),
+                _("Warehouse Location"), _("Quantity"), _("Lot/Serial"),
+            ],
+            'plain_headers': [
+                _("Code"), _("Product Name"), _("Warehouse Location"),
+                _("Quantity"), _("Lot/Serial"),
+            ],
+        }
         env_sudo = _cap_sudo_env(self)
         tr_id, us_id = _cap_company_ids(env_sudo)
         mark = 'WHTR' if is_tr else 'WHUS'

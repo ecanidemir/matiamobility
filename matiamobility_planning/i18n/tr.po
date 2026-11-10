@@ -1,0 +1,2884 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* matiamobility_planning
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-10 00:00+0000\n"
+"PO-Revision-Date: 2026-11-10 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: \n"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "%d RFQ group(s), %d open line(s) shown, %d skipped (covered/no supplier/zero qty/make-with-MO). %d draft RFQ(s), %d MO(s) already linked to the plan."
+msgstr "%d RFQ grubu, %d açık satır gösterildi, %d atlandı (karşılanan/tedarikçisiz/sıfır miktar/MO'lu). %d taslak RFQ, %d MO zaten plana bağlı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/purchase_watcher.py:0
+msgid "%s was cancelled after release rev %s. Check the tracking screen and revise the plan if needed."
+msgstr "%s, yayın rev %s sonrasında iptal edildi. Takip ekranını kontrol edip gerekiyorsa planı revize edin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/purchase_watcher.py:0
+msgid "%s was deleted after release rev %s. Check the tracking screen and revise the plan if needed."
+msgstr "%s, yayın rev %s sonrasında silindi. Takip ekranını kontrol edip gerekiyorsa planı revize edin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "(Max 3 columns, remaining:"
+msgstr "(En fazla 3 sütun, kalan:"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "(WHTR/Stock)"
+msgstr "(WHTR/Stok)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "(WHUS/Stock)"
+msgstr "(WHUS/Stok)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "(empty)"
+msgstr "(boş)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "(incl. reserved)"
+msgstr "(rezerve dahil)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "(new: %s%s)"
+msgstr "(yeni: %s%s)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "(was %s, now %s%s)"
+msgstr "(önce %s, şimdi %s%s)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "... and %d more parents"
+msgstr "... ve %d üst kalem daha"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "/ set"
+msgstr "/ set"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "A linked RFQ/PO changed — revision needed."
+msgstr "Bağlı RFQ/PO değişti — revizyon gerekli."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Action"
+msgstr "İşlem"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Admin only actions hidden."
+msgstr "Yalnızca yönetici işlemleri gizli."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Admin only."
+msgstr "Yalnızca yönetici."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Admin only. Live bottom-up cost per 1-device set; corrected prices win over the last purchase."
+msgstr "Yalnızca yönetici. 1 cihazlık sete canlı aşağıdan yukarı maliyet; düzeltilmiş fiyatlar son satın almayı ezer."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Admin only: releasing requires the administrators group."
+msgstr "Yalnızca yönetici: yayın için yöneticiler grubu gerekir."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "All"
+msgstr "Tümü"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "All available sub-assembly BOMs have been expanded."
+msgstr "Tüm mevcut alt montaj BOM'ları açıldı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "All sub-assembly BOMs have been collapsed."
+msgstr "Tüm alt montaj BOM'ları kapatıldı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Already Added"
+msgstr "Zaten Eklendi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "An error occurred while fetching stock data."
+msgstr "Stok verisi alınırken hata oluştu."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Assign a seller first."
+msgstr "Önce bir satıcı atayın."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "At least one location (TR or USA) must be selected for calculation!"
+msgstr "Hesaplama için en az bir konum (TR veya ABD) seçilmeli!"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "At least one location (TR or USA) must be selected!"
+msgstr "En az bir konum (TR veya ABD) seçilmeli!"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Attention only"
+msgstr "Yalnızca dikkat gerekenler"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "BOM"
+msgstr "BOM"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "BOM detail from %s:"
+msgstr "%s için BOM detayı:"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Base"
+msgstr "Baz"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Base (Common Parts)"
+msgstr "Baz (Ortak Parçalar)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Base + Outdoor"
+msgstr "Baz + Dış"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Base + Screws"
+msgstr "Baz + Vida"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Base + Screws + Outdoor"
+msgstr "Baz + Vida + Dış"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Base + Screws + Outdoor + Seat"
+msgstr "Baz + Vida + Dış + Oturak"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Base + Screws + Seat"
+msgstr "Baz + Vida + Oturak"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Base + Seat"
+msgstr "Baz + Oturak"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Busy"
+msgstr "Meşgul"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_line__route_type__buy
+msgid "Buy"
+msgstr "Satın Al"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Cancel"
+msgstr "İptal"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "Capacity sheet as a separate sheet"
+msgstr "Kapasite sayfası ayrı bir sayfa olarak"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Category"
+msgstr "Kategori"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Circular BOM — already present above, not expanded deeper"
+msgstr "Döngüsel BOM — yukarıda zaten var, daha derine açılmadı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Clear the search first: expanding always covers the full tree."
+msgstr "Önce aramayı temizleyin: genişletme her zaman tüm ağacı kapsar."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Click column headers to sort"
+msgstr "Sıralamak için sütun başlıklarına tıklayın"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Click to view sub-assembly BOM components"
+msgstr "Alt montaj BOM bileşenlerini görmek için tıklayın"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Close"
+msgstr "Kapat"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_plan__release_state__closed
+msgid "Closed"
+msgstr "Kapalı"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Code"
+msgstr "Kod"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Code or name"
+msgstr "Kod veya ad"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Collapse all sub-assembly BOMs"
+msgstr "Tüm alt montaj BOM'larını kapat"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Collapsed"
+msgstr "Kapatıldı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Column Exists"
+msgstr "Sütun Mevcut"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Common Screws"
+msgstr "Ortak Vidalar"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__last_company_id
+msgid "Company of the last purchase (TR or USA)."
+msgstr "Son satın almanın şirketi (TR veya ABD)."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Confirm RFQs"
+msgstr "RFQ'ları Onayla"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Confirm all"
+msgstr "Tümünü Onayla"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Confirm all drafts"
+msgstr "Tüm taslakları onayla"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Confirm all drafts?"
+msgstr "Tüm taslaklar onaylansın mı?"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Confirm every draft RFQ of this release? This sends the orders to suppliers."
+msgstr "Bu yayındaki tüm taslak RFQ'lar onaylansın mı? Bu, siparişleri tedarikçilere gönderir."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Copy Std ("
+msgstr "Std Kopyala ("
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__built_target_json
+msgid "Copy of target_json the lines were built from. Tree rebuild is skipped when it still matches."
+msgstr "Satırların kurulduğu target_json kopyası. Hâlâ eşleşiyorsa ağaç yeniden kurulmaz."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Copy the computed USD into Corrected for the checked rows (overwrites)"
+msgstr "Hesaplanan USD'yi işaretli satırlar için Düzeltilmiş'e kopyala (üzerine yazar)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Copy the standard-price USD into Corrected for the checked rows (overwrites)"
+msgstr "Standart fiyat USD'sini işaretli satırlar için Düzeltilmiş'e kopyala (üzerine yazar)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Corrected USD"
+msgstr "Düzeltilmiş USD"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Corrected price cannot be negative."
+msgstr "Düzeltilmiş fiyat negatif olamaz."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "Could not create the manufacturing order; see server log."
+msgstr "Üretim emri oluşturulamadı; sunucu günlüğüne bakın."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "Could not create the plan. Please try again."
+msgstr "Plan oluşturulamadı. Lütfen tekrar deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "Could not create the study. Please try again."
+msgstr "Çalışma oluşturulamadı. Lütfen tekrar deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Could not delete the manual prices. Please try again."
+msgstr "Manuel fiyatlar silinemedi. Lütfen tekrar deneyin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Could not load sub-assembly BOM components."
+msgstr "Alt montaj BOM bileşenleri yüklenemedi."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_tree.py:0
+msgid "Could not save the Needed numbers. Please try again."
+msgstr "İhtiyaç adetleri kaydedilemedi. Lütfen tekrar deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Could not save the manual price for %s. Please try again."
+msgstr "%s için manuel fiyat kaydedilemedi. Lütfen tekrar deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "Could not save the study. Please try again."
+msgstr "Çalışma kaydedilemedi. Lütfen tekrar deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/count_sheet.py:0
+msgid "Count List"
+msgstr "Sayım Listesi"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Count sheet company must be 'tr' or 'us'."
+msgstr "Sayım listesi şirketi 'tr' veya 'us' olmalı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Covered"
+msgstr "Karşılandı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Create MO"
+msgstr "MO Oluştur"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Create RFQs and MOs for the open lines and lock the plan?"
+msgstr "Açık satırlar için RFQ ve MO oluşturulup plan kilitlensin mi?"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Create new"
+msgstr "Yeni oluştur"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "Currency conversion failed for %s: no usable rate from %s to %s. Set the rate and run supplier preview again."
+msgstr "%s için para birimi çevrimi başarısız: %s → %s kuru yok. Kuru girip tedarikçi önizlemeyi yeniden çalıştırın."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Cycle: already in this branch"
+msgstr "Döngü: zaten bu dalda"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Dashboard confirm by %s: %d RFQ(s) confirmed%s%s."
+msgstr "Panel onayı (%s): %d RFQ onaylandı%s%s."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Data Loading Error"
+msgstr "Veri Yükleme Hatası"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Deeper BOM levels have their own colors"
+msgstr "Derin BOM seviyelerinin kendi renkleri var"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Delete the overrides of the checked rows"
+msgstr "İşaretli satırların manuel değerlerini sil"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "Device Capacity"
+msgstr "Cihaz Kapasitesi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Devices Needed"
+msgstr "Gerekli Cihaz"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Devices target column is already in the table."
+msgstr "Cihaz hedef sütunu zaten tabloda."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_plan__release_state__draft
+msgid "Draft"
+msgstr "Taslak"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_plan__state__draft
+msgid "Draft (qty entry)"
+msgstr "Taslak (adet girişi)"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__mo_id
+msgid "Draft MO created from this make line (if any)."
+msgstr "Bu üretim satırından açılan taslak MO (varsa)."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__mo_ids
+msgid "Draft MOs created from this plan (make lines). Existing records are never deleted by this module."
+msgstr "Bu plandan açılan taslak MO'lar (üretim satırları). Mevcut kayıtlar bu modül tarafından asla silinmez."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "Draft RFQ created from this line (if any)."
+msgstr "Bu satırdan açılan taslak RFQ (varsa)."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "Draft RFQ creation failed. The technical detail was written to the server log."
+msgstr "Taslak RFQ oluşturulamadı. Teknik detay sunucu günlüğüne yazıldı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "Draft RFQ line created from this line (if any)."
+msgstr "Bu satırdan açılan taslak RFQ satırı (varsa)."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Draft RFQ(s) created."
+msgstr "Taslak RFQ oluşturuldu."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,field_description:matiamobility_planning.field_matiamobility_planning_plan__purchase_order_ids
+msgid "Draft RFQs"
+msgstr "Taslak RFQ'lar"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_plan__state__rfq_created
+msgid "Draft RFQs created"
+msgstr "Taslak RFQ'lar açıldı"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__purchase_order_ids
+msgid "Draft purchase orders created from this plan. Existing records are never deleted by this module."
+msgstr "Bu plandan açılan taslak satın alma emirleri. Mevcut kayıtlar bu modül tarafından asla silinmez."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Dynamic Columns:"
+msgstr "Dinamik Sütunlar:"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "Enter a quantity for at least one product."
+msgstr "En az bir ürün için miktar girin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Enter device count and press Add"
+msgstr "Cihaz adedini girip Ekle'ye basın"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Error"
+msgstr "Hata"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Error Loading BOM"
+msgstr "BOM Yükleme Hatası"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Est. USD"
+msgstr "Tahm. USD"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Every product in the 4 groups, no quantities."
+msgstr "4 gruptaki tüm ürünler, miktarsız."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Existing drafts:"
+msgstr "Mevcut taslaklar:"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Expand all sub-assembly BOMs"
+msgstr "Tüm alt montaj BOM'larını aç"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Expanded"
+msgstr "Genişletildi"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "Explosion returned no products."
+msgstr "BOM patlatma ürün döndürmedi."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "Export"
+msgstr "Dışa Aktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Export Current Visible Table to Excel"
+msgstr "Görünen Tabloyu Excel'e Aktar"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Export Excel"
+msgstr "Excel'e Aktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Export the cost tree to Excel"
+msgstr "Maliyet ağacını Excel'e aktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Export the filtered rows to CSV"
+msgstr "Süzülmüş satırları CSV'ye aktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Export the plan tree to Excel"
+msgstr "Plan ağacını Excel'e aktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Failed to load capacity data:"
+msgstr "Kapasite verisi yüklenemedi:"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Fill"
+msgstr "Doldur"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Full Set"
+msgstr "Tam Set"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Grand Total (PO value)"
+msgstr "Genel Toplam (PO değeri)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Group"
+msgstr "Grup"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Has Sub-Assembly BOM"
+msgstr "Alt Montaj BOM'u Var"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Hide"
+msgstr "Gizle"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Hide NCR"
+msgstr "NCR'yi Gizle"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Hide Reserved"
+msgstr "Rezervi Gizle"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Hide Usage Qty"
+msgstr "Kullanım Adedini Gizle"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Import an edited CSV back"
+msgstr "Düzenlenmiş CSV'yi geri yükle"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Included Locations:"
+msgstr "Dahil Konumlar:"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Incomplete"
+msgstr "Tamamlanmamış"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Info"
+msgstr "Bilgi"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__incoming_info
+msgid "Info: remaining incoming qty from open POs (ordered minus received, NOT netted)."
+msgstr "Bilgi: açık PO'lardan bekleyen gelen miktar (sipariş eksi teslimat, netlenmemiş)."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__open_mo_info
+msgid "Info: remaining open MO output (to produce minus produced, NOT netted)."
+msgstr "Bilgi: açık MO'lardan bekleyen çıktı (üretilecek eksi üretilen, netlenmemiş)."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Input Required"
+msgstr "Girdi Gerekli"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_helpers.py:0
+msgid "Internal users only."
+msgstr "Yalnızca iç kullanıcılar."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Invalid Input"
+msgstr "Geçersiz Girdi"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Invalid corrected price."
+msgstr "Geçersiz düzeltilmiş fiyat."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Invalid location."
+msgstr "Geçersiz konum."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "Invalid path."
+msgstr "Geçersiz yol."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Invalid product."
+msgstr "Geçersiz ürün."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "Invalid rows."
+msgstr "Geçersiz satırlar."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Invalid search text."
+msgstr "Geçersiz arama metni."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "Invalid supplier."
+msgstr "Geçersiz tedarikçi."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__release_snapshot
+msgid "JSON snapshot of the last release (rev, user, RFQ/MO created/relinked/skipped summaries)."
+msgstr "Son yayının JSON anlık görüntüsü (rev, kullanıcı, açılan/bağlanan/atlanan RFQ/MO özetleri)."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__producible_json
+msgid "JSON: bottom-up producible snapshot written by action_explode_and_net."
+msgstr "JSON: action_explode_and_net ile yazılan aşağıdan yukarı üretilebilirlik anlık görüntüsü."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__edge_json
+msgid "JSON: {parent_id: {child_id: qty}} - BOM edges for rolled-up cost (Screen 2 output)."
+msgstr "JSON: {parent_id: {child_id: qty}} - Birikimli maliyet için BOM kenarları (Ekran 2 çıktısı)."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__target_json
+msgid "JSON: {product_id: qty} - Screen 1 entries."
+msgstr "JSON: {product_id: qty} - Ekran 1 girişleri."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Kit"
+msgstr "Kit"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Last Buy"
+msgstr "Son Alım"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Last Price"
+msgstr "Son Fiyat"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__last_date
+msgid "Last purchase date (shown as Mon YYYY)."
+msgstr "Son satın alma tarihi (Aaa YYYY olarak gösterilir)."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__last_price_usd
+msgid "Last purchase price per PO UoM converted to USD at the USD rate of the last purchase date (snapshot)."
+msgstr "PO birimi başına son satın alma fiyatının son satın alma tarihindeki USD kuruyla USD'ye çevrilmiş hali (anlık görüntü)."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__last_price
+msgid "Last purchase unit price in its own currency, per PO UoM (snapshot, NOT scaled by BOM qty)."
+msgstr "Kendi para biriminde PO birimi başına son satın alma birim fiyatı (anlık görüntü, BOM adediyle ölçeklenmez)."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Limit Exceeded"
+msgstr "Limit Aşıldı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Lines"
+msgstr "Satırlar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Link"
+msgstr "Bağlantı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "Live cost sheet as a separate sheet"
+msgstr "Canlı maliyet sayfası ayrı bir sayfa olarak"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Loading..."
+msgstr "Yükleniyor..."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Location"
+msgstr "Konum"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Location Required"
+msgstr "Konum Gerekli"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Locked"
+msgstr "Kilitli"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Locked."
+msgstr "Kilitli."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Lot/Serial"
+msgstr "Lot/Seri"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "MO"
+msgstr "MO"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "MO already linked: %s"
+msgstr "MO zaten bağlı: %s"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "MO created but could not be linked."
+msgstr "MO oluşturuldu ama bağlanamadı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "MO found but could not be linked."
+msgstr "MO bulundu ama bağlanamadı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "MOs"
+msgstr "MO'lar"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "MPP"
+msgstr "MPP"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_line__route_type__make
+msgid "Make"
+msgstr "Üret"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Make lines"
+msgstr "Üretim satırları"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_price_override__corrected_price_usd
+msgid "Manual USD unit price per plan-line UoM. Overrides the last-buy USD price in rolled costs, supplier totals and draft RFQs when greater than zero."
+msgstr "Plan satırı birimi başına manuel USD birim fiyat. Sıfırdan büyükse birikimli maliyetlerde, tedarikçi toplamlarında ve taslak RFQ'larda son alım USD fiyatını ezer."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Manual price/location stored in the database"
+msgstr "Veritabanında saklanan manuel fiyat/konum"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Manufacture"
+msgstr "Üret"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Manufactured/kit products have no purchase price: corrected price cannot be set (their cost rolls up from the components). Location can still be set as the production site."
+msgstr "Üretim/kit ürünlerin satın alma fiyatı olmaz: düzeltilmiş fiyat girilemez (maliyetleri bileşenlerden birikir). Konum yine de üretim yeri olarak girilebilir."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,field_description:matiamobility_planning.field_matiamobility_planning_plan__mo_ids
+msgid "Manufacturing Orders"
+msgstr "Üretim Emirleri"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "Manufacturing source/destination locations not found."
+msgstr "Üretim kaynak/hedef konumları bulunamadı."
+
+#. module: matiamobility_planning
+#: model:ir.model,name:matiamobility_planning.model_matiamobility_planning_capacity
+msgid "Matia Device and Stock Capacity Planning (19)"
+msgstr "Matia Cihaz ve Stok Kapasite Planlama (19)"
+
+#. module: matiamobility_planning
+#: model:ir.model,name:matiamobility_planning.model_matiamobility_planning_price_override
+msgid "Matia Manual Price Override (global per product)"
+msgstr "Matia Manuel Fiyat Ezmesi (ürün başına genel)"
+
+#. module: matiamobility_planning
+#: model:ir.model,name:matiamobility_planning.model_matiamobility_planning_plan
+msgid "Matia Preview Plan (19)"
+msgstr "Matia Önizleme Planı (19)"
+
+#. module: matiamobility_planning
+#: model:ir.model,name:matiamobility_planning.model_matiamobility_planning_line
+msgid "Matia Preview Plan Line (19)"
+msgstr "Matia Önizleme Plan Satırı (19)"
+
+#. module: matiamobility_planning
+#: model:ir.model,name:matiamobility_planning.model_matiamobility_planning_cost
+msgid "Matia Product Cost Dashboard (stateless, 19)"
+msgstr "Matia Ürün Maliyet Panosu (durumsuz, 19)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Maximum 3 dynamic columns reached"
+msgstr "En fazla 3 dinamik sütuna ulaşıldı"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "Min. order %s"
+msgstr "Min. sipariş %s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Mon YYYY"
+msgstr "Aaa YYYY"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "NCR"
+msgstr "NCR"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__rolled_try
+msgid "NET TRY unit cost: stock-netted gap cost per net unit."
+msgstr "NET TRY birim maliyet: net birim başına stoktan netleşmiş açık maliyeti."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__rolled_usd
+msgid "NET USD unit cost: stock-netted gap cost per net unit."
+msgstr "NET USD birim maliyet: net birim başına stoktan netleşmiş açık maliyeti."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Needed"
+msgstr "İhtiyaç"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_plan__state__calculated
+msgid "Net requirement calculated"
+msgstr "Net ihtiyaç hesaplandı"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "New"
+msgstr "Yeni"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/count_sheet.py:0
+msgid "No"
+msgstr "No"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "No BOM Found"
+msgstr "BOM Bulunamadı"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "No BOM defined for this product"
+msgstr "Bu ürün için tanımlı BOM yok"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "No Bill of Materials (BOM) found for this product."
+msgstr "Bu ürün için Malzeme Listesi (BOM) bulunamadı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "No incoming picking type found for %s."
+msgstr "%s için gelen teslimat operasyon tipi bulunamadı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "No incoming picking type found for company %s."
+msgstr "%s şirketi için gelen teslimat operasyon tipi bulunamadı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "No kit BOM found."
+msgstr "Kit BOM'u bulunamadı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "No make lines to manufacture."
+msgstr "Üretilecek üretim satırı yok."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "No manufacturing operation type found for the plan company."
+msgstr "Plan şirketi için üretim operasyon tipi bulunamadı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "No normal BOM"
+msgstr "Normal BOM yok"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "No normal-type BOM found."
+msgstr "Normal tipte BOM bulunamadı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "No open lines for this supplier: need buy or subcontract lines with quantity that are not already covered by an RFQ or PO."
+msgstr "Bu tedarikçi için açık satır yok: RFQ veya PO ile karşılanmamış, miktarlı alım ya da fason satırı gerekli."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "No open lines: need buy lines with quantity and an assigned supplier that are not already covered by an RFQ or PO."
+msgstr "Açık satır yok: RFQ veya PO ile karşılanmamış, miktarlı ve tedarikçili alım satırı gerekli."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "No parts match \""
+msgstr "Eşleşen parça yok: \""
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "No products match the filters."
+msgstr "Süzgeçlere uyan ürün yok."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "No products selected."
+msgstr "Ürün seçilmedi."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "No records"
+msgstr "Kayıt yok"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "No rows to import."
+msgstr "İçe aktarılacak satır yok."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "No rows to save."
+msgstr "Kaydedilecek satır yok."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "No slot selected"
+msgstr "Çalışma seçilmedi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "No sub-BOM."
+msgstr "Alt BOM yok."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "No supplier"
+msgstr "Tedarikçi yok"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "No supplier (no seller defined)."
+msgstr "Tedarikçi yok (satıcı tanımlı değil)."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "No target quantities on the plan."
+msgstr "Planda hedef miktar yok."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Not allowed"
+msgstr "İzin yok"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Nothing to save."
+msgstr "Kaydedilecek bir şey yok."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "OK"
+msgstr "Tamam"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "OK = Stock Sufficient"
+msgstr "Tamam = Stok Yeterli"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Only a released plan can be closed."
+msgstr "Yalnızca yayınlanmış plan kapatılabilir."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Only administrators can close a release."
+msgstr "Yayını yalnızca yöneticiler kapatabilir."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Only administrators can confirm RFQs."
+msgstr "RFQ'ları yalnızca yöneticiler onaylayabilir."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "Only administrators can create draft RFQs."
+msgstr "Taslak RFQ'ları yalnızca yöneticiler açabilir."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "Only administrators can create manufacturing orders."
+msgstr "Üretim emirlerini yalnızca yöneticiler açabilir."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Only administrators can open a release for revision."
+msgstr "Yayını revizyona yalnızca yöneticiler açabilir."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Only administrators can release a plan."
+msgstr "Planı yalnızca yöneticiler yayınlayabilir."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/price_override.py:0
+msgid "Only one price override per product is allowed."
+msgstr "Ürün başına yalnızca bir manuel fiyat kaydına izin verilir."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Open"
+msgstr "Aç"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Open for revision"
+msgstr "Revizyona Aç"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Open product in new tab"
+msgstr "Ürünü yeni sekmede aç"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Order"
+msgstr "Sipariş"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Outdoor Parts"
+msgstr "Dış Parçalar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Overwrite"
+msgstr "Üzerine Yaz"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Overwrite study?"
+msgstr "Çalışma üzerine yazılsın mı?"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__company_id
+msgid "Owning company of the plan (currency/origin). Stock netting covers TR + US warehouses."
+msgstr "Planın sahibi şirket (para birimi/köken). Stok netleme TR + ABD depolarını kapsar."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__last_uom_id
+msgid "PO line UoM of the last purchase (snapshot)."
+msgstr "Son satın almanın PO birimi (anlık görüntü)."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Part"
+msgstr "Parça"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Partially Expanded"
+msgstr "Kısmen Genişletildi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Partially confirmed"
+msgstr "Kısmen onaylandı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Partially expanded"
+msgstr "Kısmen genişletildi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Parts"
+msgstr "Parçalar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Parts)"
+msgstr "Parça)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Plan %s is released and locked. Open it for revision first, then rebuild."
+msgstr "%s planı yayınlanmış ve kilitli. Önce revizyona açıp sonra yeniden kurun."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Plan has no lines to release."
+msgstr "Yayınlanacak satır yok."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Plan is already in draft."
+msgstr "Plan zaten taslak."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Plan is already released. Open it for revision first to release again."
+msgstr "Plan zaten yayınlanmış. Yeniden yayınlamak için önce revizyona açın."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Plan is released and locked."
+msgstr "Plan yayınlanmış ve kilitli."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "Plan is released and locked. Open it for revision first, then create RFQs."
+msgstr "Plan yayınlanmış ve kilitli. Önce revizyona açıp sonra RFQ oluşturun."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "Plan is released and locked. Open it for revision first, then create manufacturing orders."
+msgstr "Plan yayınlanmış ve kilitli. Önce revizyona açıp sonra üretim emri oluşturun."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "Plan is released and locked. Open it for revision first, then rebuild."
+msgstr "Plan yayınlanmış ve kilitli. Önce revizyona açıp sonra yeniden kurun."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "Plan is released and locked. Open it for revision first, then recalculate suppliers."
+msgstr "Plan yayınlanmış ve kilitli. Önce revizyona açıp sonra tedarikçileri yeniden hesaplayın."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "Plan is released and locked. Open it for revision first, then save."
+msgstr "Plan yayınlanmış ve kilitli. Önce revizyona açıp sonra kaydedin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Plan is released and locked. Open it for revision first."
+msgstr "Plan yayınlanmış ve kilitli. Önce revizyona açın."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "Plan not found."
+msgstr "Plan bulunamadı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Plan rebuilt."
+msgstr "Plan yeniden kuruldu."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Plan, suppliers, release — one study at a time."
+msgstr "Plan, tedarikçiler, yayın — bir seferde tek çalışma."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Planned"
+msgstr "Planlanan"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Please enter a target device count first."
+msgstr "Önce hedef cihaz adedi girin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Please enter a valid positive integer greater than zero."
+msgstr "Sıfırdan büyük geçerli bir pozitif tam sayı girin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Please wait for the expansion to finish."
+msgstr "Genişletmenin bitmesini bekleyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/price_override.py:0
+msgid "Price overrides cannot be duplicated. Edit the original instead."
+msgstr "Manuel fiyat kayıtları kopyalanamaz. Orijinali düzenleyin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Price/curr."
+msgstr "Fiyat/p.b."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Print"
+msgstr "Yazdır"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Product"
+msgstr "Ürün"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Product Cost"
+msgstr "Ürün Maliyeti"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Product Name"
+msgstr "Ürün Adı"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Product not found"
+msgstr "Ürün bulunamadı"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Product not found."
+msgstr "Ürün bulunamadı."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_price_override__product_id
+msgid "Product this manual price/location belongs to."
+msgstr "Bu manuel fiyat/konumun ait olduğu ürün."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Production"
+msgstr "Üretim"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Production Plan"
+msgstr "Üretim Planı"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_price_override__location
+msgid "Purchase location: routes the draft RFQ to the TR or US company. Empty keeps the last-buy company rule."
+msgstr "Satın alma konumu: taslak RFQ'yu TR veya ABD şirketine yönlendirir. Boşsa son alım şirketi kuralı geçerli."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Qty"
+msgstr "Adet"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Quantity"
+msgstr "Miktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "RFQ"
+msgstr "RFQ"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,field_description:matiamobility_planning.field_matiamobility_planning_plan__rfq_count
+msgid "RFQ Count"
+msgstr "RFQ Sayısı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "RFQs created"
+msgstr "RFQ oluşturuldu"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "RFQs ·"
+msgstr "RFQ ·"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Reason (optional):"
+msgstr "Sebep (isteğe bağlı):"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Reason: %s"
+msgstr "Sebep: %s"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "Rebuild failed before writing lines. The previous lines were kept. Please try again."
+msgstr "Satırlar yazılmadan yeniden kurulum başarısız oldu. Önceki satırlar korundu. Lütfen tekrar deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "Rebuild failed while writing lines. The previous lines were kept (transaction rolled back). Please try again."
+msgstr "Satırlar yazılırken yeniden kurulum başarısız oldu. Önceki satırlar korundu (işlem geri alındı). Lütfen tekrar deneyin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Rebuild from Needed numbers"
+msgstr "İhtiyaç adetlerinden yeniden kur"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Recompute everything live"
+msgstr "Her şeyi canlı yeniden hesapla"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Red Number = Missing Parts for Target"
+msgstr "Kırmızı Sayı = Hedef İçin Eksik Parça"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Refresh"
+msgstr "Yenile"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Refresh Data"
+msgstr "Veriyi Yenile"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Release"
+msgstr "Yayınla"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Release data could not be loaded:"
+msgstr "Yayın verisi yüklenemedi:"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Release documents were created but the plan could not be locked (rev %s). Check the RFQ/MO lists, then open for revision and release again."
+msgstr "Yayın belgeleri oluşturuldu ama plan kilitlenemedi (rev %s). RFQ/MO listelerini kontrol edip revizyona açarak yeniden yayınlayın."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__release_state
+msgid "Release lock: a released plan refuses rebuilds (target_json writes) until it is opened for revision."
+msgstr "Yayın kilidi: yayınlanmış plan, revizyona açılmadan yeniden kurulumları (target_json yazmaları) reddeder."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Release plan?"
+msgstr "Plan yayınlansın mı?"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Release preview (rev"
+msgstr "Yayın önizleme (rev"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Release rev %s closed by %s."
+msgstr "Yayın rev %s, %s tarafından kapatıldı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Release rev %s opened for revision by %s."
+msgstr "Yayın rev %s, %s tarafından revizyona açıldı."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__released_rev
+msgid "Release revision counter, bumped on every release."
+msgstr "Yayın revizyon sayacı, her yayında artar."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_plan__release_state__released
+msgid "Released"
+msgstr "Yayınlandı"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Released rev %(rev)s by %(user)s: %(rfq)d RFQ(s) created, %(upd)d updated, %(mo)d MO(s) created, %(rel)d relinked."
+msgstr "Yayın rev %(rev)s (%(user)s): %(rfq)d RFQ açıldı, %(upd)d güncellendi, %(mo)d MO açıldı, %(rel)d bağlandı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Reload the price list"
+msgstr "Fiyat listesini yeniden yükle"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Remaining"
+msgstr "Kalan"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Remove Column"
+msgstr "Sütunu Kaldır"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Remove this column"
+msgstr "Bu sütunu kaldır"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Reset to USD ("
+msgstr "USD'ye Sıfırla ("
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Retry"
+msgstr "Tekrar Dene"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Revise"
+msgstr "Revize Et"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Route"
+msgstr "Rota"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/count_sheet.py:0
+msgid "Rows"
+msgstr "Satır"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "Run supplier preview before creating draft RFQs."
+msgstr "Taslak RFQ açmadan önce tedarikçi önizlemeyi çalıştırın."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "STUDY SLOTS"
+msgstr "ÇALIŞMALAR"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Save"
+msgstr "Kaydet"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Save All ("
+msgstr "Tümünü Kaydet ("
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Save all edited Corrected prices and Locations in one go"
+msgstr "Düzenlenen tüm Düzeltilmiş fiyatları ve Konumları tek seferde kaydet"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Save this row"
+msgstr "Bu satırı kaydet"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Saved"
+msgstr "Kaydedildi"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__scratch_total_try
+msgid "Scratch TRY unit cost x gross qty."
+msgstr "Sıfırdan TRY birim maliyet x brüt adet."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__scratch_total_usd
+msgid "Scratch USD unit cost x gross qty."
+msgstr "Sıfırdan USD birim maliyet x brüt adet."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Search active"
+msgstr "Arama aktif"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Search covers loaded rows only — expand sub-BOMs first to include their parts"
+msgstr "Arama yalnızca yüklenen satırları kapsar — parçaları dahil etmek için önce alt BOM'ları açın"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Search failed"
+msgstr "Arama başarısız"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Search part code or name (all BOMs)..."
+msgstr "Parça kodu veya adı ara (tüm BOM'lar)..."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Search part code or name..."
+msgstr "Parça kodu veya adı ara..."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Searching..."
+msgstr "Aranıyor..."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Seat Parts"
+msgstr "Oturak Parçaları"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Select all visible rows"
+msgstr "Görünen tüm satırları seç"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Select at least one study slot for Suppliers."
+msgstr "Tedarikçiler için en az bir çalışma seçin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Seller"
+msgstr "Satıcı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Set a location (TR/US) to see the standard USD"
+msgstr "Standart USD'yi görmek için konum seçin (TR/US)"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__needs_revision
+msgid "Set by the purchase watcher when a plan-linked RFQ/PO is cancelled or deleted after release."
+msgstr "Yayın sonrası plana bağlı RFQ/PO iptal veya silinirse satın alma izleyici tarafından işaretlenir."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Set purchase location TR for the checked rows"
+msgstr "İşaretli satırlar için satın alma konumunu TR yap"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Set purchase location US for the checked rows"
+msgstr "İşaretli satırlar için satın alma konumunu US yap"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Show"
+msgstr "Göster"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Show NCR"
+msgstr "NCR'yi Göster"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Show Reserved"
+msgstr "Rezervi Göster"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Show Usage Qty"
+msgstr "Kullanım Adedini Göster"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Skipped"
+msgstr "Atlandı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "Slot"
+msgstr "Çalışma"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "Slot must be between -1 (legacy unbound) and 9."
+msgstr "Çalışma -1 (eski, bağımsız) ile 9 arasında olmalı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "Slot must be between 0 and 9."
+msgstr "Çalışma 0 ile 9 arasında olmalı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by USD (per stock UoM)"
+msgstr "USD'ye göre sırala (stok birimi)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by corrected price (per purchase UoM)"
+msgstr "Düzeltilmiş fiyata göre sırala (satın alma birimi)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by cost"
+msgstr "Maliyete göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by last buy"
+msgstr "Son alıma göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by last price"
+msgstr "Son fiyata göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by location"
+msgstr "Konuma göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by part"
+msgstr "Parçaya göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by seller"
+msgstr "Satıcıya göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by standard price in USD"
+msgstr "Standart USD fiyata göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by type"
+msgstr "Tipe göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by unit cost"
+msgstr "Birim maliyete göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Sort by usage"
+msgstr "Kullanıma göre sırala"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Spare"
+msgstr "Yedek"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Status"
+msgstr "Durum"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Std USD"
+msgstr "Std USD"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Stock - Other Parts"
+msgstr "Stok - Diğer Parçalar"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Stock - TekRMD (4 BOMs)"
+msgstr "Stok - TekRMD (4 BOM)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Stock Capacity & Production Requirement Analysis Based on BOMs"
+msgstr "BOM Bazlı Stok Kapasite ve Üretim İhtiyaç Analizi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Stock data updated successfully."
+msgstr "Stok verisi başarıyla güncellendi."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Study description..."
+msgstr "Çalışma açıklaması..."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Study saved."
+msgstr "Çalışma kaydedildi."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__slot
+msgid "Study slot 0..9 shown in the Plan tab header. -1 marks plans created before slots existed."
+msgstr "Plan sekme başlığında gösterilen 0..9 çalışma. -1, çalışma öncesi planları işaretler."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_line__route_type__subcontract
+msgid "Subcontract"
+msgstr "Fason"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Success"
+msgstr "Başarılı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "Supplier breakdown as a separate sheet"
+msgstr "Tedarikçi kırılımı ayrı bir sayfa olarak"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_plan__state__supplier_review
+msgid "Supplier preview"
+msgstr "Tedarikçi önizleme"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "Suppliers"
+msgstr "Tedarikçiler"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "Suppliers needs a study slot; Cost and Capacity export alone."
+msgstr "Tedarikçiler için çalışma gerekli; Maliyet ve Kapasite tek başına aktarılır."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_price_override__location__tr
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "TR"
+msgstr "TR"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "TR (WHTR/Stock)"
+msgstr "TR (WHTR/Stok)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "TR Count List"
+msgstr "TR Sayım Listesi"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "TR Stock Count List"
+msgstr "TR Stok Sayım Listesi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "TekRMD Device Capacity & Stock Plan"
+msgstr "TekRMD Cihaz Kapasite ve Stok Planı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "The 20 Devices requirement column is already present by default."
+msgstr "20 Cihaz ihtiyaç sütunu varsayılan olarak zaten var."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "The plan is still loading."
+msgstr "Plan hâlâ yükleniyor."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "This plan already has %d RFQ(s). Update the existing draft RFQ(s) with the open quantities, or create new RFQs; existing records are kept."
+msgstr "Bu planda zaten %d RFQ var. Açık miktarlarla mevcut taslak RFQ'ları güncelleyin ya da yeni RFQ açın; mevcut kayıtlar korunur."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "This study slot already holds data. Overwrite it?"
+msgstr "Bu çalışma zaten veri içeriyor. Üzerine yazılsın mı?"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "This supplier already has %d draft RFQ(s) from this plan in %s. Update the existing draft(s) with the open quantities, or create new RFQs; existing records are kept."
+msgstr "Bu tedarikçinin bu plandan %s içinde %d taslak RFQ'su zaten var. Açık miktarlarla mevcut taslakları güncelleyin ya da yeni RFQ açın; mevcut kayıtlar korunur."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Too many rows (max 2000)."
+msgstr "Çok fazla satır (en fazla 2000)."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__rolled_total_try
+msgid "Total NET TRY gap cost for this row."
+msgstr "Bu satırın toplam NET TRY açık maliyeti."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__rolled_total_usd
+msgid "Total NET USD gap cost for this row (net units only)."
+msgstr "Bu satırın toplam NET USD açık maliyeti (yalnızca net birimler)."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Total USD"
+msgstr "Toplam USD"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__currency_id
+msgid "Total cost currency (default company)."
+msgstr "Toplam maliyet para birimi (varsayılan şirket)."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Total on-hand stock (includes reserved). Note: reserved and NCR quantities are excluded from device capacity calculations."
+msgstr "Toplam elde stok (rezerve dahil). Not: rezerve ve NCR miktarları cihaz kapasite hesabına dahil değildir."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Tracking (rev"
+msgstr "Takip (rev"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Tree capped at 2000 nodes."
+msgstr "Ağaç 2000 düğümle sınırlı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Tree too deep/wide, explosion limited."
+msgstr "Ağaç çok derin/geniş, patlatma sınırlı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Type"
+msgstr "Tip"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_price_override__location__us
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "US"
+msgstr "US"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "US Count List"
+msgstr "US Sayım Listesi"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "US Stock Count List"
+msgstr "US Stok Sayım Listesi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "USA"
+msgstr "USA"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "USA (WHUS/Stock)"
+msgstr "USA (WHUS/Stok)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "USD"
+msgstr "USD"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "USD currency not found. Create/activate the USD currency before opening the Cost page."
+msgstr "USD para birimi bulunamadı. Maliyet sayfasını açmadan önce USD para birimini oluşturun/etkinleştirin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_summary.py:0
+msgid "USD currency not found. Create/activate the USD currency before running the supplier preview."
+msgstr "USD para birimi bulunamadı. Tedarikçi önizlemeyi çalıştırmadan önce USD para birimini oluşturun/etkinleştirin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "Units"
+msgstr "Birimler"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:matiamobility_planning.selection__matiamobility_planning_line__route_type__unknown
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Unknown"
+msgstr "Bilinmiyor"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Update RFQ"
+msgstr "RFQ'yu Güncelle"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Update existing drafts"
+msgstr "Mevcut taslakları güncelle"
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__retained_total_try
+msgid "Want-attributable part of the NET TRY gap cost."
+msgstr "İstenen miktara atfedilebilen NET TRY açık maliyet bölümü."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__retained_total_usd
+msgid "Want-attributable part of the NET USD gap cost."
+msgstr "İstenen miktara atfedilebilen NET USD açık maliyet bölümü."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Warehouse Location"
+msgstr "Depo Konumu"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Warning"
+msgstr "Uyarı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "You can add a maximum of 3 dynamic target device columns."
+msgstr "En fazla 3 dinamik hedef cihaz sütunu ekleyebilirsiniz."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__scratch_unit_try
+msgid "Zero-from-scratch TRY unit cost (ignoring stock)."
+msgstr "Sıfırdan TRY birim maliyet (stok yok sayılır)."
+
+#. module: matiamobility_planning
+#: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_line__scratch_unit_usd
+msgid "Zero-from-scratch USD unit cost (ignoring stock)."
+msgstr "Sıfırdan USD birim maliyet (stok yok sayılır)."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "[On Hand: incl. reserved | Reserved & NCR excluded in capacity]"
+msgstr "[Elde: rezerve dahil | Kapasitede rezerve ve NCR hariç]"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "could not be confirmed; see server log"
+msgstr "onaylanamadı; sunucu günlüğüne bakın"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/export_dialog.xml:0
+msgid "current"
+msgstr "aktif"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
+msgid "e.g. 100"
+msgstr "ör. 100"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "location needed"
+msgstr "konum gerekli"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "manual"
+msgstr "manuel"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "of"
+msgstr "/"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "open"
+msgstr "açık"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "parts · 1-device set"
+msgstr "parça · 1 cihazlık set"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "per"
+msgstr "/"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "products"
+msgstr "ürün"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "suppliers ·"
+msgstr "tedarikçi ·"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "tops · net of stock"
+msgstr "üst kalem · stoktan net"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "tops)"
+msgstr "üst kalem)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "uses: %s"
+msgstr "kullanım: %s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "via supplier RFQ"
+msgstr "tedarikçi RFQ üzerinden"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "with manual values)"
+msgstr "manuel değerli)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "— Attention"
+msgstr "— Dikkat"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Bottleneck: %(p)s"
+msgstr "Darboğaz: %(p)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Show this BOM group"
+msgstr "Bu BOM grubunu göster"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Hide this BOM group (also excluded from Excel export)"
+msgstr "Bu BOM grubunu gizle (Excel aktarımına da dahil edilmez)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "BOM Level %(n)s"
+msgstr "BOM Seviyesi %(n)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "%(n)s sub-assemblies could not be loaded."
+msgstr "%(n)s alt montaj yüklenemedi."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Operation failed."
+msgstr "İşlem başarısız."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "%(n)s branch(es) could not be loaded."
+msgstr "%(n)s dal yüklenemedi."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "The cost tree is still loading."
+msgstr "Maliyet ağacı hâlâ yükleniyor."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Nothing to export"
+msgstr "Aktarılacak bir şey yok"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Corrected price must be zero or more."
+msgstr "Düzeltilmiş fiyat sıfır veya üzeri olmalı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Invalid price"
+msgstr "Geçersiz fiyat"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Manual values stored in the database."
+msgstr "Manuel değerler veritabanına kaydedildi."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Edit a Corrected price or Location first."
+msgstr "Önce Düzeltilmiş fiyat veya Konum girin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "%(n)s row(s) saved in one go."
+msgstr "%(n)s satır tek seferde kaydedildi."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Invalid (not sent): %(items)s"
+msgstr "Geçersiz (gönderilmedi): %(items)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Skipped (manufactured/kit): %(items)s"
+msgstr "Atlandı (üretim/kit): %(items)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Errors: %(items)s"
+msgstr "Hatalar: %(items)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "All saved"
+msgstr "Tümü kaydedildi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Check one or more rows first."
+msgstr "Önce bir veya daha fazla satır işaretleyin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Nothing selected"
+msgstr "Seçim yok"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "%(n)s product(s) set to %(loc)s."
+msgstr "%(n)s ürün %(loc)s yapıldı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "%(n)s override(s) deleted."
+msgstr "%(n)s manuel kayıt silindi."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Cleared"
+msgstr "Temizlendi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Reset to USD"
+msgstr "USD'ye Sıfırla"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Copy the computed USD into Corrected for %(n)s product(s)? Existing corrected values are overwritten."
+msgstr "Hesaplanan USD, %(n)s ürün için Düzeltilmiş'e kopyalansın mı? Mevcut düzeltilmiş değerlerin üzerine yazılır."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Reset"
+msgstr "Sıfırla"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "%(n)s corrected price(s) set from computed USD."
+msgstr "%(n)s düzeltilmiş fiyat hesaplanan USD'den alındı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Reset done"
+msgstr "Sıfırlama tamam"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Copy Std to Corrected"
+msgstr "Std'yi Düzeltilmiş'e Kopyala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Copy the standard-price USD into Corrected for %(n)s product(s)? Existing corrected values are overwritten."
+msgstr "Standart fiyat USD'si, %(n)s ürün için Düzeltilmiş'e kopyalansın mı? Mevcut düzeltilmiş değerlerin üzerine yazılır."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Copy"
+msgstr "Kopyala"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "%(n)s corrected price(s) set from standard-price USD."
+msgstr "%(n)s düzeltilmiş fiyat standart USD'den alındı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Skipped (manufactured/kit or no standard price): %(items)s"
+msgstr "Atlandı (üretim/kit veya standart fiyat yok): %(items)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Copy done"
+msgstr "Kopyalama tamam"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "No data rows found in the CSV."
+msgstr "CSV'de veri satırı bulunamadı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Empty file"
+msgstr "Boş dosya"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Import Prices"
+msgstr "Fiyatları İçe Aktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Update %(n)s product(s) from this file? Empty cells keep the stored values."
+msgstr "Bu dosyadan %(n)s ürün güncellensin mi? Boş hücreler kayıtlı değerleri korur."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Import"
+msgstr "İçe Aktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "%(n)s product(s) updated."
+msgstr "%(n)s ürün güncellendi."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Skipped: %(items)s"
+msgstr "Atlanan: %(items)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Warnings: %(items)s"
+msgstr "Uyarılar: %(items)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Import done"
+msgstr "İçe aktarma tamam"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Parse failed."
+msgstr "Ayrıştırma başarısız."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "Invalid file"
+msgstr "Geçersiz dosya"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Collecting %(n)s slots..."
+msgstr "%(n)s çalışma toplanıyor..."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Slot %(s)s: %(err)s"
+msgstr "Çalışma %(s)s: %(err)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Slots failed: %(items)s — export cancelled, nothing posted."
+msgstr "Çalışmalar başarısız: %(items)s — aktarım iptal edildi, hiçbir şey gönderilmedi."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Draft RFQ(s): %(items)s"
+msgstr "Taslak RFQ'lar: %(items)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Plan released (rev %(rev)s). %(items)s"
+msgstr "Plan yayınlandı (rev %(rev)s). %(items)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid " — failed: %(items)s"
+msgstr " — başarısız: %(items)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Confirmed: %(items)s%(fail)s"
+msgstr "Onaylanan: %(items)s%(fail)s"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "No MO"
+msgstr "MO yok"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "MO draft"
+msgstr "MO taslak"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "MO open"
+msgstr "MO açık"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "MO done"
+msgstr "MO tamamlandı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "MO cancelled"
+msgstr "MO iptal"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "No RFQ"
+msgstr "RFQ yok"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "RFQ draft"
+msgstr "RFQ taslak"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "RFQ sent"
+msgstr "RFQ gönderildi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "PO confirmed"
+msgstr "PO onaylandı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "PO cancelled"
+msgstr "PO iptal"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "No order"
+msgstr "Sipariş yok"

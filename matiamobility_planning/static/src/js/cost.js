@@ -73,7 +73,7 @@ export class CostDashboard extends Component {
     }
 
     notify(message, title, type) {
-        this.notification.add(message, { title: title || "Error", type: type || "danger" });
+        this.notification.add(message, { title: title || _t("Error"), type: type || "danger" });
     }
 
     /* ---------------- tab 1: cost tree ---------------- */
@@ -87,7 +87,7 @@ export class CostDashboard extends Component {
             this.subCache = {};
             this.prepareCostRows();
         } catch (e) {
-            this.notify((e && e.message) || "Operation failed.");
+            this.notify((e && e.message) || _t("Operation failed."));
         }
     }
 
@@ -204,7 +204,7 @@ export class CostDashboard extends Component {
             if (Object.keys(this.subCache).length > 500) this.subCache = { [key]: items };
             this.renderCostChildren(item, items, gkey, chain, path);
         } catch (e) {
-            this.notify((e && e.message) || "Operation failed.");
+            this.notify((e && e.message) || _t("Operation failed."));
         } finally {
             item._loading = false;
         }
@@ -317,7 +317,7 @@ export class CostDashboard extends Component {
             this.state.costExpanding = false;
         }
         if (fails.length) {
-            this.notify(fails.length + " branch(es) could not be loaded.", _t("Partially expanded"), "warning");
+            this.notify(_t("%(n)s branch(es) could not be loaded.", { n: fails.length }), _t("Partially expanded"), "warning");
         } else {
             this.notify(_t("All available sub-assembly BOMs have been expanded."), _t("Expanded"), "success");
         }
@@ -373,7 +373,7 @@ export class CostDashboard extends Component {
                 if (token !== this.state.searchToken) return;
                 this.state.searchLoading = false;
                 this.state.searchMatches = [];
-                this.notify((e && e.message) || String(e), "Search failed");
+                this.notify((e && e.message) || String(e), _t("Search failed"));
                 this.applyCostSearchFilter();
             }
         }, 350);
@@ -498,7 +498,7 @@ export class CostDashboard extends Component {
     onExportExcel() {
         const groups = (this.state.costData && this.state.costData.groups) || [];
         if (!groups.length) {
-            this.notify("The cost tree is still loading.", "Nothing to export", "warning");
+            this.notify(_t("The cost tree is still loading."), _t("Nothing to export"), "warning");
             return;
         }
         const payload = { combos: this.state.costData.combos || {}, groups: [] };
@@ -550,7 +550,7 @@ export class CostDashboard extends Component {
                 if (!sel.length && !withSup && !withCost && !withCap) return;
                 if (!sel.length) {
                     if (withSup) {
-                        this.notify("Select at least one study slot for Suppliers.", "No slot selected", "warning");
+                        this.notify(_t("Select at least one study slot for Suppliers."), _t("No slot selected"), "warning");
                     } else if (withCost) {
                         this.postExcelCostCap(withCap);
                     } else {
@@ -607,7 +607,7 @@ export class CostDashboard extends Component {
             this.state.priceSel = keep;
             this.state.priceDrafts = {};
         } catch (e) {
-            this.notify((e && e.message) || "Operation failed.");
+            this.notify((e && e.message) || _t("Operation failed."));
         }
     }
 
@@ -747,7 +747,7 @@ export class CostDashboard extends Component {
         if (String(corrRaw).trim() !== "") {
             corr = parseFloat(corrRaw);
             if (isNaN(corr) || corr < 0) {
-                this.notify("Corrected price must be zero or more.", "Invalid price", "warning");
+                this.notify(_t("Corrected price must be zero or more."), _t("Invalid price"), "warning");
                 return;
             }
         }
@@ -755,9 +755,9 @@ export class CostDashboard extends Component {
             await this.orm.call(PLAN_MODEL, "save_price_override", [pid, corr, loc]);
             delete this.state.priceDrafts[pid];
             await this.fetchPrices();
-            this.notify("Manual values stored in the database.", "Saved", "success");
+            this.notify(_t("Manual values stored in the database."), _t("Saved"), "success");
         } catch (e) {
-            this.notify((e && e.message) || "Operation failed.");
+            this.notify((e && e.message) || _t("Operation failed."));
         }
     }
 
@@ -783,52 +783,52 @@ export class CostDashboard extends Component {
         }
         if (!rows.length) {
             const bad = invalid.length > 0 || Object.keys(this.state.priceDrafts).length > 0;
-            this.notify(bad ? "Corrected price must be zero or more." : "Edit a Corrected price or Location first.", bad ? "Invalid price" : "Nothing to save", "warning");
+            this.notify(bad ? _t("Corrected price must be zero or more.") : _t("Edit a Corrected price or Location first."), bad ? _t("Invalid price") : _t("Nothing to save"), "warning");
             return;
         }
         try {
             const res = await this.orm.call(PLAN_MODEL, "bulk_save_price_overrides", [rows]);
             this.state.priceDrafts = {};
             await this.fetchPrices();
-            let msg = (res && res.updated ? res.updated : 0) + " row(s) saved in one go.";
-            if (invalid.length) msg += " Invalid (not sent): " + invalid.join(", ") + ".";
-            if (res && res.skipped && res.skipped.length) msg += " Skipped (manufactured/kit): " + res.skipped.slice(0, 10).join(", ");
-            if (res && res.errors && res.errors.length) msg += " Errors: " + res.errors.slice(0, 5).join(" ");
-            this.notify(msg, "All saved", "success");
+            let msg = _t("%(n)s row(s) saved in one go.", { n: res && res.updated ? res.updated : 0 });
+            if (invalid.length) msg += " " + _t("Invalid (not sent): %(items)s", { items: invalid.join(", ") }) + ".";
+            if (res && res.skipped && res.skipped.length) msg += " " + _t("Skipped (manufactured/kit): %(items)s", { items: res.skipped.slice(0, 10).join(", ") });
+            if (res && res.errors && res.errors.length) msg += " " + _t("Errors: %(items)s", { items: res.errors.slice(0, 5).join(" ") });
+            this.notify(msg, _t("All saved"), "success");
         } catch (e) {
-            this.notify((e && e.message) || "Operation failed.");
+            this.notify((e && e.message) || _t("Operation failed."));
         }
     }
 
     async bulkLocation(loc) {
         const ids = this.selIds();
         if (!ids.length) {
-            this.notify("Check one or more rows first.", "Nothing selected", "warning");
+            this.notify(_t("Check one or more rows first."), _t("Nothing selected"), "warning");
             return;
         }
         try {
             const res = await this.orm.call(PLAN_MODEL, "bulk_set_location", [ids, loc]);
             this.state.priceSel = {};
             await this.fetchPrices();
-            this.notify((res && res.updated ? res.updated : 0) + " product(s) set to " + (loc === "tr" ? "TR" : "US") + ".", "Saved", "success");
+            this.notify(_t("%(n)s product(s) set to %(loc)s.", { n: res && res.updated ? res.updated : 0, loc: loc === "tr" ? "TR" : "US" }), _t("Saved"), "success");
         } catch (e) {
-            this.notify((e && e.message) || "Operation failed.");
+            this.notify((e && e.message) || _t("Operation failed."));
         }
     }
 
     async clearSelected() {
         const ids = this.selIds();
         if (!ids.length) {
-            this.notify("Check one or more rows first.", "Nothing selected", "warning");
+            this.notify(_t("Check one or more rows first."), _t("Nothing selected"), "warning");
             return;
         }
         try {
             const res = await this.orm.call(PLAN_MODEL, "clear_price_overrides", [ids]);
             this.state.priceSel = {};
             await this.fetchPrices();
-            this.notify((res && res.cleared ? res.cleared : 0) + " override(s) deleted.", "Cleared", "success");
+            this.notify(_t("%(n)s override(s) deleted.", { n: res && res.cleared ? res.cleared : 0 }), _t("Cleared"), "success");
         } catch (e) {
-            this.notify((e && e.message) || "Operation failed.");
+            this.notify((e && e.message) || _t("Operation failed."));
         }
     }
 
@@ -839,19 +839,19 @@ export class CostDashboard extends Component {
     resetSelected() {
         const ids = this.selIds();
         if (!ids.length) {
-            this.notify("Check one or more rows first.", "Nothing selected", "warning");
+            this.notify(_t("Check one or more rows first."), _t("Nothing selected"), "warning");
             return;
         }
-        this.confirmAction("Reset to USD", "Copy the computed USD into Corrected for " + ids.length + " product(s)? Existing corrected values are overwritten.", "Reset", async () => {
+        this.confirmAction(_t("Reset to USD"), _t("Copy the computed USD into Corrected for %(n)s product(s)? Existing corrected values are overwritten.", { n: ids.length }), _t("Reset"), async () => {
             try {
                 const res = await this.orm.call(COST_MODEL, "reset_prices_to_usd", [ids]);
                 this.state.priceSel = {};
                 await this.fetchPrices();
-                let msg = (res && res.updated ? res.updated : 0) + " corrected price(s) set from computed USD.";
-                if (res && res.skipped && res.skipped.length) msg += " Skipped (manufactured/kit): " + res.skipped.join(", ");
-                this.notify(msg, "Reset done", "success");
+                let msg = _t("%(n)s corrected price(s) set from computed USD.", { n: res && res.updated ? res.updated : 0 });
+                if (res && res.skipped && res.skipped.length) msg += " " + _t("Skipped (manufactured/kit): %(items)s", { items: res.skipped.join(", ") });
+                this.notify(msg, _t("Reset done"), "success");
             } catch (e) {
-                this.notify((e && e.message) || "Operation failed.");
+                this.notify((e && e.message) || _t("Operation failed."));
             }
         });
     }
@@ -859,19 +859,19 @@ export class CostDashboard extends Component {
     copyStdSelected() {
         const ids = this.selIds();
         if (!ids.length) {
-            this.notify("Check one or more rows first.", "Nothing selected", "warning");
+            this.notify(_t("Check one or more rows first."), _t("Nothing selected"), "warning");
             return;
         }
-        this.confirmAction("Copy Std to Corrected", "Copy the standard-price USD into Corrected for " + ids.length + " product(s)? Existing corrected values are overwritten.", "Copy", async () => {
+        this.confirmAction(_t("Copy Std to Corrected"), _t("Copy the standard-price USD into Corrected for %(n)s product(s)? Existing corrected values are overwritten.", { n: ids.length }), _t("Copy"), async () => {
             try {
                 const res = await this.orm.call(COST_MODEL, "copy_std_to_corrected", [ids]);
                 this.state.priceSel = {};
                 await this.fetchPrices();
-                let msg = (res && res.updated ? res.updated : 0) + " corrected price(s) set from standard-price USD.";
-                if (res && res.skipped && res.skipped.length) msg += " Skipped (manufactured/kit or no standard price): " + res.skipped.join(", ");
-                this.notify(msg, "Copy done", "success");
+                let msg = _t("%(n)s corrected price(s) set from standard-price USD.", { n: res && res.updated ? res.updated : 0 });
+                if (res && res.skipped && res.skipped.length) msg += " " + _t("Skipped (manufactured/kit or no standard price): %(items)s", { items: res.skipped.join(", ") });
+                this.notify(msg, _t("Copy done"), "success");
             } catch (e) {
-                this.notify((e && e.message) || "Operation failed.");
+                this.notify((e && e.message) || _t("Operation failed."));
             }
         });
     }
@@ -879,7 +879,7 @@ export class CostDashboard extends Component {
     exportCsv() {
         const rows = this.filteredPrices;
         if (!rows.length) {
-            this.notify("No products match the filters.", "Nothing to export", "warning");
+            this.notify(_t("No products match the filters."), _t("Nothing to export"), "warning");
             return;
         }
         const q = (v) => {
@@ -933,25 +933,25 @@ export class CostDashboard extends Component {
             try {
                 const parsed = this.parsePriceCsv(reader.result || "");
                 if (!parsed.length) {
-                    this.notify("No data rows found in the CSV.", "Empty file", "warning");
+                    this.notify(_t("No data rows found in the CSV."), _t("Empty file"), "warning");
                     return;
                 }
-                this.confirmAction("Import Prices", "Update " + parsed.length + " product(s) from this file? Empty cells keep the stored values.", "Import", async () => {
+                this.confirmAction(_t("Import Prices"), _t("Update %(n)s product(s) from this file? Empty cells keep the stored values.", { n: parsed.length }), _t("Import"), async () => {
                     try {
                         const res = await this.orm.call(COST_MODEL, "import_price_overrides", [parsed]);
                         this.state.priceSel = {};
                         await this.fetchPrices();
-                        let msg = (res && res.updated ? res.updated : 0) + " product(s) updated.";
-                        if (res && res.skipped && res.skipped.length) msg += " Skipped: " + res.skipped.slice(0, 10).join(", ");
-                        if (res && res.warnings && res.warnings.length) msg += " Warnings: " + res.warnings.slice(0, 5).join(" ");
-                        if (res && res.errors && res.errors.length) msg += " Errors: " + res.errors.slice(0, 5).join(" ");
-                        this.notify(msg, "Import done", "success");
+                        let msg = _t("%(n)s product(s) updated.", { n: res && res.updated ? res.updated : 0 });
+                        if (res && res.skipped && res.skipped.length) msg += " " + _t("Skipped: %(items)s", { items: res.skipped.slice(0, 10).join(", ") });
+                        if (res && res.warnings && res.warnings.length) msg += " " + _t("Warnings: %(items)s", { items: res.warnings.slice(0, 5).join(" ") });
+                        if (res && res.errors && res.errors.length) msg += " " + _t("Errors: %(items)s", { items: res.errors.slice(0, 5).join(" ") });
+                        this.notify(msg, _t("Import done"), "success");
                     } catch (e) {
-                        this.notify((e && e.message) || "Operation failed.");
+                        this.notify((e && e.message) || _t("Operation failed."));
                     }
                 });
             } catch (e) {
-                this.notify((e && e.message) || "Parse failed.", "Invalid file", "danger");
+                this.notify((e && e.message) || _t("Parse failed."), _t("Invalid file"), "danger");
             }
         };
         reader.readAsText(file, "utf-8");

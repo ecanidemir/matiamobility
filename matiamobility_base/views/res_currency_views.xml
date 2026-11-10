@@ -9,12 +9,12 @@
             <xpath expr="//sheet" position="before">
                 <div class="oe_button_box" name="button_box">
                     <button name="cron_update_tcmb_rates"
-                            string="TCMB Kurlarını Güncelle"
+                            string="Update TCMB Rates"
                             type="object"
                             class="oe_stat_button"
                             groups="base.group_system"/>
                     <button name="action_backfill_last_30_days"
-                            string="Son 30 Günü Tamamla"
+                            string="Backfill Last 30 Days"
                             type="object"
                             class="oe_stat_button"
                             groups="base.group_system"/>
