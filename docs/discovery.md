@@ -928,7 +928,8 @@
 - W1: wizard TR->US — US'te onayli USD PO + TR'de taslak SO (fiyat 42 aynen,
   SO USD, PO sahibi gercek kullanici, PO'da chatter notu). W2: guard'lar
   (ayni sirket / sifir miktar / satirsiz) dogru UserError. W3: purchase_ok=False
-  urun wizard'dan gecer (P2CPAS32 tipi).
+  urun wizard'dan gecer (P2CPAS32 tipi). S12/S13: conflict izolasyonu + replay
+  korumasi yesil (6/6). Toplam 17/17.
 - Gercek P2CPAS32 kaniti (rollback'li, lotlu): wizard -> US PO USD 1234.56
   (purchase) -> TR SO USD 1234.56 (sale) -> OUT done -> US IN assigned, 5.0
   adet + ayni lot. purchase_ok=False akista engel degil (OCA yalniz

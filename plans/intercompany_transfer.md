@@ -96,7 +96,7 @@ iade akisi, paket senkronu, multi-step/backorder otomasyonu.
 7. Iade picking'i varken dogru receipt secilir.
 8. Transit lokasyonlu sevkiyat da senkronlanir.
 
-## Staging sonucu (2026-11-10): 12/12 PASS
+## Staging sonucu (2026-11-10): 17/17 PASS
 
 `scratch/ic_scenarios.py` (8/8) + `scratch/ic_scenarios_extra.py` (4/4),
 odoo-bin shell, her senaryo savepoint, sonda rollback:
@@ -146,6 +146,25 @@ odoo-bin shell, her senaryo savepoint, sonda rollback:
 5. **SO onayi PO fiyatini geri yazar:** satici SO'da fiyati degistirirse PO
    satiri onayla birlikte guncellenir (OCA tasarimi, belgeler esit kalir).
 
+## Review turu (2026-11-10, 3 subagent - hepsi dogrulanarak uygulandi)
+
+- Senkron motoru + wizard/paketleme + saglamlik ayrı subagentlarda incelendi.
+  Kural: her MUST-FIX once canli kod/kaynakla dogrulanir (bu oturumda 3
+  reviewer iddiasindan 2'si curutuldu, 1'i dogru cikti).
+- Uygulananlar: sudo tamamlama (tek-sirketli kullanicida AccessError -> sessiz
+  aktivite olurdu), makbuz satiri FOR UPDATE kilidi + cift-kontrol (ayni
+  teslimat no-op, zincir-disi yabanci teslimat aktivite; backorder zinciri
+  ayni makbuzu paylasir — S5 regresyonu yakaladi), per-move savepoint (tek
+  bozuk satir hepsini bloklamaz) + skip logu, kullanici lotu ezilmez
+  (conflict aktiviteye duser), lot once alicida aranir (tekrar yok), basarili
+  senkron eski uyarilari temizler, explicit stock+purchase depends, wizard
+  Start confirm + yazarlik yorumu, para uyumsuzlugunda warning logu, tr.po
+  model satirlari tek-oneke cekildi.
+- Test: S1-S8 8/8 + S9-S13 6/6 (S12 conflict izolasyonu, S13 replay korumasi)
+  + W1-W3 3/3 = 17/17.
+- Bilincli pas: notify son-fallback alici stok sorumlusu (mevcut zincir
+  yeterli), inline list (kozmektik), iade/reversal = manuel akis (tasarim).
+
 ## Riskler
 
 - `stock.lot.company_id=False` geri alinamaz master-data mutasyonu; alici
@@ -165,7 +184,8 @@ odoo-bin shell, her senaryo savepoint, sonda rollback:
 - `matiamobility.intercompany.transfer.wizard` (Transient) + satir modeli:
   gonderen (varsayilan ana sirket/TR) + alici (varsayilan US) + urun/miktar/
   transfer fiyati. Guard'lar: sirketler farkli, en az 1 satir, miktar > 0,
-  fiyat >= 0, urun sale_ok+purchase_ok, kullanicinin iki sirkete de erisimi,
+  fiyat >= 0, hizmet tipi urun yok (P2CPAS32 dersi: sale_ok/purchase_ok sarti
+  kaldirildi, bayraklar UI domain'i), kullanicinin iki sirkete de erisimi,
   urun ucuncu sirkete aitse hata (FG dersi), okunamayan urunde dost hata
   (AccessError daraltildi + company_ids/product.company_id explicit).
 - Sahiplik: kayitlar sudo ile acilir ama PO `user_id` = baslatan kullanici,
@@ -175,10 +195,10 @@ odoo-bin shell, her senaryo savepoint, sonda rollback:
   menu `group_stock_manager`'a cekilir.
 - Menu: Inventory kokunde (`stock.menu_stock_root`) tek menu, hedef `new`.
   Yeni model oldugu icin staging'de Upgrade gerekir (restart yetmez).
-- Reviewer 4 MUST-FIX uygulandi (sudo sahiplik, explicit company_id,
-  AccessError daraltma + explicit kontroller, rol etiketi `_()` + 2 ceviri).
 - Staging test (2026-11-10): W1 wizard TR->US (US onayli USD PO + TR taslak SO,
-  fiyat aynen, sahip gercek kullanici) + W2 guard'lar yesil.
-- CSV dersi: `ir.model.access.csv` model xmlid'i `model_` + tam `_name`
-  (tek-onek); reviewer cift-onek iddiasini canli ornek curuttu. Yeni model
-  ekleyen Upgrade'te CSV patlarsa once xmlid'e bak.
+  fiyat aynen, sahip gercek kullanici) + W2 guard'lar + W3 purchase_ok=False
+  urun yesil; gercek P2CPAS32 ile uctaan-uca kanit (USD 1234.56, lot aynen).
+- CSV dersi (duzeltildi): model xmlid `model_` + tam `_name` (tek-onek).
+  Reviewer CSV icin "cift-onek normal" dedi -> YANLIS (canli CSV curuttu);
+  tr.po `model:` satiri icin "cift-onek" dedi -> DOGRU (duzeltildi). Her
+  iddia ayri dogrulanir, toptan guven/yalanlama yok.
