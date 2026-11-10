@@ -50,9 +50,9 @@
     <menuitem
         id="menu_start_intercompany_transfer"
         name="Start Company Transfer"
-        parent="stock.menu_stock_root"
+        parent="stock.menu_stock_warehouse_mgmt"
         action="action_start_intercompany_transfer"
-        sequence="50"
-        groups="stock.group_stock_user"
+        sequence="10"
+        groups="stock.group_stock_manager"
     />
 </odoo>
