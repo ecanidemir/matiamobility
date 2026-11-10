@@ -98,7 +98,7 @@ class StockPicking(models.Model):
                 )
             )
         if not dest_picking.intercompany_picking_id:
-            dest_picking.intercompany_picking_id = self
+            dest_picking.sudo().intercompany_picking_id = self
         self.sudo().intercompany_picking_id = dest_picking
         for move in self.move_ids.filtered(lambda move: move.state != "cancel"):
             self._sync_intercompany_move(move, dest_picking)
@@ -136,7 +136,7 @@ class StockPicking(models.Model):
                 free_lines -= dest_line
                 dest_line.write(values)
             else:
-                self.env["stock.move.line"].create(
+                self.env["stock.move.line"].sudo().create(
                     dict(dest_move._prepare_move_line_vals(quantity=0), **values)
                 )
 

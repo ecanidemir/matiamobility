@@ -88,9 +88,10 @@ iade akisi, paket senkronu, multi-step/backorder otomasyonu.
 7. Iade picking'i varken dogru receipt secilir.
 8. Transit lokasyonlu sevkiyat da senkronlanir.
 
-## Staging sonucu (2026-11-10): 7/7 PASS
+## Staging sonucu (2026-11-10): 12/12 PASS
 
-`scratch/ic_scenarios.py` (odoo-bin shell, her senaryo savepoint, sonda rollback):
+`scratch/ic_scenarios.py` (8/8) + `scratch/ic_scenarios_extra.py` (4/4),
+odoo-bin shell, her senaryo savepoint, sonda rollback:
 
 - S1 TR seri alir: 2 lot (`ICSER-001/002`) IN'de ayni adla, giris `assigned`
   (validate edilmedi), karsi transfer bagi kuruldu.
@@ -100,6 +101,17 @@ iade akisi, paket senkronu, multi-step/backorder otomasyonu.
 - S5 iki kismi sevkiyat: IN toplam 4 (2+2), cift yazma yok.
 - S6 fiyat: PO 123.45 -> SO 123.45; SO'da 200 yapilip onaylaninca PO 200.
 - S7 lot sirketler arasi paylasildi (`company_id=False`), ad korundu.
+- S8 tedarikci para birimi: PO varsayilani dogru (TR alir -> USD, US alir -> TRY).
+- S9 fatura otomatik karsi bill acar (`posted`, tutar esit, para birimi kaynakla ayni).
+  BULGU: OCA karsi taraf vergisini yeniden hesaplar; satis/alis vergisi farkliysa
+  tutar tutmaz, bill `draft` kalir + chatter uyarisi. Test vergisiz urunle gecer.
+- S9b otomatik onay kapaliysa karsi bill `draft` kalir.
+- S10 iade picking secim disi: giris `done` + iade acikken `_get_intercompany_open_receipt`
+  bos doner (iade elenir). Test notu: 19'da iade sihirbazi `action_create_returns`
+  kullanir, satir miktarini elle set etmek gerekir.
+- S11 transit teslimat sayilir (`stock_location_inter_company` ile dogrulandi),
+  iade bayrakli kayit sayilmaz. Not: staging'de `transit` kullanimli lokasyon yok
+  (sayim 0); davranis metot seviyede dogrulandi.
 
 ## OCA davranis bulgulari (canli, duzeltmelerle)
 

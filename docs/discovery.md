@@ -889,3 +889,21 @@
   Prod'da OCA `multi-company` modulleri ve `matiamobility_intercompany` YOK;
   prod on-kosullari hazir (purchase/sale_stock/purchase_stock/stock/mrp kurulu,
   TR 7 + US 2 kullanici).
+
+## Intercompany reviewer duzeltmesi + kalan senaryolar (2026-11-10, 12/12 GECER)
+
+- Reviewer 3 MUST-FIX'ten 2'si uygulandi: karsi sirket yazmalari sudo
+  (`dest_picking.intercompany_picking_id`, `stock.move.line` create) +
+  `sale_order.sudo().currency_id` okuma. 3.sikayet (tr.po `code:` occurrence
+  cift-m) ASILSIZ cikti: harf-harfsayimla dosya ve dizin adi birebir esit
+  (`mm` yok) — reviewer halusinasyonu, islem yok.
+- Extra matris `scratch/ic_scenarios_extra.py` 4/4 PASS: S9 fatura->bill
+  (posted), S9b draft, S10 iade eleme, S11 transit/iade.
+- S9 BULGUSU (OCA tasarimi, kod degisikligi yok): karsi bill vergisi yeniden
+  hesaplanir; vergi esitsizliginde bill draft kalir + chatter uyarir. Gercek
+  akista iki sirketin vergi eslemesi kontrol edilmeli.
+- Siradaki (ayri onayli): prod kurulum — taze yedek + OCA `multi-company`
+  git-attach (2 modul) + `purchase_sale_inter_company` +
+  `account_invoice_inter_company` kurulumu + `matiamobility_intercompany`
+  Install 1.0.1 + sirket ayarlari (tablo ustte) + tedarikci para birimleri.
+  Prod'da OCA modulleri HENUZ YOK.

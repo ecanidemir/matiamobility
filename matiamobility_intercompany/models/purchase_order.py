@@ -24,7 +24,7 @@ class PurchaseOrder(models.Model):
         )
         if (
             purchase_line.display_type not in ("line_section", "line_note")
-            and purchase_line.currency_id == sale_order.currency_id
+            and purchase_line.currency_id == sale_order.sudo().currency_id
         ):
             values["price_unit"] = purchase_line.price_unit
         return values
