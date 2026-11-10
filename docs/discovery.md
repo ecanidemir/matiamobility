@@ -948,3 +948,11 @@
   -> fatura -> bill. Klasik yol da ayni calisir (US'te PO ac).
 - Iade karari (kullanici): TR-US arasi iade olmuyor, iade MANUEL kalacak
   (kod yok). Fatura iadesi OCA'da zaten otomatik.
+- Lot sayfasinda "None" lokasyon (kullanici sorusu, 2026-11-11): test1 lotu
+  WHUS/Stock'ta 1 adet durdugu halde grup "None" gorunuyordu. Kok neden cekirdek:
+  `stock.lot._compute_single_location` — pozitif kuantlar TEK lokasyondaysa
+  yazar, degilse False (`quants.location_id if len(...)==1 else False`).
+  test1'in pozitif kuantlari 3 lokasyonda (WHTR/Stock 1, Customers 1,
+  WHUS/Stock 1) -> None. Customers/Vendors kuantlari standart Odoo defteridir
+  (teslim/tesellum gecmisi), modulun yan etkisi degil. Transfer dogru:
+  OUT done + IN done + WHUS/Stock 1 adet. Lotun dagilimi lot formu -> On Hand.
