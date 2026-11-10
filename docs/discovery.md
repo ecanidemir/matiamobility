@@ -681,10 +681,13 @@
   tamami operasyonlu olsa da alan savunma olarak durur (gelecekte operasyonsuz
   recete + WO'suz MO ihtimali; kaldirma maliyeti faydasindan buyuk).
 - Duzeltme (2026-11-10, staging GECER): MO 115 testinde wizard `wo_id` zorunlu-alan
-  hatasi verdi. Kok neden: O2M editable listedeki bos "ekle" satirina sure
-  yazilinca `wo_id`'siz create deneniyor (alan readonly + sistem doldurur).
-  Cozum: uclu listeye `create="0" delete="0"` (sure/lot mevcut satirda girilir),
-  surum 1.0.1, staging Upgrade temiz. Ders errors-log + Mem0'da.
+  hatasi verdi. Ilk teshis (bos ekle-satri) YANLISTI; log'daki ham INSERT
+  `duration` var `wo_id` yok diyordu. Gercek kok neden: Odoo 19 web client
+  `_getChanges` readonly alanlari kayit payloadindan atar (`forceSave` yoksa);
+  `wo_id`/`move_id` model+view readonly oldugu icin hic sunucuya ulasmiyordu.
+  Cozum cekirdek deseniyle ayni: uc sisteme alana `force_save="1"`
+  (backorder/consumption wizardlari da oyle), surum 1.0.2, staging Upgrade temiz.
+  Ders errors-log + Mem0'da (duzeltilmis teshis).
 
 ## Prod manufacturing kurulum (2026-11-10, GECER - kullanici onayli)
 
