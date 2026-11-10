@@ -66,6 +66,17 @@ RE_JS_TPL = re.compile(r'_t\(\s*"((?:[^"\\]|\\.)*)"', re.S)
 RE_JS_TPL_SQ = re.compile(r"_t\(\s*'((?:[^'\\]|\\.)*)'", re.S)
 RE_QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"', re.S)
 
+# `<attribute name="X">deger</attribute>` (view mirasi): X kod tasiyorsa deger
+# python-ifadesi/domain/context'tir, kullaniciya gorunmez -> toplanmaz.
+# `string/title/help/...` gibi UI degerleri toplanmaya devam eder.
+XML_CODE_ATTRS = {
+    "required", "readonly", "invisible", "column_invisible", "domain",
+    "context", "attrs", "groups", "options", "widget", "nolabel", "colspan",
+    "create", "edit", "delete", "duplicate", "import", "editable",
+    "multi_edit", "default_order", "js_class", "sample", "mode",
+}
+RE_ATTR_NAME = re.compile(r'<attribute\s+name="([^"]+)"')
+
 
 def looks_turkish(text):
     """Metin Turkce mi? (harf veya bilinen kelime)"""
@@ -304,6 +315,16 @@ def collect_xml(module_dir):
                 # teknik alanidir (view name, model, code, ...), kullaniciya
                 # gorunen metin degil -> atla.
                 if "<field" in raw[: match.start()]:
+                    continue
+                # `<attribute name="required|readonly|...">ifade</attribute>`
+                # view-mirasi kodudur (python-ifadesi/domain/context),
+                # kullaniciya gorunmez -> atla. `string/title/help`
+                # attribute'lari toplanmaya devam eder.
+                m_attr = RE_ATTR_NAME.search(raw[: match.start()])
+                if m_attr and (
+                    m_attr.group(1) in XML_CODE_ATTRS
+                    or m_attr.group(1).startswith("decoration")
+                ):
                     continue
                 if re.fullmatch(r"[a-z][a-z0-9_.]*", text) and (
                     "." in text or "(" in text or "=" in text
