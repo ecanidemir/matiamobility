@@ -31,7 +31,7 @@
                 <notebook>
                     <page string="Work Orders" invisible="not has_workorders">
                         <field name="workorder_line_ids">
-                            <list editable="bottom">
+                            <list editable="bottom" create="0" delete="0">
                                 <field name="wo_id" readonly="1"/>
                                 <field name="operation_id" readonly="1"/>
                                 <field name="duration_expected" readonly="1"/>
@@ -41,7 +41,7 @@
                     </page>
                     <page string="Components" invisible="not consumed_line_ids">
                         <field name="consumed_line_ids">
-                            <list editable="bottom">
+                            <list editable="bottom" create="0" delete="0">
                                 <field name="move_id" readonly="1" column_invisible="1"/>
                                 <field name="product_id" readonly="1"/>
                                 <field name="expected_qty" readonly="1"/>
@@ -54,7 +54,7 @@
                     </page>
                     <page string="By-Products" invisible="not byproduct_line_ids">
                         <field name="byproduct_line_ids">
-                            <list editable="bottom">
+                            <list editable="bottom" create="0" delete="0">
                                 <field name="move_id" readonly="1" column_invisible="1"/>
                                 <field name="product_id" readonly="1"/>
                                 <field name="quantity"/>
