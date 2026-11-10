@@ -669,6 +669,27 @@
 - Siradaki (ayri onayli): prod `Update now` + `matiamobility_manufacturing`
   Install 1.0.0 (stored alan `manual_duration` var: push->Update->Upgrade pes pese).
 
+## Recete-operasyon dagilimi (2026-11-10, prod salt-okunur)
+
+- Aktif recete 484: 138 normal (tamami operasyonlu), 341 fason + 5 phantom
+  (tamami operasyonsuz). Yani sirket-ici uretimde WO'suz MO olusmaz;
+  `manual_duration` yolu yalnizca savunma (gelecekte operasyonsuz normal recete
+  acilirsa). Fason MO zaten wizard disinda (Produce butonu yok).
+- Not: MCP `search_records` sayfa boyu 100'e takilir; 200'luk offset adimi
+  kayip yaratir (ilk olcum 284/194 yanlisti) -> sayfalama adimi 100 olmali.
+
+## Prod manufacturing kurulum (2026-11-10, GECER - kullanici onayli)
+
+- Diskte yeni kod hazirdi (`matiamobility.git-6aeba3fba1000`: manufacturing 1.0.0,
+  planning 1.2.0, purchase 1.4.0); `update_list` henuz kosmadigi icin prod'da
+  `latest` eski gorunuyordu (planning 1.1.0, purchase 1.3.0, manufacturing yok).
+- `scratch/prod_upgrade_apps.py` ile prod'da `action_update_matiamobility_apps`
+  (`update_list` + kurulu Matia modul upgrade) + `matiamobility_manufacturing`
+  `button_immediate_install` kosuldu: 6/6 `installed` (base 2.2.1, inventory 1.0.0,
+  manufacturing 1.0.0, planning 1.2.0, purchase 1.4.0, qc 1.0.0), `latest` hepsinde esit.
+- Ders (errors-log + Mem0): `@api.model` metodlar XML-RPC `execute_kw`'de bos args
+  `[]` ile cagrilir; `[[]]` fazla pozisyonel arguman hatasi verir.
+
 ## US 156 tamamlanmis MO geri yukleme (2026-11-10, staging + prod GECER)
 
 - Kok neden: 07.11'de `mo_del312.py` eski-formatli (`WHUS/MO/00006..00161`) ikizleri
