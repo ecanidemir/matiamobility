@@ -773,3 +773,27 @@
   7/7 PASS. Ders errors-log + Mem0'da (`u19-po-occurrence-yanlis-xmlid`).
 - Not: `lint_i18n.py` occurrence presence bakiyor, gecerliligini yakalamaz
   (i18n oturumuna bilgi).
+
+## Locations lotsuz-quant deligi (2026-11-10, staging teyitli - duzeltme repo-only, push YOK)
+
+- Sorun: `stock-locations` editable listesi (`stock.view_stock_quant_tree_editable`,
+  `create="1"`) lot zorunlu urunde (P2CPAS32, `tracking=lot`) lot bos satir
+  kaydediyor. Kayit sonrasi `lot_id` `readonly="id or ..."` ile kilitleniyor;
+  `_unlink_zero_quants` yalniz `user_id IS NULL` sildigi icin (satirda user=2)
+  oto-temizlik de calismiyor. Ornek: staging `stock_quant` id 2932
+  (`WHUS/Stock`, qty NULL, lot NULL, user 2).
+- Kok neden (canli kod, test-matia == prod diff temiz): liste gorunumunde
+  `lot_id` `required` DEGIL (form gorunumunde `required="tracking != 'none'"`
+  varken); `create()` inventory_mode'da lotsuz create'i gecerli sayiyor
+  (`stock_quant.py:264`).
+- Duzeltme (`matiamobility_inventory` 19.0.1.0.1 -> 1.0.2, `plans/inventory_quant_lot_guard.md`):
+  yeni `views/stock_quant_views.xml` tek xpath `//field[@name='lot_id']`
+  (cekirdekte tekil, teyitli) -> `required="tracking in ('lot', 'serial')"`.
+  `readonly` aynen (server `write()` lot degisimini zaten reddeder; NULL-qty
+  karsilastirma tuzagina girilmedi). Yeni kullanici metni YOK -> `tr.po` ayni.
+- Lint yan-urun: `<attribute>` ici python-ifadesi `RE_XML_TEXT`'e takilip
+  uyari uretti -> `lint_i18n.py`'ye `XML_CODE_ATTRS` + `decoration*` skip
+  eklendi (`string/title/help` toplanmaya devam; gecici testle dogrulandi,
+  test scripti silindi). Kapi yine 0 hata 0 uyari (normal + `--strict`).
+- Siradaki (ayri onayli): push -> panel Update now -> staging inventory 1.0.2
+  Upgrade + lotsuz-kayit denemesi (engellenmeli) + 2932 silme + prod Upgrade.
