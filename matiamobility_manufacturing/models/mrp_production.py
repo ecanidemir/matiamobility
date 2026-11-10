@@ -10,7 +10,7 @@ orders have no Produce button at all (header replaced in
 """
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import ValidationError
 
 
 class MrpProduction(models.Model):
@@ -37,16 +37,19 @@ class MrpProduction(models.Model):
     def button_mark_done(self):
         """Open the controlled produce wizard instead of closing directly.
 
+        Single in-house orders open the wizard. Empty calls (e.g. standard
+        ``stock.picking._action_done`` with no linked subcontract production)
+        return True; multi-selects fall back to the standard flow, which
+        natively handles batches.
+
         @return: wizard window action, or the standard result when the
-            wizard does not apply (subcontract, wrong state, multi-select).
+            wizard does not apply (empty, multi-select, subcontract,
+            wrong state).
         """
+        if not self:
+            return True
         if len(self) != 1:
-            raise UserError(
-                _(
-                    "Select a single manufacturing order; "
-                    "controlled produce handles one order at a time."
-                )
-            )
+            return super().button_mark_done()
         if self.env.context.get("skip_produce_wizard"):
             return super().button_mark_done()
         # mrp_subcontracting is optional: field exists only with it.

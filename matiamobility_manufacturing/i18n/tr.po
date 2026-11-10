@@ -466,12 +466,6 @@ msgstr "Üretilecek Miktar"
 
 #. module: matiamobility_manufacturing
 #. odoo-python
-#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
-msgid "Select a single manufacturing order; controlled produce handles one order at a time."
-msgstr "Tek bir üretim emri seçin; kontrollü üretim aynı anda tek emri işler."
-
-#. module: matiamobility_manufacturing
-#. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
 msgid "Selected lot belongs to another product."
 msgstr "Seçilen lot başka bir ürüne ait."

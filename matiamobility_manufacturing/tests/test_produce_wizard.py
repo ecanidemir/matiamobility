@@ -6,7 +6,7 @@ Policy: no business-data counts; only module presence, validator behavior
 and wizard entry guards.
 """
 
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, tagged
 
 from ..wizards.produce_wizard import _validate_tekrmd_serial, _validate_ywwnn
@@ -85,7 +85,10 @@ class TestProduceWizard(TransactionCase):
         )
 
     def test_06_multi_guard(self):
-        """Multi-select produce is rejected with a message."""
+        """Empty returns True; multi-select falls back to standard flow."""
         mo = self._make_mo()
-        with self.assertRaises(UserError):
-            (mo + mo).button_mark_done()
+        empty = self.env["mrp.production"].browse([])
+        self.assertTrue(empty.button_mark_done())
+        mo2 = self._make_mo()
+        res = (mo + mo2).button_mark_done()
+        self.assertTrue(res is True or isinstance(res, dict))

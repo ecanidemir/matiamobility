@@ -1,6 +1,6 @@
 {
     "name": "Matia Manufacturing",
-    "version": "19.0.1.0.2",
+    "version": "19.0.1.0.3",
     "category": "Matia",
     "summary": "Controlled MO produce: time + lot/serial + QC gate.",
     "description": """
