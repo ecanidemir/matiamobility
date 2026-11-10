@@ -10,6 +10,25 @@ class PurchaseOrder(models.Model):
 
     _inherit = "purchase.order"
 
+    def _prepare_sale_order_line_data(self, purchase_line, dest_company, sale_order):
+        """Carry the agreed purchase price to the intercompany sale line.
+
+        The base implementation builds the sale line through a product onchange,
+        so the line is priced from the seller's pricelist and the price the buyer
+        negotiated is silently dropped. The purchase price is the transfer price,
+        so it is copied as is. When the two documents do not share a currency the
+        base value is kept, because a raw copy would be wrong.
+        """
+        values = super()._prepare_sale_order_line_data(
+            purchase_line, dest_company, sale_order
+        )
+        if (
+            purchase_line.display_type not in ("line_section", "line_note")
+            and purchase_line.currency_id == sale_order.currency_id
+        ):
+            values["price_unit"] = purchase_line.price_unit
+        return values
+
     def _get_intercompany_open_receipt(self):
         """Return the open receipt of this order that is not a return.
 

@@ -841,3 +841,30 @@
   (`odoo/addons/` degil) - SSH grep'te ilk deneme bu yuzden bos dondu.
 - Siradaki (ayri onayli): push -> staging Upgrade + 8 senaryoluk test matrisi
   (`plans/intercompany_transfer.md`), sonra prod.
+
+## Intercompany staging testi (2026-11-10, 7/7 GECER - prod bekliyor)
+
+- `scratch/ic_scenarios.py` (shell, savepoint + rollback): S1 seri lot aynasi,
+  S2 lotsuz miktar, S3 kismi sevkiyat, S4 hata->aktivite, S5 iki sevkiyat
+  toplami, S6 fiyat, S7 lot paylasimi — 7/7 PASS. Ilk kosu 0/4'tu, 3 gercek
+  bulgu cikti (asagida).
+- BULGU-1 (miktar ikiye katlaniyordu): 19'da purchase receipt move line'i
+  talep miktariyla ve `picked=False` ile ONCEDEN olusuyor; "yalniz bos satiri
+  yeniden kullan" mantigi yeni satir yaratip 2 katina cikardi. Kural:
+  `picked=False` satir yeniden kullanilir, `picked=True` satira dokunulmaz.
+  Ayrica ayni teslimatin ikinci kosusu cift yazmasin diye
+  `intercompany_picking_id` doluysa senkron atlanir.
+- BULGU-2 (fiyat kaynagi): OCA SO satirini `product_id` onchange'i ile kuruyor
+  -> fiyat saticinin fiyat listesinden gelir, alicinin PO fiyati duser.
+  `_prepare_sale_order_line_data` override edildi (para birimi farki varsa
+  dokunmaz). SO onayinda OCA fiyati PO'ya geri yazar (belgeler esit kalir).
+- BULGU-3 (para birimi onkosulu): OCA `button_approve` PO para birimini satici
+  sirket baglamindaki fiyat listesiyle karsilastirir; esit degilse
+  "sale price list currency is different..." ile durur. PO saticinin para
+  biriminde acilmali -> kurulum kontrol listesine eklendi (iki ortak kartinin
+  fiyat listesi de dolu olmali).
+- Test notu: kismi sevkiyatta `button_validate` dogrulamaz, backorder sihirbazi
+  doner; senkron ancak sihirbaz `process()` edilince calisir.
+- Siradaki (ayri onayli): prod `Update now` + `matiamobility_intercompany`
+  Install 1.0.0 (+ OCA `multi-company` prod'a git-attach; prod'da iki OCA
+  modulu HENUZ YOK).

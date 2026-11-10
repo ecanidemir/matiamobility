@@ -77,6 +77,13 @@ class StockPicking(models.Model):
     def _do_sync_intercompany_receipt(self):
         """Fill the open receipt of the purchase order behind this delivery."""
         self.ensure_one()
+        if (
+            self.intercompany_picking_id
+            and self.intercompany_picking_id.state not in ("done", "cancel")
+        ):
+            # This delivery already filled that receipt; running twice would
+            # double the received quantities.
+            return
         purchase = self.sale_id.sudo().auto_purchase_order_id
         if not purchase:
             return
@@ -90,7 +97,8 @@ class StockPicking(models.Model):
                     delivery=self.name,
                 )
             )
-        dest_picking.intercompany_picking_id = self
+        if not dest_picking.intercompany_picking_id:
+            dest_picking.intercompany_picking_id = self
         self.sudo().intercompany_picking_id = dest_picking
         for move in self.move_ids.filtered(lambda move: move.state != "cancel"):
             self._sync_intercompany_move(move, dest_picking)
@@ -119,48 +127,41 @@ class StockPicking(models.Model):
             return
         dest_move = dest_move.sudo()
         free_lines = dest_move.move_line_ids
-        created_lines = self.env["stock.move.line"]
         for source_line in source_lines:
+            values = {"quantity": source_line.quantity, "picked": True}
+            if source_line.lot_id:
+                values["lot_id"] = source_line._get_intercompany_lot().id
             dest_line = self._pick_intercompany_dest_line(free_lines, source_line)
             if dest_line:
                 free_lines -= dest_line
-                dest_line.write({"quantity": source_line.quantity, "picked": True})
+                dest_line.write(values)
             else:
-                dest_line = created_lines.create(
-                    dest_move._prepare_move_line_vals(
-                        quantity=source_line.quantity
-                    )
+                self.env["stock.move.line"].create(
+                    dict(dest_move._prepare_move_line_vals(quantity=0), **values)
                 )
-                dest_line.write({"picked": True})
-                created_lines |= dest_line
-            if source_line.lot_id:
-                dest_line.write({"lot_id": source_line._get_intercompany_lot().id})
-        # Only clean up the lines created here that ended up unused.
-        unused = created_lines.filtered(lambda line: not line.quantity)
-        if unused:
-            unused.unlink()
 
     def _pick_intercompany_dest_line(self, free_lines, source_line):
         """Return the receipt line that should receive ``source_line``.
 
-        A receipt line holding the same lot and still empty is reused, so a lot
-        or serial number keeps its quantity. A line that already carries a
-        quantity is never overwritten.
+        Purchase receipts come prefilled with the demanded quantity, so a line
+        carrying a quantity is only protected when a user already marked it as
+        picked. Any other line is reused: the shipped lot first, then the first
+        untouched line. Reusing instead of creating keeps the received quantity
+        from being counted twice.
         """
         if source_line.lot_id:
             same_lot = free_lines.filtered(
-                lambda line: line.lot_id == source_line.lot_id
-                and not line.quantity
+                lambda line: line.lot_id == source_line.lot_id and not line.picked
             )[:1]
             if same_lot:
                 return same_lot
-        return free_lines.filtered(lambda line: not line.quantity)[:1]
+        return free_lines.filtered(lambda line: not line.picked)[:1]
 
     def _notify_intercompany_sync_failure(self, error):
         """Schedule an activity so a human can complete the receipt."""
         self.ensure_one()
         purchase = self.sale_id.sudo().auto_purchase_order_id
-        target = self
+        target = purchase or self
         user = self.company_id.intercompany_sync_notify_user_id or self.sale_id.user_id
         if purchase:
             dest_picking = purchase.sudo()._get_intercompany_open_receipt()
@@ -168,11 +169,11 @@ class StockPicking(models.Model):
                 # The work is on the buying side, so notify someone who can
                 # actually open that receipt.
                 target = dest_picking
-                user = (
-                    purchase.company_id.intercompany_sync_notify_user_id
-                    or purchase.company_id.intercompany_sale_user_id
-                    or user
-                )
+            user = (
+                purchase.company_id.intercompany_sync_notify_user_id
+                or purchase.company_id.intercompany_sale_user_id
+                or user
+            )
         note = self.env._(
             "The intercompany receipt could not be filled from delivery "
             "%(delivery)s (purchase order %(po)s): %(error)s",

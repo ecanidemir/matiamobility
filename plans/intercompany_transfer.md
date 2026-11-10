@@ -68,6 +68,41 @@ iade akisi, paket senkronu, multi-step/backorder otomasyonu.
 7. Iade picking'i varken dogru receipt secilir.
 8. Transit lokasyonlu sevkiyat da senkronlanir.
 
+## Staging sonucu (2026-11-10): 7/7 PASS
+
+`scratch/ic_scenarios.py` (odoo-bin shell, her senaryo savepoint, sonda rollback):
+
+- S1 TR seri alir: 2 lot (`ICSER-001/002`) IN'de ayni adla, giris `assigned`
+  (validate edilmedi), karsi transfer bagi kuruldu.
+- S2 US lotsuz alir: miktar 5, lot yok.
+- S3 kismi sevkiyat (4 talep / 2 gonderim): IN miktari 2, backorder acildi.
+- S4 acik giris yok: aktivite PO'ya dustu, teslimat `done` kaldi.
+- S5 iki kismi sevkiyat: IN toplam 4 (2+2), cift yazma yok.
+- S6 fiyat: PO 123.45 -> SO 123.45; SO'da 200 yapilip onaylaninca PO 200.
+- S7 lot sirketler arasi paylasildi (`company_id=False`), ad korundu.
+
+## OCA davranis bulgulari (canli, duzeltmelerle)
+
+1. **Para birimi onkosulu:** `button_approve`, PO para birimini *satici* sirket
+   baglaminda cozulen fiyat listesiyle karsilastirir; esit degilse
+   "sale price list currency is different than purchase price list currency"
+   ile durur. PO, saticinin para biriminde acilmali (ya da iki ortak kartinin
+   fiyat listesi ayni para biriminde olmali). Kurulum kontrol listesine girdi.
+2. **Fiyat kaynagi:** OCA SO satirini `product_id` onchange'i ile kurar -> fiyat
+   *saticinin fiyat listesinden* gelir, alicinin girdigi PO fiyati sessizce
+   duser. `matiamobility_intercompany` `_prepare_sale_order_line_data`'yi
+   override edip PO fiyatini tasir (para birimleri farkliysa dokunmaz).
+3. **Giris onceden dolu:** 19'da purchase receipt move line'i talep miktariyla
+   ve `picked=False` ile onceden olusuyor. "Sadece bos satiri yeniden kullan"
+   mantigi miktari ikiye katliyordu (4 yerine 2 hatasi). Kural: `picked=False`
+   satir yeniden kullanilir, `picked=True` (kullanici isaretlemis) satira
+   dokunulmaz.
+4. **Kismi sevkiyatta `button_validate` dogrulamaz:** backorder sihirbazi
+   doner; senkron ancak sihirbaz `process()` edilince (ya da
+   `_action_done()`) calisir. Test bunu UI akisiyla taklit eder.
+5. **SO onayi PO fiyatini geri yazar:** satici SO'da fiyati degistirirse PO
+   satiri onayla birlikte guncellenir (OCA tasarimi, belgeler esit kalir).
+
 ## Riskler
 
 - `stock.lot.company_id=False` geri alinamaz master-data mutasyonu; alici
