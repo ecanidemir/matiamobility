@@ -127,8 +127,7 @@ class IntercompanyTransferWizardLine(models.TransientModel):
         comodel_name="product.product",
         string="Product",
         required=True,
-        domain="[('sale_ok', '=', True), ('purchase_ok', '=', True)]",
-        help="Product to transfer. It must be usable in both companies.",
+        help="Product to transfer. Services cannot be transferred.",
     )
     quantity = fields.Float(
         string="Quantity",
@@ -160,10 +159,11 @@ class IntercompanyTransferWizardLine(models.TransientModel):
                     product=product.display_name,
                 )
             )
-        if not product.sale_ok or not product.purchase_ok:
+        if product.type == "service":
             raise UserError(
                 self.env._(
-                    "Product %(product)s must be sellable and purchasable.",
+                    "Product %(product)s is a service and cannot be "
+                    "transferred between companies.",
                     product=product.display_name,
                 )
             )

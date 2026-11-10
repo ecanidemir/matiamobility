@@ -115,8 +115,8 @@ msgstr "Ürün"
 
 #. module: matiamobility_intercompany
 #: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__product_id
-msgid "Product to transfer. It must be usable in both companies."
-msgstr "Transfer edilecek ürün. Her iki şirkette de kullanılabilir olmalı."
+msgid "Product to transfer. Services cannot be transferred."
+msgstr "Transfer edilecek ürün. Hizmet tipi ürünler transfer edilemez."
 
 #. module: matiamobility_intercompany
 #: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__quantity
@@ -189,8 +189,10 @@ msgstr "%(product)s ürünü için transfer fiyatı negatif olamaz."
 #. module: matiamobility_intercompany
 #. odoo-python
 #: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "Product %(product)s must be sellable and purchasable."
-msgstr "%(product)s ürünü satılabilir ve satın alınabilir olmalı."
+msgid ""
+"Product %(product)s is a service and cannot be transferred between "
+"companies."
+msgstr "%(product)s ürünü hizmet tipi olduğundan şirketler arası transfer edilemez."
 
 #. module: matiamobility_intercompany
 #. odoo-python
