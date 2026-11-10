@@ -218,7 +218,7 @@ class ManufacturingProduceWizardConsumedLine(models.TransientModel):
         :meth:`ManufacturingProduceWizard.default_get`.
 
         @param move: ``stock.move`` (single) or False (uses the line's move).
-        @return: {stock.lot: quantity} with positive quantities only.
+        @return: {lot id: quantity} with positive quantities only.
         """
         move = move or self.move_id
         totals = {}
@@ -244,8 +244,8 @@ class ManufacturingProduceWizardConsumedLine(models.TransientModel):
                 entry = totals.setdefault(quant.lot_id.id, [quant.lot_id, 0.0])
                 entry[1] += quant.quantity
             totals = {
-                lot: qty
-                for _lot_id, (lot, qty) in totals.items()
+                lot_id: qty
+                for lot_id, (lot, qty) in totals.items()
                 if move.product_id.uom_id.compare(qty, 0.0) > 0
             }
         return totals
@@ -474,7 +474,11 @@ class ManufacturingProduceWizard(models.TransientModel):
                                 and len(avail) == int(round(units))
                             ):
                                 vals["serial_text"] = "\n".join(
-                                    sorted(lot.name for lot in avail)
+                                    sorted(
+                                        self.env["stock.lot"]
+                                        .browse(list(avail))
+                                        .mapped("name")
+                                    )
                                 )
                 elif tracking == "lot":
                     lots = move.move_line_ids.mapped("lot_id")
@@ -484,7 +488,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                         # No reservation: a single stocked lot means no choice.
                         avail = line_model._available_lot_quantities(move)
                         if len(avail) == 1:
-                            vals["lot_id"] = next(iter(avail)).id
+                            vals["lot_id"] = next(iter(avail))
                 consumed.append(Command.create(vals))
             if consumed:
                 res["consumed_line_ids"] = consumed
