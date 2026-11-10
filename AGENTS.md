@@ -36,7 +36,10 @@ prosedür ve pin tablosu `docs/thirdparty.md`'de. Kaynak yoksa ihtiyaç
   modülün `i18n/tr.po` dosyasında **Türkçe (`tr_TR`)** karşılığı bulunur. Kullanıcı
   hangi dilde çalışıyorsa o dili görür. Kaynak koda Türkçe metin gömmek, `_()`/`_t()`
   sarmalamayı atlamak veya `tr.po`yu güncellememek YASAK. Kapı:
-  `python scripts/lint_i18n.py` → 0 hata olmadan commit/push yok.
+  `python scripts/lint_i18n.py` → 0 hata olmadan commit/push yok. Repo hook'u
+  kurulu olmalı (`powershell -File scripts/setup_githooks.ps1`, bir kez yeter);
+  pre-commit her committe `--strict` koşar, hata varsa commit durur
+  (acil durum `--no-verify`, kural yine geçerli).
 
 ## Repository Structure (hedef)
 

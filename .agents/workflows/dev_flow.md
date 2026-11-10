@@ -61,3 +61,4 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her
 - `powershell -File scripts/lint_error_log.ps1` temiz mi? `[auto]` birikmisse kurate et, secret suphesi varsa temizle.
 - 3. tekrara ulasan desen `HOT.md`'ye terfi etti mi?
 - **i18n kapisi temiz mi?** `python scripts/lint_i18n.py` (0 hata). Degilse once cevirileri tamamla, sonra push.
+- **Hook kurulu mu?** `git config --get core.hooksPath` bos ise `powershell -File scripts/setup_githooks.ps1` calistir (yeni klon/kopya sonrasi bir kez). Kurulu hook her committe `--strict` kosar.

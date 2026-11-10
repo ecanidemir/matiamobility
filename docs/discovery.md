@@ -714,3 +714,12 @@
 - Push `88c4002` sonrasi staging'de planning 1.2.0 Upgrade + TR/EN gorunum teyidi GECTI.
 - Siradaki: prod panel Update now + planning 1.2.0 (+ bekleyen `matiamobility_*`) Upgrade;
   canli yazma oldugu icin panel/Apps adimlari kullanicida, benden ayri komut beklenmez.
+
+## Pre-commit i18n hook (2026-11-10, repo-only - test edildi)
+
+- `scripts/githooks/pre-commit` (sh, 100755, `.gitattributes` eol=lf) her committe
+  `lint_i18n.py --strict` kosar; hata varsa commit durur (`--no-verify` acil cikis).
+  Kurulum: `powershell -File scripts/setup_githooks.ps1` (= `core.hooksPath` mutlak yol).
+- Test: temiz agacta exit 0; `_('Gecici kanca testi')` enjeksiyonunda exit 1 +
+  "commit durduruldu" (geri alindi, iz yok). `node --check` 4 JS + `py_compile` +
+  XML `bad=0` hepsi temiz.
