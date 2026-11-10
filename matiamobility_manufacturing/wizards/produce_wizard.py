@@ -199,34 +199,56 @@ class ManufacturingProduceWizardConsumedLine(models.TransientModel):
         The dropdown offers only usable lots; the free-text serial field
         is still validated at confirm (presence, format-free, stock).
 
+        The field must stay in the view arch (even invisible): the web
+        client only computes fields present in the arch spec, otherwise
+        the dropdown sees an empty list.
+
         @return: None (writes computed fields).
         """
-        quant_model = self.env["stock.quant"].sudo()
         for line in self:
-            lots = self.env["stock.lot"]
-            move = line.move_id
-            location = move.location_id if move else False
-            if (
-                move
-                and move.product_id
-                and location
-                and location.usage == "internal"
-            ):
-                quants = quant_model.search(
+            line.available_lot_ids = self.env["stock.lot"].browse(
+                list(line._available_lot_quantities())
+            )
+
+    @api.model
+    def _available_lot_quantities(self, move=False):
+        """Map available lots to on-hand quantities for a move.
+
+        Shared by the dropdown compute and the no-choice autofill in
+        :meth:`ManufacturingProduceWizard.default_get`.
+
+        @param move: ``stock.move`` (single) or False (uses the line's move).
+        @return: {stock.lot: quantity} with positive quantities only.
+        """
+        move = move or self.move_id
+        totals = {}
+        location = move.location_id if move else False
+        if (
+            move
+            and move.product_id
+            and location
+            and location.usage == "internal"
+        ):
+            quants = (
+                self.env["stock.quant"]
+                .sudo()
+                .search(
                     [
                         ("product_id", "=", move.product_id.id),
                         ("lot_id", "!=", False),
                         ("location_id", "child_of", location.id),
                     ]
                 )
-                totals = {}
-                for quant in quants:
-                    entry = totals.setdefault(quant.lot_id.id, [quant.lot_id, 0.0])
-                    entry[1] += quant.quantity
-                for _lot_id, (lot, qty) in totals.items():
-                    if move.product_id.uom_id.compare(qty, 0.0) > 0:
-                        lots |= lot
-            line.available_lot_ids = lots
+            )
+            for quant in quants:
+                entry = totals.setdefault(quant.lot_id.id, [quant.lot_id, 0.0])
+                entry[1] += quant.quantity
+            totals = {
+                lot: qty
+                for _lot_id, (lot, qty) in totals.items()
+                if move.product_id.uom_id.compare(qty, 0.0) > 0
+            }
+        return totals
 
 
 class ManufacturingProduceWizardByproductLine(models.TransientModel):
@@ -413,6 +435,9 @@ class ManufacturingProduceWizard(models.TransientModel):
                 res["workorder_line_ids"] = wo_lines
         if "consumed_line_ids" in fields_list:
             consumed = []
+            line_model = self.env[
+                "matiamobility.manufacturing.produce.wizard.consumed.line"
+            ]
             for move in mo.move_raw_ids.filtered(lambda m: m.state not in ("done", "cancel")):
                 expected = move.product_uom_qty * factor
                 vals = {"move_id": move.id, "expected_qty": expected}
@@ -426,11 +451,40 @@ class ManufacturingProduceWizard(models.TransientModel):
                         if ml.lot_id
                         and ml.product_uom_id.compare(ml.quantity, 0.0) > 0
                     ]
-                    vals["serial_text"] = "\n".join(reserved)
+                    if reserved:
+                        vals["serial_text"] = "\n".join(reserved)
+                    else:
+                        # No reservation: when the available stock leaves no
+                        # choice (exactly the needed single-unit serials),
+                        # pre-fill them; any ambiguity stays manual.
+                        units = move.product_uom._compute_quantity(
+                            expected,
+                            move.product_id.uom_id,
+                            rounding_method="HALF-UP",
+                        )
+                        if move.product_id.uom_id.compare(units, round(units)) == 0:
+                            avail = line_model._available_lot_quantities(move)
+                            one_each = all(
+                                move.product_uom.compare(qty, 1.0) == 0
+                                for qty in avail.values()
+                            )
+                            if (
+                                avail
+                                and one_each
+                                and len(avail) == int(round(units))
+                            ):
+                                vals["serial_text"] = "\n".join(
+                                    sorted(lot.name for lot in avail)
+                                )
                 elif tracking == "lot":
                     lots = move.move_line_ids.mapped("lot_id")
                     if len(lots) == 1:
                         vals["lot_id"] = lots.id
+                    else:
+                        # No reservation: a single stocked lot means no choice.
+                        avail = line_model._available_lot_quantities(move)
+                        if len(avail) == 1:
+                            vals["lot_id"] = next(iter(avail)).id
                 consumed.append(Command.create(vals))
             if consumed:
                 res["consumed_line_ids"] = consumed

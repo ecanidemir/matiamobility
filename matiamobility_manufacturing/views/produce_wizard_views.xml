@@ -42,6 +42,7 @@
                                 <field name="move_id" readonly="1" column_invisible="1" force_save="1"/>
                                 <field name="product_id" readonly="1"/>
                                 <field name="tracking" readonly="1" column_invisible="1"/>
+                                <field name="available_lot_ids" column_invisible="1"/>
                                 <field name="expected_qty" readonly="1"/>
                                 <field name="lot_id" invisible="tracking != 'lot'"/>
                                 <field name="serial_text" invisible="tracking != 'serial'"/>
