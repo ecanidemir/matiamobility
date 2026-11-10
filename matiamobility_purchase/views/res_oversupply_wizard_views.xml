@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_res_oversupply_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.res.oversupply.wizard.form</field>
+        <field name="model">matiamobility.res.oversupply.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm Over-Supply Growth">
+                <sheet>
+                    <group>
+                        <field name="picking_id" readonly="True"/>
+                    </group>
+                    <field name="line_ids" readonly="True">
+                        <list>
+                            <field name="component_id"/>
+                            <field name="demand_qty"/>
+                            <field name="sending_qty"/>
+                            <field name="extra_qty"/>
+                            <field name="finished_id"/>
+                            <field name="delta_qty"/>
+                            <field name="new_po_qty"/>
+                            <field name="new_mo_qty"/>
+                            <field name="amount_delta"/>
+                        </list>
+                    </field>
+                </sheet>
+                <footer>
+                    <button
+                        name="action_confirm"
+                        string="Grow PO and MO"
+                        type="object"
+                        class="btn-primary"
+                    />
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

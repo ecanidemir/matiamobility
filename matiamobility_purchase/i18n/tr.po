@@ -293,3 +293,250 @@ msgstr "Uygun üretim operasyon tipi bulunamadı."
 #: code:addons/matiamobility_purchase/models/purchase_order.py:0
 msgid "Moved to in-house manufacturing from PO line %s."
 msgstr "%s satın alma satırından içeride üretime taşındı."
+
+#. module: matiamobility_purchase
+#: model:ir.model,name:matiamobility_purchase.model_matiamobility_res_oversupply_wizard
+msgid "RES Over-Supply Confirmation"
+msgstr "RES Fazla Onayı"
+
+#. module: matiamobility_purchase
+#: model:ir.model,name:matiamobility_purchase.model_matiamobility_res_oversupply_wizard_line
+msgid "RES Over-Supply Growth Line"
+msgstr "RES Fazla Büyüme Satırı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard__picking_id
+msgid "Transfer"
+msgstr "Transfer"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard__line_ids
+msgid "Over-Supplied Components"
+msgstr "Fazla Gönderilen Bileşenler"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__wizard_id
+msgid "Wizard"
+msgstr "Sihirbaz"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__component_id
+msgid "Component"
+msgstr "Bileşen"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__finished_id
+msgid "Finished Product"
+msgstr "Mamul"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__po_line_id
+msgid "PO Line"
+msgstr "Satınalma Satırı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__mo_id
+msgid "Subcontract MO"
+msgstr "Fason Üretim Emri"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__demand_qty
+msgid "Demanded"
+msgstr "Talep"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__demand_uom
+msgid "Demand UoM"
+msgstr "Talep Birimi"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__sending_qty
+msgid "Sending"
+msgstr "Gönderim"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__extra_qty
+msgid "Extra"
+msgstr "Fazla"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__delta_qty
+msgid "Extra Finished"
+msgstr "Fazla Mamul"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__new_po_qty
+msgid "New PO Qty"
+msgstr "Yeni SA Miktarı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__new_mo_qty
+msgid "New MO Qty"
+msgstr "Yeni ÜE Miktarı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__amount_delta
+msgid "Cost Impact"
+msgstr "Maliyet Etkisi"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%s: no single-component subcontract BOM found; over-supply cannot be converted."
+msgstr "%s: tek bileşenli fason reçete bulunamadı; fazla gönderim dönüştürülemiyor."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%s: matches %s PO lines; resolve manually."
+msgstr "%s: %s satınalma satırıyla eşleşiyor; elle çözün."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%s: BOM quantity is zero."
+msgstr "%s: reçete miktarı sıfır."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Transfer %s is already closed."
+msgstr "%s transferi zaten kapalı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "PO %s is no longer editable (state: %s)."
+msgstr "%s satınalma emri artık düzenlenemez (durum: %s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+msgid "PO line %s already received; handle it manually."
+msgstr "%s satınalma satırı teslim alınmış; elle işleyin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+msgid "Subcontract MO for %s was not found; close it manually."
+msgstr "%s için fason üretim emri bulunamadı; elle kapatın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+msgid "Subcontract MO %s is no longer open (state: %s)."
+msgstr "%s fason üretim emri artık açık değil (durum: %s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+msgid "Subcontract MO %s already produced; handle it manually."
+msgstr "%s fason üretim emri üretim yapmış; elle işleyin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Nothing to grow for %s."
+msgstr "%s için büyütülecek miktar yok."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Over-supply from %(picking)s approved by %(user)s: %(comp)s demand %(dem)g, sent %(sent)g (+%(extra)g). %(finished)s PO line %(old)g -> %(new)g (+%(delta)g @ %(price)g %(curr)s)."
+msgstr "%(user)s onayıyla %(picking)s fazla gönderim: %(comp)s talep %(dem)g, gönderim %(sent)g (+%(extra)g). %(finished)s SA satırı %(old)g -> %(new)g (+%(delta)g @ %(price)g %(curr)s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Quantity grown %(old)g -> %(new)g (+%(delta)g) from RES %(picking)s over-supply of %(comp)s (demand %(dem)g, sent %(sent)g). PO %(po)s updated. Approved by %(user)s."
+msgstr "Miktar %(old)g -> %(new)g (+%(delta)g) büyütüldü: %(picking)s RES %(comp)s fazlası (talep %(dem)g, gönderim %(sent)g). %(po)s SA güncellendi. Onay: %(user)s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Over-supply approved by %(user)s: PO/MO grown for %(n)s component(s)."
+msgstr "%(user)s fazla gönderimi onayladı: %(n)s bileşen için SA/ÜE büyütüldü."
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_res_oversupply_wizard_form
+msgid "Confirm Over-Supply Growth"
+msgstr "Fazla Gönderim Büyümesini Onayla"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_res_oversupply_wizard_form
+msgid "Grow PO and MO"
+msgstr "SA ve ÜE'yi Büyüt"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_purchase_convert_wizard_purchase
+msgid "Subcontract Vendor Selection (Purchase)"
+msgstr "Fason Tedarikçi Seçimi (Satın Alma)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_purchase_convert_wizard_mrp
+msgid "Subcontract Vendor Selection (Manufacturing)"
+msgstr "Fason Tedarikçi Seçimi (Üretim)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_res_oversupply_wizard_purchase
+msgid "RES Over-Supply Approval (Purchase)"
+msgstr "RES Fazla Onayı (Satın Alma)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_res_oversupply_wizard_mrp
+msgid "RES Over-Supply Approval (Manufacturing)"
+msgstr "RES Fazla Onayı (Üretim)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_res_oversupply_wizard_stock
+msgid "RES Over-Supply Approval (Inventory)"
+msgstr "RES Fazla Onayı (Envanter)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_res_oversupply_wizard_line_purchase
+msgid "RES Over-Supply Line (Purchase)"
+msgstr "RES Fazla Satırı (Satın Alma)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_res_oversupply_wizard_line_mrp
+msgid "RES Over-Supply Line (Manufacturing)"
+msgstr "RES Fazla Satırı (Üretim)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_res_oversupply_wizard_line_stock
+msgid "RES Over-Supply Line (Inventory)"
+msgstr "RES Fazla Satırı (Envanter)"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%s: %s"
+msgstr "%s: %s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Transfer %s has a merged origin; resolve over-supply manually."
+msgstr "%s transferinin birleşik kaynağı var; fazla gönderimi elle çözün."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Growth plan for %s is stale; reopen the transfer."
+msgstr "%s için büyüme planı eskimiş; transferi yeniden açın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+msgid "Validate transfers one by one when over-supply is involved (%s)."
+msgstr "Fazla gönderim söz konusuysa transferleri tek tek doğrulayın (%s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+msgid "Over-supply growth needs Purchase or Manufacturing rights; ask a responsible user."
+msgstr "Fazla gönderim büyütme Satın Alma veya Üretim yetkisi ister; ilgili kullanıcıya sorun."
