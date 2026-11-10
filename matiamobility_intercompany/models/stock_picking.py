@@ -107,16 +107,22 @@ class StockPicking(models.Model):
         dest_picking.invalidate_recordset(["intercompany_picking_id"])
         if dest_picking.intercompany_picking_id:
             if dest_picking.intercompany_picking_id == self:
+                # Already filled by this delivery; running again must not
+                # double the received quantities.
                 return
-            raise UserError(
-                self.env._(
-                    "Receipt %(receipt)s is already paired with delivery "
-                    "%(other)s; this delivery was not copied.",
-                    receipt=dest_picking.name,
-                    other=dest_picking.intercompany_picking_id.name,
+            if dest_picking.intercompany_picking_id not in self._backorder_chain():
+                raise UserError(
+                    self.env._(
+                        "Receipt %(receipt)s is already paired with delivery "
+                        "%(other)s; this delivery was not copied.",
+                        receipt=dest_picking.name,
+                        other=dest_picking.intercompany_picking_id.name,
+                    )
                 )
-            )
-        dest_picking.intercompany_picking_id = self
+            # Same backorder chain (a partial delivery and its backorders):
+            # keep the original pairing and keep filling the same receipt.
+        else:
+            dest_picking.intercompany_picking_id = self
         self.sudo().intercompany_picking_id = dest_picking
         errors = []
         for move in self.move_ids.filtered(lambda move: move.state != "cancel"):
@@ -141,6 +147,20 @@ class StockPicking(models.Model):
                 )
             )
         self._clear_intercompany_sync_warnings(dest_picking, purchase)
+
+    def _backorder_chain(self):
+        """Return this transfer and the backorders it was created from.
+
+        Partial deliveries and their backorders belong to one chain and
+        share the same destination receipt.
+        """
+        self.ensure_one()
+        chain = self
+        node = self.backorder_id
+        while node:
+            chain |= node
+            node = node.backorder_id
+        return chain
 
     def _sync_intercompany_move(self, move, dest_picking):
         """Copy one delivered move to the matching receipt move."""
