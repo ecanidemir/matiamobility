@@ -16,6 +16,7 @@
                         string="Start Transfer"
                         type="object"
                         class="btn-primary"
+                        confirm="This will create and confirm a purchase order in the receiving company. Continue?"
                     />
                     <button string="Cancel" class="btn-secondary" special="cancel" />
                 </footer>

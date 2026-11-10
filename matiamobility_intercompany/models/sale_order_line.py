@@ -17,12 +17,15 @@ class SaleOrderLine(models.Model):
         """
         self.ensure_one()
         order = self.order_id
-        if not order.sudo().auto_purchase_order_id:
+        seller_order = order.sudo()
+        if not seller_order.auto_purchase_order_id:
             return super()._get_location_final()
-        partner = order.partner_id
-        if order.partner_shipping_id != partner:
+        partner = seller_order.partner_id
+        if seller_order.partner_shipping_id != partner:
             return super()._get_location_final()
-        dest_company = partner.commercial_partner_id.sudo().ref_company_ids[:1]
-        if dest_company and dest_company != order.company_id:
-            return partner.with_company(order.company_id).property_stock_customer
+        dest_company = partner.commercial_partner_id.ref_company_ids[:1]
+        if dest_company and dest_company != seller_order.company_id:
+            return partner.with_company(
+                seller_order.company_id
+            ).property_stock_customer
         return super()._get_location_final()

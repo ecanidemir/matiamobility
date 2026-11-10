@@ -93,6 +93,7 @@ class IntercompanyTransferWizard(models.TransientModel):
         )
         order.button_confirm()
         sale = order.intercompany_sale_order_id
+        # Drop sudo for the chatter post so the author is the real user.
         order.with_user(self.env.user).message_post(
             body=self.env._(
                 "Company transfer started from %(seller)s to %(buyer)s. "

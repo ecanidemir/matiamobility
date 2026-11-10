@@ -7,9 +7,11 @@
     "license": "AGPL-3",
     "author": "Matia Robotics",
     "depends": [
+        "purchase",
         "purchase_sale_inter_company",
         "sale_stock",
         "purchase_stock",
+        "stock",
     ],
     "data": [
         "security/ir.model.access.csv",

@@ -62,14 +62,14 @@ msgid "Transfer of the other company that this transfer is paired with."
 msgstr "Bu transferin eşleştiği diğer şirketin transferi."
 
 #. module: matiamobility_intercompany
-#: model:ir.model,name:matiamobility_intercompany.model_matiamobility_intercompany_matiamobility_intercompany_transfer_wizard
+#: model:ir.model,name:matiamobility_intercompany.model_matiamobility_intercompany_transfer_wizard
 #: model:ir.actions.act_window,name:matiamobility_intercompany.action_start_intercompany_transfer
 #: model:ir.ui.menu,name:matiamobility_intercompany.menu_start_intercompany_transfer
 msgid "Start Company Transfer"
 msgstr "Şirket Transferi Başlat"
 
 #. module: matiamobility_intercompany
-#: model:ir.model,name:matiamobility_intercompany.model_matiamobility_intercompany_matiamobility_intercompany_transfer_wizard_line
+#: model:ir.model,name:matiamobility_intercompany.model_matiamobility_intercompany_transfer_wizard_line
 msgid "Company Transfer Line"
 msgstr "Şirket Transfer Satırı"
 
@@ -229,3 +229,34 @@ msgstr "Transferi Başlat"
 #: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_intercompany_transfer_wizard_form
 msgid "Cancel"
 msgstr "Vazgeç"
+
+#. module: matiamobility_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_intercompany_transfer_wizard_form
+msgid "This will create and confirm a purchase order in the receiving company. Continue?"
+msgstr "Bu işlem alıcı şirkette satın alma siparişi oluşturup onaylayacak. Devam edilsin mi?"
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid ""
+"Receipt %(receipt)s is already paired with delivery %(other)s; this "
+"delivery was not copied."
+msgstr ""
+"%(receipt)s girişi zaten %(other)s sevkiyatıyla eşleşmiş; bu sevkiyat "
+"kopyalanmadı."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid "Some receipt lines could not be filled: %(errors)s."
+msgstr "Bazı giriş satırları doldurulamadı: %(errors)s."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid ""
+"Receipt line for product %(product)s already holds lot %(lot)s; shipped "
+"lot %(shipped)s was not copied. Fix the receipt line by hand."
+msgstr ""
+"%(product)s ürününün giriş satırında zaten %(lot)s lotu var; gönderilen "
+"%(shipped)s lotu kopyalanmadı. Giriş satırını elle düzeltin."

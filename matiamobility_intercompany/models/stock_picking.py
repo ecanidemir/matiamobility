@@ -97,17 +97,62 @@ class StockPicking(models.Model):
                     delivery=self.name,
                 )
             )
-        if not dest_picking.intercompany_picking_id:
-            dest_picking.sudo().intercompany_picking_id = self
+        dest_picking = dest_picking.sudo()
+        # Lock the receipt row: two deliveries validated at the same time must
+        # not both fill it.
+        self.env.cr.execute(
+            "SELECT id FROM stock_picking WHERE id = %s FOR UPDATE",
+            (dest_picking.id,),
+        )
+        dest_picking.invalidate_recordset(["intercompany_picking_id"])
+        if dest_picking.intercompany_picking_id:
+            if dest_picking.intercompany_picking_id == self:
+                return
+            raise UserError(
+                self.env._(
+                    "Receipt %(receipt)s is already paired with delivery "
+                    "%(other)s; this delivery was not copied.",
+                    receipt=dest_picking.name,
+                    other=dest_picking.intercompany_picking_id.name,
+                )
+            )
+        dest_picking.intercompany_picking_id = self
         self.sudo().intercompany_picking_id = dest_picking
+        errors = []
         for move in self.move_ids.filtered(lambda move: move.state != "cancel"):
-            self._sync_intercompany_move(move, dest_picking)
+            try:
+                with self.env.cr.savepoint():
+                    self._sync_intercompany_move(move, dest_picking)
+            except Exception as move_error:  # noqa: BLE001 - collected below
+                _logger.warning(
+                    "Intercompany receipt sync failed for %s (%s): %s",
+                    dest_picking.name,
+                    move.product_id.display_name,
+                    move_error,
+                )
+                errors.append(
+                    "%s: %s" % (move.product_id.display_name, move_error)
+                )
+        if errors:
+            raise UserError(
+                self.env._(
+                    "Some receipt lines could not be filled: %(errors)s.",
+                    errors="; ".join(errors),
+                )
+            )
+        self._clear_intercompany_sync_warnings(dest_picking, purchase)
 
     def _sync_intercompany_move(self, move, dest_picking):
         """Copy one delivered move to the matching receipt move."""
         self.ensure_one()
-        purchase_line = move.sale_line_id.sudo().auto_purchase_line_id
+        purchase_line = move.sale_line_id.sudo().auto_purchase_line_id.sudo()
         if not purchase_line:
+            _logger.info(
+                "Intercompany sync skips %s: its sale line has no purchase "
+                "counterpart (added or edited by hand after the sale order "
+                "was created).",
+                move.product_id.display_name,
+            )
             return
         dest_move = purchase_line.move_ids.filtered(
             lambda candidate: candidate.picking_id == dest_picking
@@ -130,9 +175,26 @@ class StockPicking(models.Model):
         for source_line in source_lines:
             values = {"quantity": source_line.quantity, "picked": True}
             if source_line.lot_id:
-                values["lot_id"] = source_line._get_intercompany_lot().id
+                values["lot_id"] = self._intercompany_dest_lot(
+                    source_line, dest_move
+                ).id
             dest_line = self._pick_intercompany_dest_line(free_lines, source_line)
             if dest_line:
+                if (
+                    dest_line.lot_id
+                    and source_line.lot_id
+                    and dest_line.lot_id != source_line.lot_id
+                ):
+                    raise UserError(
+                        self.env._(
+                            "Receipt line for product %(product)s already "
+                            "holds lot %(lot)s; shipped lot %(shipped)s was "
+                            "not copied. Fix the receipt line by hand.",
+                            product=move.product_id.display_name,
+                            lot=dest_line.lot_id.name,
+                            shipped=source_line.lot_id.name,
+                        )
+                    )
                 free_lines -= dest_line
                 dest_line.write(values)
             else:
@@ -147,7 +209,8 @@ class StockPicking(models.Model):
         carrying a quantity is only protected when a user already marked it as
         picked. Any other line is reused: the shipped lot first, then the first
         untouched line. Reusing instead of creating keeps the received quantity
-        from being counted twice.
+        from being counted twice. A line holding a different lot is never
+        reused; the caller reports it instead of overwriting user work.
         """
         if source_line.lot_id:
             same_lot = free_lines.filtered(
@@ -157,12 +220,67 @@ class StockPicking(models.Model):
                 return same_lot
         return free_lines.filtered(lambda line: not line.picked)[:1]
 
+    def _intercompany_dest_lot(self, source_line, dest_move):
+        """Return the receipt lot for a shipped line, reusing before sharing.
+
+        If the buyer already has a lot with the same name for the same product
+        (shared, or owned by the buyer company), it is reused so no duplicate
+        lot is created. Otherwise the shipped lot is shared across companies.
+        """
+        lot = source_line.lot_id.sudo()
+        if not lot.company_id:
+            return lot
+        existing = (
+            self.env["stock.lot"]
+            .sudo()
+            .search(
+                [
+                    ("name", "=", lot.name),
+                    ("product_id", "=", source_line.product_id.id),
+                    "|",
+                    ("company_id", "=", False),
+                    ("company_id", "=", dest_move.company_id.id),
+                ],
+                limit=1,
+            )
+        )
+        if existing:
+            return existing
+        lot.company_id = False
+        return lot
+
+    def _clear_intercompany_sync_warnings(self, dest_picking, purchase):
+        """Mark stale sync-failure warnings as done after a successful sync."""
+        warning = self.env.ref("mail.mail_activity_data_warning")
+        activities = (
+            self.env["mail.activity"]
+            .sudo()
+            .search(
+                [
+                    ("activity_type_id", "=", warning.id),
+                    ("note", "ilike", "could not be filled from delivery"),
+                    "|",
+                    "&",
+                    ("res_model", "=", "stock.picking"),
+                    ("res_id", "=", dest_picking.id),
+                    "&",
+                    ("res_model", "=", "purchase.order"),
+                    ("res_id", "=", purchase.id),
+                ]
+            )
+        )
+        if activities:
+            activities.action_feedback()
+
     def _notify_intercompany_sync_failure(self, error):
         """Schedule an activity so a human can complete the receipt."""
         self.ensure_one()
-        purchase = self.sale_id.sudo().auto_purchase_order_id
+        sale = self.sale_id.sudo()
+        purchase = sale.auto_purchase_order_id
         target = purchase or self
-        user = self.company_id.intercompany_sync_notify_user_id or self.sale_id.user_id
+        user = (
+            self.company_id.intercompany_sync_notify_user_id or sale.user_id
+        )
         if purchase:
             dest_picking = purchase.sudo()._get_intercompany_open_receipt()
             if dest_picking:

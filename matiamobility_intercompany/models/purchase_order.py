@@ -22,11 +22,18 @@ class PurchaseOrder(models.Model):
         values = super()._prepare_sale_order_line_data(
             purchase_line, dest_company, sale_order
         )
-        if (
-            purchase_line.display_type not in ("line_section", "line_note")
-            and purchase_line.currency_id == sale_order.sudo().currency_id
-        ):
+        if purchase_line.display_type in ("line_section", "line_note"):
+            return values
+        if purchase_line.sudo().currency_id == sale_order.sudo().currency_id:
             values["price_unit"] = purchase_line.price_unit
+        else:
+            _logger.warning(
+                "Intercompany price not carried for %s: PO currency %s vs "
+                "SO currency %s; pricelist price kept.",
+                purchase_line.display_name,
+                purchase_line.currency_id.name,
+                sale_order.currency_id.name,
+            )
         return values
 
     def _get_intercompany_open_receipt(self):
