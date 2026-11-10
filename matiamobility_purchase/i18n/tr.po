@@ -27,12 +27,12 @@ msgid "Subcontract Missing Summary"
 msgstr "Eksik Fason Özeti"
 
 #. module: matiamobility_purchase
-#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order__x_convertible_to_mo
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order_line__x_convertible_to_mo
 msgid "Convertible to In-House MO"
 msgstr "İçeride Üretime Çevrilebilir"
 
 #. module: matiamobility_purchase
-#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order__x_has_subcontract_bom
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order_line__x_has_subcontract_bom
 msgid "Has Subcontract BOM (Deprecated)"
 msgstr "Fason Reçetesi Var (Kullanımdan Kalktı)"
 
