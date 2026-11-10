@@ -905,5 +905,20 @@
 - Siradaki (ayri onayli): prod kurulum — taze yedek + OCA `multi-company`
   git-attach (2 modul) + `purchase_sale_inter_company` +
   `account_invoice_inter_company` kurulumu + `matiamobility_intercompany`
-  Install 1.0.1 + sirket ayarlari (tablo ustte) + tedarikci para birimleri.
+  Install 1.1.0 + sirket ayarlari (tablo ustte) + karsi-baglam satis listeleri.
   Prod'da OCA modulleri HENUZ YOK.
+
+## Intercompany v2 para birimi + wizard (2026-11-10, 12/12 GECER - staging Upgrade bekliyor)
+
+- Kullanici karari: US alici PO'yu USD acar (v1 "PO satici biriminde" GECERSIZ).
+  Yeni kural: PO alici biriminde; Tedarikci Para Birimi BOS + alici kartinin
+  karsi-baglam satis listesi alici biriminde (TR-baglam US=USD `Price List`,
+  US-baglam TR=TRY `Pricelist TRY`). S8 iki yonde yesil (US PO->USD SO, TR
+  PO->TRY SO, fiyat aynen). S9/S9b USD faturayla yesil.
+- Wizard kodlandi (`matiamobility_intercompany` 1.1.0): Inventory'de
+  "Start Company Transfer" menusu; alici sirketinde PO acar+onaylar (alici
+  birimi, baslatan=user_id), SO taslak kalir. Guard + sudo-sahiplik duzeltmeleri
+  (reviewer 4 MUST-FIX) + 4 yeni ceviri uygulandi, lint strict 0/0.
+- Siradaki: push -> panel Update now -> staging'de `matiamobility_intercompany`
+  Upgrade 1.1.0 (yeni Transient modeller var, restart yetmez) -> wizard shell
+  testi + manuel deneme (kullanici). Prod kurulumu bekliyor (ayri onayli).

@@ -52,7 +52,7 @@ lot/seri adlari IN'e aynen dolar. Gumruk adimi yok.
 - `sale_order_line._get_location_final`: musteri baska sirketse satis
   sirketinin musteri lokasyonu kullanilir.
 
-## Kurulum (staging, 2026-11-10 yazildi)
+## Kurulum (staging, 2026-11-10 yazildi, v2 kurali gecerli)
 
 | Ayar | TR | US | Neden |
 |---|---|---|---|
@@ -62,15 +62,23 @@ lot/seri adlari IN'e aynen dolar. Gumruk adimi yok.
 | `intercompany_sale_user_id` | bos | bos | Zorunlu degil: OCA `_prepare_sale_order_data` `user_id=False` yazar; alan yalnizca SO'yu *olusturan* kimlik. Bos ise PO'yu onaylayan kullaniciya duser |
 | `intercompany_sync_notify_user_id` | bos | bos | Bos ise `intercompany_sale_user_id` -> SO satis temsilcisi -> islemi yapan |
 
-**Tedarikci para birimi (kritik):** OCA `_inter_company_create_sale_order` PO para
-birimini `self.company_id.partner_id.property_product_pricelist` ile karsilastirir
-ve satici baglaminda cozer. Cozum kod degil yapilandirma: alicinin kartinda
-karsi sirket icin **Tedarikci Para Birimi** (`property_purchase_currency_id`,
-company_dependent) ayarlanir:
-- TR sirketinde US ortagi -> USD; US sirketinde TR ortagi -> TRY.
-Sonuc: intercompany PO dogru para biriminde acilir (iki yon de dogrulandi) ve
-OCA kapisi gecer. Bu alan bos birakilirsa PO alicinin para biriminde acilir ve
-onay "sale price list currency is different..." ile durur.
+**Para birimi kurali v2 (kullanici karari: US alici USD girer):** PO **alici**
+para biriminde acilir. OCA `_inter_company_create_sale_order` PO para birimini
+`self.company_id.partner_id.property_product_pricelist` (alici ortak karti,
+satici sirket baglaminda cozulur) ile karsilastirir; esit degilse SO acmaz.
+Cozum kod degil yapilandirma — iki parcasi var:
+- **Tedarikci Para Birimi BOS** (`property_purchase_currency_id=False`, iki
+  yonde): PO varsayilani alici sirketin para birimi olur (US alici -> USD,
+  TR alici -> TRY).
+- **Karsi-baglam satis listesi:** alici ortak kartinin satici-baglam listesi
+  PO biriminde olmali: TR baglaminda US ortagi -> USD liste (`Price List`,
+  id 4); US baglaminda TR ortagi -> TRY liste (`Pricelist TRY`, id 3).
+Sonuc: US alici PO'yu USD acar, SO USD olusur, fiyat aynen tasinir (butun
+zincir USD). TR alici icin ayna goruntu (TRY). Iki yon de staging'de dogrulandi
+(S8). v1 kurali (PO satici biriminde) YERINI v2'YE BIRAKTI.
+- SO para birimi listeden gelir; `_prepare_sale_order_line_data` override'i
+  para birimleri esitse PO fiyatini tasir, farkliysa dokunmaz.
+- Fatura zinciri de ayni birimde akar (OCA karsi belgeyi kaynak birime zorlar).
 
 ## Kapsam disi
 
@@ -101,7 +109,9 @@ odoo-bin shell, her senaryo savepoint, sonda rollback:
 - S5 iki kismi sevkiyat: IN toplam 4 (2+2), cift yazma yok.
 - S6 fiyat: PO 123.45 -> SO 123.45; SO'da 200 yapilip onaylaninca PO 200.
 - S7 lot sirketler arasi paylasildi (`company_id=False`), ad korundu.
-- S8 tedarikci para birimi: PO varsayilani dogru (TR alir -> USD, US alir -> TRY).
+- S8 alici para birimi kurali (v2): PO varsayilani alici biriminde (US alici
+  -> USD, TR alici -> TRY), SO ayni birimde + fiyat aynen tasinir. v1 cumlesi
+  (TR alir -> USD) ARTIK GECERSIZ.
 - S9 fatura otomatik karsi bill acar (`posted`, tutar esit, para birimi kaynakla ayni).
   BULGU: OCA karsi taraf vergisini yeniden hesaplar; satis/alis vergisi farkliysa
   tutar tutmaz, bill `draft` kalir + chatter uyarisi. Test vergisiz urunle gecer.
@@ -115,11 +125,12 @@ odoo-bin shell, her senaryo savepoint, sonda rollback:
 
 ## OCA davranis bulgulari (canli, duzeltmelerle)
 
-1. **Para birimi onkosulu:** `button_approve`, PO para birimini *satici* sirket
-   baglaminda cozulen fiyat listesiyle karsilastirir; esit degilse
-   "sale price list currency is different than purchase price list currency"
-   ile durur. PO, saticinin para biriminde acilmali (ya da iki ortak kartinin
-   fiyat listesi ayni para biriminde olmali). Kurulum kontrol listesine girdi.
+1. **Para birimi onkosulu v2 (kullanici karari: US alici USD girer):**
+   `button_approve`, PO para birimini *alici ortak kartinin satis listesi*
+   (satici sirket baglaminda) ile karsilastirir; esit degilse SO acmaz.
+   Kural: PO **alici** biriminde acilir; liste tarafi yapilandirmayla eslenir
+   (Tedarikci Para Birimi BOS + karsi-baglam satis listesi alici biriminde).
+   v1 (PO satici biriminde) YERINI v2'YE BIRAKTI.
 2. **Fiyat kaynagi:** OCA SO satirini `product_id` onchange'i ile kurar -> fiyat
    *saticinin fiyat listesinden* gelir, alicinin girdigi PO fiyati sessizce
    duser. `matiamobility_intercompany` `_prepare_sale_order_line_data`'yi
@@ -144,3 +155,25 @@ odoo-bin shell, her senaryo savepoint, sonda rollback:
   (`_intercompany_update_purchase_line_price`); belgeler esit kalir.
 - Alan/method adlari OCA 18.0 stok glue'siyle ayni: OCA 19.0'a migrate ederse
   cakisma olur (`auto_install`), o zaman bu modul kaldirilir.
+
+## Wizard (2026-11-10, kodlandi - staging testi bekliyor)
+
+- Istek: Inventory icinde "Start Company Transfer" menusu + wizard; alici
+  sirketinde PO'yu acar ve onaylar, OCA karsi SO'yu saticida acar (taslak kalir,
+  satici elle onaylar — kilitli karar surer). PO alici biriminde
+  (`buyer.currency_id`), fiyat aynen tasinir.
+- `matiamobility.intercompany.transfer.wizard` (Transient) + satir modeli:
+  gonderen (varsayilan ana sirket/TR) + alici (varsayilan US) + urun/miktar/
+  transfer fiyati. Guard'lar: sirketler farkli, en az 1 satir, miktar > 0,
+  fiyat >= 0, urun sale_ok+purchase_ok, kullanicinin iki sirkete de erisimi,
+  urun ucuncu sirkete aitse hata (FG dersi), okunamayan urunde dost hata
+  (AccessError daraltildi + company_ids/product.company_id explicit).
+- Sahiplik: kayitlar sudo ile acilir ama PO `user_id` = baslatan kullanici,
+  chatter mesaji sudo'suz atilir (OdooBot kirlenmesi kapandi, reviewer bulgusu).
+- Yetki: menu + CSV `stock.group_stock_user`. Bilincli karar: herhangi bir
+  depo kullanicisi sudo ile onayli PO uretebilir (wizard'in dogasi); istenirse
+  menu `group_stock_manager`'a cekilir.
+- Menu: Inventory kokunde (`stock.menu_stock_root`) tek menu, hedef `new`.
+  Yeni model oldugu icin staging'de Upgrade gerekir (restart yetmez).
+- Reviewer 4 MUST-FIX uygulandi (sudo sahiplik, explicit company_id,
+  AccessError daraltma + explicit kontroller, rol etiketi `_()` + 2 ceviri).

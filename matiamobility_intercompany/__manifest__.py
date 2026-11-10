@@ -1,8 +1,8 @@
 {
     "name": "Matia Intercompany Transfer",
-    "version": "19.0.1.0.0",
-    "summary": "Carry quantities and lot/serial numbers from an intercompany "
-    "delivery to the matching purchase receipt",
+    "version": "19.0.1.1.0",
+    "summary": "Start company transfers from Inventory and carry quantities "
+    "and lot/serial numbers to the matching purchase receipt",
     "category": "Inventory/Inventory",
     "license": "AGPL-3",
     "author": "Matia Robotics",
@@ -12,7 +12,9 @@
         "purchase_stock",
     ],
     "data": [
+        "security/ir.model.access.csv",
         "views/stock_picking_views.xml",
+        "views/intercompany_wizard_views.xml",
     ],
     "installable": True,
     "application": False,

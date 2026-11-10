@@ -60,3 +60,170 @@ msgstr ""
 #: model:ir.model.fields,help:matiamobility_intercompany.field_stock_picking__intercompany_picking_id
 msgid "Transfer of the other company that this transfer is paired with."
 msgstr "Bu transferin eşleştiği diğer şirketin transferi."
+
+#. module: matiamobility_intercompany
+#: model:ir.model,name:matiamobility_intercompany.model_matiamobility_intercompany_matiamobility_intercompany_transfer_wizard
+#: model:ir.actions.act_window,name:matiamobility_intercompany.action_start_intercompany_transfer
+#: model:ir.ui.menu,name:matiamobility_intercompany.menu_start_intercompany_transfer
+msgid "Start Company Transfer"
+msgstr "Şirket Transferi Başlat"
+
+#. module: matiamobility_intercompany
+#: model:ir.model,name:matiamobility_intercompany.model_matiamobility_intercompany_matiamobility_intercompany_transfer_wizard_line
+msgid "Company Transfer Line"
+msgstr "Şirket Transfer Satırı"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__seller_company_id
+msgid "Sending Company"
+msgstr "Gönderen Şirket"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__seller_company_id
+msgid "Company that sells and ships the goods."
+msgstr "Mal satan ve gönderen şirket."
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__buyer_company_id
+msgid "Receiving Company"
+msgstr "Alıcı Şirket"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__buyer_company_id
+msgid "Company that buys and receives the goods."
+msgstr "Mal satın alan ve teslim alan şirket."
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__line_ids
+msgid "Products"
+msgstr "Ürünler"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__line_ids
+msgid "Products to transfer at the agreed transfer price."
+msgstr "Anlaşılan transfer fiyatıyla gönderilecek ürünler."
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__wizard_id
+msgid "Transfer"
+msgstr "Transfer"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__product_id
+msgid "Product"
+msgstr "Ürün"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__product_id
+msgid "Product to transfer. It must be usable in both companies."
+msgstr "Transfer edilecek ürün. Her iki şirkette de kullanılabilir olmalı."
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__quantity
+msgid "Quantity"
+msgstr "Miktar"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__quantity
+msgid "Quantity to transfer in the product unit of measure."
+msgstr "Ürünün ölçü birimiyle transfer edilecek miktar."
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__price_unit
+msgid "Transfer Price"
+msgstr "Transfer Fiyatı"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__price_unit
+msgid "Agreed transfer price. It is carried to the sale order as is."
+msgstr "Anlaşılan transfer fiyatı. Satış siparişine aynen taşınır."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "Enable company %(company)s for your user first. The transfer needs access to both companies."
+msgstr "Önce kullanıcınız için %(company)s şirketini etkinleştirin. Transfer iki şirkete de erişim gerektirir."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "Product %(product)s belongs to %(company)s, which is outside this transfer."
+msgstr "%(product)s ürünü bu transferin dışındaki %(company)s şirketine ait."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "sending"
+msgstr "gönderen"
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "receiving"
+msgstr "alıcı"
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "Sending and receiving companies must be different."
+msgstr "Gönderen ve alıcı şirketler farklı olmalı."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "Add at least one product line."
+msgstr "En az bir ürün satırı ekleyin."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "Quantity must be positive for product %(product)s."
+msgstr "%(product)s ürünü için miktar pozitif olmalı."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "Transfer price cannot be negative for product %(product)s."
+msgstr "%(product)s ürünü için transfer fiyatı negatif olamaz."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "Product %(product)s must be sellable and purchasable."
+msgstr "%(product)s ürünü satılabilir ve satın alınabilir olmalı."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid ""
+"Product %(product)s is not accessible in the %(role)s company (%(company)s). "
+"Enable both companies for your user or ask an administrator."
+msgstr ""
+"%(product)s ürününe %(role)s şirketinde (%(company)s) erişilemiyor. "
+"Kullanıcınız için iki şirketi de etkinleştirin veya yöneticinize danışın."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid ""
+"Company transfer started from %(seller)s to %(buyer)s. "
+"Counterpart sale order: %(sale)s."
+msgstr ""
+"Şirket transferi %(seller)s şirketinden %(buyer)s şirketine başlatıldı. "
+"Karşı satış siparişi: %(sale)s."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
+msgid "not created"
+msgstr "oluşmadı"
+
+#. module: matiamobility_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_intercompany_transfer_wizard_form
+msgid "Start Transfer"
+msgstr "Transferi Başlat"
+
+#. module: matiamobility_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_intercompany_transfer_wizard_form
+msgid "Cancel"
+msgstr "Vazgeç"
