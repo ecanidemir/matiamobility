@@ -652,3 +652,19 @@
 - Ders (errors-log + Mem0): FG urunlerinin cogu US sirketine ait; baska sirketin
   urununu TR PO'suna eklemek "read access to Product Variant" hatasi verir
   (multi-company kurali, ACL degil).
+
+## Uretim wizard staging (2026-11-10, 11/11 GECER - prod bekliyor)
+
+- `matiamobility_manufacturing` 1.0.0 staging scratch DB'de (`scratch_mfg`):
+  senaryo matrisi `scratch/mfg_scenarios.py` 11/11 PASS (S1 takipsiz, S2 seri
+  adet, S3 TEKRMD `26J16B01`, S4 stok-yok durus, S5 WO suresi, S6 kismi+backorder,
+  S7 lot mamul, S8 rezerve seri prefill, S9 elle seri, S10 QC kapisi, S11 EN/TR).
+  Modul testleri 9/9 PASS, exit 0. Tum kosular rollback'li, veri izi yok.
+- Ceviri: Odoo export + TR doldurma (`i18n/tr.po`, 100 kayit); `lint_i18n` 0 hata.
+  Validator mesajlari `env._()` alir (modul-seviyesi `_()` test uyarisi dersi).
+- Dersler (errors-log + Mem0): move-line lot tekil (`mapped("lot_id")`);
+  rezervasyon confirm aninda uretilir (quant confirmdan once);
+  backorder kardes `production_group_id` ile bulunur (procurement.group 19'da yok);
+  scratch'te QC kurulu degilse kapi sessiz kapali kalir (scratch'e `-i` sart).
+- Siradaki (ayri onayli): prod `Update now` + `matiamobility_manufacturing`
+  Install 1.0.0 (stored alan `manual_duration` var: push->Update->Upgrade pes pese).

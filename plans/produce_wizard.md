@@ -144,3 +144,18 @@ Script: `scratch/fg_produce_gate.py` (repo'ya girmez, scratch gitignore'da).
   + chatter özeti (süre+lot+qty tek satır) implementasyonla birlikte review_checklist'e eklenecek.
 - Test iskeleti: `tests/__init__.py` + `test_*.py` (TransactionCase), throwaway DB
   reçetesi `--test-enable --test-tags /matiamobility_manufacturing`, N>0 kapısı.
+
+## 8. Staging sonuçları (2026-11-10, scratch DB `scratch_mfg` — prod YOK)
+
+- Senaryo matrisi `scratch/mfg_scenarios.py` **11/11 PASS** (rollback'li, iz bırakmaz):
+  S1 takipsiz 2-birim+manuel süre, S2 seri adet-uyumsuzluğu engel + düzeltme geçiş,
+  S3 TEKRMD `26J16B01` geçiş + ay-`M` blok, S4 stok-yok sert duruş, S5 WO süresi
+  sıfır-engeli + 45 dk yazımı, S6 kısmi üretim → backorder wizard zinciri + child
+  MO kapanış, S7 lot-takipli mamul + kısa-lot blok, S8 rezerve seriler prefill +
+  düşürme/değiştirme blokları, S9 boş hatta elle seri, S10 QC kapısı blok → check
+  `done+pass` → geçiş, S11 EN/TR alan adları (`Üretilecek Miktar`, `Manuel Süre (dk)`).
+- Modül testleri: `matiamobility_manufacturing: 9 tests` PASS, exit 0
+  (kalan çeviri uyarıları QC modülünden, manufacturing temiz — validator `env._` dersi).
+- S10 notu: scratch DB'de `matiamobility_qc` kurulu değildi (`KeyError`); scratch'e
+  `-i matiamobility_qc` kuruldu (scratch-only, staging verisine dokunmaz).
+- Prod kurulum + veri yazımı ayrı onay bekliyor.
