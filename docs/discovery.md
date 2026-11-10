@@ -708,3 +708,9 @@
   tek tirnakli `_description` de toplanir.
 - Siradaki (ayri onayli): push -> panel Update now -> staging'de planning 1.2.0 Upgrade
   + TR/EN gorunum teyidi -> prod Upgrade (stored alan yok, pencere riski yok).
+
+## Staging i18n teyidi (2026-11-10, kullanici: GECER)
+
+- Push `88c4002` sonrasi staging'de planning 1.2.0 Upgrade + TR/EN gorunum teyidi GECTI.
+- Siradaki: prod panel Update now + planning 1.2.0 (+ bekleyen `matiamobility_*`) Upgrade;
+  canli yazma oldugu icin panel/Apps adimlari kullanicida, benden ayri komut beklenmez.

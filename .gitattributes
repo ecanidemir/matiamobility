@@ -1,0 +1,2 @@
+# Hook'lar MSYS shebang (`#!/bin/sh`) gerektirir: her zaman LF.
+scripts/githooks/* text eol=lf

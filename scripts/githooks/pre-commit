@@ -1,0 +1,25 @@
+#!/bin/sh
+# matiamobility pre-commit: cift dil (EN kaynak + TR ceviri) kapisi.
+# `python scripts/lint_i18n.py --strict` sifir disinda cikarsa commit durur.
+# Atlatma (yalnizca acil durum): git commit --no-verify
+# (kural push oncesi denetimde gecerli kalir, lint yine kosmalidir).
+
+if ! command -v python >/dev/null 2>&1; then
+    echo "pre-commit: 'python' bulunamadi, i18n kapisi atlandi (PATH'e python ekleyin)" >&2
+    exit 0
+fi
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)"
+if [ -z "$repo_root" ]; then
+    echo "pre-commit: repo koku bulunamadi, i18n kapisi atlandi" >&2
+    exit 0
+fi
+
+python "$repo_root/scripts/lint_i18n.py" --strict
+status=$?
+if [ $status -ne 0 ]; then
+    echo "pre-commit: i18n kapisi GECMEDI -> commit durduruldu." >&2
+    echo "pre-commit: once 'python scripts/lint_i18n.py --strict' ciktisindaki HATA satirlarini duzeltin." >&2
+    exit 1
+fi
+exit 0
