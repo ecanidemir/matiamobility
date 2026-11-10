@@ -797,3 +797,24 @@
   test scripti silindi). Kapi yine 0 hata 0 uyari (normal + `--strict`).
 - Siradaki (ayri onayli): push -> panel Update now -> staging inventory 1.0.2
   Upgrade + lotsuz-kayit denemesi (engellenmeli) + 2932 silme + prod Upgrade.
+
+## Bos satir temizleme aksiyonu (2026-11-10, repo-only - push YOK)
+
+- Sorun: lotsuz sifir satir UI'dan silinemiyor; `ir.model.access.csv:21`
+  unlink'i kimseye vermiyor (sadece superuser) -> Actions menusunde Delete
+  cizilmiyor (yoneticide bile). Kullanici bagimsiz temizlik istedi.
+- Cozum (`matiamobility_inventory` 1.0.3, `plans/inventory_quant_cleanup.md`):
+  `models/stock_quant.py` `action_cleanup_empty_lines` (@api.model; YALNIZ
+  secili satirlar - kullanici karari, global supurme yok; dar domain: takipli
+  + lotsuz + paketsiz + sahipsiz + miktar 0/NULL + rezerve 0 +
+  internal/transit; kapsam-disi/`inventory_quantity_set` atlanir) + `data/`
+  server action `Clear Empty Lines` (binding list, yalniz
+  `stock.group_stock_manager`, tek-satir code). Tum metinler `_()` + `tr.po`.
+- Dogrulama: py_compile + XML parse + `lint_i18n matiamobility_inventory` 0/0
+  (normal + `--strict`). NOT: ayni kosuda tum-repo lint 1 hata veriyor ama
+  sebep baska: `matiamobility_intercompany/` (untracked, 16:21'de baskasi
+  acmis, `tr.po` YOK) - dokunulmedi, sahibine bilgi.
+- Notlar: 2932 backend'den silindi (kullanici "silme" demeden once komut
+  kosmstu; raporlandi, itiraz yok). 1.0.2 staging'e henuz kurulmadi -> 1.0.3
+  toplu gecer (1.0.2 dahil). Siradaki (ayri onayli): push -> staging 1.0.3
+  Upgrade + aksiyon testi.
