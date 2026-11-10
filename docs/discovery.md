@@ -680,6 +680,11 @@
 - Karar (2026-11-10, kullanici): `manual_duration` KALIYOR. 138 normal recetenin
   tamami operasyonlu olsa da alan savunma olarak durur (gelecekte operasyonsuz
   recete + WO'suz MO ihtimali; kaldirma maliyeti faydasindan buyuk).
+- Duzeltme (2026-11-10, staging GECER): MO 115 testinde wizard `wo_id` zorunlu-alan
+  hatasi verdi. Kok neden: O2M editable listedeki bos "ekle" satirina sure
+  yazilinca `wo_id`'siz create deneniyor (alan readonly + sistem doldurur).
+  Cozum: uclu listeye `create="0" delete="0"` (sure/lot mevcut satirda girilir),
+  surum 1.0.1, staging Upgrade temiz. Ders errors-log + Mem0'da.
 
 ## Prod manufacturing kurulum (2026-11-10, GECER - kullanici onayli)
 
