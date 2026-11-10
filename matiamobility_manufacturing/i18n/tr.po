@@ -266,12 +266,6 @@ msgid "Lot is required for %(product)s."
 msgstr "%(product)s için lot zorunludur."
 
 #. module: matiamobility_manufacturing
-#. odoo-python
-#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "Lot required. Format is 6 digits: YY + week (01-53) + sequence, e.g. 264001. Other lengths are rejected."
-msgstr "Lot zorunludur. Format 6 hanedir: YY + hafta (01-53) + sıra, örn. 264001. Farklı uzunluklar reddedilir."
-
-#. module: matiamobility_manufacturing
 #: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_id
 msgid "Lot-tracked components: the lot consumed."
 msgstr "Lot takipli bileşenler: tüketilen lot."
@@ -280,11 +274,6 @@ msgstr "Lot takipli bileşenler: tüketilen lot."
 #: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__lot_id
 msgid "Lot-tracked finished product: the lot produced."
 msgstr "Lot takipli mamul: üretilen lot."
-
-#. module: matiamobility_manufacturing
-#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__format_help
-msgid "Lot/Serial Requirement"
-msgstr "Lot/Seri Kuralı"
 
 #. module: matiamobility_manufacturing
 #. odoo-python
@@ -497,18 +486,6 @@ msgstr "'%(name)s' serisi geçersiz. TEKRMD formatı 8 hanedir: YY + ay (A-L) + 
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "Serial required (TEKRMD finished good). Format is 8 characters: YY + month (A-L) + day (01-31) + model (A-H) + sequence, e.g. 26J16B01. Other lengths are rejected."
-msgstr "Seri zorunludur (TEKRMD mamul). Format 8 hanedir: YY + ay (A-L) + gün (01-31) + model (A-H) + sıra, örn. 26J16B01. Farklı uzunluklar reddedilir."
-
-#. module: matiamobility_manufacturing
-#. odoo-python
-#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "Serial required. Format is 6 digits: YY + week (01-53) + sequence, e.g. 264001. Other lengths are rejected."
-msgstr "Seri zorunludur. Format 6 hanedir: YY + hafta (01-53) + sıra, örn. 264001. Farklı uzunluklar reddedilir."
-
-#. module: matiamobility_manufacturing
-#. odoo-python
-#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
 msgid "Serial(s) %(names)s are reserved for %(product)s and must stay in the list. Reserved: %(reserved)s."
 msgstr "%(product)s için ayrılmış %(names)s seri(leri) listede kalmalıdır. Ayrılanlar: %(reserved)s."
 
@@ -529,9 +506,20 @@ msgid "Serials (one per line)"
 msgstr "Seriler (her satıra bir tane)"
 
 #. module: matiamobility_manufacturing
-#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__serials_required
-msgid "Serials Needed"
-msgstr "Gereken Seri"
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__available_lot_ids
+msgid "Available Lots"
+msgstr "Kullanılabilir Lotlar"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__available_lot_ids
+msgid "Lots of this component with stock at the source location."
+msgstr "Bu bileşenin kaynak konumda stoğu olan lotları."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Pick either an existing lot or a new lot name, not both (%(product)s)."
+msgstr "Mevcut bir lot ya da yeni lot adı seçin, ikisini birden değil (%(product)s)."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__expected_qty
@@ -553,11 +541,6 @@ msgstr "Takip"
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__product_uom_id
 msgid "Unit"
 msgstr "Birim"
-
-#. module: matiamobility_manufacturing
-#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__serials_required
-msgid "Unit count still missing a serial at wizard open."
-msgstr "Sihirbaz açıldığında serisi eksik birim sayısı."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__wo_state

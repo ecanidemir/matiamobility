@@ -14,6 +14,7 @@ from collections import Counter
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
+from odoo.tools import float_compare
 
 _TEKRMD_SERIAL_RE = re.compile(r"^(\d{2})([A-L])(\d{2})([A-H])(\d{2})$")
 _YWWNN_RE = re.compile(r"^(\d{2})(\d{2})(\d{2})$")
@@ -176,18 +177,56 @@ class ManufacturingProduceWizardConsumedLine(models.TransientModel):
     lot_id = fields.Many2one(
         string="Lot",
         comodel_name="stock.lot",
-        domain="[('product_id', '=', product_id)]",
+        domain="[('id', 'in', available_lot_ids)]",
         help="Lot-tracked components: the lot consumed.",
     )
     serial_text = fields.Text(
         string="Serials (one per line)",
         help="Serial-tracked components: one serial per unit consumed.",
     )
-    serials_required = fields.Integer(
-        string="Serials Needed",
-        readonly=True,
-        help="Unit count still missing a serial at wizard open.",
+    available_lot_ids = fields.Many2many(
+        string="Available Lots",
+        comodel_name="stock.lot",
+        compute="_compute_available_lots",
+        store=False,
+        help="Lots of this component with stock at the source location.",
     )
+
+    @api.depends("move_id", "move_id.product_id", "move_id.location_id")
+    def _compute_available_lots(self):
+        """List component lots with stock at the source location.
+
+        The dropdown offers only usable lots; the free-text serial field
+        is still validated at confirm (presence, format-free, stock).
+
+        @return: None (writes computed fields).
+        """
+        quant_model = self.env["stock.quant"].sudo()
+        for line in self:
+            lots = self.env["stock.lot"]
+            move = line.move_id
+            location = move.location_id if move else False
+            if (
+                move
+                and move.product_id
+                and location
+                and location.usage == "internal"
+            ):
+                quants = quant_model.search(
+                    [
+                        ("product_id", "=", move.product_id.id),
+                        ("lot_id", "!=", False),
+                        ("location_id", "child_of", location.id),
+                    ]
+                )
+                totals = {}
+                for quant in quants:
+                    entry = totals.setdefault(quant.lot_id.id, [quant.lot_id, 0.0])
+                    entry[1] += quant.quantity
+                for _lot_id, (lot, qty) in totals.items():
+                    if move.product_id.uom_id.compare(qty, 0.0) > 0:
+                        lots |= lot
+            line.available_lot_ids = lots
 
 
 class ManufacturingProduceWizardByproductLine(models.TransientModel):
@@ -272,17 +311,12 @@ class ManufacturingProduceWizard(models.TransientModel):
     )
     is_tekrmd = fields.Boolean(
         string="Is TEKRMD",
-        compute="_compute_format_info",
+        compute="_compute_is_tekrmd",
         store=False,
     )
     has_workorders = fields.Boolean(
         string="Has Work Orders",
         compute="_compute_mo_flags",
-        store=False,
-    )
-    format_help = fields.Text(
-        string="Lot/Serial Requirement",
-        compute="_compute_format_info",
         store=False,
     )
     lot_id = fields.Many2one(
@@ -353,9 +387,20 @@ class ManufacturingProduceWizard(models.TransientModel):
             qty = 0.0
         res["qty_producing"] = qty
         factor = qty / mo.product_qty if mo.product_uom_id.compare(mo.product_qty, 0.0) > 0 else 0.0
+        open_wos = mo.workorder_ids.filtered(lambda w: w.state not in ("done", "cancel"))
+        if "lot_id" in fields_list or "serial_text" in fields_list:
+            # Show what was already entered on the MO form: the wizard is the
+            # single place of truth, pre-filled — never silently dropped.
+            pre_lots = mo.lot_producing_ids.filtered(
+                lambda l: l.product_id == mo.product_id
+            )
+            if mo.product_tracking == "lot" and len(pre_lots) == 1:
+                res["lot_id"] = pre_lots.id
+            elif mo.product_tracking == "serial" and pre_lots:
+                res["serial_text"] = "\n".join(pre_lots.mapped("name"))
         if "workorder_line_ids" in fields_list:
             wo_lines = []
-            for wo in mo.workorder_ids.filtered(lambda w: w.state != "cancel"):
+            for wo in open_wos:
                 wo_lines.append(
                     Command.create(
                         {
@@ -372,27 +417,16 @@ class ManufacturingProduceWizard(models.TransientModel):
                 expected = move.product_uom_qty * factor
                 vals = {"move_id": move.id, "expected_qty": expected}
                 tracking = move.product_id.tracking
-                units = 0
-                if move.product_uom.compare(expected, 0.0) > 0:
-                    units = int(
-                        round(
-                            move.product_uom._compute_quantity(
-                                expected,
-                                move.product_id.uom_id,
-                                rounding_method="HALF-UP",
-                            )
-                        )
-                    )
                 if tracking == "serial":
                     # Pre-fill what Odoo reserved: the user reviews/edits the
                     # list instead of retyping, but an empty list still fails.
                     reserved = [
                         ml.lot_id.name
                         for ml in move.move_line_ids.sorted("id")
-                        if ml.lot_id and ml.quantity > 0
+                        if ml.lot_id
+                        and ml.product_uom_id.compare(ml.quantity, 0.0) > 0
                     ]
                     vals["serial_text"] = "\n".join(reserved)
-                    vals["serials_required"] = max(units - len(reserved), 0)
                 elif tracking == "lot":
                     lots = move.move_line_ids.mapped("lot_id")
                     if len(lots) == 1:
@@ -413,9 +447,12 @@ class ManufacturingProduceWizard(models.TransientModel):
                 res["byproduct_line_ids"] = byproducts
         return res
 
-    @api.depends("product_tracking", "product_default_code")
-    def _compute_format_info(self):
-        """Describe the expected finished lot/serial format (early warning).
+    @api.depends("product_default_code")
+    def _compute_is_tekrmd(self):
+        """Flag TEKRMD finished goods (8-char serial rule applies).
+
+        The format itself is enforced at confirm with a naming message;
+        no banner is shown (user decision: warnings suffice).
 
         @return: None (writes computed fields).
         """
@@ -423,36 +460,42 @@ class ManufacturingProduceWizard(models.TransientModel):
             # Single decision point: TEKRMD finished goods use the 8-char
             # serial; everything else tracked uses YYWWNN.
             wizard.is_tekrmd = bool((wizard.product_default_code or "").startswith("TEKRMD"))
-            tracking = wizard.product_tracking
-            if tracking == "serial" and wizard.is_tekrmd:
-                wizard.format_help = _(
-                    "Serial required (TEKRMD finished good). Format is 8 characters: "
-                    "YY + month (A-L) + day (01-31) + model (A-H) + sequence, "
-                    "e.g. 26J16B01. Other lengths are rejected."
-                )
-            elif tracking == "serial":
-                wizard.format_help = _(
-                    "Serial required. Format is 6 digits: YY + week (01-53) + sequence, "
-                    "e.g. 264001. Other lengths are rejected."
-                )
-            elif tracking == "lot":
-                wizard.format_help = _(
-                    "Lot required. Format is 6 digits: YY + week (01-53) + sequence, "
-                    "e.g. 264001. Other lengths are rejected."
-                )
-            else:
-                wizard.format_help = False
 
     @api.depends("mo_id")
     def _compute_mo_flags(self):
-        """Flag work-order presence for view visibility.
+        """Flag open work-order presence for view visibility.
+
+        Open means neither done nor cancelled: only those accept time.
+        A MO with only finished WO rows falls back to manual time.
 
         @return: None (writes computed fields).
         """
         for wizard in self:
             wizard.has_workorders = bool(
-                wizard.mo_id and wizard.mo_id.workorder_ids
+                wizard.mo_id
+                and wizard.mo_id.workorder_ids.filtered(
+                    lambda w: w.state not in ("done", "cancel")
+                )
             )
+
+    @api.onchange("qty_producing")
+    def _onchange_qty_producing(self):
+        """Refresh component hints when the produce quantity changes.
+
+        Lines were prefilled for the opening quantity; only the numeric
+        hints refresh here, user-entered lots and serials are never touched.
+
+        @return: None (writes onchange values).
+        """
+        mo = self.mo_id
+        if not mo or mo.product_uom_id.compare(mo.product_qty, 0.0) <= 0:
+            return
+        factor = self.qty_producing / mo.product_qty
+        for line in self.consumed_line_ids:
+            move = line.move_id
+            if not move:
+                continue
+            line.expected_qty = move.product_uom_qty * factor
 
     @api.depends("mo_id")
     def _compute_qc(self):
@@ -610,14 +653,14 @@ class ManufacturingProduceWizard(models.TransientModel):
         for line in self.workorder_line_ids:
             if line.wo_id.state in ("done", "cancel"):
                 continue
-            if line.wo_id.product_uom_id.compare(line.duration, 0.0) <= 0:
+            if float_compare(line.duration, 0.0, precision_digits=2) <= 0:
                 raise UserError(
                     _(
                         "Enter the time spent on %(wo)s (minutes, above zero).",
                         wo=line.wo_id.display_name,
                     )
                 )
-            if line.wo_id.duration != line.duration:
+            if float_compare(line.wo_id.duration, line.duration, precision_digits=2) != 0:
                 line.wo_id.write({"duration": line.duration})
 
     def _find_or_create_lot(self, product, name):
@@ -660,6 +703,14 @@ class ManufacturingProduceWizard(models.TransientModel):
         if tracking == "lot":
             name = (self.new_lot_name or "").strip()
             lot = self.lot_id
+            if name and lot:
+                raise ValidationError(
+                    _(
+                        "Pick either an existing lot or a new lot name, not both "
+                        "(%(product)s).",
+                        product=product.display_name,
+                    )
+                )
             if name:
                 _validate_ywwnn(self.env, name)
                 lot = self._find_or_create_lot(product, name)
@@ -751,6 +802,8 @@ class ManufacturingProduceWizard(models.TransientModel):
             if tracking == "none":
                 continue
             if tracking == "lot":
+                if move.product_uom.compare(move.quantity, 0.0) <= 0:
+                    continue
                 if not line.lot_id:
                     raise ValidationError(
                         _("Lot is required for %(product)s.",
@@ -763,7 +816,9 @@ class ManufacturingProduceWizard(models.TransientModel):
                     )
                 self._check_consumed_lot_availability(move, line.lot_id)
                 for move_line in move.move_line_ids:
-                    if not move_line.lot_id:
+                    if not move_line.lot_id and move_line.product_uom_id.compare(
+                        move_line.quantity, 0.0
+                    ) > 0:
                         move_line.lot_id = line.lot_id.id
                 continue
             serials = _parse_name_lines(line.serial_text)
@@ -950,7 +1005,10 @@ class ManufacturingProduceWizard(models.TransientModel):
         mo.write({"qty_producing": self.qty_producing})
         self._apply_finished_lots(mo)
         mo.set_qty_producing()
-        if not mo.workorder_ids:
+        open_wos = mo.workorder_ids.filtered(
+            lambda w: w.state not in ("done", "cancel")
+        )
+        if not open_wos:
             if self.manual_duration <= 0:
                 raise UserError(
                     _("Enter the total time (min); zero is not accepted.")
