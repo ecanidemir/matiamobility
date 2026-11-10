@@ -688,6 +688,11 @@
   Cozum cekirdek deseniyle ayni: uc sisteme alana `force_save="1"`
   (backorder/consumption wizardlari da oyle), surum 1.0.2, staging Upgrade temiz.
   Ders errors-log + Mem0'da (duzeltilmis teshis).
+- Ilk gercek kullanim (2026-11-10, staging GECER): WHTR/MO/26-00115 (42 adet)
+  3 turde kapatildi (5+5+32, backorder zinciri -001/-002/-003, toplam 42 tutuyor).
+  WO sureleri 10+15+50 dk (kullanici girisleri, Kaynak-020'ye isli), tuketim
+  orantili (5/10, 5/10, 32/64), mamul 5/5/32. Finansal kayit yok (TR periyodik;
+  standart fiyat 333.96/u). Operasyon maliyeti bilgisel: 75 dk x 750 TL/s = 937.5 TL.
 
 ## Prod manufacturing kurulum (2026-11-10, GECER - kullanici onayli)
 
