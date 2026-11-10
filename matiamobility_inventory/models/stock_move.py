@@ -22,7 +22,12 @@ class StockMove(models.Model):
 
     Only moves whose source location ``usage`` is ``internal`` are checked.
     Inventory adjustments (``is_inventory``), non-storable products and
-    incoming moves are exempt by design.
+    incoming moves are exempt by design. Subcontractor stock locations
+    are also exempt: vendor stock is not counted, and receipt moves take
+    from it in the same transaction that completes the linked MO
+    (``mrp_subcontracting``), so pre-transaction on-hand cannot cover
+    them. Field lookups are guarded so the module works without
+    ``mrp_subcontracting`` installed.
     """
 
     _inherit = "stock.move"
@@ -56,6 +61,20 @@ class StockMove(models.Model):
         demand_lot = defaultdict(float)
         meta_lot = {}
 
+        Company = self.env["res.company"]
+        Partner = self.env["res.partner"]
+        has_sub_loc = "subcontracting_location_id" in Company._fields
+        has_vendor_sub = "property_stock_subcontractor" in Partner._fields
+        sub_locs = set()
+        if has_sub_loc:
+            sub_locs.update(
+                moves.mapped("company_id.subcontracting_location_id").ids
+            )
+        if has_vendor_sub:
+            sub_locs.update(
+                moves.mapped("picking_id.partner_id.property_stock_subcontractor").ids
+            )
+
         for move in moves:
             if move.is_inventory:
                 continue
@@ -64,6 +83,8 @@ class StockMove(models.Model):
             if not move.product_id or not move.location_id:
                 continue
             if move.location_id.usage != "internal":
+                continue
+            if move.location_id.id in sub_locs:
                 continue
             qty_done = move.quantity or 0.0
             if qty_done <= 0:
@@ -87,6 +108,8 @@ class StockMove(models.Model):
             for ml in lines:
                 ml_loc = ml.location_id or move.location_id
                 if ml_loc.usage != "internal":
+                    continue
+                if ml_loc.id in sub_locs:
                     continue
                 ml_qty = ml.product_uom_id._compute_quantity(
                     ml.quantity, product.uom_id, rounding_method="HALF-UP"

@@ -1,6 +1,6 @@
 {
     "name": "Matia Inventory",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Matia",
     "summary": "Matia inventory extensions (negative stock block, clear quantities).",
     "description": """
@@ -15,6 +15,8 @@ validation stops with ``ValidationError``.
 * Inventory adjustments (``is_inventory``) are exempt — counted qty is >= 0.
 * Non-storable products (``is_storable=False``) are exempt.
 * Incoming moves (source not internal) are exempt.
+* Subcontractor stock locations are exempt (vendor stock is not counted;
+  linked MO completion supplies the receipt in the same transaction).
 * Error messages report product, location, and exact shortage.
 * Header button on transfers to clear done quantities on open lines.
 """,
