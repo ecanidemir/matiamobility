@@ -43,3 +43,50 @@ msgstr "%(product)s ürünü %(location)s konumunda %(shortage)s %(uom)s eksiye 
 #: code:addons/matiamobility_inventory/models/stock_picking.py:0
 msgid "There are no open lines to clear."
 msgstr "Sıfırlanacak açık satır yok."
+
+#. module: matiamobility_inventory
+#: model:ir.actions.server,name:matiamobility_inventory.action_cleanup_empty_lines
+msgid "Clear Empty Lines"
+msgstr "Boş Satırları Temizle"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_quant.py:0
+msgid "Empty Lines Cleanup"
+msgstr "Boş Satır Temizliği"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_quant.py:0
+msgid "Select at least one line first."
+msgstr "Önce en az bir satır seçin."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_quant.py:0
+msgid "No selected line can be deleted."
+msgstr "Seçili satırlardan hiçbiri silinemez."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_quant.py:0
+msgid "%(product)s / %(location)s"
+msgstr "%(product)s / %(location)s"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_quant.py:0
+msgid "... and %(extra)s more."
+msgstr "... ve %(extra)s tane daha."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_quant.py:0
+msgid "Deleted %(count)s empty line(s): %(lines)s"
+msgstr "%(count)s boş satır silindi: %(lines)s"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_quant.py:0
+msgid "Skipped %(count)s selected line(s): not empty or count pending."
+msgstr "Atlandı %(count)s seçili satır: boş değil veya sayım bekliyor."
