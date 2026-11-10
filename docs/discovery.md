@@ -927,7 +927,12 @@
 
 - W1: wizard TR->US — US'te onayli USD PO + TR'de taslak SO (fiyat 42 aynen,
   SO USD, PO sahibi gercek kullanici, PO'da chatter notu). W2: guard'lar
-  (ayni sirket / sifir miktar / satirsiz) dogru UserError.
+  (ayni sirket / sifir miktar / satirsiz) dogru UserError. W3: purchase_ok=False
+  urun wizard'dan gecer (P2CPAS32 tipi).
+- Gercek P2CPAS32 kaniti (rollback'li, lotlu): wizard -> US PO USD 1234.56
+  (purchase) -> TR SO USD 1234.56 (sale) -> OUT done -> US IN assigned, 5.0
+  adet + ayni lot. purchase_ok=False akista engel degil (OCA yalniz
+  product.company_id'ye bakar; bayraklar UI domain'i).
 - Ara bulgu (cozuldu): 1.1.0 ilk Upgrade CSV'de patladi — reviewer "cift-onek
   normal" demisti ama dogrusu tek-onek (`model_` + tam `_name`); canli
   `matiamobility_purchase` CSV'si + traceback ile kanitlandi, `429aaf9` ile
