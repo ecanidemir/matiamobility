@@ -747,3 +747,16 @@
 - Test: temiz agacta exit 0; `_('Gecici kanca testi')` enjeksiyonunda exit 1 +
   "commit durduruldu" (geri alindi, iz yok). `node --check` 4 JS + `py_compile` +
   XML `bad=0` hepsi temiz.
+
+## Prod purchase TR etiketi duzeltmesi (2026-11-10, GECER)
+
+- Sorun: prod TR arayuzde `x_convertible_to_mo` etiketi Ingilizce kaliyordu.
+  Kok neden: `tr.po`'daki occurrence `field_purchase_order__...` yazilmis,
+  gercek auto-xmlid `field_purchase_order_line__...` (nokta->altcizgi donusumu
+  `_line`'i de kapsar); Odoo importu cozulemeyen terimi sessizce atlar.
+  `x_has_subcontract_bom` saturinda da ayni hata vardi.
+- Duzeltme (`da8931e`, 2 satir): occurrence'lar `purchase_order_line` olarak
+  duzeltildi; staging + prod Upgrade sonrasi EN/TR etiketler dogru, gorunurluk
+  7/7 PASS. Ders errors-log + Mem0'da (`u19-po-occurrence-yanlis-xmlid`).
+- Not: `lint_i18n.py` occurrence presence bakiyor, gecerliligini yakalamaz
+  (i18n oturumuna bilgi).
