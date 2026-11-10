@@ -177,3 +177,8 @@ odoo-bin shell, her senaryo savepoint, sonda rollback:
   Yeni model oldugu icin staging'de Upgrade gerekir (restart yetmez).
 - Reviewer 4 MUST-FIX uygulandi (sudo sahiplik, explicit company_id,
   AccessError daraltma + explicit kontroller, rol etiketi `_()` + 2 ceviri).
+- Staging test (2026-11-10): W1 wizard TR->US (US onayli USD PO + TR taslak SO,
+  fiyat aynen, sahip gercek kullanici) + W2 guard'lar yesil.
+- CSV dersi: `ir.model.access.csv` model xmlid'i `model_` + tam `_name`
+  (tek-onek); reviewer cift-onek iddiasini canli ornek curuttu. Yeni model
+  ekleyen Upgrade'te CSV patlarsa once xmlid'e bak.

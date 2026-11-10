@@ -922,3 +922,21 @@
 - Siradaki: push -> panel Update now -> staging'de `matiamobility_intercompany`
   Upgrade 1.1.0 (yeni Transient modeller var, restart yetmez) -> wizard shell
   testi + manuel deneme (kullanici). Prod kurulumu bekliyor (ayri onayli).
+
+## Intercompany wizard staging testi (2026-11-10, 14/14 GECER - manuel denemeye hazir)
+
+- W1: wizard TR->US — US'te onayli USD PO + TR'de taslak SO (fiyat 42 aynen,
+  SO USD, PO sahibi gercek kullanici, PO'da chatter notu). W2: guard'lar
+  (ayni sirket / sifir miktar / satirsiz) dogru UserError.
+- Ara bulgu (cozuldu): 1.1.0 ilk Upgrade CSV'de patladi — reviewer "cift-onek
+  normal" demisti ama dogrusu tek-onek (`model_` + tam `_name`); canli
+  `matiamobility_purchase` CSV'si + traceback ile kanitlandi, `429aaf9` ile
+  duzeltildi, Upgrade 1.1.0 yesil (wizard model/action/menu Inventory altinda).
+- Ders: reviewer iddialari harf-harfsayimla + canli ornekle dogrulanir
+  (bu oturumda 2. reviewer halusinasyonu: tr.po + CSV).
+- Staging durumu: 8/8 + 4/4 + 2/2 yesil; 3 OCA+custom modul kurulu; sirket
+  ayarlari + karsi-baglam listeler yazili; test artigi yok (rollback).
+- Manuel deneme (kullanici): Inventory -> Start Company Transfer (gonderen TR,
+  alici US, urun/miktar/USD fiyat) -> Start -> acilan PO'yu kontrol et -> TR'de
+  SO'yu onayla -> OUT validate -> IN'de miktar/lot dolu + acik -> IN validate
+  -> fatura -> bill. Klasik yol da ayni calisir (US'te PO ac).
