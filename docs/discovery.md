@@ -868,3 +868,24 @@
 - Siradaki (ayri onayli): prod `Update now` + `matiamobility_intercompany`
   Install 1.0.0 (+ OCA `multi-company` prod'a git-attach; prod'da iki OCA
   modulu HENUZ YOK).
+
+## Intercompany staging yapilandirmasi (2026-11-10, GECER 8/8)
+
+- Sirket ayarlari (TR+US): `so_from_po=True`, `sale_auto_validation=False`
+  (SO elle), `invoice_auto_validation=True` (OCA varsayilani, onayli).
+  `intercompany_sale_user_id` BOS birakildi: OCA `_prepare_sale_order_data`
+  `user_id=False` yaziyor, alan yalnizca karsi SO'nun "Olusturan" kimligi;
+  bos ise PO'yu onaylayan kullaniciya duser. Ihtiyac olursa tek alan.
+- Para birimi kapisi KOD DEGIL YAPILANDIRMA ile cozuldu: alici kartinda karsi
+  sirket icin "Tedarikci Para Birimi" (`property_purchase_currency_id`,
+  company_dependent) — TR'de US ortagi USD, US'te TR ortagi TRY. Iki yon de
+  dogrulandi (TR alir -> PO USD, US alir -> PO TRY); ayni PO'lar cancel+unlink
+  ile silindi, artık yok.
+- Matris gercek yapilandirmayla tekrar kosuldu: 8/8 PASS (S8 = tedarikci para
+  birimi senaryosu, kod degisikligi gerektirmedigini kanitliyor).
+- Ders (errors-log): XML-RPC'de `button_cancel` None doner -> marshal Fault;
+  iptal basarili sayilir, state okunarak dogrulanir (HOT deseni tekrarlandi).
+- Prod kurulumu kullanici karariyla ERTELENDI ("once sadece staging").
+  Prod'da OCA `multi-company` modulleri ve `matiamobility_intercompany` YOK;
+  prod on-kosullari hazir (purchase/sale_stock/purchase_stock/stock/mrp kurulu,
+  TR 7 + US 2 kullanici).

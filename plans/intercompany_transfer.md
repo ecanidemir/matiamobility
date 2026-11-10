@@ -52,6 +52,26 @@ lot/seri adlari IN'e aynen dolar. Gumruk adimi yok.
 - `sale_order_line._get_location_final`: musteri baska sirketse satis
   sirketinin musteri lokasyonu kullanilir.
 
+## Kurulum (staging, 2026-11-10 yazildi)
+
+| Ayar | TR | US | Neden |
+|---|---|---|---|
+| `so_from_po` | True | True | OCA `button_approve` saticinin bayragina bakar; iki yon icin ikisi de acik |
+| `sale_auto_validation` | False | False | SO elle onaylanir (kullanici karari) |
+| `invoice_auto_validation` | True | True | OCA varsayilani, onayli |
+| `intercompany_sale_user_id` | bos | bos | Zorunlu degil: OCA `_prepare_sale_order_data` `user_id=False` yazar; alan yalnizca SO'yu *olusturan* kimlik. Bos ise PO'yu onaylayan kullaniciya duser |
+| `intercompany_sync_notify_user_id` | bos | bos | Bos ise `intercompany_sale_user_id` -> SO satis temsilcisi -> islemi yapan |
+
+**Tedarikci para birimi (kritik):** OCA `_inter_company_create_sale_order` PO para
+birimini `self.company_id.partner_id.property_product_pricelist` ile karsilastirir
+ve satici baglaminda cozer. Cozum kod degil yapilandirma: alicinin kartinda
+karsi sirket icin **Tedarikci Para Birimi** (`property_purchase_currency_id`,
+company_dependent) ayarlanir:
+- TR sirketinde US ortagi -> USD; US sirketinde TR ortagi -> TRY.
+Sonuc: intercompany PO dogru para biriminde acilir (iki yon de dogrulandi) ve
+OCA kapisi gecer. Bu alan bos birakilirsa PO alicinin para biriminde acilir ve
+onay "sale price list currency is different..." ile durur.
+
 ## Kapsam disi
 
 Gumruk adimi, marj/transfer fiyat kurali, receipt otomasyonu (auto-validate),
