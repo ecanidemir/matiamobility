@@ -832,6 +832,18 @@ class ManufacturingProduceWizard(models.TransientModel):
                 )
             units = int(round(units))
             unit_lines = self._normalize_unit_lines(move, units)
+            if len(serials) > units:
+                # Partial produce with a full reservation: the prefill carries
+                # more serials than this run consumes. Keep exactly the serials
+                # still reserved on the remaining lines; anything else in this
+                # situation is ambiguous and stays a hard error below.
+                still_reserved = [
+                    ml.lot_id.name for ml in unit_lines if ml.lot_id
+                ]
+                if len(still_reserved) == units and set(serials) >= set(
+                    still_reserved
+                ):
+                    serials = still_reserved
             if len(serials) != units:
                 raise ValidationError(
                     _(
