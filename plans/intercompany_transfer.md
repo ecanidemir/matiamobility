@@ -167,6 +167,11 @@ odoo-bin shell, her senaryo savepoint, sonda rollback:
 
 ## Riskler
 
+- **Iade karari (2026-11-10, kullanici):** TR-US arasi genelde iade olmuyor;
+  iade akisi MANUEL kalacak, kod yazilmayacak. Iade gerekirse her sirket
+  kendi iadesini acar, referansla eslestirir. Fatura iadesi (credit note)
+  OCA tarafinda zaten otomatik karsi belge aciyor.
+
 - `stock.lot.company_id=False` geri alinamaz master-data mutasyonu; alici
   sirkette ayni adli lot varsa `_check_unique_lot` hata verir -> savepoint
   yakalar, aktivite duser.

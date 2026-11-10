@@ -946,3 +946,5 @@
   alici US, urun/miktar/USD fiyat) -> Start -> acilan PO'yu kontrol et -> TR'de
   SO'yu onayla -> OUT validate -> IN'de miktar/lot dolu + acik -> IN validate
   -> fatura -> bill. Klasik yol da ayni calisir (US'te PO ac).
+- Iade karari (kullanici): TR-US arasi iade olmuyor, iade MANUEL kalacak
+  (kod yok). Fatura iadesi OCA'da zaten otomatik.
