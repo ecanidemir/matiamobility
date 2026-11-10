@@ -65,3 +65,4 @@
 2026-11-10 | mfg button_mark_done empty recordset UserError | mrp_subcontracting stock.picking._action_done calls button_mark_done on empty productions; override raised on len!=1 -> early return True on empty, delegate multi to super
 2026-11-10 | i18n csv-kaynak-dil + view-occurrence-elle | lint_i18n CSV taramaz ve occurrence gecerliligi bakmaz; elle tr.po riskli -> access adlari dahil tum kaynak Ingilizce; view dizgilerde model_terms occurrence + Odoo export tercih
 2026-11-10 | negatif-blok fason-giris haksiz-blok | kontrol super() oncesi kosar; MO tamamlama ayni _action_done icinde sonra gelir -> kaynak fason lokasyonuysa atla (company+vendor sub loc, _fields guardli)
+2026-11-10 | po-write fason-mo otomatik-buyutur | purchase satir product_qty write _create_or_update_picking ile acik fason MO qty'yi senkronlar -> onceki snapshot al; MO hedefteyse change flow'u atla, gercek degerlerle chatter yaz

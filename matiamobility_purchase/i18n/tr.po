@@ -525,12 +525,6 @@ msgstr "%s transferinin birleşik kaynağı var; fazla gönderimi elle çözün.
 
 #. module: matiamobility_purchase
 #. odoo-python
-#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
-msgid "Growth plan for %s is stale; reopen the transfer."
-msgstr "%s için büyüme planı eskimiş; transferi yeniden açın."
-
-#. module: matiamobility_purchase
-#. odoo-python
 #: code:addons/matiamobility_purchase/models/stock_picking.py:0
 msgid "Validate transfers one by one when over-supply is involved (%s)."
 msgstr "Fazla gönderim söz konusuysa transferleri tek tek doğrulayın (%s)."

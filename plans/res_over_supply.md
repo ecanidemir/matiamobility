@@ -39,6 +39,13 @@ büyüsün; PO ve MO chatter`ina not düşülsün. Fasoncu mutabik, birim fiyat 
 - Staging (ayri onay): RES`te fazla miktar gir -> wizard mesaji TR/EN -> Onayla ->
   PO/MO/chatter teyit -> Doğrula tamam.
 
+## Canli bulgu (2026-11-10, staging)
+- PO satir `write` acik fason MO'yu OTOMATIK buyutuyor (37->38 shell teyitli):
+  `action_confirm` once `old_mo` snapshot alir, yazidan sonra MO hedefteyse
+  `change.production.qty` atlanir, chatter gercek degerlerle yazilir.
+  Eski bayatlik kontrolu tam bu yuzden patliyordu (once PO yazilip sonra
+  MO okunuyordu).
+
 ## Ornek (canli veri)
 PO/26-00149 satir 38 `[M3C2MN09]` 76; recete 156 tek satir 1x M3C2TN06.
 RES 82 gonderirse delta 6 mamul: PO 76->82, SBC MO (WHTR/SBC/26-00570) 76->82,

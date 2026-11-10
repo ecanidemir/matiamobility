@@ -259,6 +259,7 @@ class ResOversupplyWizard(models.TransientModel):
                     _("Nothing to grow for %s.") % line.product_id.display_name
                 )
             old_po = line.product_qty
+            old_mo = mo.product_qty if mo else 0.0
             line.write({"product_qty": new_po})
             order.message_post(
                 body=_(
@@ -283,15 +284,13 @@ class ResOversupplyWizard(models.TransientModel):
                 }
             )
             if mo:
-                old_mo = mo.product_qty
-                if mo.product_uom_id.compare(wiz_line.new_mo_qty, old_mo) <= 0:
-                    raise UserError(
-                        _("Growth plan for %s is stale; reopen the transfer.")
-                        % mo.name
-                    )
-                self.env["change.production.qty"].create(
-                    {"mo_id": mo.id, "product_qty": wiz_line.new_mo_qty}
-                ).change_prod_qty()
+                # The standard PO write above already syncs open
+                # subcontract MOs; only apply the quantity-change flow if
+                # the MO is still short of the target.
+                if mo.product_uom_id.compare(wiz_line.new_mo_qty, mo.product_qty) > 0:
+                    self.env["change.production.qty"].create(
+                        {"mo_id": mo.id, "product_qty": wiz_line.new_mo_qty}
+                    ).change_prod_qty()
                 mo.message_post(
                     body=_(
                         "Quantity grown %(old)g -> %(new)g (+%(delta)g) from "
@@ -301,8 +300,8 @@ class ResOversupplyWizard(models.TransientModel):
                     )
                     % {
                         "old": old_mo,
-                        "new": wiz_line.new_mo_qty,
-                        "delta": wiz_line.delta_qty,
+                        "new": mo.product_qty,
+                        "delta": mo.product_qty - old_mo,
                         "picking": picking.name,
                         "comp": wiz_line.component_id.display_name,
                         "dem": wiz_line.demand_qty,
