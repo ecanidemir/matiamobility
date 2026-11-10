@@ -980,3 +980,17 @@
 - `float_time` bilerek YOK: degerler dakika, widget saat gosterir.
 - Dogrulama: 15/15 senaryo (rollback'li) + 10/10 unit + `get_view` render
   teyidi (3 liste, 2 dekorasyon, 3 force_save).
+
+## Wizard dropdown boslugu (2026-11-11, 1.0.7/1.0.8 staging GECER 17/17 + 10/10)
+
+- Sikayet (MO 269, 130 kalem): bileşenler kirmizi + lot dropdown'lari bos.
+  Kok neden: `available_lot_ids` computed alani view arch'ta YOKTU; web client
+  yalniz arch spec'teki alanlari hesaplar (default_get computed dondurmez),
+  domain `in []`ye dustu. Iliskili alanlar (tracking/product) arch'ta oldugu
+  icin gorunuyordu - ayni mekanizma.
+- Cozum: alan `column_invisible` ile arch'a eklendi (spec'e girer, ilk
+  onchange'te hesaplanir) + seceneksiz satir otomatik dolar (tek stoklu lot,
+  birebir seri). MO 269'da 130 satirin 66'si otomatik doluyor; kirmizi kalan
+  gercekten karar bekleyen satir.
+- Seri metin alani bilerek dropdown degil (yapistirma akisi korunur);
+  confirm'de varlik + stok kontrolu var. Ders errors-log + Mem0'da.
