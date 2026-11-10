@@ -967,3 +967,16 @@
   patlatirdi), dakika karsilastirmasi UoM yerine float_compare, sifir-miktar
   satira lot atanmaz, dekorasyonlar `<list>` seviyesinde, done satir readonly.
   14 senaryo (S12 prefill, S13 stokta-lot, S14 cift-secim) + 9 unit yesil.
+
+## Wizard rezervasyon saglamlastirma (2026-11-11, 1.0.6 staging GECER 15/15 + 10 unit)
+
+- Kismi uretim + tam rezervasyon: prefill'deki fazla seriler artik otomatik
+  daralir (kalan satirlardaki rezerve multiset-guard ile korunur; belirsiz
+  fazlalik sert hata). S15 + repo unit testi (test_07) ile kilitli.
+- Reviewer ikinci tur: kritik yok. 3 oneri kapatildi (multiset guard, serial
+  sifir-skip simetrisi, trim unit testi). Dekorasyon yerlesimi cekirdek
+  kaynakla dogrulandi: liste-seviyesi satir boyar (istenen), field-seviyesi
+  hucre boyar; core ornegiyle ayni kullanim.
+- `float_time` bilerek YOK: degerler dakika, widget saat gosterir.
+- Dogrulama: 15/15 senaryo (rollback'li) + 10/10 unit + `get_view` render
+  teyidi (3 liste, 2 dekorasyon, 3 force_save).
