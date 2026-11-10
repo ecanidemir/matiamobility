@@ -677,6 +677,9 @@
   acilirsa). Fason MO zaten wizard disinda (Produce butonu yok).
 - Not: MCP `search_records` sayfa boyu 100'e takilir; 200'luk offset adimi
   kayip yaratir (ilk olcum 284/194 yanlisti) -> sayfalama adimi 100 olmali.
+- Karar (2026-11-10, kullanici): `manual_duration` KALIYOR. 138 normal recetenin
+  tamami operasyonlu olsa da alan savunma olarak durur (gelecekte operasyonsuz
+  recete + WO'suz MO ihtimali; kaldirma maliyeti faydasindan buyuk).
 
 ## Prod manufacturing kurulum (2026-11-10, GECER - kullanici onayli)
 
