@@ -183,6 +183,9 @@ class ManufacturingProduceWizardConsumedLine(models.TransientModel):
     lot_ids = fields.Many2many(
         string="Serials",
         comodel_name="stock.lot",
+        relation="matiamobility_mfg_consume_lot_rel",
+        column1="wizard_line_id",
+        column2="lot_id",
         domain="[('id', 'in', available_lot_ids)]",
         help="Serial-tracked components: pick the consumed serials from stock.",
     )
