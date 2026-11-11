@@ -9,6 +9,20 @@
                 <field name="manual_duration" invisible="workorder_ids"
                     readonly="state == 'done'"/>
             </xpath>
+            <xpath expr="//button[@name='button_plan']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_start']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//page[@name='components']//field[@name='move_raw_ids']/list" position="attributes">
+                <attribute name="limit">200</attribute>
+            </xpath>
+            <xpath expr="//page[@name='components']//field[@name='lot_ids']" position="attributes">
+                <attribute name="optional" remove="1"/>
+                <attribute name="column_invisible">not parent.show_lot_ids</attribute>
+                <attribute name="invisible">False</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>
