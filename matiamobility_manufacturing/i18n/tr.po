@@ -622,6 +622,43 @@ msgid "Invalid lot/serial"
 msgstr "Geçersiz lot/seri"
 
 #. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__open_wo_count
+msgid "Open Work Orders"
+msgstr "Açık İş Emirleri"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__sole_duration
+msgid "Actual Time (min)"
+msgstr "Gerçekleşen Süre (dk)"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__sole_prompt
+msgid "Measured Time Question"
+msgstr "Ölçülen Süre Sorusu"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__sole_details
+msgid "Workcenter and Operation"
+msgstr "İş Merkezi ve Operasyon"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "What is the measured time to produce %(qty)g %(uom)s of %(product)s?"
+msgstr "%(qty)g %(uom)s %(product)s üretmek için ölçülen süre nedir?"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Workcenter: %(wc)s / Operation: %(op)s"
+msgstr "İş merkezi: %(wc)s / Operasyon: %(op)s"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__sole_duration
+msgid "Actual time for this run (total, must be above one minute)."
+msgstr "Bu turun gerçekleşen süresi (toplam, bir dakikadan büyük olmalı)."
+
+#. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_mrp_production__matia_generated_lot_ids
 msgid "Generated Lots"
 msgstr "Oluşturulan Lotlar"

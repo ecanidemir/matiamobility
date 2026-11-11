@@ -336,12 +336,40 @@ class ManufacturingProduceWizard(models.TransientModel):
     )
     qty_producing = fields.Float(
         string="Quantity Producing",
-        required=True,
+        readonly=True,
         digits="Product Unit",
     )
     manual_duration = fields.Float(
         string="Total Time (min)",
         help="Actual time for orders without work orders.",
+    )
+    open_wo_count = fields.Integer(
+        string="Open Work Orders",
+        compute="_compute_mo_flags",
+        store=False,
+    )
+    sole_wo_id = fields.Many2one(
+        string="Work Order",
+        comodel_name="mrp.workorder",
+        compute="_compute_mo_flags",
+        store=False,
+        readonly=True,
+    )
+    sole_prompt = fields.Char(
+        string="Measured Time Question",
+        compute="_compute_mo_flags",
+        store=False,
+        readonly=True,
+    )
+    sole_details = fields.Char(
+        string="Workcenter and Operation",
+        compute="_compute_mo_flags",
+        store=False,
+        readonly=True,
+    )
+    sole_duration = fields.Float(
+        string="Actual Time (min)",
+        help="Actual time for this run (total, must be above one minute).",
     )
     is_tekrmd = fields.Boolean(
         string="Is TEKRMD",
@@ -445,6 +473,8 @@ class ManufacturingProduceWizard(models.TransientModel):
                 )
             if wo_lines:
                 res["workorder_line_ids"] = wo_lines
+        if "sole_duration" in fields_list and len(open_wos) == 1:
+            res["sole_duration"] = open_wos.duration
         if "consumed_line_ids" in fields_list:
             consumed = []
             line_model = self.env[
@@ -525,22 +555,42 @@ class ManufacturingProduceWizard(models.TransientModel):
             # serial; everything else tracked uses YYWWNN.
             wizard.is_tekrmd = bool((wizard.product_default_code or "").startswith("TEKRMD"))
 
-    @api.depends("mo_id")
+    @api.depends("mo_id", "qty_producing")
     def _compute_mo_flags(self):
         """Flag open work-order presence for view visibility.
 
         Open means neither done nor cancelled: only those accept time.
         A MO with only finished WO rows falls back to manual time.
+        Also exposes the single-WO shortcut (no table for one row).
 
         @return: None (writes computed fields).
         """
         for wizard in self:
-            wizard.has_workorders = bool(
-                wizard.mo_id
-                and wizard.mo_id.workorder_ids.filtered(
+            open_wos = (
+                wizard.mo_id.workorder_ids.filtered(
                     lambda w: w.state not in ("done", "cancel")
                 )
+                if wizard.mo_id
+                else self.env["mrp.workorder"]
             )
+            wizard.has_workorders = bool(open_wos)
+            wizard.open_wo_count = len(open_wos)
+            wizard.sole_wo_id = open_wos[:1].id if len(open_wos) == 1 else False
+            wizard.sole_prompt = False
+            wizard.sole_details = False
+            if len(open_wos) == 1 and wizard.mo_id and wizard.mo_id.product_id:
+                wizard.sole_prompt = self.env._(
+                    "What is the measured time to produce %(qty)g %(uom)s of %(product)s?",
+                    qty=wizard.qty_producing or 0.0,
+                    uom=wizard.mo_id.product_uom_id.display_name,
+                    product=wizard.mo_id.product_id.display_name,
+                )
+                wo = open_wos[:1]
+                wizard.sole_details = self.env._(
+                    "Workcenter: %(wc)s / Operation: %(op)s",
+                    wc=wo.workcenter_id.display_name or "-",
+                    op=wo.operation_id.display_name or wo.display_name,
+                )
 
     @api.onchange("qty_producing")
     def _onchange_qty_producing(self):
@@ -714,9 +764,28 @@ class ManufacturingProduceWizard(models.TransientModel):
         (unless already running), then ``button_finish()``, and only then
         the entered duration is written. Whether the native timeline shows
         the full span is verified on staging via ``time_ids``.
+        Single-WO orders use the plain ``sole_duration`` field (no table);
+        multi-WO orders use the line list.
 
         @raises UserError: when a time is missing or not above one minute.
         """
+        self._compute_mo_flags()
+        if self.open_wo_count == 1 and self.sole_wo_id:
+            wo = self.sole_wo_id
+            if wo.state not in ("done", "cancel"):
+                if float_compare(self.sole_duration, 1.0, precision_digits=2) <= 0:
+                    raise UserError(
+                        _(
+                            "Enter the time spent on %(wo)s (minutes, above one minute).",
+                            wo=wo.display_name,
+                        )
+                    )
+                if wo.state != "progress":
+                    wo.button_start()
+                wo.button_finish()
+                if float_compare(wo.duration, self.sole_duration, precision_digits=2) != 0:
+                    wo.write({"duration": self.sole_duration})
+            return
         for line in self.workorder_line_ids:
             if line.wo_id.state in ("done", "cancel"):
                 continue
@@ -1217,14 +1286,16 @@ class ManufacturingProduceWizard(models.TransientModel):
         factor = self.qty_producing / mo.product_qty
         self._check_availability(mo, factor)
         self._check_form_lots(mo)
+        # Snapshot before _write_workorder_times finishes the work orders:
+        # afterwards no open WO is left and the manual branch would wrongly trigger.
+        had_workorders = bool(
+            mo.workorder_ids.filtered(lambda w: w.state not in ("done", "cancel"))
+        )
         self._write_workorder_times()
         mo.write({"qty_producing": self.qty_producing})
         self._apply_finished_lots(mo)
         mo.set_qty_producing()
-        open_wos = mo.workorder_ids.filtered(
-            lambda w: w.state not in ("done", "cancel")
-        )
-        if not open_wos:
+        if not had_workorders:
             if float_compare(self.manual_duration, 1.0, precision_digits=2) <= 0:
                 raise UserError(
                     _("Enter the total time (min, above one minute).")

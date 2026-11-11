@@ -114,6 +114,68 @@ class TestProduceWizard(TransactionCase):
         self.assertFalse(generated.exists())
         self.assertTrue(old.exists())
 
+    def test_12_single_wo_duration(self):
+        """Single-WO order closes with the plain duration field (no table)."""
+        comp = self.env["product.product"].create(
+            {"name": "TEST WO COMP", "is_storable": True}
+        )
+        finished = self.env["product.product"].create(
+            {"name": "TEST WO FG", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 2.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": 1.0})
+                ],
+            }
+        )
+        wc = self.env["mrp.workcenter"].search([], limit=1)
+        if not wc:
+            wc = self.env["mrp.workcenter"].create({"name": "TEST WC"})
+        self.env["mrp.routing.workcenter"].create(
+            {
+                "name": "OP10",
+                "workcenter_id": wc.id,
+                "bom_id": bom.id,
+                "time_mode": "manual",
+                "time_cycle_manual": 10.0,
+            }
+        )
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": 2.0,
+                "bom_id": bom.id,
+            }
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 2.0
+        )
+        mo.action_confirm()
+        open_wos = mo.workorder_ids.filtered(
+            lambda w: w.state not in ("done", "cancel")
+        )
+        self.assertEqual(len(open_wos), 1)
+        wiz = (
+            self.env["matiamobility.manufacturing.produce.wizard"]
+            .with_context(default_mo_id=mo.id)
+            .create({"qty_producing": 2.0})
+        )
+        self.assertEqual(wiz.open_wo_count, 1)
+        self.assertTrue(wiz.sole_wo_id)
+        wiz.sole_duration = 10.0
+        res = wiz.action_confirm()
+        if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
+            backorder = self.env["mrp.production.backorder"].with_context(
+                **res.get("context", {})
+            ).create({})
+            backorder.action_backorder()
+        self.assertEqual(mo.state, "done")
+        self.assertEqual(open_wos.state, "done")
+        self.assertEqual(open_wos.duration, 10.0)
+
     def _make_mo(self):
         """Create and confirm a simple order (no tracking, no work orders).
 
