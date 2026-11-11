@@ -180,9 +180,11 @@ class ManufacturingProduceWizardConsumedLine(models.TransientModel):
         domain="[('id', 'in', available_lot_ids)]",
         help="Lot-tracked components: the lot consumed.",
     )
-    serial_text = fields.Text(
-        string="Serials (one per line)",
-        help="Serial-tracked components: one serial per unit consumed.",
+    lot_ids = fields.Many2many(
+        string="Serials",
+        comodel_name="stock.lot",
+        domain="[('id', 'in', available_lot_ids)]",
+        help="Serial-tracked components: pick the consumed serials from stock.",
     )
     available_lot_ids = fields.Many2many(
         string="Available Lots",
@@ -194,10 +196,10 @@ class ManufacturingProduceWizardConsumedLine(models.TransientModel):
 
     @api.depends("move_id", "move_id.product_id", "move_id.location_id")
     def _compute_available_lots(self):
-        """List component lots with stock at the source location.
+        """List usable component lots: free stock plus this move's own lots.
 
-        The dropdown offers only usable lots; the free-text serial field
-        is still validated at confirm (presence, format-free, stock).
+        The dropdown offers only usable lots; picked serials are still
+        validated at confirm (presence, stock).
 
         The field must stay in the view arch (even invisible): the web
         client only computes fields present in the arch spec, otherwise
@@ -206,19 +208,26 @@ class ManufacturingProduceWizardConsumedLine(models.TransientModel):
         @return: None (writes computed fields).
         """
         for line in self:
-            line.available_lot_ids = self.env["stock.lot"].browse(
-                list(line._available_lot_quantities())
+            avail = line._available_lot_quantities()
+            own = (
+                line.move_id.move_line_ids.lot_id
+                if line.move_id
+                else self.env["stock.lot"]
             )
+            line.available_lot_ids = self.env["stock.lot"].browse(list(avail)) | own
 
     @api.model
     def _available_lot_quantities(self, move=False):
-        """Map available lots to on-hand quantities for a move.
+        """Map free lots to free quantities for a move.
+
+        Free means on-hand minus reserved by other moves; lots already on
+        this move's lines are the caller's business (prefill/validation).
 
         Shared by the dropdown compute and the no-choice autofill in
         :meth:`ManufacturingProduceWizard.default_get`.
 
         @param move: ``stock.move`` (single) or False (uses the line's move).
-        @return: {lot id: quantity} with positive quantities only.
+        @return: {lot id: free quantity} with positive quantities only.
         """
         move = move or self.move_id
         totals = {}
@@ -242,7 +251,7 @@ class ManufacturingProduceWizardConsumedLine(models.TransientModel):
             )
             for quant in quants:
                 entry = totals.setdefault(quant.lot_id.id, [quant.lot_id, 0.0])
-                entry[1] += quant.quantity
+                entry[1] += quant.quantity - quant.reserved_quantity
             totals = {
                 lot_id: qty
                 for lot_id, (lot, qty) in totals.items()
@@ -444,15 +453,15 @@ class ManufacturingProduceWizard(models.TransientModel):
                 tracking = move.product_id.tracking
                 if tracking == "serial":
                     # Pre-fill what Odoo reserved: the user reviews/edits the
-                    # list instead of retyping, but an empty list still fails.
+                    # picks instead of retyping, but an empty list still fails.
                     reserved = [
-                        ml.lot_id.name
+                        ml.lot_id.id
                         for ml in move.move_line_ids.sorted("id")
                         if ml.lot_id
                         and ml.product_uom_id.compare(ml.quantity, 0.0) > 0
                     ]
                     if reserved:
-                        vals["serial_text"] = "\n".join(reserved)
+                        vals["lot_ids"] = [(6, 0, reserved)]
                     else:
                         # No reservation: when the available stock leaves no
                         # choice (exactly the needed single-unit serials),
@@ -473,13 +482,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                                 and one_each
                                 and len(avail) == int(round(units))
                             ):
-                                vals["serial_text"] = "\n".join(
-                                    sorted(
-                                        self.env["stock.lot"]
-                                        .browse(list(avail))
-                                        .mapped("name")
-                                    )
-                                )
+                                vals["lot_ids"] = [(6, 0, sorted(avail))]
                 elif tracking == "lot":
                     lots = move.move_line_ids.mapped("lot_id")
                     if len(lots) == 1:
@@ -879,7 +882,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                     ) > 0:
                         move_line.lot_id = line.lot_id.id
                 continue
-            serials = _parse_name_lines(line.serial_text)
+            serials = line.lot_ids.mapped("name")
             units = move.product_uom._compute_quantity(
                 move.quantity, move.product_id.uom_id, rounding_method="HALF-UP"
             )
@@ -910,8 +913,8 @@ class ManufacturingProduceWizard(models.TransientModel):
             if len(serials) != units:
                 raise ValidationError(
                     _(
-                        "%(product)s consumes %(units)d unit(s): enter exactly "
-                        "%(units)d serial(s), one per line (%(have)d entered).",
+                        "%(product)s consumes %(units)d unit(s): select exactly "
+                        "%(units)d serial(s) (%(have)d selected).",
                         product=move.product_id.display_name,
                         units=units,
                         have=len(serials),

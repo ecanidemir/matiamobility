@@ -133,7 +133,7 @@ class TestProduceWizard(TransactionCase):
             .create({"qty_producing": 3.0, "manual_duration": 5.0})
         )
         line = wiz.consumed_line_ids
-        self.assertEqual(len(line.serial_text.splitlines()), 5)
+        self.assertEqual(len(line.lot_ids), 5)
         res = wiz.action_confirm()
         if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
             backorder = self.env["mrp.production.backorder"].with_context(

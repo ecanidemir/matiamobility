@@ -30,8 +30,8 @@ msgstr "%(product)s / %(location)s: %(need)s %(uom)s gerekiyor ama elde yalnızc
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "%(product)s consumes %(units)d unit(s): enter exactly %(units)d serial(s), one per line (%(have)d entered)."
-msgstr "%(product)s %(units)d birim tüketiyor: tam olarak %(units)d seri girin, her satıra bir tane (%(have)d girildi)."
+msgid "%(product)s consumes %(units)d unit(s): select exactly %(units)d serial(s) (%(have)d selected)."
+msgstr "%(product)s %(units)d birim tüketiyor: tam olarak %(units)d seri seçin (%(have)d seçili)."
 
 #. module: matiamobility_manufacturing
 #. odoo-python
@@ -490,20 +490,24 @@ msgid "Serial(s) %(names)s are reserved for %(product)s and must stay in the lis
 msgstr "%(product)s için ayrılmış %(names)s seri(leri) listede kalmalıdır. Ayrılanlar: %(reserved)s."
 
 #. module: matiamobility_manufacturing
-#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__serial_text
-msgid "Serial-tracked components: one serial per unit consumed."
-msgstr "Seri takipli bileşenler: tüketilen her birim için bir seri."
-
-#. module: matiamobility_manufacturing
 #: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__serial_text
 msgid "Serial-tracked finished product: one serial per unit."
 msgstr "Seri takipli mamul: her birim için bir seri."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__serial_text
-#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__serial_text
 msgid "Serials (one per line)"
 msgstr "Seriler (her satıra bir tane)"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_ids
+msgid "Serials"
+msgstr "Seriler"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_ids
+msgid "Serial-tracked components: pick the consumed serials from stock."
+msgstr "Seri takipli bileşenler: tüketilen serileri stoktan seçin."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__available_lot_ids
