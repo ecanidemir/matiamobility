@@ -568,3 +568,13 @@ msgstr "İş Emri"
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
 msgid "Work Orders"
 msgstr "İş Emirleri"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_form_manual_time
+msgid "Lot/Serial Numbers"
+msgstr "Lot/Seri Numaraları"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_form_manual_time
+msgid "Displays the consumed Lot/Serial Numbers."
+msgstr "Tüketilen Lot/Seri Numaralarını gösterir."
