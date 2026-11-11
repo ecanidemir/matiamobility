@@ -5,12 +5,6 @@
         <field name="model">matiamobility.manufacturing.produce.wizard</field>
         <field name="arch" type="xml">
             <form string="Controlled Produce">
-                <div class="alert alert-danger" role="alert" invisible="qc_ok or not qc_applies">
-                    <field name="qc_status" nolabel="1" readonly="1"/>
-                </div>
-                <div class="alert alert-success" role="status" invisible="not qc_ok or not qc_applies">
-                    <field name="qc_status" nolabel="1" readonly="1"/>
-                </div>
                 <group>
                     <group>
                         <field name="product_id" readonly="1"/>
@@ -29,37 +23,10 @@
                     <page string="Work Orders" invisible="not has_workorders">
                         <field name="workorder_line_ids">
                             <list editable="bottom" create="0" delete="0"
-                                decoration-warning="duration &lt;= 0">
+                                decoration-warning="duration &lt;= 1">
                                 <field name="wo_id" readonly="1" force_save="1"/>
                                 <field name="wo_state" readonly="1" column_invisible="1"/>
                                 <field name="duration" readonly="wo_state in ('done', 'cancel')"/>
-                            </list>
-                        </field>
-                    </page>
-                    <page string="Components" invisible="not consumed_line_ids">
-                        <field name="consumed_line_ids">
-                            <list editable="bottom" create="0" delete="0"
-                                decoration-danger="(tracking == 'lot' and not lot_id) or (tracking == 'serial' and not lot_ids)">
-                                <field name="move_id" readonly="1" column_invisible="1" force_save="1"/>
-                                <field name="product_id" readonly="1"/>
-                                <field name="tracking" readonly="1" column_invisible="1"/>
-                                <field name="available_lot_ids" column_invisible="1"/>
-                                <field name="expected_qty" readonly="1"/>
-                                <field name="lot_id" invisible="tracking != 'lot'"
-                                    options="{'no_create': True, 'no_quick_create': True}"/>
-                                <field name="lot_ids" invisible="tracking != 'serial'"
-                                    widget="many2many_tags"
-                                    options="{'no_create': True, 'no_quick_create': True}"
-                                    domain="[('id', 'in', available_lot_ids)]"/>
-                            </list>
-                        </field>
-                    </page>
-                    <page string="By-Products" invisible="not byproduct_line_ids">
-                        <field name="byproduct_line_ids">
-                            <list editable="bottom" create="0" delete="0">
-                                <field name="move_id" readonly="1" column_invisible="1" force_save="1"/>
-                                <field name="product_id" readonly="1"/>
-                                <field name="quantity"/>
                             </list>
                         </field>
                     </page>
@@ -67,8 +34,6 @@
                 <footer>
                     <button name="action_confirm" string="Produce" type="object"
                         class="btn-primary"/>
-                    <button name="action_open_qc" string="Open QC" type="object"
-                        invisible="qc_ok or not qc_applies"/>
                     <button string="Cancel" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>

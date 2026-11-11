@@ -268,12 +268,14 @@ class MrpProduction(models.Model):
         return res
 
     def button_mark_done(self):
-        """Open the controlled produce wizard instead of closing directly.
+        """Open the slim duration window instead of closing directly.
 
-        Single in-house orders open the wizard. Empty calls (e.g. standard
-        ``stock.picking._action_done`` with no linked subcontract production)
-        return True; multi-selects fall back to the standard flow, which
-        natively handles batches.
+        Draft orders are confirmed first (Plan/Start are hidden, locked
+        2026-11-12). Then the sequential pre-checks run (availability,
+        finished lots); anything failing raises and no window opens.
+        Single in-house orders open the wizard. Empty calls return True;
+        multi-selects fall back to the standard flow, which natively
+        handles batches.
 
         @return: wizard window action, or the standard result when the
             wizard does not apply (empty, multi-select, subcontract,
@@ -288,11 +290,14 @@ class MrpProduction(models.Model):
         # mrp_subcontracting is optional: field exists only with it.
         if "subcontractor_id" in self._fields and self.subcontractor_id:
             return super().button_mark_done()
+        if self.state == "draft":
+            self.action_confirm()
         if self.state not in ("confirmed", "progress", "to_close"):
             return super().button_mark_done()
         remaining = self.product_qty - self.qty_produced
         if self.product_uom_id.compare(remaining, 0.0) <= 0:
             return super().button_mark_done()
+        self.env["matiamobility.manufacturing.produce.wizard"]._precheck_produce(self)
         return {
             "type": "ir.actions.act_window",
             "name": _("Controlled Produce"),

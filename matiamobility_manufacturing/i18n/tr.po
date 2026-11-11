@@ -175,14 +175,26 @@ msgstr "Deponuzdaki stoklanan bir ürünün izlenebilirliğini sağlayın."
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "Enter the time spent on %(wo)s (minutes, above zero)."
-msgstr "%(wo)s için harcanan süreyi girin (dakika, sıfırdan büyük)."
+msgid "Enter the time spent on %(wo)s (minutes, above one minute)."
+msgstr "%(wo)s için harcanan süreyi girin (dakika, bir dakikadan büyük)."
 
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "Enter the total time (min); zero is not accepted."
-msgstr "Toplam süreyi girin (dk); sıfır kabul edilmez."
+msgid "Enter the total time (min, above one minute)."
+msgstr "Toplam süreyi girin (dk, bir dakikadan büyük)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(product)s is not reserved; run Check availability first."
+msgstr "%(product)s rezerve edilmedi; önce Uygunluğu Kontrol Et çalıştırın."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(product)s needs %(units)g serial(s) for this run, only %(have)g picked."
+msgstr "%(product)s bu tur için %(units)g seri istiyor, yalnız %(have)g seçili."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__duration_expected

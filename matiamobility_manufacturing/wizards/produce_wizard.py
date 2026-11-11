@@ -661,12 +661,10 @@ class ManufacturingProduceWizard(models.TransientModel):
                     remaining=remaining,
                 )
             )
-        if self.qc_applies and not self.qc_ok:
-            raise UserError(
-                _("QC gate blocks this order: %(status)s", status=self.qc_status)
-            )
+        # QC gate removed (locked 2026-11-12): production no longer waits for QC.
         return remaining
 
+    @api.model
     def _check_availability(self, mo, factor):
         """Hard stop when components on hand cannot cover this run.
 
@@ -710,22 +708,34 @@ class ManufacturingProduceWizard(models.TransientModel):
                 )
 
     def _write_workorder_times(self):
-        """Write actual times to open work orders (must be positive).
+        """Validate actual times (> 1 min), then start/finish and set them.
 
-        @raises UserError: when a time is missing or negative.
+        Locked 2026-11-12: every open work order gets ``button_start()``
+        (unless already running), then ``button_finish()``, and only then
+        the entered duration is written. Whether the native timeline shows
+        the full span is verified on staging via ``time_ids``.
+
+        @raises UserError: when a time is missing or not above one minute.
         """
         for line in self.workorder_line_ids:
             if line.wo_id.state in ("done", "cancel"):
                 continue
-            if float_compare(line.duration, 0.0, precision_digits=2) <= 0:
+            if float_compare(line.duration, 1.0, precision_digits=2) <= 0:
                 raise UserError(
                     _(
-                        "Enter the time spent on %(wo)s (minutes, above zero).",
+                        "Enter the time spent on %(wo)s (minutes, above one minute).",
                         wo=line.wo_id.display_name,
                     )
                 )
-            if float_compare(line.wo_id.duration, line.duration, precision_digits=2) != 0:
-                line.wo_id.write({"duration": line.duration})
+        for line in self.workorder_line_ids:
+            wo = line.wo_id
+            if wo.state in ("done", "cancel"):
+                continue
+            if wo.state != "progress":
+                wo.button_start()
+            wo.button_finish()
+            if float_compare(wo.duration, line.duration, precision_digits=2) != 0:
+                wo.write({"duration": line.duration})
 
     def _find_or_create_lot(self, product, name):
         """Reuse an existing lot or create it (company-aware).
@@ -805,6 +815,131 @@ class ManufacturingProduceWizard(models.TransientModel):
         for serial in serials:
             lots |= self._find_or_create_lot(product, serial)
         mo.write({"lot_producing_ids": [Command.set(lots.ids)]})
+
+    @api.model
+    def _precheck_produce(self, mo):
+        """Light sequential guards before the duration window opens.
+
+        Order (locked 2026-11-12): stock availability first, then the
+        finished lot/serial preset on the order form. Anything failing
+        raises and the duration window never opens.
+
+        @param mo: the manufacturing order (single).
+        @return: effective producing quantity.
+        @raises UserError/ValidationError: on guard violation.
+        """
+        remaining = mo.product_qty - mo.qty_produced
+        qty = mo.qty_producing
+        if mo.product_uom_id.compare(qty, 0.0) <= 0:
+            qty = remaining
+        factor = qty / mo.product_qty if mo.product_uom_id.compare(mo.product_qty, 0.0) > 0 else 0.0
+        self._check_availability(mo, factor)
+        self._check_finished_preset(mo, qty)
+        return qty
+
+    @api.model
+    def _check_finished_preset(self, mo, qty):
+        """Validate the finished lot/serial already set on the order form.
+
+        @param mo: the manufacturing order (single).
+        @param qty: effective producing quantity.
+        @raises ValidationError: on missing or malformed lots/serials.
+        """
+        product = mo.product_id
+        tracking = mo.product_tracking
+        if tracking == "none" or not product:
+            return
+        lots = mo.lot_producing_ids.filtered(lambda l: l.product_id == product)
+        if tracking == "lot":
+            if len(lots) != 1:
+                raise ValidationError(_("A lot is required for this product."))
+            _validate_ywwnn(self.env, lots.name)
+            return
+        serials = sorted(set(lots.mapped("name")))
+        expected = mo.product_uom_id._compute_quantity(
+            qty, product.uom_id, rounding_method="HALF-UP"
+        )
+        if product.uom_id.compare(len(serials), expected) != 0:
+            raise ValidationError(
+                _(
+                    "%(count)d serials entered but %(expected)g units are produced; "
+                    "one serial per unit is required.",
+                    count=len(serials),
+                    expected=expected,
+                )
+            )
+        check = _validate_tekrmd_serial
+        code = product.default_code or ""
+        if not (
+            code.startswith("TEKRMD")
+            and len(code) >= 2
+            and code[-2:].isdigit()
+            and 1 <= int(code[-2:]) <= 8
+        ):
+            check = _validate_ywwnn
+        for serial in serials:
+            check(self.env, serial)
+
+    def _check_form_lots(self, mo):
+        """Validate reservations and lots on the order's own move lines.
+
+        Components are selected on the MO form (not in this wizard):
+        every open storable move with demand must be reserved
+        (quantity set, i.e. Check availability ran) and every tracked
+        line must carry its lot/serial.
+
+        @param mo: the manufacturing order (single).
+        @raises UserError/ValidationError: on missing reservation or lots.
+        """
+        for move in mo.move_raw_ids.filtered(lambda m: m.state not in ("done", "cancel")):
+            product = move.product_id
+            if not product or not move.is_storable:
+                continue
+            if not move.location_id or move.location_id.usage != "internal":
+                continue
+            if move.product_uom.compare(move.product_uom_qty, 0.0) <= 0:
+                continue
+            lines = move.move_line_ids.filtered(
+                lambda ml: ml.product_uom_id.compare(ml.quantity, 0.0) > 0
+            )
+            if not lines:
+                raise UserError(
+                    _(
+                        "%(product)s is not reserved; run Check availability first.",
+                        product=product.display_name,
+                    )
+                )
+            tracking = product.tracking
+            if tracking == "none":
+                continue
+            if tracking == "lot":
+                if any(not ml.lot_id for ml in lines):
+                    raise ValidationError(
+                        _("Lot is required for %(product)s.",
+                          product=product.display_name)
+                    )
+                continue
+            units = move.product_uom._compute_quantity(
+                move.product_uom_qty, product.uom_id, rounding_method="HALF-UP"
+            )
+            if mo.product_uom_id.compare(mo.product_qty, 0.0) > 0:
+                units = units * self.qty_producing / mo.product_qty
+            lotted = sum(
+                ml.product_uom_id._compute_quantity(
+                    ml.quantity, product.uom_id, rounding_method="HALF-UP"
+                )
+                for ml in lines
+                if ml.lot_id
+            )
+            if product.uom_id.compare(lotted, units) < 0:
+                raise ValidationError(
+                    _(
+                        "%(product)s needs %(units)g serial(s) for this run, only %(have)g picked.",
+                        product=product.display_name,
+                        units=units,
+                        have=lotted,
+                    )
+                )
 
     def _check_consumed_lot_availability(self, move, lot):
         """Block when the chosen lot itself cannot cover the move.
@@ -1078,10 +1213,10 @@ class ManufacturingProduceWizard(models.TransientModel):
         mo = self.mo_id
         if mo.product_uom_id.compare(mo.product_qty, 0.0) <= 0:
             raise UserError(_("Order quantity must be positive."))
-        self._compute_qc()
         self._check_guards(mo)
         factor = self.qty_producing / mo.product_qty
         self._check_availability(mo, factor)
+        self._check_form_lots(mo)
         self._write_workorder_times()
         mo.write({"qty_producing": self.qty_producing})
         self._apply_finished_lots(mo)
@@ -1090,9 +1225,9 @@ class ManufacturingProduceWizard(models.TransientModel):
             lambda w: w.state not in ("done", "cancel")
         )
         if not open_wos:
-            if self.manual_duration <= 0:
+            if float_compare(self.manual_duration, 1.0, precision_digits=2) <= 0:
                 raise UserError(
-                    _("Enter the total time (min); zero is not accepted.")
+                    _("Enter the total time (min, above one minute).")
                 )
             mo.write({"manual_duration": self.manual_duration})
         self._assign_consumed_lots(mo)

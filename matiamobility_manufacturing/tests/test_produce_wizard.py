@@ -149,12 +149,21 @@ class TestProduceWizard(TransactionCase):
     def test_05_wizard_opens(self):
         """Produce on a ready order opens our wizard, not the standard close."""
         mo = self._make_mo()
+        self.env["stock.quant"]._update_available_quantity(
+            mo.move_raw_ids.product_id, mo.location_src_id, 2.0
+        )
         self.assertIn(mo.state, ("confirmed", "progress", "to_close"))
         action = mo.button_mark_done()
         self.assertEqual(
             action.get("res_model"),
             "matiamobility.manufacturing.produce.wizard",
         )
+
+    def test_11_precheck_blocks_without_stock(self):
+        """No stock means no duration window (availability guard first)."""
+        mo = self._make_mo()
+        with self.assertRaises(ValidationError):
+            mo.button_mark_done()
 
     def test_06_multi_guard(self):
         """Empty returns True; multi-select falls back to standard flow."""
