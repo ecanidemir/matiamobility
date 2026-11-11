@@ -18,26 +18,18 @@ class StockMove(models.Model):
 
     _inherit = "stock.move"
 
-    x_matia_lot_id = fields.Many2one(
-        string="Lot",
-        comodel_name="stock.lot",
-        compute="_compute_x_matia_lots",
-        inverse="_inverse_x_matia_lot",
-        store=True,
-        domain="[('id', 'in', x_matia_avail_lot_ids)]",
-        help="Lot-tracked components: the lot consumed (from free stock).",
-    )
     x_matia_lot_ids = fields.Many2many(
-        string="Serials",
+        string="Pick Lot/Serial",
         comodel_name="stock.lot",
         relation="matia_move_serial_rel",
         column1="move_id",
         column2="lot_id",
         compute="_compute_x_matia_lots",
-        inverse="_inverse_x_matia_serials",
+        inverse="_inverse_x_matia_lots",
         store=True,
         domain="[('id', 'in', x_matia_avail_lot_ids)]",
-        help="Serial-tracked components: one serial per unit, from free stock.",
+        help="Lot/serial-tracked components: pick from free stock "
+        "(one lot, or one serial per unit).",
     )
     x_matia_avail_lot_ids = fields.Many2many(
         string="Available Lots",
@@ -49,7 +41,7 @@ class StockMove(models.Model):
 
     @api.depends("move_line_ids.lot_id", "move_line_ids.quantity", "product_id")
     def _compute_x_matia_lots(self):
-        """Mirror line lots up to the selectable fields.
+        """Mirror line lots up to the selectable field.
 
         @return: None (writes computed fields).
         """
@@ -58,15 +50,7 @@ class StockMove(models.Model):
                 lambda ml: ml.product_uom_id.compare(ml.quantity, 0.0) > 0
                 and ml.lot_id
             )
-            lots = lines.mapped("lot_id")
-            if move.product_id.tracking == "lot" and len(lots) == 1:
-                move.x_matia_lot_id = lots[:1].id
-            else:
-                move.x_matia_lot_id = False
-            if move.product_id.tracking == "serial":
-                move.x_matia_lot_ids = [(6, 0, lots.ids)]
-            else:
-                move.x_matia_lot_ids = [(5, 0, 0)]
+            move.x_matia_lot_ids = [(6, 0, lines.mapped("lot_id").ids)]
 
     @api.depends(
         "product_id", "location_id", "move_line_ids.lot_id",
@@ -129,31 +113,17 @@ class StockMove(models.Model):
             )
         return lines
 
-    def _inverse_x_matia_lot(self):
-        """Write the picked lot onto this move's lines.
+    def _inverse_x_matia_lots(self):
+        """Write the picked lots/serials onto this move's lines.
 
-        @raises ValidationError: when the lot belongs to another product.
-        """
-        for move in self:
-            lot = move.x_matia_lot_id
-            if not lot or move.product_id.tracking != "lot":
-                continue
-            if lot.product_id != move.product_id:
-                raise ValidationError(
-                    _("Lot %(lot)s belongs to another product.",
-                      lot=lot.display_name)
-                )
-            for line in move._matia_ensure_lines():
-                line.lot_id = lot.id
-
-    def _inverse_x_matia_serials(self):
-        """Distribute picked serials over one line per unit.
+        Lot-tracked moves take exactly one lot; serial-tracked moves take
+        one serial per unit (distributed over one line per unit).
 
         @raises ValidationError: on count mismatch or foreign lots.
         """
         for move in self:
             lots = move.x_matia_lot_ids
-            if not lots or move.product_id.tracking != "serial":
+            if not lots or move.product_id.tracking not in ("lot", "serial"):
                 continue
             for lot in lots:
                 if lot.product_id != move.product_id:
@@ -161,55 +131,76 @@ class StockMove(models.Model):
                         _("Lot %(lot)s belongs to another product.",
                           lot=lot.display_name)
                     )
-            units = move.product_uom._compute_quantity(
-                move.product_uom_qty,
+            if move.product_id.tracking == "lot":
+                if len(lots) != 1:
+                    raise ValidationError(
+                        _(
+                            "%(product)s takes a single lot (%(have)d selected).",
+                            product=move.product_id.display_name,
+                            have=len(lots),
+                        )
+                    )
+                for line in move._matia_ensure_lines():
+                    line.lot_id = lots[:1].id
+                continue
+            self._distribute_serial_lines(move, lots)
+
+    def _distribute_serial_lines(self, move, lots):
+        """Distribute picked serials over one line per unit.
+
+        @param move: ``stock.move`` (single).
+        @param lots: picked ``stock.lot`` records.
+        @raises ValidationError: on count mismatch.
+        """
+        units = move.product_uom._compute_quantity(
+            move.product_uom_qty,
+            move.product_id.uom_id,
+            rounding_method="HALF-UP",
+        )
+        if move.product_id.uom_id.compare(units, round(units)) != 0:
+            raise ValidationError(
+                _("Fractional quantity cannot take serials (%(product)s).",
+                  product=move.product_id.display_name)
+            )
+        units = int(round(units))
+        if len(lots) != units:
+            raise ValidationError(
+                _(
+                    "%(product)s consumes %(units)d unit(s): select exactly "
+                    "%(units)d serial(s) (%(have)d selected).",
+                    product=move.product_id.display_name,
+                    units=units,
+                    have=len(lots),
+                )
+            )
+        lines = move._matia_ensure_lines()
+        unit_qty = move.product_id.uom_id._compute_quantity(
+            1.0, move.product_uom, rounding_method="HALF-UP"
+        )
+        ordered = []
+        for line in lines.sorted("id"):
+            qty = line.product_uom_id._compute_quantity(
+                line.quantity,
                 move.product_id.uom_id,
                 rounding_method="HALF-UP",
             )
-            if move.product_id.uom_id.compare(units, round(units)) != 0:
-                raise ValidationError(
-                    _("Fractional quantity cannot take serials (%(product)s).",
-                      product=move.product_id.display_name)
+            if move.product_id.uom_id.compare(qty, 0.0) <= 0:
+                continue
+            line.write({"quantity": unit_qty})
+            ordered.append(line)
+            for _ignore in range(int(round(qty)) - 1):
+                ordered.append(
+                    line.copy({"quantity": unit_qty, "lot_id": False})
                 )
-            units = int(round(units))
-            if len(lots) != units:
-                raise ValidationError(
-                    _(
-                        "%(product)s consumes %(units)d unit(s): select exactly "
-                        "%(units)d serial(s) (%(have)d selected).",
-                        product=move.product_id.display_name,
-                        units=units,
-                        have=len(lots),
-                    )
+        if len(ordered) != units:
+            raise ValidationError(
+                _(
+                    "%(product)s has %(lines)d open unit line(s) for "
+                    "%(units)d unit(s); fix the component lines.",
+                    product=move.product_id.display_name,
+                    lines=len(ordered),
+                    units=units,
                 )
-            lines = move._matia_ensure_lines()
-            unit_qty = move.product_id.uom_id._compute_quantity(
-                1.0, move.product_uom, rounding_method="HALF-UP"
             )
-            ordered = []
-            for line in lines.sorted("id"):
-                qty = line.product_uom_id._compute_quantity(
-                    line.quantity,
-                    move.product_id.uom_id,
-                    rounding_method="HALF-UP",
-                )
-                if move.product_id.uom_id.compare(qty, 0.0) <= 0:
-                    continue
-                line.write({"quantity": unit_qty})
-                ordered.append(line)
-                for _ignore in range(int(round(qty)) - 1):
-                    ordered.append(
-                        line.copy({"quantity": unit_qty, "lot_id": False})
-                    )
-            if len(ordered) != units:
-                raise ValidationError(
-                    _(
-                        "%(product)s has %(lines)d open unit line(s) for "
-                        "%(units)d unit(s); fix the component lines.",
-                        product=move.product_id.display_name,
-                        lines=len(ordered),
-                        units=units,
-                    )
-                )
-            for line, lot in zip(ordered, lots.sorted("id")):
-                line.lot_id = lot.id
+        for line, lot in zip(ordered, lots.sorted("id")):
+            line.lot_id = lot.id
