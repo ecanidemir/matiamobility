@@ -9,6 +9,9 @@
                 <field name="manual_duration" invisible="workorder_ids"
                     readonly="state == 'done'"/>
             </xpath>
+            <xpath expr="//button[@name='button_unplan']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
             <xpath expr="//button[@name='button_plan']" position="attributes">
                 <attribute name="invisible">True</attribute>
             </xpath>
