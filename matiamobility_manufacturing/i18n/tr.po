@@ -578,3 +578,33 @@ msgstr "Lot/Seri Numaraları"
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_form_manual_time
 msgid "Displays the consumed Lot/Serial Numbers."
 msgstr "Tüketilen Lot/Seri Numaralarını gösterir."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+msgid "No free serial left in week %(prefix)s for %(product)s (01-99 used)."
+msgstr "%(product)s için %(prefix)s haftasında boş seri kalmadı (01-99 dolu)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+msgid "No free serial left today for %(product)s (01-99 used)."
+msgstr "%(product)s için bugün boş seri kalmadı (01-99 dolu)."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+msgid "Lot/serial '%(name)s' already exists for %(product)s."
+msgstr "'%(name)s' lot/serisi %(product)s için zaten mevcut."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+msgid "Product %(product)s has no model letter (code suffix outside 01-08); enter the serial manually."
+msgstr "%(product)s ürününün model harfi yok (kod eki 01-08 dışında); seriyi elle girin."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+msgid "Invalid lot/serial"
+msgstr "Geçersiz lot/seri"

@@ -9,6 +9,7 @@ and wizard entry guards.
 from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, tagged
 
+from ..models.mrp_production import _tekrmd_model_letter
 from ..wizards.produce_wizard import _validate_tekrmd_serial, _validate_ywwnn
 
 
@@ -43,6 +44,15 @@ class TestProduceWizard(TransactionCase):
         for bad in ("265401", "26401", "2640011", "26J16B01"):
             with self.assertRaises(ValidationError, msg=bad):
                 _validate_ywwnn(self.env, bad)
+
+    def test_08_tekrmd_model_letter(self):
+        """TEKRMD01 -> A ... TEKRMD08 -> H, anything else False."""
+        self.assertEqual(_tekrmd_model_letter("TEKRMD01"), "A")
+        self.assertEqual(_tekrmd_model_letter("TEKRMD08"), "H")
+        self.assertFalse(_tekrmd_model_letter("TEKRMD09"))
+        self.assertFalse(_tekrmd_model_letter("TEKRMD00"))
+        self.assertFalse(_tekrmd_model_letter("M2C2HN06"))
+        self.assertFalse(_tekrmd_model_letter(False))
 
     def _make_mo(self):
         """Create and confirm a simple order (no tracking, no work orders).

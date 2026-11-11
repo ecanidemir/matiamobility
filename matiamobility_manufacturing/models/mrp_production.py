@@ -10,7 +10,28 @@ orders have no Produce button at all (header replaced in
 """
 
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
+
+from ..wizards.produce_wizard import _validate_tekrmd_serial, _validate_ywwnn
+
+_MONTH_LETTERS = "ABCDEFGHIJKL"
+
+
+def _tekrmd_model_letter(default_code):
+    """Map a TEKRMD product code suffix to its model letter.
+
+    ``TEKRMD01`` -> ``A`` ... ``TEKRMD08`` -> ``H`` (6th serial char).
+
+    @param default_code: product internal reference.
+    @return: model letter or False when the suffix is outside 01-08.
+    """
+    suffix = (default_code or "")[-2:]
+    if not suffix.isdigit():
+        return False
+    number = int(suffix)
+    if not 1 <= number <= 8:
+        return False
+    return chr(ord("A") + number - 1)
 
 
 class MrpProduction(models.Model):
@@ -33,6 +54,171 @@ class MrpProduction(models.Model):
         for order in self:
             if order.manual_duration < 0:
                 raise ValidationError(_("Manual time cannot be negative."))
+
+    def _lot_domain(self):
+        """Limit lot searches to this order's product and company scope.
+
+        Archive lots count (name collisions must be avoided).
+
+        @return: domain list for ``stock.lot``.
+        """
+        self.ensure_one()
+        return [
+            ("product_id", "=", self.product_id.id),
+            "|",
+            ("company_id", "=", False),
+            ("company_id", "=", self.company_id.id),
+        ]
+
+    def _next_ywwnn_serial(self, prefix):
+        """Next YYWWNN serial for this product/company in the given week.
+
+        Serials run 01-99 per product per week (locked 2026-11-12).
+
+        @param prefix: 4-char ``YYWW`` prefix.
+        @return: full 6-char serial name.
+        @raises UserError: when 99 serials already exist.
+        """
+        self.ensure_one()
+        lots = self.env["stock.lot"].search(
+            self._lot_domain() + [("name", "=like", prefix + "%")]
+        )
+        taken = set()
+        for name in lots.mapped("name"):
+            if len(name) == 6 and name.startswith(prefix) and name[4:].isdigit():
+                taken.add(int(name[4:]))
+        for seq in range(1, 100):
+            if seq not in taken:
+                return "%s%02d" % (prefix, seq)
+        raise UserError(
+            _("No free serial left in week %(prefix)s for %(product)s (01-99 used).")
+            % {"prefix": prefix, "product": self.product_id.display_name}
+        )
+
+    def _next_tekrmd_serial(self, day_prefix):
+        """Next TEKRMD serial for this product/company on the given day.
+
+        @param day_prefix: 6-char ``YY + month + day + model`` prefix.
+        @return: full 8-char serial name.
+        @raises UserError: when 99 serials already exist.
+        """
+        self.ensure_one()
+        lots = self.env["stock.lot"].search(
+            self._lot_domain() + [("name", "=like", day_prefix + "%")]
+        )
+        taken = set()
+        for name in lots.mapped("name"):
+            if len(name) == 8 and name.startswith(day_prefix) and name[6:].isdigit():
+                taken.add(int(name[6:]))
+        for seq in range(1, 100):
+            if seq not in taken:
+                return "%s%02d" % (day_prefix, seq)
+        raise UserError(
+            _("No free serial left today for %(product)s (01-99 used).")
+            % {"product": self.product_id.display_name}
+        )
+
+    def _create_producing_lot(self, name):
+        """Create a lot and attach it to this order's produced lots.
+
+        @param name: validated lot/serial name.
+        @return: True.
+        @raises UserError: when the name already exists for the product.
+        """
+        self.ensure_one()
+        existing = self.env["stock.lot"].search(
+            self._lot_domain() + [("name", "=", name)], limit=1
+        )
+        if existing:
+            raise UserError(
+                _("Lot/serial '%(name)s' already exists for %(product)s.")
+                % {"name": name, "product": self.product_id.display_name}
+            )
+        lot = self.env["stock.lot"].create(
+            {
+                "name": name,
+                "product_id": self.product_id.id,
+                "company_id": self.company_id.id,
+            }
+        )
+        self.write({"lot_producing_ids": [(4, lot.id)]})
+        return True
+
+    def action_generate_serial(self):
+        """Generate the next lot/serial following the Matia standard.
+
+        Lot-tracked finished goods get ``YYWW00``; serial non-TEKRMD goods
+        get the next ``YYWWNN`` (01-99 per product/company/week); TEKRMD
+        serial goods (code ``TEKRMD01``-``08``) get ``YY + month(A-L) + day
+        + model(A-H) + sequence``. Each click creates one lot/serial.
+
+        @return: True, or the standard result when the standard does not apply.
+        """
+        if len(self) != 1 or self.product_tracking not in ("lot", "serial"):
+            return super().action_generate_serial()
+        self.ensure_one()
+        if not self.product_id:
+            return super().action_generate_serial()
+        if self.product_tracking == "lot":
+            today = fields.Date.context_today(self)
+            iso_year, iso_week = today.isocalendar()[0], today.isocalendar()[1]
+            name = "%02d%02d00" % (iso_year % 100, iso_week)
+            _validate_ywwnn(self.env, name)
+            return self._create_producing_lot(name)
+        model_letter = _tekrmd_model_letter(self.product_id.default_code)
+        if (self.product_id.default_code or "").startswith("TEKRMD") and model_letter:
+            today = fields.Date.context_today(self)
+            iso_year = today.isocalendar()[0]
+            day_prefix = "%02d%s%02d%s" % (
+                iso_year % 100,
+                _MONTH_LETTERS[today.month - 1],
+                today.day,
+                model_letter,
+            )
+            name = self._next_tekrmd_serial(day_prefix)
+            _validate_tekrmd_serial(self.env, name)
+            return self._create_producing_lot(name)
+        if (self.product_id.default_code or "").startswith("TEKRMD"):
+            raise UserError(
+                _(
+                    "Product %(product)s has no model letter (code suffix outside 01-08); enter the serial manually."
+                )
+                % {"product": self.product_id.display_name}
+            )
+        today = fields.Date.context_today(self)
+        iso_year, iso_week = today.isocalendar()[0], today.isocalendar()[1]
+        name = self._next_ywwnn_serial("%02d%02d" % (iso_year % 100, iso_week))
+        _validate_ywwnn(self.env, name)
+        return self._create_producing_lot(name)
+
+    @api.onchange("lot_producing_ids")
+    def _onchange_lot_producing_ids(self):
+        """Warn early when a produced lot/serial breaks the Matia format.
+
+        Saving is not blocked here; Üret still enforces the format.
+
+        @return: warning dict or None.
+        """
+        if not self.lot_producing_ids or not self.product_id:
+            return None
+        model_letter = _tekrmd_model_letter(self.product_id.default_code)
+        use_tekrmd = (
+            self.product_tracking == "serial"
+            and (self.product_id.default_code or "").startswith("TEKRMD")
+            and model_letter
+        )
+        check = _validate_tekrmd_serial if use_tekrmd else _validate_ywwnn
+        for lot in self.lot_producing_ids:
+            try:
+                check(self.env, lot.name)
+            except ValidationError as err:
+                return {
+                    "warning": {
+                        "title": _("Invalid lot/serial"),
+                        "message": err.args[0] if err.args else err.name,
+                    }
+                }
+        return None
 
     def button_mark_done(self):
         """Open the controlled produce wizard instead of closing directly.
