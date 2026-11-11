@@ -994,3 +994,16 @@
   gercekten karar bekleyen satir.
 - Seri metin alani bilerek dropdown degil (yapistirma akisi korunur);
   confirm'de varlik + stok kontrolu var. Ders errors-log + Mem0'da.
+
+## Seri coklu-secim + bos-stok filtresi (2026-11-11, 1.0.9 staging GECER 18/18 + 10/10)
+
+- Tuketim serileri artik coklu-secmeli etiket alani (many2many_tags, `no_create`
+  + `no_quick_create`): yazma yok, sadece secim. Lot dropdown'larinda da ayni
+  kisit; yeni lot/seri bu ekrandan ACILAMAZ (mamul icin `new_lot_name` yolu durur).
+- Dropdown'da yalniz BOS stok gorunur: `qty - reserved_quantity > 0`
+  (baskasina rezerve stok secilemez) + kendi hareketinin satirlari (prefill /
+  yeniden secim kirilmaz). MO 269'da 130 satirin 66'si otomatik doldu.
+- Ders (errors-log + Mem0): Transient dahil Tum M2M alanlarda tablo adi 63
+  harfi asamaz; uzun modelde `relation` + `column1/column2` acikca kisa verilir
+  (computed store=False M2M tablo istemez). Sari satir = sure/lot/seri
+  girilmemis satir (girisle normale doner); kirmizi = eksik lot/seri.
