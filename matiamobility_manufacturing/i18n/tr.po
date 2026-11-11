@@ -256,6 +256,7 @@ msgstr "Son Güncelleme Tarihi"
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__lot_id
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_id
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_stock_move__x_matia_lot_id
 msgid "Lot"
 msgstr "Lot"
 
@@ -513,6 +514,7 @@ msgstr "Seriler (her satıra bir tane)"
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_ids
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_stock_move__x_matia_lot_ids
 msgid "Serials"
 msgstr "Seriler"
 
@@ -523,6 +525,7 @@ msgstr "Seri takipli bileşenler: tüketilen serileri stoktan seçin."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__available_lot_ids
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_stock_move__x_matia_avail_lot_ids
 msgid "Available Lots"
 msgstr "Kullanılabilir Lotlar"
 
@@ -614,6 +617,27 @@ msgstr "'%(name)s' lot/serisi %(product)s için zaten mevcut."
 #: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
 msgid "Product %(product)s has no model letter (code suffix outside 01-08); enter the serial manually."
 msgstr "%(product)s ürününün model harfi yok (kod eki 01-08 dışında); seriyi elle girin."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_stock_move__x_matia_lot_id
+msgid "Lot-tracked components: the lot consumed (from free stock)."
+msgstr "Lot takipli bileşenler: tüketilen lot (boş stoktan)."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_stock_move__x_matia_lot_ids
+msgid "Serial-tracked components: one serial per unit, from free stock."
+msgstr "Seri takipli bileşenler: birim başına bir seri, boş stoktan."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_stock_move__x_matia_avail_lot_ids
+msgid "Lots of this move's product with free stock at the source."
+msgstr "Bu hareketin ürününde kaynakta boş stoku olan lotlar."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/stock_move.py:0
+msgid "%(product)s has %(lines)d open unit line(s) for %(units)d unit(s); fix the component lines."
+msgstr "%(product)s için %(units)d birime karşılık %(lines)d açık birim satırı var; bileşen satırlarını düzeltin."
 
 #. module: matiamobility_manufacturing
 #. odoo-python

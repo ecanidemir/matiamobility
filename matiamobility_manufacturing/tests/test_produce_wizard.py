@@ -176,6 +176,92 @@ class TestProduceWizard(TransactionCase):
         self.assertEqual(open_wos.state, "done")
         self.assertEqual(open_wos.duration, 10.0)
 
+    def test_13_inline_lot_pick(self):
+        """Row-level lot field writes the move lines."""
+        comp = self.env["product.product"].create(
+            {"name": "TEST INLINE LOTC", "tracking": "lot", "is_storable": True}
+        )
+        finished = self.env["product.product"].create(
+            {"name": "TEST INLINE LOTF", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": 2.0})
+                ],
+            }
+        )
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": 1.0,
+                "bom_id": bom.id,
+            }
+        )
+        lot = self.env["stock.lot"].create(
+            {"name": "265101", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 2.0, lot_id=lot
+        )
+        mo.action_confirm()
+        move = mo.move_raw_ids
+        move.write({"x_matia_lot_id": lot.id})
+        self.assertTrue(move.move_line_ids)
+        self.assertFalse(
+            move.move_line_ids.filtered(
+                lambda ml: ml.product_uom_id.compare(ml.quantity, 0.0) > 0
+                and not ml.lot_id
+            )
+        )
+        self.assertEqual(move.x_matia_lot_id, lot)
+
+    def test_14_inline_serial_pick(self):
+        """Row-level serial tags split into one line per unit."""
+        comp = self.env["product.product"].create(
+            {"name": "TEST INLINE SRC", "tracking": "serial", "is_storable": True}
+        )
+        finished = self.env["product.product"].create(
+            {"name": "TEST INLINE SRF", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": 2.0})
+                ],
+            }
+        )
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": 1.0,
+                "bom_id": bom.id,
+            }
+        )
+        lots = self.env["stock.lot"]
+        for name in ("265102", "265103"):
+            lot = self.env["stock.lot"].create(
+                {"name": name, "product_id": comp.id}
+            )
+            self.env["stock.quant"]._update_available_quantity(
+                comp, mo.location_src_id, 1.0, lot_id=lot
+            )
+            lots |= lot
+        mo.action_confirm()
+        move = mo.move_raw_ids
+        with self.assertRaises(ValidationError):
+            move.write({"x_matia_lot_ids": [(6, 0, lots[:1].ids)]})
+        move.write({"x_matia_lot_ids": [(6, 0, lots.ids)]})
+        lotted = move.move_line_ids.filtered(lambda ml: ml.lot_id)
+        self.assertEqual(len(lotted), 2)
+        self.assertEqual(
+            sorted(lotted.mapped("lot_id.name")), ["265102", "265103"]
+        )
+
     def _make_mo(self):
         """Create and confirm a simple order (no tracking, no work orders).
 
