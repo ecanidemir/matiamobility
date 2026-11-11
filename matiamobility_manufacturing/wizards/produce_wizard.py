@@ -1010,6 +1010,59 @@ class ManufacturingProduceWizard(models.TransientModel):
                     )
                 )
 
+    def _check_form_lot_stock(self, mo):
+        """Block when a picked lot itself cannot cover its line.
+
+        Product-level availability may pass on other lots; this checks
+        the lot the user picked (lot quants + untracked quants).
+
+        @param mo: the manufacturing order (single).
+        @raises ValidationError: when the lot cannot cover the line.
+        """
+        quant_model = self.env["stock.quant"].sudo()
+        for move in mo.move_raw_ids.filtered(lambda m: m.state not in ("done", "cancel")):
+            product = move.product_id
+            if not product or not move.is_storable:
+                continue
+            if not move.location_id or move.location_id.usage != "internal":
+                continue
+            domain = [
+                ("product_id", "=", product.id),
+                ("location_id", "child_of", move.location_id.id),
+            ]
+            for line in move.move_line_ids.filtered(
+                lambda ml: ml.product_uom_id.compare(ml.quantity, 0.0) > 0
+                and ml.lot_id
+            ):
+                need = line.product_uom_id._compute_quantity(
+                    line.quantity, product.uom_id, rounding_method="HALF-UP"
+                )
+                if product.uom_id.compare(need, 0.0) <= 0:
+                    continue
+                lot_qty = sum(
+                    quant_model.search(
+                        domain + [("lot_id", "=", line.lot_id.id)]
+                    ).mapped("quantity")
+                )
+                free_qty = sum(
+                    quant_model.search(domain + [("lot_id", "=", False)]).mapped(
+                        "quantity"
+                    )
+                )
+                if product.uom_id.compare(lot_qty + free_qty - need, 0.0) < 0:
+                    raise ValidationError(
+                        _(
+                            "Lot %(lot)s at %(location)s holds %(usable)s %(uom)s "
+                            "but %(need)s is needed for %(product)s.",
+                            lot=line.lot_id.display_name,
+                            location=move.location_id.complete_name,
+                            usable=("%g" % (lot_qty + free_qty)),
+                            uom=product.uom_id.name,
+                            need=("%g" % need),
+                            product=product.display_name,
+                        )
+                    )
+
     def _check_consumed_lot_availability(self, move, lot):
         """Block when the chosen lot itself cannot cover the move.
 
@@ -1286,6 +1339,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         factor = self.qty_producing / mo.product_qty
         self._check_availability(mo, factor)
         self._check_form_lots(mo)
+        self._check_form_lot_stock(mo)
         # Snapshot before _write_workorder_times finishes the work orders:
         # afterwards no open WO is left and the manual branch would wrongly trigger.
         had_workorders = bool(

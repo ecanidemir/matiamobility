@@ -262,6 +262,52 @@ class TestProduceWizard(TransactionCase):
             sorted(lotted.mapped("lot_id.name")), ["265102", "265103"]
         )
 
+    def test_15_picked_lot_shortage(self):
+        """A picked lot with less than the line need blocks with detail."""
+        comp = self.env["product.product"].create(
+            {"name": "TEST SHORT C", "tracking": "lot", "is_storable": True}
+        )
+        finished = self.env["product.product"].create(
+            {"name": "TEST SHORT F", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": 4.0})
+                ],
+            }
+        )
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": 1.0,
+                "bom_id": bom.id,
+            }
+        )
+        lot_a = self.env["stock.lot"].create(
+            {"name": "265104", "product_id": comp.id}
+        )
+        lot_b = self.env["stock.lot"].create(
+            {"name": "265105", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 3.0, lot_id=lot_a
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 5.0, lot_id=lot_b
+        )
+        mo.action_confirm()
+        mo.move_raw_ids.write({"x_matia_lot_id": lot_a.id})
+        wiz = (
+            self.env["matiamobility.manufacturing.produce.wizard"]
+            .with_context(default_mo_id=mo.id)
+            .create({})
+        )
+        with self.assertRaises(ValidationError):
+            wiz.action_confirm()
+
     def _make_mo(self):
         """Create and confirm a simple order (no tracking, no work orders).
 
