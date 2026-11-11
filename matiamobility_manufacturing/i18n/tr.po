@@ -608,3 +608,9 @@ msgstr "%(product)s ürününün model harfi yok (kod eki 01-08 dışında); ser
 #: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
 msgid "Invalid lot/serial"
 msgstr "Geçersiz lot/seri"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+msgid "Removed %(names)s: not in Matia format, so it cannot stay on this order."
+msgstr "%(names)s kaldırıldı: Matia formatında değil, bu emirde kalamaz."

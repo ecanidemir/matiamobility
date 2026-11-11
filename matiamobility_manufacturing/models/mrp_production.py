@@ -193,9 +193,11 @@ class MrpProduction(models.Model):
 
     @api.onchange("lot_producing_ids")
     def _onchange_lot_producing_ids(self):
-        """Warn early when a produced lot/serial breaks the Matia format.
+        """Warn and unlink produced lots breaking the Matia format.
 
-        Saving is not blocked here; Üret still enforces the format.
+        Creation of invalid names is already blocked in ``stock.lot``
+        (MO form context); this handles pre-existing invalid lots picked
+        from the dropdown. Saving is additionally guarded by Üret.
 
         @return: warning dict or None.
         """
@@ -208,17 +210,61 @@ class MrpProduction(models.Model):
             and model_letter
         )
         check = _validate_tekrmd_serial if use_tekrmd else _validate_ywwnn
+        bad = self.env["stock.lot"]
         for lot in self.lot_producing_ids:
             try:
                 check(self.env, lot.name)
-            except ValidationError as err:
-                return {
-                    "warning": {
-                        "title": _("Invalid lot/serial"),
-                        "message": err.args[0] if err.args else err.name,
-                    }
-                }
-        return None
+            except ValidationError:
+                bad |= lot
+        if not bad:
+            return None
+        self.lot_producing_ids = [(3, lot.id) for lot in bad if lot.id]
+        return {
+            "warning": {
+                "title": _("Invalid lot/serial"),
+                "message": _(
+                    "Removed %(names)s: not in Matia format, so it cannot stay on this order."
+                )
+                % {"names": ", ".join(bad.mapped("name"))},
+            }
+        }
+
+    def action_clear_lot_producing_ids(self):
+        """Clear produced lots and delete the ones never used.
+
+        The standard only unlinks, leaving just-generated lots behind as
+        dead records. A lot is deleted only when it belongs to this
+        order's product/company, is linked to no other order, and has no
+        quant or move-line history. Anything else is only unlinked.
+
+        @return: the standard result.
+        """
+        snapshots = {order: order.lot_producing_ids for order in self}
+        res = super().action_clear_lot_producing_ids()
+        for order, lots in snapshots.items():
+                if lot.product_id != order.product_id:
+                    continue
+                if lot.company_id and lot.company_id != order.company_id:
+                    continue
+                other = self.env["mrp.production"].search(
+                    [
+                        ("id", "!=", order.id),
+                        ("lot_producing_ids", "in", lot.id),
+                    ],
+                    limit=1,
+                )
+                if other:
+                    continue
+                if self.env["stock.quant"].search(
+                    [("lot_id", "=", lot.id)], limit=1
+                ):
+                    continue
+                if self.env["stock.move.line"].search(
+                    [("lot_id", "=", lot.id)], limit=1
+                ):
+                    continue
+                lot.sudo().unlink()
+        return res
 
     def button_mark_done(self):
         """Open the controlled produce wizard instead of closing directly.

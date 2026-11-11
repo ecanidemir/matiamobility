@@ -54,6 +54,68 @@ class TestProduceWizard(TransactionCase):
         self.assertFalse(_tekrmd_model_letter("M2C2HN06"))
         self.assertFalse(_tekrmd_model_letter(False))
 
+    def test_09_name_create_blocked(self):
+        """MO-form quick-create rejects bad names; plain create stays free."""
+        prod = self.env["product.product"].create(
+            {
+                "name": "TEST TEKRMD02",
+                "default_code": "TEKRMD02",
+                "tracking": "serial",
+                "is_storable": True,
+            }
+        )
+        guarded = self.env["stock.lot"].with_context(
+            matia_validate_format=True, default_product_id=prod.id
+        )
+        with self.assertRaises(ValidationError):
+            guarded.name_create("BOZUK")
+        self.assertFalse(
+            self.env["stock.lot"].search(
+                [("name", "=", "BOZUK"), ("product_id", "=", prod.id)]
+            )
+        )
+        lot_id, _ignore = self.env["stock.lot"].name_create("BOZUK")
+        self.assertTrue(lot_id)
+
+    def test_10_clear_deletes_unused(self):
+        """Clear removes never-used lots, keeps lots with history."""
+        finished = self.env["product.product"].create(
+            {"name": "TEST CLR FG", "tracking": "lot", "is_storable": True}
+        )
+        comp = self.env["product.product"].create(
+            {"name": "TEST CLR COMP", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": 1.0})
+                ],
+            }
+        )
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": 1.0,
+                "bom_id": bom.id,
+            }
+        )
+        fresh = self.env["stock.lot"].create(
+            {"name": "264201", "product_id": finished.id}
+        )
+        used = self.env["stock.lot"].create(
+            {"name": "264202", "product_id": finished.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            finished, mo.location_dest_id, 1.0, lot_id=used
+        )
+        mo.write({"lot_producing_ids": [(6, 0, (fresh + used).ids)]})
+        mo.action_clear_lot_producing_ids()
+        self.assertFalse(mo.lot_producing_ids)
+        self.assertFalse(fresh.exists())
+        self.assertTrue(used.exists())
+
     def _make_mo(self):
         """Create and confirm a simple order (no tracking, no work orders).
 
