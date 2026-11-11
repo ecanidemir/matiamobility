@@ -622,6 +622,16 @@ msgid "Invalid lot/serial"
 msgstr "Geçersiz lot/seri"
 
 #. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_mrp_production__matia_generated_lot_ids
+msgid "Generated Lots"
+msgstr "Oluşturulan Lotlar"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_mrp_production__matia_generated_lot_ids
+msgid "Lots/serials created by the Generate button on this order; Clear deletes only these when still unused."
+msgstr "Bu emirde Oluştur butonu ile üretilen lot/seriler; Temizle yalnız kullanılmamış olanları siler."
+
+#. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
 msgid "Removed %(names)s: not in Matia format, so it cannot stay on this order."

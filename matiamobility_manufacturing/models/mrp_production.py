@@ -45,6 +45,17 @@ class MrpProduction(models.Model):
         help="Actual time for orders without work orders (minutes).",
     )
 
+    matia_generated_lot_ids = fields.Many2many(
+        string="Generated Lots",
+        comodel_name="stock.lot",
+        relation="matia_mo_gen_lot_rel",
+        column1="mo_id",
+        column2="lot_id",
+        copy=False,
+        help="Lots/serials created by the Generate button on this order; "
+        "Clear deletes only these when still unused.",
+    )
+
     @api.constrains("manual_duration")
     def _check_manual_duration(self):
         """Block negative manual time (also writable outside the wizard).
@@ -141,7 +152,12 @@ class MrpProduction(models.Model):
                 "company_id": self.company_id.id,
             }
         )
-        self.write({"lot_producing_ids": [(4, lot.id)]})
+        self.write(
+            {
+                "lot_producing_ids": [(4, lot.id)],
+                "matia_generated_lot_ids": [(4, lot.id)],
+            }
+        )
         return True
 
     def action_generate_serial(self):
@@ -230,19 +246,36 @@ class MrpProduction(models.Model):
         }
 
     def action_clear_lot_producing_ids(self):
-        """Clear produced lots and delete the ones never used.
+        """Clear produced lots and delete own unused ones.
 
         The standard only unlinks, leaving just-generated lots behind as
-        dead records. A lot is deleted only when it belongs to this
-        order's product/company, is linked to no other order, and has no
-        quant or move-line history. Anything else is only unlinked.
+        dead records. Only lots created by the Generate button on THIS
+        order (tracked in ``matia_generated_lot_ids``) are deleted, and
+        only when linked to no other order and having no quant or
+        move-line history. Pre-existing lots are only unlinked, never
+        deleted.
 
         @return: the standard result.
         """
-        snapshots = {order: order.lot_producing_ids for order in self}
+        snapshots = {
+            order: (
+                order.lot_producing_ids,
+                order.matia_generated_lot_ids,
+            )
+            for order in self
+        }
         res = super().action_clear_lot_producing_ids()
-        for order, lots in snapshots.items():
+        for order, (lots, generated) in snapshots.items():
+            order.write(
+                {
+                    "matia_generated_lot_ids": [
+                        (3, lot.id) for lot in generated if lot.id
+                    ]
+                }
+            )
             for lot in lots:
+                if lot not in generated:
+                    continue
                 if lot.product_id != order.product_id:
                     continue
                 if lot.company_id and lot.company_id != order.company_id:
