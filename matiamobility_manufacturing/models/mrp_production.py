@@ -242,6 +242,7 @@ class MrpProduction(models.Model):
         snapshots = {order: order.lot_producing_ids for order in self}
         res = super().action_clear_lot_producing_ids()
         for order, lots in snapshots.items():
+            for lot in lots:
                 if lot.product_id != order.product_id:
                     continue
                 if lot.company_id and lot.company_id != order.company_id:
