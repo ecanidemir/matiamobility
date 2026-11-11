@@ -12,13 +12,6 @@
             <xpath expr="//field[@name='lot_producing_ids']" position="attributes">
                 <attribute name="context">{'default_product_id': product_id, 'matia_validate_format': True}</attribute>
             </xpath>
-            <xpath expr="//page[@name='components']//field[@name='lot_ids']" position="after">
-                <field name="x_matia_avail_lot_ids" column_invisible="1"/>
-                <field name="x_matia_lot_ids" invisible="has_tracking not in ('lot', 'serial')"
-                    widget="many2many_tags"
-                    options="{'no_create': True, 'no_quick_create': True}"
-                    domain="[('id', 'in', x_matia_avail_lot_ids)]"/>
-            </xpath>
             <xpath expr="//button[@name='button_unplan']" position="attributes">
                 <attribute name="invisible">True</attribute>
             </xpath>
@@ -30,9 +23,6 @@
             </xpath>
             <xpath expr="//page[@name='components']//field[@name='move_raw_ids']/list" position="attributes">
                 <attribute name="limit">200</attribute>
-            </xpath>
-            <xpath expr="//page[@name='components']//field[@name='lot_ids']" position="replace">
-                <field name="lot_ids" widget="many2many_tags" groups="stock.group_production_lot" readonly="1" column_invisible="True"/>
             </xpath>
         </field>
     </record>

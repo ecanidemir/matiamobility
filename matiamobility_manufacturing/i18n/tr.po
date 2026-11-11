@@ -256,7 +256,6 @@ msgstr "Son Güncelleme Tarihi"
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__lot_id
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_id
-#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_stock_move__x_matia_lot_id
 msgid "Lot"
 msgstr "Lot"
 
@@ -524,7 +523,6 @@ msgstr "Seri takipli bileşenler: tüketilen serileri stoktan seçin."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__available_lot_ids
-#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_stock_move__x_matia_avail_lot_ids
 msgid "Available Lots"
 msgstr "Kullanılabilir Lotlar"
 
@@ -616,33 +614,6 @@ msgstr "'%(name)s' lot/serisi %(product)s için zaten mevcut."
 #: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
 msgid "Product %(product)s has no model letter (code suffix outside 01-08); enter the serial manually."
 msgstr "%(product)s ürününün model harfi yok (kod eki 01-08 dışında); seriyi elle girin."
-
-#. module: matiamobility_manufacturing
-#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_stock_move__x_matia_lot_ids
-msgid "Pick Lot/Serial"
-msgstr "Lot/Seri Seç"
-
-#. module: matiamobility_manufacturing
-#: model:ir.model.fields,help:matiamobility_manufacturing.field_stock_move__x_matia_lot_ids
-msgid "Lot/serial-tracked components: pick from free stock (one lot, or one serial per unit)."
-msgstr "Lot/seri takipli bileşenler: boş stoktan seç (tek lot ya da birim başına bir seri)."
-
-#. module: matiamobility_manufacturing
-#: model:ir.model.fields,help:matiamobility_manufacturing.field_stock_move__x_matia_avail_lot_ids
-msgid "Lots of this move's product with free stock at the source."
-msgstr "Bu hareketin ürününde kaynakta boş stoku olan lotlar."
-
-#. module: matiamobility_manufacturing
-#. odoo-python
-#: code:addons/matiamobility_manufacturing/models/stock_move.py:0
-msgid "%(product)s takes a single lot (%(have)d selected)."
-msgstr "%(product)s tek lot alır (%(have)d seçili)."
-
-#. module: matiamobility_manufacturing
-#. odoo-python
-#: code:addons/matiamobility_manufacturing/models/stock_move.py:0
-msgid "%(product)s has %(lines)d open unit line(s) for %(units)d unit(s); fix the component lines."
-msgstr "%(product)s için %(units)d birime karşılık %(lines)d açık birim satırı var; bileşen satırlarını düzeltin."
 
 #. module: matiamobility_manufacturing
 #. odoo-python

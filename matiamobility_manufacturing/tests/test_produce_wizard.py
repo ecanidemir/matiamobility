@@ -208,7 +208,7 @@ class TestProduceWizard(TransactionCase):
         )
         mo.action_confirm()
         move = mo.move_raw_ids
-        move.write({"x_matia_lot_ids": [(6, 0, [lot.id])]})
+        move.move_line_ids.write({"lot_id": lot.id})
         self.assertTrue(move.move_line_ids)
         self.assertFalse(
             move.move_line_ids.filtered(
@@ -216,7 +216,18 @@ class TestProduceWizard(TransactionCase):
                 and not ml.lot_id
             )
         )
-        self.assertEqual(move.x_matia_lot_ids, lot)
+        wiz = (
+            self.env["matiamobility.manufacturing.produce.wizard"]
+            .with_context(default_mo_id=mo.id)
+            .create({})
+        )
+        res = wiz.action_confirm()
+        if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
+            backorder = self.env["mrp.production.backorder"].with_context(
+                **res.get("context", {})
+            ).create({})
+            backorder.action_backorder()
+        self.assertEqual(mo.state, "done")
 
     def test_14_inline_serial_pick(self):
         """Row-level serial tags split into one line per unit."""
@@ -253,9 +264,25 @@ class TestProduceWizard(TransactionCase):
             lots |= lot
         mo.action_confirm()
         move = mo.move_raw_ids
+        first = move.move_line_ids[0]
+        first.write({"quantity": 1.0})
+        second = first.copy({"quantity": 1.0, "lot_id": False})
+        wiz = (
+            self.env["matiamobility.manufacturing.produce.wizard"]
+            .with_context(default_mo_id=mo.id)
+            .create({})
+        )
+        first.lot_id = lots[:1].id
         with self.assertRaises(ValidationError):
-            move.write({"x_matia_lot_ids": [(6, 0, lots[:1].ids)]})
-        move.write({"x_matia_lot_ids": [(6, 0, lots.ids)]})
+            wiz.action_confirm()
+        second.lot_id = lots[1:].id
+        res = wiz.action_confirm()
+        if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
+            backorder = self.env["mrp.production.backorder"].with_context(
+                **res.get("context", {})
+            ).create({})
+            backorder.action_backorder()
+        self.assertEqual(mo.state, "done")
         lotted = move.move_line_ids.filtered(lambda ml: ml.lot_id)
         self.assertEqual(len(lotted), 2)
         self.assertEqual(
@@ -299,7 +326,7 @@ class TestProduceWizard(TransactionCase):
             comp, mo.location_src_id, 5.0, lot_id=lot_b
         )
         mo.action_confirm()
-        mo.move_raw_ids.write({"x_matia_lot_ids": [(6, 0, [lot_a.id])]})
+        mo.move_raw_ids.move_line_ids.write({"lot_id": lot_a.id})
         wiz = (
             self.env["matiamobility.manufacturing.produce.wizard"]
             .with_context(default_mo_id=mo.id)
