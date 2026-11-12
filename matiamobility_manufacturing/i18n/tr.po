@@ -137,11 +137,6 @@ msgid "Controlled produce: %(qty)s %(uom)s, time recorded, lots validated."
 msgstr "Kontrollü üretim: %(qty)s %(uom)s, süre kaydedildi, lotlar doğrulandı."
 
 #. module: matiamobility_manufacturing
-#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__new_lot_name
-msgid "Create this lot instead of picking an existing one."
-msgstr "Mevcut bir lot seçmek yerine bu lotu oluştur."
-
-#. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__create_uid
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_byproduct_line__create_uid
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__create_uid
@@ -254,7 +249,6 @@ msgid "Last Updated on"
 msgstr "Son Güncelleme Tarihi"
 
 #. module: matiamobility_manufacturing
-#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__lot_id
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_id
 msgid "Lot"
 msgstr "Lot"
@@ -281,11 +275,6 @@ msgstr "%(product)s için lot zorunludur."
 #: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_id
 msgid "Lot-tracked components: the lot consumed."
 msgstr "Lot takipli bileşenler: tüketilen lot."
-
-#. module: matiamobility_manufacturing
-#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__lot_id
-msgid "Lot-tracked finished product: the lot produced."
-msgstr "Lot takipli mamul: üretilen lot."
 
 #. module: matiamobility_manufacturing
 #. odoo-python
@@ -333,11 +322,6 @@ msgstr "Hareket"
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
 msgid "Negative by-product quantity (%(product)s)."
 msgstr "Yan ürün miktarı negatif olamaz (%(product)s)."
-
-#. module: matiamobility_manufacturing
-#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__new_lot_name
-msgid "New Lot Name"
-msgstr "Yeni Lot Adı"
 
 #. module: matiamobility_manufacturing
 #. odoo-python
@@ -502,16 +486,6 @@ msgid "Serial(s) %(names)s are reserved for %(product)s and must stay in the lis
 msgstr "%(product)s için ayrılmış %(names)s seri(leri) listede kalmalıdır. Ayrılanlar: %(reserved)s."
 
 #. module: matiamobility_manufacturing
-#: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__serial_text
-msgid "Serial-tracked finished product: one serial per unit."
-msgstr "Seri takipli mamul: her birim için bir seri."
-
-#. module: matiamobility_manufacturing
-#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__serial_text
-msgid "Serials (one per line)"
-msgstr "Seriler (her satıra bir tane)"
-
-#. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__lot_ids
 msgid "Serials"
 msgstr "Seriler"
@@ -530,12 +504,6 @@ msgstr "Kullanılabilir Lotlar"
 #: model:ir.model.fields,help:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__available_lot_ids
 msgid "Lots of this component with stock at the source location."
 msgstr "Bu bileşenin kaynak konumda stoğu olan lotları."
-
-#. module: matiamobility_manufacturing
-#. odoo-python
-#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "Pick either an existing lot or a new lot name, not both (%(product)s)."
-msgstr "Mevcut bir lot ya da yeni lot adı seçin, ikisini birden değil (%(product)s)."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__expected_qty

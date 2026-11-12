@@ -363,11 +363,12 @@ class MrpProduction(models.Model):
         """Open the slim duration window instead of closing directly.
 
         Draft orders are confirmed first (Plan/Start are hidden, locked
-        2026-11-12). Then the sequential pre-checks run (availability,
-        finished lots); anything failing raises and no window opens.
-        Single in-house orders open the wizard. Empty calls return True;
-        multi-selects fall back to the standard flow, which natively
-        handles batches.
+        2026-11-12). Then open raw moves are reserved (auto Check
+        availability — errors raise, never swallowed), and the sequential
+        pre-checks run (availability, finished lots); anything failing
+        raises and no window opens. Single in-house orders open the wizard.
+        Empty calls return True; multi-selects fall back to the standard
+        flow, which natively handles batches.
 
         @return: wizard window action, or the standard result when the
             wizard does not apply (empty, multi-select, subcontract,
@@ -389,6 +390,12 @@ class MrpProduction(models.Model):
         remaining = self.product_qty - self.qty_produced
         if self.product_uom_id.compare(remaining, 0.0) <= 0:
             return super().button_mark_done()
+        # Auto Check availability (locked 2026-11-12): reserve open raw
+        # moves before the guards run. mrp.production.action_assign is the
+        # standard MO button (verified live in core); the done/cancel
+        # exclusion is explicit here, errors raise (never swallowed).
+        if self.move_raw_ids.filtered(lambda m: m.state not in ("done", "cancel")):
+            self.action_assign()
         self.env["matiamobility.manufacturing.produce.wizard"]._precheck_produce(self)
         return {
             "type": "ir.actions.act_window",

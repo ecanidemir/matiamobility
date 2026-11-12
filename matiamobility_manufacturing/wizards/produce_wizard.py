@@ -20,22 +20,6 @@ _TEKRMD_SERIAL_RE = re.compile(r"^(\d{2})([A-L])(\d{2})([A-H])(\d{2})$")
 _YWWNN_RE = re.compile(r"^(\d{2})(\d{2})(\d{2})$")
 
 
-def _parse_name_lines(text):
-    """Split pasted serial text into a deduplicated name list.
-
-    @param text: raw textarea content (one name per line).
-    @return: ordered unique non-empty names.
-    """
-    seen = set()
-    names = []
-    for line in (text or "").splitlines():
-        name = line.strip()
-        if name and name not in seen:
-            seen.add(name)
-            names.append(name)
-    return names
-
-
 def _validate_tekrmd_serial(env, name):
     """Validate a TEKRMD finished-good serial (YY + month A-L + day + model A-H + seq).
 
@@ -381,20 +365,6 @@ class ManufacturingProduceWizard(models.TransientModel):
         compute="_compute_mo_flags",
         store=False,
     )
-    lot_id = fields.Many2one(
-        string="Lot",
-        comodel_name="stock.lot",
-        domain="[('product_id', '=', product_id)]",
-        help="Lot-tracked finished product: the lot produced.",
-    )
-    new_lot_name = fields.Char(
-        string="New Lot Name",
-        help="Create this lot instead of picking an existing one.",
-    )
-    serial_text = fields.Text(
-        string="Serials (one per line)",
-        help="Serial-tracked finished product: one serial per unit.",
-    )
     workorder_line_ids = fields.One2many(
         string="Work Orders",
         comodel_name="matiamobility.manufacturing.produce.wizard.wo.line",
@@ -450,16 +420,6 @@ class ManufacturingProduceWizard(models.TransientModel):
         res["qty_producing"] = qty
         factor = qty / mo.product_qty if mo.product_uom_id.compare(mo.product_qty, 0.0) > 0 else 0.0
         open_wos = mo.workorder_ids.filtered(lambda w: w.state not in ("done", "cancel"))
-        if "lot_id" in fields_list or "serial_text" in fields_list:
-            # Show what was already entered on the MO form: the wizard is the
-            # single place of truth, pre-filled — never silently dropped.
-            pre_lots = mo.lot_producing_ids.filtered(
-                lambda l: l.product_id == mo.product_id
-            )
-            if mo.product_tracking == "lot" and len(pre_lots) == 1:
-                res["lot_id"] = pre_lots.id
-            elif mo.product_tracking == "serial" and pre_lots:
-                res["serial_text"] = "\n".join(pre_lots.mapped("name"))
         if "workorder_line_ids" in fields_list:
             wo_lines = []
             for wo in open_wos:
@@ -834,56 +794,19 @@ class ManufacturingProduceWizard(models.TransientModel):
         )
 
     def _apply_finished_lots(self, mo):
-        """Set the produced lots/serials with format enforcement.
+        """Re-validate the finished lots/serials already set on the order form.
+
+        The wizard no longer asks for produced lots/serials (locked
+        2026-11-12): the MO form is the single place of truth (Generate
+        button / manual entry, both format-guarded). Nothing is written
+        here; this only re-runs the form validation so a concurrent edit
+        between the window opening and confirm still blocks with the same
+        "0 serials entered but N units are produced" message.
 
         @param mo: the manufacturing order (single).
-        @raises ValidationError: on format or count violations.
+        @raises ValidationError: on missing or malformed lots/serials.
         """
-        product = mo.product_id
-        tracking = mo.product_tracking
-        if tracking == "none":
-            return
-        if tracking == "lot":
-            name = (self.new_lot_name or "").strip()
-            lot = self.lot_id
-            if name and lot:
-                raise ValidationError(
-                    _(
-                        "Pick either an existing lot or a new lot name, not both "
-                        "(%(product)s).",
-                        product=product.display_name,
-                    )
-                )
-            if name:
-                _validate_ywwnn(self.env, name)
-                lot = self._find_or_create_lot(product, name)
-            if not lot:
-                raise ValidationError(_("A lot is required for this product."))
-            if lot.product_id != product:
-                raise ValidationError(_("Selected lot belongs to another product."))
-            _validate_ywwnn(self.env, lot.name)
-            mo.write({"lot_producing_ids": [Command.set(lot.ids)]})
-            return
-        serials = _parse_name_lines(self.serial_text)
-        expected = mo.product_uom_id._compute_quantity(
-            self.qty_producing, product.uom_id, rounding_method="HALF-UP"
-        )
-        if product.uom_id.compare(len(serials), expected) != 0:
-            raise ValidationError(
-                _(
-                    "%(count)d serials entered but %(expected)g units are produced; "
-                    "one serial per unit is required.",
-                    count=len(serials),
-                    expected=expected,
-                )
-            )
-        check = _validate_tekrmd_serial if self.is_tekrmd else _validate_ywwnn
-        for serial in serials:
-            check(self.env, serial)
-        lots = self.env["stock.lot"]
-        for serial in serials:
-            lots |= self._find_or_create_lot(product, serial)
-        mo.write({"lot_producing_ids": [Command.set(lots.ids)]})
+        self._check_finished_preset(mo, self.qty_producing)
 
     @api.model
     def _precheck_produce(self, mo):
@@ -1328,6 +1251,12 @@ class ManufacturingProduceWizard(models.TransientModel):
     def action_confirm(self):
         """Validate everything, write it, then run the standard close.
 
+        Order (locked 2026-11-12): guards, availability, finished lots
+        (MO form, trusted), raw form lots, raw lot stock, work-order times,
+        qty_producing + set_qty_producing, manual duration (WO-less only),
+        consumed/by-product lines, chatter, then the standard close (which
+        may chain the consumption/backorder wizards).
+
         @return: close action of the standard flow (may chain the
             consumption/backorder wizards).
         """
@@ -1338,6 +1267,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         self._check_guards(mo)
         factor = self.qty_producing / mo.product_qty
         self._check_availability(mo, factor)
+        self._apply_finished_lots(mo)
         self._check_form_lots(mo)
         self._check_form_lot_stock(mo)
         # Snapshot before _write_workorder_times finishes the work orders:
@@ -1347,7 +1277,6 @@ class ManufacturingProduceWizard(models.TransientModel):
         )
         self._write_workorder_times()
         mo.write({"qty_producing": self.qty_producing})
-        self._apply_finished_lots(mo)
         mo.set_qty_producing()
         if not had_workorders:
             if float_compare(self.manual_duration, 1.0, precision_digits=2) <= 0:
