@@ -1074,3 +1074,15 @@
   hareket). Yiginma yok. Tek satirli kaynak PO yine cancel olur (tasarim).
 - Not: 147 satir 43 (68, acik) + 150 satir 1556 (34, iptal iz) mevcut durum
   korunuyor; sonraki transferler sifirlama sayesinde temiz toplanir.
+
+## Staging veri onarimi + transfer testi hazirligi (2026-11-12)
+
+- Kullanici IN/26-00185'teki iptal M3T2MN15 satirini silmis (trash ikonu move'u
+  unlink etmis). Kontrol: zararsiz — move zaten `cancel` + done 0'di, IN Hazir
+  haldeydi; MO `SBC/26-00705` cancel duruyor, picking diger 6 satirla assigned.
+  Cancel/deleted procurement'da ayni dislanir, fark yaratmaz.
+- Siskinlik tespiti: 147/43 68 acik tasiyordu, gercek ihtiyac 34 (2. transfer
+  1.6.1 oncesi olu 34'u talep diye dirmisti). Onarim (onayli): 150/1556 0'landi;
+  147 zinciri iptal (giris+MO+RES) + satir 0->34 ile 34 acik talebe kuruldu
+  (yeni giris 51227 + MO 00722 + RES 51230, hepsi 34).
+- Simdi 147->150 testi temiz sartlarda yapilabilir: beklenen 147->0, 150->0+34=34.
