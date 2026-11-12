@@ -565,7 +565,7 @@ class PurchaseOrderLine(models.Model):
             lambda m: m.state not in ("done", "cancel")
         )
         for move in (chain_raw | orphans).filtered(
-            lambda m: m.state != "cancel"
+            lambda m: m.state not in ("cancel", "done")
         ):
             move._action_cancel()
         for move in own_moves:
