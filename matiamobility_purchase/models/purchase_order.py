@@ -580,7 +580,10 @@ class PurchaseOrderLine(models.Model):
         The target line is grown when the same product already exists
         there, otherwise a new line is created. The target may be a
         draft/sent RFQ (its chain forms when it is confirmed) or an
-        already confirmed order (its chain forms immediately).
+        already confirmed order (its chain forms immediately). A
+        confirmed source line cannot be unlinked, so it stays as an
+        audit trace with its quantity zeroed (a later transfer back
+        grows from zero instead of stacking on a stale quantity).
 
         @param target_po: ``purchase.order`` destination (single).
         @param price_unit: unit price for a newly created target line.
@@ -690,6 +693,7 @@ class PurchaseOrderLine(models.Model):
                 body=_("Line %s received from %s.")
                 % (finished.display_name, source_name),
             )
+            self.write({"product_qty": 0.0})
             remaining = source.order_line.filtered(
                 lambda l, sid=self.id: l.id != sid and not l.display_type
             )
