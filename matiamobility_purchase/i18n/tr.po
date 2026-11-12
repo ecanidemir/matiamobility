@@ -402,8 +402,8 @@ msgstr "%s: tek bileşenli fason reçete bulunamadı; fazla gönderim dönüşt�
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
-msgid "%s: matches %s PO lines; resolve manually."
-msgstr "%s: %s satınalma satırıyla eşleşiyor; elle çözün."
+msgid "%s: matches %s lines on %s; resolve manually."
+msgstr "%s: %s üzerinde %s satırla eşleşiyor; elle çözün."
 
 #. module: matiamobility_purchase
 #. odoo-python
@@ -724,3 +724,9 @@ msgstr "Başka SA'ya Taşı"
 #: code:addons/matiamobility_purchase/models/purchase_order.py:0
 msgid "Cancelled moves of %s were removed from the transfers."
 msgstr "%s ürününün iptal edilen hareketleri transferlerden kaldırıldı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Cancelled moves of %s could not be removed (missing rights); they remain cancelled."
+msgstr "%s ürününün iptal edilen hareketleri kaldırılamadı (yetki yok); iptal olarak duruyor."

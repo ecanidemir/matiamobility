@@ -10,10 +10,13 @@ confirmed extra into finished units instead: the PO line and the
 subcontract MO grow together, the receipt move syncs through the
 standard PO write, and every step is noted in the chatter.
 
-Scope (v1): single-component subcontract BOMs only. Multi-component
-BOMs, ambiguous matches and partially received lines are blocked with
-a reason instead of guessing. Non-unit extras (e.g. mm) never grow:
-they travel as allowance, noted in chatter, validation continues.
+Scope (v1): single-component subcontract BOMs only. The move's
+production group resolves the exact PO line first, so lines sharing
+one component no longer block each other; multi-component BOMs,
+genuinely ambiguous matches and partially received lines are still
+blocked with a reason instead of guessing. Non-unit extras (e.g. mm)
+never grow: they travel as allowance, noted in chatter, validation
+continues.
 """
 
 import math
@@ -83,6 +86,62 @@ def _resolve_order(env, move, picking):
     return Order
 
 
+def _resolve_line(env, move, order, comp):
+    """Find the single PO line a RES move belongs to, if unambiguous.
+
+    Preferred path is the record chain, not a component scan: the
+    move's production group -> the subcontract MO(s) -> the PO line
+    whose subcontract receipt moves originate from that MO. This stays
+    exact when several lines share one component (e.g. two bend
+    variants of one laser part) and ignores dead audit lines left by
+    PO transfers. Returns (line, bom, bline) or None to fall back to
+    the BOM scan.
+
+    @param env: Odoo environment.
+    @param move: ``stock.move`` RES move (single).
+    @param order: ``purchase.order`` resolved for the move (single).
+    @param comp: ``product.product`` component (single).
+    @return: tuple (line, bom, bline) or None.
+    """
+    group = move.production_group_id
+    if not group:
+        return None
+    mos = env["mrp.production"].search(
+        [
+            ("production_group_id", "=", group.id),
+            ("company_id", "=", order.company_id.id),
+        ]
+    )
+    if not mos:
+        return None
+    found = []
+    for line in order.order_line.filtered(
+        lambda l: not l.display_type and l.product_id
+    ):
+        line_mos = (
+            line.move_ids.filtered(lambda m: m.is_subcontract)
+            .move_orig_ids.production_id
+        )
+        if any(mo.id in mos.ids for mo in line_mos):
+            found.append(line)
+    if len(found) != 1:
+        return None
+    line = found[0]
+    if line.product_uom_id.compare(line.product_qty, 0.0) <= 0:
+        return None
+    if line.move_ids and not any(
+        m.state != "cancel" for m in line.move_ids
+    ):
+        return None
+    bom = find_bom(env, line.product_id, "subcontract", order.company_id)
+    if not bom or len(bom.bom_line_ids) != 1:
+        return None
+    bline = bom.bom_line_ids[0]
+    if bline.product_id.id != comp.id:
+        return None
+    return (line, bom, bline)
+
+
 def _collect_oversupply(env, picking):
     """Find over-supplied components on a RES picking.
 
@@ -134,15 +193,25 @@ def _collect_oversupply(env, picking):
         lines = order.order_line.filtered(
             lambda l, c=comp: not l.display_type and l.product_id
         )
-        matches = []
-        for line in lines:
-            bom = find_bom(env, line.product_id, "subcontract", order.company_id)
-            if not bom or len(bom.bom_line_ids) != 1:
-                continue
-            bline = bom.bom_line_ids[0]
-            if bline.product_id.id != comp.id:
-                continue
-            matches.append((line, bom, bline))
+        precise = _resolve_line(env, move, order, comp)
+        if precise:
+            matches = [precise]
+        else:
+            matches = []
+            for line in lines:
+                if line.product_uom_id.compare(line.product_qty, 0.0) <= 0:
+                    continue
+                if line.move_ids and not any(
+                    m.state != "cancel" for m in line.move_ids
+                ):
+                    continue
+                bom = find_bom(env, line.product_id, "subcontract", order.company_id)
+                if not bom or len(bom.bom_line_ids) != 1:
+                    continue
+                bline = bom.bom_line_ids[0]
+                if bline.product_id.id != comp.id:
+                    continue
+                matches.append((line, bom, bline))
         if not matches:
             blocks.append(
                 _(
@@ -155,9 +224,9 @@ def _collect_oversupply(env, picking):
         if len(matches) > 1:
             blocks.append(
                 _(
-                    "%s: matches %s PO lines; resolve manually."
+                    "%s: matches %s lines on %s; resolve manually."
                 )
-                % (comp.display_name, len(matches))
+                % (comp.display_name, len(matches), order.name)
             )
             continue
         line, bom, bline = matches[0]
