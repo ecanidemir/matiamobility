@@ -1025,3 +1025,24 @@
   BOM bulursa MO+RES kurar, bulamazsa sessizce normal girise duser). Kritik sart:
   vendor yazim aninda BOM'da olmali (kod once ekliyor).
 - Siradaki (ayri onayli): prod `Update now` + purchase 1.6.0 Upgrade.
+
+## PO tasi 1.6.1 duzeltme + normal urun (2026-11-12, staging GECER - prod bekliyor)
+
+- Bulgu (147->150 M3T2MN15 staging kontrolu): kaynak MO cancel + RES cancel OK,
+  ama kaynak giris 29960 `assigned` kalmis (cift tedarik riski); hedef zincir tam
+  dogru (giris/MO/RES + vendor BOM'da). Ayrica `_refresh` hedefteki ilgisiz
+  satirlara da uyari yazmis (spam). Prod dokunulmamis (transfer staging'deydi).
+- Duzeltme (`bdfe6e8`, 1.6.1): final iptal dongusu tum acik hareketleri kapsar;
+  `_refresh_*` yalniz tasinan satirlara bakar; draft dala blok guard eklendi;
+  wizard `target_po` sarti `not x_has_bom_option` (MO akisi kilitlenmesin).
+  Reviewer 2 MUST-FIX kapatildi; `tr.po` 5 stale kayit temizlendi.
+- Normal urun dali YENI: `x_movable_to_po` (BOM/blok sart yok), wizard'da
+  "Produce In-House" yalniz BOM'luda gorunur (`x_has_bom_option`), MO tusu
+  guard'li; normal yol receipt-only (`_cancel_normal_line` + `_refresh_receipt_chain`,
+  service/combo skip). `tr.po` 6 yeni kayit, lint `--strict` 0/0.
+- Staging Upgrade temiz (1.6.1, eski `target_kind` alani DB'den dustu).
+  Re-test rollback'li: T1 buyutme (kaynak giris cancel, spam 0), T2 yeni fason
+  satir (MO confirmed), T4 normal urun (MO tus gizli + guard, PO transfer OK).
+  29960 staging'de elle iptal edildi (qty_received 0, done yok).
+- Siradaki: kullanici 150->147 geri transferi staging'de yapar, birlikte kontrol;
+  sonra prod `Update now` + purchase 1.6.1 Upgrade (ayri onayli).
