@@ -1063,3 +1063,14 @@
   T7 taslak->onayli buyutme (1->6). `to approve` reddi kodda (UI testi yok).
 - Siradaki: kullanici 150->147 geri transferi staging'de yapar, birlikte kontrol;
   sonra prod `Update now` + purchase 1.7.0 Upgrade (ayri onayli, 1.6.1 atlanir).
+
+## Kaynak satir sifirlama 1.7.1 (2026-11-12, staging GECER)
+
+- Istek: onayli kaynak satir silinemedigi icin miktari 0 yapilsin; geri transferde
+  eski miktar ustune binmesin (147'deki 34 -> 68 yigilmasi).
+- Duzeltme (`c644c44`, 1.7.1): hedef buyut/olustur sonrasi `self.write(0.0)`.
+  0 yazimi staging'de onceden dogrulandi (ValidationError yok, yeni hareket yok).
+- Re-test rollback'li tur: A->B (A 0, acik 0; B 34), B->A (B 0; A 34, tek acik
+  hareket). Yiginma yok. Tek satirli kaynak PO yine cancel olur (tasarim).
+- Not: 147 satir 43 (68, acik) + 150 satir 1556 (34, iptal iz) mevcut durum
+  korunuyor; sonraki transferler sifirlama sayesinde temiz toplanir.
