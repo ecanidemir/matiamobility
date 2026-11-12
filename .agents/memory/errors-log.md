@@ -85,3 +85,4 @@
 2026-11-11 | mfg transient-M2M tablo adi 63 harf (UndefinedTable degil ValidationError) | Odoo M2M tablo adini model+alan adindan turetiyor; uzun modelde Postgres 63 harf sinirini asiyor, upgrade registry yuklenmeden patliyor -> relation + column1/column2 acikca kisa ver (matiamobility_mfg_consume_lot_rel); computed-store=False M2M tablo istemez, etkilenmez
 2026-11-12 | u19-clear-loop-var (action_clear NameError lot undefined) | duzenlemede ic for-basligi dustu -> for lot in lots geri eklendi
 2026-11-12 | u19-xml-chain-commit (bozuk XML pushlandi) | noktali-virgul zinciri parse-hatasina ragmen commit kostu -> dogrulama-sonrasi-commit zincirlerinde && kullan
+2026-11-12 | mfg xpath help-selector yasagi (ParseError) | View inheritance'ta xpath secici olarak 'help' attribute kullanilamaz (attribute selector yasak); upgrade registry yuklemeden patlar -> ebeveyn-listeden anchor: //page/list/field[@name=...] yolu; dogrulama staging -u (sessiz degil, yuksek sesli patlar)
