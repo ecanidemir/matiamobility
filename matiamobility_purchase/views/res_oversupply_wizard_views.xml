@@ -4,29 +4,29 @@
         <field name="name">matiamobility.res.oversupply.wizard.form</field>
         <field name="model">matiamobility.res.oversupply.wizard</field>
         <field name="arch" type="xml">
-            <form string="Confirm Over-Supply Allowance">
+            <form string="Confirm Over-Supply Growth">
                 <sheet>
-                    <div class="alert alert-warning" role="alert">
-                        <p>Extra quantities stay at the subcontractor as allowance; PO and MO quantities will not change.</p>
-                    </div>
                     <group>
                         <field name="picking_id" readonly="True"/>
                     </group>
                     <field name="line_ids" readonly="True">
                         <list>
                             <field name="component_id"/>
-                            <field name="order_id"/>
                             <field name="demand_qty"/>
-                            <field name="demand_uom"/>
                             <field name="sending_qty"/>
                             <field name="extra_qty"/>
+                            <field name="finished_id"/>
+                            <field name="delta_qty"/>
+                            <field name="new_po_qty"/>
+                            <field name="new_mo_qty"/>
+                            <field name="amount_delta"/>
                         </list>
                     </field>
                 </sheet>
                 <footer>
                     <button
                         name="action_confirm"
-                        string="Confirm and Validate"
+                        string="Grow PO and MO"
                         type="object"
                         class="btn-primary"
                     />

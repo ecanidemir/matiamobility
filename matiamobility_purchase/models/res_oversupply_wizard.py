@@ -1,24 +1,27 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Note RES over-supply as allowance instead of growing PO + MO.
+"""Grow PO + subcontract MO when a RES sends more than demanded.
 
 A RES (internal Stock -> Subcontracting) move may carry a larger done
-quantity than its demand (e.g. the vendor is deliberately sent extra
-for cutting share or waste). The extra stays at the subcontractor as
-allowance: PO and MO quantities are never touched, so short receipts
-can no longer create phantom stock and cross-UoM conversions cannot
-overshoot.
+quantity than its demand (e.g. stock has 82 while the need is 76). The
+extra would otherwise sit unseen at the subcontractor location: the
+per-PO gap computation only looks at shortages. This wizard turns the
+confirmed extra into finished units instead: the PO line and the
+subcontract MO grow together, the receipt move syncs through the
+standard PO write, and every step is noted in the chatter.
 
-The purchase order is resolved per move through the record chain
-(move production group -> subcontract MO -> its IN receipt picking ->
-the PO), so transfers that merge several sources validate line by
-line. A move without a production group falls back to the picking
-origin only when it names a single PO. Moves whose PO cannot be
-resolved are blocked with a manual-handling note.
+Scope (v1): single-component subcontract BOMs only. Multi-component
+BOMs, ambiguous matches and partially received lines are blocked with
+a reason instead of guessing.
 """
+
+import math
 
 from odoo import _, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import float_compare
+
+from .common import conversion_block_reason, find_bom
 
 
 def _resolve_order(env, move, picking):
@@ -82,16 +85,14 @@ def _resolve_order(env, move, picking):
 def _collect_oversupply(env, picking):
     """Find over-supplied components on a RES picking.
 
-    Only internal -> internal pickings with an origin are considered;
-    plain internal transfers without origin pass through untouched.
-    Each move whose validated (done) quantity exceeds its demand is an
-    allowance candidate, attributed per move through the record chain,
-    so multi-source (merged-origin) transfers work line by line. Moves
-    whose purchase order cannot be resolved are reported as blocks.
+    Only internal -> internal pickings with an origin are considered.
+    The purchase order is resolved per move through the record chain,
+    so multi-source (merged-origin) transfers work line by line.
 
     @param picking: ``stock.picking`` record (single).
-    @return: tuple (candidates, blocks) where candidates describe the
-        allowance per component and blocks hold manual-handling notes.
+    @return: tuple (candidates, blocks) where candidates hold the growth
+        plan per component and blocks hold human reasons for lines that
+        cannot be auto-grown.
     """
     candidates = []
     blocks = []
@@ -117,6 +118,7 @@ def _collect_oversupply(env, picking):
         )
         if move.product_id.uom_id.compare(done_c, demand_c) <= 0:
             continue
+        extra_c = done_c - demand_c
         comp = move.product_id
         order = _resolve_order(env, move, picking)
         if not order:
@@ -128,24 +130,106 @@ def _collect_oversupply(env, picking):
                 % comp.display_name
             )
             continue
+        lines = order.order_line.filtered(
+            lambda l, c=comp: not l.display_type and l.product_id
+        )
+        matches = []
+        for line in lines:
+            bom = find_bom(env, line.product_id, "subcontract", order.company_id)
+            if not bom or len(bom.bom_line_ids) != 1:
+                continue
+            bline = bom.bom_line_ids[0]
+            if bline.product_id.id != comp.id:
+                continue
+            matches.append((line, bom, bline))
+        if not matches:
+            blocks.append(
+                _(
+                    "%s: no single-component subcontract BOM found; "
+                    "over-supply cannot be converted."
+                )
+                % comp.display_name
+            )
+            continue
+        if len(matches) > 1:
+            blocks.append(
+                _(
+                    "%s: matches %s PO lines; resolve manually."
+                )
+                % (comp.display_name, len(matches))
+            )
+            continue
+        line, bom, bline = matches[0]
+        # Over-supply growth is Units-only. Component and finished UoMs
+        # must both be exactly the Units reference record: cross-family
+        # conversion (e.g. mm component into Units finished) produces
+        # meaningless growth, and even same-family Pack/Units mixes break
+        # the delta math (per-unit is assumed 1-to-1 below). Anything else
+        # is blocked with a manual-handling note.
+        unit_uom = env.ref("uom.product_uom_unit", raise_if_not_found=False)
+        if (
+            not unit_uom
+            or comp.uom_id.id != unit_uom.id
+            or line.product_id.uom_id.id != unit_uom.id
+        ):
+            blocks.append(
+                _(
+                    "Over-supply of %s needs manual handling "
+                    "(non-unit UoM: %s -> %s)."
+                )
+                % (
+                    comp.display_name,
+                    comp.uom_id.display_name,
+                    line.product_id.uom_id.display_name,
+                )
+            )
+            continue
+        blocked_reason = conversion_block_reason(order.company_id, line.product_id)
+        if blocked_reason:
+            blocks.append(
+                _("%s: %s") % (comp.display_name, blocked_reason)
+            )
+            continue
+        per_unit = bline.product_uom_id._compute_quantity(
+            bline.product_qty,
+            line.product_id.uom_id,
+            rounding_method="HALF-UP",
+        )
+        if line.product_id.uom_id.compare(per_unit, 0.0) <= 0:
+            blocks.append(
+                _("%s: BOM quantity is zero.") % comp.display_name
+            )
+            continue
+        extra_in_finished_uom = comp.uom_id._compute_quantity(
+            extra_c, line.product_id.uom_id, rounding_method="HALF-UP"
+        )
+        delta = math.floor(extra_in_finished_uom / per_unit + 1e-9)
+        if delta < 1:
+            continue
+        delta_finished = line.product_id.uom_id._compute_quantity(
+            delta * per_unit, line.product_uom_id, rounding_method="HALF-UP"
+        )
         candidates.append(
             {
                 "component": comp,
                 "move": move,
                 "order": order,
+                "po_line": line,
+                "bom": bom,
                 "demand_c": demand_c,
                 "done_c": done_c,
-                "extra_c": done_c - demand_c,
+                "extra_c": extra_c,
+                "delta_finished": delta_finished,
             }
         )
     return candidates, blocks
 
 
 class ResOversupplyWizardLine(models.TransientModel):
-    """One over-supplied component noted as allowance."""
+    """One over-supplied component and its PO/MO growth plan."""
 
     _name = "matiamobility.res.oversupply.wizard.line"
-    _description = "RES Over-Supply Allowance Line"
+    _description = "RES Over-Supply Growth Line"
 
     wizard_id = fields.Many2one(
         "matiamobility.res.oversupply.wizard",
@@ -156,17 +240,28 @@ class ResOversupplyWizardLine(models.TransientModel):
     component_id = fields.Many2one(
         "product.product", string="Component", required=True, readonly=True
     )
-    order_id = fields.Many2one(
-        "purchase.order", string="Purchase Order", required=True, readonly=True
+    finished_id = fields.Many2one(
+        "product.product",
+        string="Finished Product",
+        required=True,
+        readonly=True,
     )
+    po_line_id = fields.Many2one(
+        "purchase.order.line", string="PO Line", required=True, readonly=True
+    )
+    mo_id = fields.Many2one("mrp.production", string="Subcontract MO", readonly=True)
     demand_qty = fields.Float(string="Demanded", readonly=True)
     demand_uom = fields.Char(string="Demand UoM", readonly=True)
     sending_qty = fields.Float(string="Sending", readonly=True)
     extra_qty = fields.Float(string="Extra", readonly=True)
+    delta_qty = fields.Float(string="Extra Finished", readonly=True)
+    new_po_qty = fields.Float(string="New PO Qty", readonly=True)
+    new_mo_qty = fields.Float(string="New MO Qty", readonly=True)
+    amount_delta = fields.Float(string="Cost Impact", readonly=True)
 
 
 class ResOversupplyWizard(models.TransientModel):
-    """Confirm RES over-supply as allowance (PO/MO stay unchanged)."""
+    """Confirm growing PO + subcontract MO for RES over-supply."""
 
     _name = "matiamobility.res.oversupply.wizard"
     _description = "RES Over-Supply Confirmation"
@@ -181,39 +276,123 @@ class ResOversupplyWizard(models.TransientModel):
     )
 
     def action_confirm(self):
-        """Note the allowance in chatter and resume validation.
+        """Grow PO lines + subcontract MOs, note chatter, resume validation.
 
-        Nothing is grown: PO and MO quantities stay untouched, the
-        extra stays at the subcontractor as cutting-share/waste
-        allowance.
+        All guards are re-checked here so a stale wizard cannot apply a
+        half-valid plan. Draft POs grow the line only (the MO is created
+        at confirm); confirmed POs grow the line (receipt syncs through
+        the standard write) and the MO (standard quantity-change flow).
 
-        @return: the picking validation result.
+        @return: the picking validation result after growth.
         """
         self.ensure_one()
         picking = self.picking_id
         if picking.state in ("done", "cancel"):
             raise UserError(_("Transfer %s is already closed.") % picking.name)
         user = self.env.user.display_name
-        details = []
         for wiz_line in self.line_ids:
-            details.append(
-                _(
-                    "%(comp)s demand %(dem)g, sent %(sent)g (+%(extra)g) "
-                    "for %(po)s."
+            line = wiz_line.po_line_id
+            order = line.order_id
+            if order.state not in ("draft", "purchase"):
+                raise UserError(
+                    _("PO %s is no longer editable (state: %s).")
+                    % (order.name, order.state)
+                )
+            if order.state == "purchase" and (
+                float_compare(
+                    line.qty_received, 0.0, precision_rounding=line.product_uom_id.rounding
+                )
+                > 0
+            ):
+                raise UserError(
+                    _("PO line %s already received; handle it manually.")
+                    % line.display_name
+                )
+            mo = wiz_line.mo_id
+            if order.state == "purchase":
+                if not mo:
+                    raise UserError(
+                        _("Subcontract MO for %s was not found; close it manually.")
+                        % line.product_id.display_name
+                    )
+                if mo.state not in ("confirmed", "progress"):
+                    raise UserError(
+                        _("Subcontract MO %s is no longer open (state: %s).")
+                        % (mo.name, mo.state)
+                    )
+                if (
+                    float_compare(
+                        mo.qty_produced,
+                        0.0,
+                        precision_rounding=mo.product_uom_id.rounding,
+                    )
+                    > 0
+                ):
+                    raise UserError(
+                        _("Subcontract MO %s already produced; handle it manually.")
+                        % mo.name
+                    )
+            new_po = wiz_line.new_po_qty
+            if line.product_uom_id.compare(new_po, line.product_qty) <= 0:
+                raise UserError(
+                    _("Nothing to grow for %s.") % line.product_id.display_name
+                )
+            old_po = line.product_qty
+            old_mo = mo.product_qty if mo else 0.0
+            line.write({"product_qty": new_po})
+            order.message_post(
+                body=_(
+                    "Over-supply from %(picking)s approved by %(user)s: "
+                    "%(comp)s demand %(dem)g, sent %(sent)g (+%(extra)g). "
+                    "%(finished)s PO line %(old)g -> %(new)g "
+                    "(+%(delta)g @ %(price)g %(curr)s)."
                 )
                 % {
+                    "picking": picking.name,
+                    "user": user,
                     "comp": wiz_line.component_id.display_name,
                     "dem": wiz_line.demand_qty,
                     "sent": wiz_line.sending_qty,
                     "extra": wiz_line.extra_qty,
-                    "po": wiz_line.order_id.display_name,
+                    "finished": wiz_line.finished_id.display_name,
+                    "old": old_po,
+                    "new": new_po,
+                    "delta": wiz_line.delta_qty,
+                    "price": line.price_unit,
+                    "curr": order.currency_id.display_name,
                 }
             )
+            if mo:
+                # The standard PO write above already syncs open
+                # subcontract MOs; only apply the quantity-change flow if
+                # the MO is still short of the target.
+                if mo.product_uom_id.compare(wiz_line.new_mo_qty, mo.product_qty) > 0:
+                    self.env["change.production.qty"].create(
+                        {"mo_id": mo.id, "product_qty": wiz_line.new_mo_qty}
+                    ).change_prod_qty()
+                mo.message_post(
+                    body=_(
+                        "Quantity grown %(old)g -> %(new)g (+%(delta)g) from "
+                        "RES %(picking)s over-supply of %(comp)s "
+                        "(demand %(dem)g, sent %(sent)g). "
+                        "PO %(po)s updated. Approved by %(user)s."
+                    )
+                    % {
+                        "old": old_mo,
+                        "new": mo.product_qty,
+                        "delta": mo.product_qty - old_mo,
+                        "picking": picking.name,
+                        "comp": wiz_line.component_id.display_name,
+                        "dem": wiz_line.demand_qty,
+                        "sent": wiz_line.sending_qty,
+                        "po": order.name,
+                        "user": user,
+                    }
+                )
         picking.message_post(
             body=_(
-                "Over-supply sent as allowance, no PO/MO change "
-                "(approved by %(user)s): %(details)s"
+                "Over-supply approved by %(user)s: PO/MO grown for %(n)s component(s)."
             )
-            % {"user": user, "details": " ".join(details)}
+            % {"user": user, "n": len(self.line_ids)}
         )
         return picking.with_context(skip_oversupply_check=True).button_validate()
