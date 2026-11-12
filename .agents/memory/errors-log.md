@@ -86,3 +86,4 @@
 2026-11-12 | u19-clear-loop-var (action_clear NameError lot undefined) | duzenlemede ic for-basligi dustu -> for lot in lots geri eklendi
 2026-11-12 | u19-xml-chain-commit (bozuk XML pushlandi) | noktali-virgul zinciri parse-hatasina ragmen commit kostu -> dogrulama-sonrasi-commit zincirlerinde && kullan
 2026-11-12 | mfg xpath help-selector yasagi (ParseError) | View inheritance'ta xpath secici olarak 'help' attribute kullanilamaz (attribute selector yasak); upgrade registry yuklemeden patlar -> ebeveyn-listeden anchor: //page/list/field[@name=...] yolu; dogrulama staging -u (sessiz degil, yuksek sesli patlar)
+2026-11-12 | u19-edit-def-swallow (method body orphaned under previous def) | Multi-method edit replaced def line with new methods, leaving old body inside prior method -> NameError/AttributeError -> After each multi-method edit, grep def names and read tail of edited region before lint/commit

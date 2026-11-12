@@ -1007,3 +1007,21 @@
   harfi asamaz; uzun modelde `relation` + `column1/column2` acikca kisa verilir
   (computed store=False M2M tablo istemez). Sari satir = sure/lot/seri
   girilmemis satir (girisle normale doner); kirmizi = eksik lot/seri.
+
+## PO satir tasi wizard + ikon (2026-11-12, staging GECER - prod bekliyor)
+
+- `matiamobility_purchase` 1.6.0 (`9b70215`): satirdaki "Produce In-House"
+  metin buton ikon oldu (`fa-exchange`, `title="Move to In-House or Another PO"`);
+  tiklayinca tek wizard (`matiamobility.purchase.move.wizard`) MO/PO secimi aciyor.
+  MO dali eski akis, PO dali tam-miktar transfer (kaynak zincir iptal + hedef
+  satir buyut/yeni satir + vendor subcontract BOM'a eklenir).
+- Staging Upgrade temiz (1.6.0 `installed`, servis `active`, logda Traceback yok).
+  View teyitli: `action_open_move_wizard` + `fa-exchange` var, eski buton yok.
+- Rollback'li 3 test (iz yok, sayaclar yandi): T1 buyutme (3->8, ikinci fason MO
+  SBC/26-00702 + IN'de 2 hareket), T2 yeni satir (fiyat 200, yeni MO/RES/IN zinciri
+  dogru vendor'lu), T3 draft PO->MO taslak. Kaynak MO/RES/PO cancel teyitli.
+- Cevap: onayli PO engel degil (`purchase_stock` purchase state'te
+  `_create_or_update_picking` cagirir; `mrp_subcontracting` `_action_confirm`
+  BOM bulursa MO+RES kurar, bulamazsa sessizce normal girise duser). Kritik sart:
+  vendor yazim aninda BOM'da olmali (kod once ekliyor).
+- Siradaki (ayri onayli): prod `Update now` + purchase 1.6.0 Upgrade.
