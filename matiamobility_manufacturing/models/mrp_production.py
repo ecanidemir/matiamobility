@@ -331,11 +331,19 @@ class MrpProduction(models.Model):
         if self.product_uom_id.compare(remaining, 0.0) <= 0:
             return super().button_mark_done()
         self.env["matiamobility.manufacturing.produce.wizard"]._precheck_produce(self)
+        context = {"default_mo_id": self.id}
+        open_wos = self.workorder_ids.filtered(
+            lambda w: w.state not in ("done", "cancel")
+        )
+        if len(open_wos) <= 1:
+            # Slim single-question window fits a small dialog; the
+            # multi-workorder table keeps the default large one.
+            context["dialog_size"] = "small"
         return {
             "type": "ir.actions.act_window",
             "name": _("Controlled Produce"),
             "res_model": "matiamobility.manufacturing.produce.wizard",
             "view_mode": "form",
             "target": "new",
-            "context": {"default_mo_id": self.id},
+            "context": context,
         }
