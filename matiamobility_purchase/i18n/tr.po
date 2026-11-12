@@ -58,11 +58,13 @@ msgstr "Tedarikçi"
 
 #. module: matiamobility_purchase
 #: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_convert_wizard__price_unit
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__price_unit
 msgid "Unit Price"
 msgstr "Birim Fiyat"
 
 #. module: matiamobility_purchase
 #: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_convert_wizard__date_planned
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__date_planned
 msgid "Planned Date"
 msgstr "Planlanan Tarih"
 
@@ -93,6 +95,7 @@ msgstr "Fason Satın Alma Emri Oluştur"
 
 #. module: matiamobility_purchase
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_convert_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_move_wizard_form
 msgid "Cancel"
 msgstr "İptal"
 
@@ -534,3 +537,149 @@ msgstr "Fazla gönderim söz konusuysa transferleri tek tek doğrulayın (%s)."
 #: code:addons/matiamobility_purchase/models/stock_picking.py:0
 msgid "Over-supply growth needs Purchase or Manufacturing rights; ask a responsible user."
 msgstr "Fazla gönderim büyütme Satın Alma veya Üretim yetkisi ister; ilgili kullanıcıya sorun."
+
+#. module: matiamobility_purchase
+#: model:ir.model,name:matiamobility_purchase.model_matiamobility_purchase_move_wizard
+msgid "PO Line Move Destination"
+msgstr "SA Satırı Taşıma Hedefi"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__po_line_id
+msgid "Source Line"
+msgstr "Kaynak Satır"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__target_kind
+msgid "Destination"
+msgstr "Hedef"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__target_kind
+msgid "In-House Manufacturing"
+msgstr "İçeride Üretim"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__target_kind
+msgid "Another Purchase Order"
+msgstr "Başka Satınalma Emri"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__target_po_id
+msgid "Target PO"
+msgstr "Hedef SA"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_move_wizard.py:0
+msgid "Source line is no longer available."
+msgstr "Kaynak satır artık mevcut değil."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_move_wizard.py:0
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Select the target purchase order."
+msgstr "Hedef satınalma emrini seçin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Only product lines can be moved."
+msgstr "Yalnızca ürün satırları taşınabilir."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Only product lines can be moved to another PO."
+msgstr "Yalnızca ürün satırları başka SA'ya taşınabilir."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Source and target purchase orders must differ."
+msgstr "Kaynak ve hedef satınalma emirleri farklı olmalı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Source and target orders must share the company."
+msgstr "Kaynak ve hedef emirler aynı şirkette olmalı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Quantity to move is zero; no action taken."
+msgstr "Taşınacak miktar sıfır; işlem yapılmadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "This line can no longer be moved (PO state: %s)."
+msgstr "Bu satır artık taşınamaz (SA durumu: %s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Target PO %s is not confirmed (state: %s)."
+msgstr "Hedef SA %s onaylı değil (durum: %s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Product %s has no subcontract BOM; move to another PO is blocked."
+msgstr "%s ürününün fason reçetesi yok; başka SA'ya taşıma engellendi."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Vendor %s added to subcontract BOM %s for PO transfer."
+msgstr "%s tedarikçi %s fason reçetesine SA transferi için eklendi."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Line %s moved to %s (will not be received)."
+msgstr "%s satırı %s hedefine taşındı (teslim alınmayacak)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Line %s received from %s."
+msgstr "%s satırı %s kaynağından alındı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Line %s moved to %s."
+msgstr "%s satırı %s hedefine taşındı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "No subcontract MO found for %s after the move; please confirm the chain manually."
+msgstr "%s için taşıma sonrası fason ÜE bulunamadı; zinciri elle doğrulayın."
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_move_wizard_form
+msgid "Move PO Line"
+msgstr "SA Satırını Taşı"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_move_wizard_form
+msgid "Move"
+msgstr "Taşı"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_form_convert_line
+msgid "Move to In-House or Another PO"
+msgstr "İçeriye veya Başka SA'ya Taşı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_purchase_move_wizard_purchase
+msgid "PO Line Move Destination (Purchase)"
+msgstr "SA Satırı Taşıma Hedefi (Satın Alma)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_purchase_move_wizard_mrp
+msgid "PO Line Move Destination (Manufacturing)"
+msgstr "SA Satırı Taşıma Hedefi (Üretim)"

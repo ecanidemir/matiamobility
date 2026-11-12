@@ -1,6 +1,8 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_matiamobility_purchase_convert_wizard_purchase,Subcontract Vendor Selection (Purchase),model_matiamobility_purchase_convert_wizard,purchase.group_purchase_user,1,1,1,1
 access_matiamobility_purchase_convert_wizard_mrp,Subcontract Vendor Selection (Manufacturing),model_matiamobility_purchase_convert_wizard,mrp.group_mrp_user,1,1,1,1
+access_matiamobility_purchase_move_wizard_purchase,PO Line Move Destination (Purchase),model_matiamobility_purchase_move_wizard,purchase.group_purchase_user,1,1,1,1
+access_matiamobility_purchase_move_wizard_mrp,PO Line Move Destination (Manufacturing),model_matiamobility_purchase_move_wizard,mrp.group_mrp_user,1,1,1,1
 access_matiamobility_res_oversupply_wizard_purchase,RES Over-Supply Approval (Purchase),model_matiamobility_res_oversupply_wizard,purchase.group_purchase_user,1,1,1,1
 access_matiamobility_res_oversupply_wizard_mrp,RES Over-Supply Approval (Manufacturing),model_matiamobility_res_oversupply_wizard,mrp.group_mrp_user,1,1,1,1
 access_matiamobility_res_oversupply_wizard_stock,RES Over-Supply Approval (Inventory),model_matiamobility_res_oversupply_wizard,stock.group_stock_user,1,1,1,1

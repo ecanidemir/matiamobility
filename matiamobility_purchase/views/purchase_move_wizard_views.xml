@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_purchase_move_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.purchase.move.wizard.form</field>
+        <field name="model">matiamobility.purchase.move.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Move PO Line">
+                <group>
+                    <field name="po_line_id" readonly="1"/>
+                    <field name="target_kind"/>
+                    <field name="target_po_id" invisible="target_kind != 'po'" required="target_kind == 'po'"/>
+                    <field name="price_unit" invisible="target_kind != 'po'"/>
+                    <field name="date_planned" invisible="target_kind != 'po'"/>
+                </group>
+                <footer>
+                    <button
+                        name="action_confirm"
+                        string="Move"
+                        type="object"
+                        class="btn-primary"
+                    />
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

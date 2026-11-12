@@ -16,7 +16,12 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from .common import conversion_block_reason, copy_bom_for_type, find_bom
+from .common import (
+    conversion_block_reason,
+    copy_bom_for_type,
+    find_bom,
+    find_supplierinfo,
+)
 
 
 class PurchaseOrder(models.Model):
@@ -510,6 +515,255 @@ class PurchaseOrderLine(models.Model):
             lambda m: not m.is_subcontract and m.state not in ("done", "cancel")
         ):
             move._action_cancel()
+
+    def action_open_move_wizard(self):
+        """Open the MO-or-PO destination wizard for this line.
+
+        @return: window action opening the move wizard.
+        """
+        self.ensure_one()
+        if self.display_type or not self.product_id:
+            raise UserError(_("Only product lines can be moved."))
+        if self.order_id.state not in ("draft", "purchase"):
+            raise UserError(
+                _("This line can no longer be moved (PO state: %s).")
+                % self.order_id.state
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "matiamobility.purchase.move.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_po_line_id": self.id},
+        }
+
+    def action_move_to_other_po(self, target_po, price_unit=0.0, date_planned=False):
+        """Move this full line to another confirmed purchase order.
+
+        The source chain is cancelled in place (untouched only, same
+        guards as the in-house move); the target line is grown when the
+        same product already exists there, otherwise a new line is
+        created and the standard procurement builds the new subcontract
+        chain. The target vendor is added to the subcontract BOM when
+        missing, otherwise the confirmation flow silently falls back to
+        a normal receipt.
+
+        @param target_po: ``purchase.order`` destination (single).
+        @param price_unit: unit price for a newly created target line.
+        @param date_planned: planned date for a new target line.
+        @return: window action opening the target purchase order.
+        """
+        self.ensure_one()
+        if self.display_type or not self.product_id:
+            raise UserError(_("Only product lines can be moved to another PO."))
+        source = self.order_id
+        if source.state not in ("draft", "purchase"):
+            raise UserError(
+                _("This line can no longer be moved (PO state: %s).")
+                % source.state
+            )
+        if not target_po or not target_po.exists():
+            raise UserError(_("Select the target purchase order."))
+        if target_po.id == source.id:
+            raise UserError(_("Source and target purchase orders must differ."))
+        if target_po.state != "purchase":
+            raise UserError(
+                _("Target PO %s is not confirmed (state: %s).")
+                % (target_po.name, target_po.state)
+            )
+        if target_po.company_id.id != source.company_id.id:
+            raise UserError(_("Source and target orders must share the company."))
+        blocked = conversion_block_reason(source.company_id, self.product_id)
+        if blocked:
+            raise UserError(blocked)
+        finished = self.product_id
+        sub_bom = find_bom(self.env, finished, "subcontract", source.company_id)
+        if not sub_bom:
+            raise UserError(
+                _("Product %s has no subcontract BOM; move to another PO is blocked.")
+                % finished.display_name
+            )
+        vendor = target_po.partner_id
+        if vendor and vendor.id not in sub_bom.subcontractor_ids.ids:
+            sub_bom.write({"subcontractor_ids": [(4, vendor.id)]})
+            source.message_post(
+                body=_("Vendor %s added to subcontract BOM %s for PO transfer.")
+                % (vendor.display_name, sub_bom.display_name),
+            )
+        try:
+            move_qty = self.product_uom_id._compute_quantity(
+                self.product_qty, finished.uom_id, rounding_method="HALF-UP"
+            )
+        except Exception:
+            move_qty = self.product_qty
+        if finished.uom_id.compare(move_qty, 0.0) <= 0:
+            raise UserError(_("Quantity to move is zero; no action taken."))
+
+        target_line = target_po.order_line.filtered(
+            lambda l: not l.display_type
+            and l.product_id.id == finished.id
+            and l.product_uom_id.id == self.product_uom_id.id
+        )[:1]
+        if not target_line:
+            target_line = target_po.order_line.filtered(
+                lambda l: not l.display_type and l.product_id.id == finished.id
+            )[:1]
+
+        if source.state == "purchase":
+            self._cancel_subcontract_chain(source, finished, sub_bom)
+            source_name = source.name
+            company = source.company_id
+            if target_line:
+                add_qty = self.product_uom_id._compute_quantity(
+                    self.product_qty,
+                    target_line.product_uom_id,
+                    rounding_method="HALF-UP",
+                )
+                target_line.write({"product_qty": target_line.product_qty + add_qty})
+            else:
+                unit_price = price_unit
+                if not unit_price:
+                    info = find_supplierinfo(self.env, vendor, finished)
+                    unit_price = info.price if info else self.price_unit
+                target_po.write(
+                    {
+                        "order_line": [
+                            (
+                                0,
+                                0,
+                                {
+                                    "product_id": finished.id,
+                                    "product_qty": self.product_qty,
+                                    "product_uom_id": self.product_uom_id.id,
+                                    "price_unit": unit_price,
+                                    "date_planned": date_planned
+                                    or self.date_planned
+                                    or fields.Datetime.now(),
+                                    "tax_ids": [(6, 0, self.tax_ids.ids)],
+                                },
+                            )
+                        ]
+                    }
+                )
+                target_line = target_po.order_line.filtered(
+                    lambda l: not l.display_type
+                    and l.product_id.id == finished.id
+                    and l.product_uom_id.id == self.product_uom_id.id
+                )[:1]
+            source.message_post(
+                body=_("Line %s moved to %s (will not be received).")
+                % (finished.display_name, target_po.name),
+            )
+            target_po.message_post(
+                body=_("Line %s received from %s.")
+                % (finished.display_name, source_name),
+            )
+            remaining = source.order_line.filtered(
+                lambda l, sid=self.id: l.id != sid and not l.display_type
+            )
+            if not remaining:
+                source.button_cancel()
+            self.env["purchase.order.line"]._refresh_subcontract_chain(target_po)
+        else:
+            source_name = source.name
+            source_id = source.id
+            line_qty = self.product_qty
+            line_uom = self.product_uom_id
+            line_price = self.price_unit
+            line_date = self.date_planned
+            line_taxes = self.tax_ids.ids
+            self.unlink()
+            left = self.env["purchase.order.line"].search_count(
+                [("order_id", "=", source_id), ("display_type", "=", False)]
+            )
+            if left == 0:
+                source.button_cancel()
+            existing = target_po.order_line.filtered(
+                lambda l: not l.display_type
+                and l.product_id.id == finished.id
+                and l.product_uom_id.id == line_uom.id
+            )[:1]
+            if existing:
+                add_qty = line_uom._compute_quantity(
+                    line_qty, existing.product_uom_id, rounding_method="HALF-UP"
+                )
+                existing.write({"product_qty": existing.product_qty + add_qty})
+            else:
+                unit_price = price_unit
+                if not unit_price:
+                    info = find_supplierinfo(self.env, vendor, finished)
+                    unit_price = info.price if info else line_price
+                target_po.write(
+                    {
+                        "order_line": [
+                            (
+                                0,
+                                0,
+                                {
+                                    "product_id": finished.id,
+                                    "product_qty": line_qty,
+                                    "product_uom_id": line_uom.id,
+                                    "price_unit": unit_price,
+                                    "date_planned": date_planned
+                                    or line_date
+                                    or fields.Datetime.now(),
+                                    "tax_ids": [(6, 0, line_taxes)],
+                                },
+                            )
+                        ]
+                    }
+                )
+            source.message_post(
+                body=_("Line %s moved to %s.")
+                % (finished.display_name, target_po.name),
+            )
+            target_po.message_post(
+                body=_("Line %s received from %s.")
+                % (finished.display_name, source_name),
+            )
+            self.env["purchase.order.line"]._refresh_subcontract_chain(target_po)
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "purchase.order",
+            "res_id": target_po.id,
+            "view_mode": "form",
+            "target": "current",
+        }
+
+    @api.model
+    def _refresh_subcontract_chain(self, target_po):
+        """Best-effort note when the target chain did not appear.
+
+        Creating or growing a line on a confirmed PO should trigger the
+        standard subcontract procurement synchronously. When the
+        subcontract MO is still missing afterwards, the chatter records
+        it so the user confirms manually instead of trusting a silent
+        gap.
+
+        @param target_po: ``purchase.order`` destination (single).
+        @return: None.
+        """
+        for line in target_po.order_line.filtered(
+            lambda l: not l.display_type and l.product_id
+        ):
+            company = target_po.company_id
+            if conversion_block_reason(company, line.product_id):
+                continue
+            bom = find_bom(self.env, line.product_id, "subcontract", company)
+            if not bom:
+                continue
+            mos = (
+                line.move_ids.filtered(lambda m: m.is_subcontract)
+                .move_orig_ids.production_id
+            )
+            if not mos:
+                target_po.message_post(
+                    body=_(
+                        "No subcontract MO found for %s after the move; "
+                        "please confirm the chain manually."
+                    )
+                    % line.product_id.display_name,
+                )
 
     @api.model
     def _create_inhouse_mo(self, finished, qty, bom, company, origin):

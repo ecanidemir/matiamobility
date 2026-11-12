@@ -29,9 +29,10 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='order_line']/list" position="inside">
                 <button
-                    name="action_convert_to_mo"
-                    string="Produce In-House"
+                    name="action_open_move_wizard"
                     type="object"
+                    icon="fa-exchange"
+                    title="Move to In-House or Another PO"
                     groups="purchase.group_purchase_user,mrp.group_mrp_user"
                     invisible="display_type or not x_convertible_to_mo or state not in ('draft', 'purchase')"
                 />
