@@ -443,3 +443,46 @@ class TestProduceWizard(TransactionCase):
         self.assertEqual(mo.state, "done")
         used = sorted(mo.move_raw_ids.mapped("lot_ids.name"))
         self.assertEqual(used, sorted(names[:3]))
+
+    def test_16_consume_increase_blocked(self):
+        """Raising demand beyond on-hand stock is blocked; lowering passes."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, mo.location_src_id, 2.0
+        )
+        mo.action_confirm()
+        with self.assertRaises(ValidationError):
+            move.write({"product_uom_qty": 3.0})
+        move.write({"product_uom_qty": 1.0})
+
+    def test_17_zero_quantity_clears_picked(self):
+        """Setting quantity to zero clears picked/manual (no hidden reserve)."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, mo.location_src_id, 2.0
+        )
+        mo.action_confirm()
+        move.write({"quantity": 1.0})
+        self.assertTrue(move.picked)
+        move.write({"quantity": 0.0})
+        self.assertFalse(move.picked)
+        self.assertFalse(move.manual_consumption)
+
+    def test_18_create_zero_quantity_unpicked(self):
+        """Zero-quantity MO lines are created unpicked."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        new_move = self.env["stock.move"].create(
+            {
+                "product_id": move.product_id.id,
+                "product_uom_qty": 1.0,
+                "quantity": 0.0,
+                "product_uom": move.product_uom.id,
+                "location_id": mo.location_src_id.id,
+                "location_dest_id": mo.production_location_id.id,
+                "raw_material_production_id": mo.id,
+            }
+        )
+        self.assertFalse(new_move.picked)

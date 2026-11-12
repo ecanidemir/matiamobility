@@ -679,3 +679,9 @@ msgstr "Bu emirde Oluştur butonu ile üretilen lot/seriler; Temizle yalnız kul
 #: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
 msgid "Removed %(names)s: not in Matia format, so it cannot stay on this order."
 msgstr "%(names)s kaldırıldı: Matia formatında değil, bu emirde kalamaz."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/stock_move.py:0
+msgid "%(product)s at %(location)s: need %(need)s %(uom)s but only %(onhand)s on hand; increase is blocked."
+msgstr "%(product)s / %(location)s: %(need)s %(uom)s gerekiyor ama elde yalnızca %(onhand)s var; artırmaya izin verilmedi."
