@@ -24,10 +24,10 @@
             <xpath expr="//page[@name='components']//field[@name='move_raw_ids']/list" position="attributes">
                 <attribute name="limit">200</attribute>
             </xpath>
-            <xpath expr="//field[@name='lot_ids'][starts-with(@help, 'Displays the consumed')]" position="attributes">
+            <xpath expr="//page[@name='components']//field[@name='move_raw_ids']/list/field[@name='lot_ids']" position="attributes">
                 <attribute name="string">Lot/Serial</attribute>
             </xpath>
-            <xpath expr="//field[@name='lot_ids'][starts-with(@help, 'Displays the produced')]" position="attributes">
+            <xpath expr="//page[@name='finished_products']//field[@name='move_byproduct_ids']/list/field[@name='lot_ids']" position="attributes">
                 <attribute name="string">Lot/Serial</attribute>
             </xpath>
         </field>
