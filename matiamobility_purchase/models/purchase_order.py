@@ -98,6 +98,8 @@ class PurchaseOrder(models.Model):
                 line.move_ids.filtered(lambda m: m.is_subcontract)
                 .move_orig_ids.production_id
             )
+            if line_mos and all(mo.state == "done" for mo in line_mos):
+                continue
             group = line_mos[:1].production_group_id
             try:
                 line_qty = line.product_uom_id._compute_quantity(
