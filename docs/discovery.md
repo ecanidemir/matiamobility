@@ -1046,3 +1046,20 @@
   29960 staging'de elle iptal edildi (qty_received 0, done yok).
 - Siradaki: kullanici 150->147 geri transferi staging'de yapar, birlikte kontrol;
   sonra prod `Update now` + purchase 1.6.1 Upgrade (ayri onayli).
+
+## PO tasi 1.7.0 taslak/RFQ hedef (2026-11-12, staging GECER - prod bekliyor)
+
+- Istek: RFQ/RFQ-sent/onayli PO'lar arasi transfer; ozellikle yeni tedarikciye
+  yeni taslak PO'ya tasima. Kaynak draft/sent/purchase, hedef draft/sent/purchase
+  oldu (`1c59dd6`, 1.7.0). `to approve/done/cancel` iki yonde de reddedilir.
+- Davranis: taslak/sent hedefte satir buyur/olustur, zincir kontrolu atlanir
+  (zincir hedefin onayinda kurulur); vendor yine tasima aninda BOM'a eklenir.
+  Sent kaynak draft gibi unlink olur (hareketi yok). MO dalinda sent guard'i da
+  draft koluna alindi.
+- Reviewer 2 MUST-FIX kapatildi: TR msgstr'de dusen 2. `%s` (TR'de TypeError
+  verirdi) + draft daldaki olu vendor blogu kaldirildi (tek paylasilan blok).
+- Staging Upgrade temiz (1.7.0). Rollback'li: T5 onayli->taslak (kaynak cancel,
+  hedef 6.0 movesiz; hedef onayinda MO yeni vendor'lu confirmed), T6 taslak->taslak,
+  T7 taslak->onayli buyutme (1->6). `to approve` reddi kodda (UI testi yok).
+- Siradaki: kullanici 150->147 geri transferi staging'de yapar, birlikte kontrol;
+  sonra prod `Update now` + purchase 1.7.0 Upgrade (ayri onayli, 1.6.1 atlanir).
