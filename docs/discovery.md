@@ -1170,3 +1170,21 @@
   buyume adayi saglam, 00347 sessiz.
 - Siradaki (ayri onayli): prod Update now + purchase 1.8.3 Upgrade. Sonrasi
   00347: wizard pay penceresi -> Onayla -> fazla gider, buyume yok.
+
+## Cift-satir cozumu 1.8.4 (2026-11-12, staging GECER - prod Upgrade bekliyor)
+
+- Sikayet (prod): RES/26-00371 Onayla'da "M3L2LN20 2 satirla eslesiyor".
+  Kok neden: ayni lazer parcayi tek-bilesenli BOM'la kullanan IKI AKTIF satir
+  varmis (PO/26-00062: 216 M3L2BN30 x32 + 218 M3L2BN20 x30, ikisi de assigned;
+  kullanicinin "1 aktif + 1 iptal" tespiti dogrulanmadi). Tarama komponentten
+  gidince ikisini de bulup blokluyordu.
+- Duzeltme (`7213c78`, 1.8.4): `_resolve_line` — hareketin uretim grubundan
+  MO'ya, MO'dan satirin fason giris hareketine zincirle eslesir; grupsuzsa
+  tarama + olu-satir filtresi (0 miktar / tumu iptal elenir). Coklu-eslesme
+  mesaji artik PO adini soyler.
+- Dogrulama: lint strict 0/0, reviewer kritik yok. Staging canli prova
+  (rollback'li): ayni desen (M3L2BN20 x5 + M3L2BN30 x7, tek PO): +2 fazlalik
+  dogru satirda aday (M3L2BN20, delta 2.0), blok 0 (eski kod bloklardi).
+- Not: prod diskte 1.8.3 kod, DB'de 1.8.0 kayitli (Update now cekmis, Upgrade
+  bekliyor) — view/i18n degisiklikleri icin Apps Upgrade sart. Siradaki
+  (ayri onayli): prod panel Update now + purchase 1.8.4 Upgrade.
