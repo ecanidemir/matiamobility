@@ -1156,3 +1156,17 @@
 - Siradaki (ayri onayli): prod panel Update now + purchase 1.8.2 Upgrade.
   Acik soru: stock-grubu wizard ACL satirlari olu yetki (guard Purchase/MRP
   istiyor) - temizlik mi stock manager istisnasi mi, kullanici karari.
+
+## Uyar-gec finali (2026-11-12, staging GECER - prod Upgrade bekliyor)
+
+- Duzeltme (kullanici): adet-disi = uyar + GECIS (blok degil), buyutme yok;
+  Adet = buyutme aynen. Onceki `429b9dd` (hepsine warn-only) YANLIS kapsamdi,
+  `a5b332b` dogrusu: Units buyume + mm pay-gecis + satir-bazli PO cozumu.
+- Kod 19.0.1.8.3 (pushlandi): `_collect` satir-bazli cozum + Units disi
+  `allowance` adayi; confirm pay satirlari chatter'la gecer, buyume satirlari
+  eski akis. View notr baslik + pay bandi + is_allowance/order_id kolonlari.
+- Dogrulama: lint 0/0 (tek uyari baska oturumun purchase_order satiri),
+  py_compile temiz. Staging 1.8.3 Upgrade temiz; kurulu kodla 00345 Units
+  buyume adayi saglam, 00347 sessiz.
+- Siradaki (ayri onayli): prod Update now + purchase 1.8.3 Upgrade. Sonrasi
+  00347: wizard pay penceresi -> Onayla -> fazla gider, buyume yok.
