@@ -66,6 +66,65 @@ class MrpProduction(models.Model):
             if order.manual_duration < 0:
                 raise ValidationError(_("Manual time cannot be negative."))
 
+    @api.depends(
+        "state", "reservation_state", "date_start", "move_raw_ids",
+        "move_raw_ids.state", "move_raw_ids.product_uom_qty",
+        "move_raw_ids.product_uom", "move_raw_ids.location_id",
+        "move_raw_ids.forecast_availability",
+        "move_raw_ids.forecast_expected_date",
+    )
+    def _compute_components_availability(self):
+        """Downgrade forecast-based 'available' without free stock.
+
+        Core trusts reservations and warehouse-wide forecasts, which count
+        quarantine (NCR) locations and stale incoming receipts. Recheck every
+        open storable move against free stock (on-hand minus reserved) under
+        the move's own source location — NCR siblings are naturally excluded.
+        Only bare 'available' is downgraded; dated 'expected'/'late' and
+        empty states are left to core. Quant changes reach this compute
+        indirectly through the core forecast fields above. Lot-level detail is
+        intentionally coarse here; the produce wizard enforces per-lot cover.
+
+        @return: None (writes computed fields).
+        """
+        super()._compute_components_availability()
+        # Sudo on purpose: quantity totals only, location hierarchy already
+        # scopes the company; no record content is exposed.
+        quant_model = self.env["stock.quant"].sudo()
+        for mo in self:
+            if mo.components_availability_state != "available":
+                continue
+            if "subcontractor_id" in mo._fields and mo.subcontractor_id:
+                continue
+            for move in mo.move_raw_ids.filtered(
+                lambda m: m.state not in ("done", "cancel")
+            ):
+                product = move.product_id
+                if not product or not move.is_storable:
+                    continue
+                if move.is_inventory:
+                    continue
+                if not move.location_id or move.location_id.usage != "internal":
+                    continue
+                need = move.product_uom._compute_quantity(
+                    move.product_uom_qty, product.uom_id, rounding_method="HALF-UP"
+                )
+                if product.uom_id.compare(need, 0.0) <= 0:
+                    continue
+                quants = quant_model.search(
+                    [
+                        ("product_id", "=", product.id),
+                        ("location_id", "child_of", move.location_id.id),
+                    ]
+                )
+                free = sum(quants.mapped("quantity")) - sum(
+                    quants.mapped("reserved_quantity")
+                )
+                if product.uom_id.compare(free - need, 0.0) < 0:
+                    mo.components_availability_state = "unavailable"
+                    mo.components_availability = _("Not Available")
+                    break
+
     def _lot_domain(self):
         """Limit lot searches to this order's product and company scope.
 

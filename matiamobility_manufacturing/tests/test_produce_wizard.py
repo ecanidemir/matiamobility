@@ -486,3 +486,36 @@ class TestProduceWizard(TransactionCase):
             }
         )
         self.assertFalse(new_move.picked)
+
+    def test_19_quarantine_stock_not_available(self):
+        """Stock in a sibling (quarantine) location must not read available."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        quarantine = self.env["stock.location"].create(
+            {
+                "name": "TEST QUARANTINE",
+                "location_id": mo.location_src_id.location_id.id,
+                "usage": "internal",
+            }
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, quarantine, 5.0
+        )
+        mo.action_confirm()
+        self.assertEqual(mo.components_availability_state, "unavailable")
+        # Prove the test is meaningful: core forecast DOES see the sibling
+        # stock (otherwise the test would pass without the override).
+        self.assertGreaterEqual(
+            move.forecast_availability, move.product_uom_qty
+        )
+
+    def test_20_stocked_mo_stays_available(self):
+        """A fully stocked order keeps the core available verdict."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, mo.location_src_id, 2.0
+        )
+        mo.action_confirm()
+        mo.action_assign()
+        self.assertEqual(mo.components_availability_state, "available")
