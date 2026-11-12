@@ -519,3 +519,21 @@ class TestProduceWizard(TransactionCase):
         mo.action_confirm()
         mo.action_assign()
         self.assertEqual(mo.components_availability_state, "available")
+
+    def test_21_line_forecast_ignores_quarantine(self):
+        """Line forecast is capped at free stock on the move location."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        quarantine = self.env["stock.location"].create(
+            {
+                "name": "TEST QUARANTINE 2",
+                "location_id": mo.location_src_id.location_id.id,
+                "usage": "internal",
+            }
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, quarantine, 5.0
+        )
+        mo.action_confirm()
+        move.invalidate_recordset(["forecast_availability"])
+        self.assertEqual(move.forecast_availability, 0.0)

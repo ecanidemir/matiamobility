@@ -18,6 +18,10 @@ component has no stock (staging WHUS/MO/26-00071, N1LBRN20).
 The increase check lives in ``write`` (not ``@api.constrains``): constrains
 cannot reliably see pre-write values via ``_origin`` after the write, while
 ``write`` reads the old values before calling super.
+
+The forecast clamp below fixes the line-level widget: core builds it from
+warehouse-wide forecasts that count quarantine (NCR) stock, so an unreserved
+line can read fully covered with nothing free on its own shelf.
 """
 
 from odoo import _, api, models
@@ -168,3 +172,50 @@ class StockMove(models.Model):
                     vals["picked"] = False
                     vals["manual_consumption"] = False
         return super().create(vals_list)
+
+    @api.depends(
+        "product_id", "product_qty", "picking_type_id", "quantity", "priority",
+        "state", "product_uom_qty", "location_id",
+        "raw_material_production_id",
+    )
+    def _compute_forecast_information(self):
+        """Clamp bare-available forecasts to free stock on the own shelf.
+
+        Core builds the line widget from warehouse-wide forecasts that count
+        quarantine (NCR) locations, so an unreserved line can read fully
+        covered with nothing free at its source location. After super, for MO
+        component lines without an expected date (bare 'available'), cap the
+        forecast at free stock (on-hand minus reserved) under the move's own
+        source location. Dated expectations, reservations (assigned), picks
+        and non-component moves are untouched.
+
+        @return: None (writes computed fields).
+        """
+        super()._compute_forecast_information()
+        quant_model = self.env["stock.quant"].sudo()
+        for move in self:
+            if not move.raw_material_production_id:
+                continue
+            if move.forecast_expected_date:
+                continue
+            if move.state not in ("confirmed", "waiting"):
+                continue
+            if self._matia_consume_guard_skips(move):
+                continue
+            product = move.product_id
+            demand = move.product_uom._compute_quantity(
+                move.product_uom_qty, product.uom_id, rounding_method="HALF-UP"
+            )
+            if product.uom_id.compare(demand, 0.0) <= 0:
+                continue
+            quants = quant_model.search(
+                [
+                    ("product_id", "=", product.id),
+                    ("location_id", "child_of", move.location_id.id),
+                ]
+            )
+            free = sum(quants.mapped("quantity")) - sum(
+                quants.mapped("reserved_quantity")
+            )
+            if product.uom_id.compare(free, move.forecast_availability) < 0:
+                move.forecast_availability = max(free, 0.0)

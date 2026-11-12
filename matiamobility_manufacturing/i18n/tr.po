@@ -677,6 +677,12 @@ msgstr "Bu emirde Oluştur butonu ile üretilen lot/seriler; Temizle yalnız kul
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
+msgid "Not Available"
+msgstr "Mevcut değil"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/models/mrp_production.py:0
 msgid "Removed %(names)s: not in Matia format, so it cannot stay on this order."
 msgstr "%(names)s kaldırıldı: Matia formatında değil, bu emirde kalamaz."
 
