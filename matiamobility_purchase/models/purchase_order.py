@@ -435,8 +435,10 @@ class PurchaseOrderLine(models.Model):
                 body=_("Line %s moved to in-house manufacturing (will not be received): %s")
                 % (finished.display_name, mo.name),
             )
+            self.write({"product_qty": 0.0})
             remaining = order.order_line.filtered(
                 lambda l, sid=self.id: l.id != sid and not l.display_type
+                and l.product_qty != 0.0
             )
             if not remaining:
                 order.button_cancel()
@@ -458,7 +460,10 @@ class PurchaseOrderLine(models.Model):
         cancelling it keeps the source order from still expecting the
         quantity). Cancelled moves are then removed from the pickings so
         no dead rows remain; the chatter keeps the audit trail. Other
-        lines' chains are never touched, even when BOMs share components.
+        lines' chains are never touched, even when BOMs share components:
+        open moves of other lines sitting in a shared picking are
+        sheltered into a fresh draft picking (group-detached) before the
+        MO cancel, because the standard MO cancel takes whole pickings.
         Guards first (any done receipt blocks; done RES blocks only the
         not-yet-returned net quantity; any done raw consumption or produced
         qty blocks), then cancels.
@@ -559,17 +564,62 @@ class PurchaseOrderLine(models.Model):
                         _("Components for %s have already been sent to the subcontractor (done RES); please return them manually first.")
                         % finished.display_name
                     )
-        for mo in sub_mos.filtered(lambda m: m.state != "cancel"):
-            mo.action_cancel()
         own_moves = self.move_ids.filtered(
             lambda m: m.state not in ("done", "cancel")
         )
+        cancel_set = (
+            (chain_raw | orphans).filtered(lambda m: m.state not in ("cancel", "done"))
+            | own_moves
+        )
+        # The MO cancel below cascades to whole pickings linked by
+        # production group, so a shared RES picking would take other
+        # lines' pending moves down with it. Move those survivors to a
+        # fresh draft picking first, detached from the group so the
+        # cascade cannot reach them; the origin stays so the shortage
+        # tracking still sees them as pending supply.
+        relocated_names = []
+        at_risk = sub_mos.picking_ids.filtered(
+            lambda p: p.state not in ("done", "cancel")
+        )
+        for picking in at_risk:
+            survivors = picking.move_ids.filtered(
+                lambda m: m.id not in cancel_set.ids
+                and m.state not in ("cancel", "done")
+            )
+            if not survivors:
+                continue
+            new_picking = self.env["stock.picking"].create(
+                {
+                    "picking_type_id": picking.picking_type_id.id,
+                    "location_id": picking.location_id.id,
+                    "location_dest_id": picking.location_dest_id.id,
+                    "origin": picking.origin,
+                    "company_id": picking.company_id.id,
+                }
+            )
+            survivors.write(
+                {
+                    "picking_id": new_picking.id,
+                    "production_group_id": False,
+                }
+            )
+            survivors.mapped("move_line_ids").write({"picking_id": new_picking.id})
+            relocated_names.append(
+                "%s (%s)" % (new_picking.name, ", ".join(survivors.mapped("product_id.display_name")))
+            )
+        for mo in sub_mos.filtered(lambda m: m.state != "cancel"):
+            mo.action_cancel()
         for move in (chain_raw | orphans).filtered(
             lambda m: m.state not in ("cancel", "done")
         ):
             move._action_cancel()
         for move in own_moves:
             move._action_cancel()
+        if relocated_names:
+            order.message_post(
+                body=_("Pending moves of other lines were sheltered in %s before the conversion.")
+                % (", ".join(relocated_names))
+            )
         removed = (chain_raw | orphans | own_moves).filtered(
             lambda m: m.state == "cancel"
         )
@@ -755,6 +805,7 @@ class PurchaseOrderLine(models.Model):
             self.write({"product_qty": 0.0})
             remaining = source.order_line.filtered(
                 lambda l, sid=self.id: l.id != sid and not l.display_type
+                and l.product_qty != 0.0
             )
             if not remaining:
                 source.button_cancel()

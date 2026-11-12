@@ -730,3 +730,9 @@ msgstr "%s ürününün iptal edilen hareketleri transferlerden kaldırıldı."
 #: code:addons/matiamobility_purchase/models/purchase_order.py:0
 msgid "Cancelled moves of %s could not be removed (missing rights); they remain cancelled."
 msgstr "%s ürününün iptal edilen hareketleri kaldırılamadı (yetki yok); iptal olarak duruyor."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Pending moves of other lines were sheltered in %s before the conversion."
+msgstr "Diğer satırların bekleyen hareketleri dönüşüm öncesinde %s fişine taşındı."
