@@ -1086,3 +1086,17 @@
   147 zinciri iptal (giris+MO+RES) + satir 0->34 ile 34 acik talebe kuruldu
   (yeni giris 51227 + MO 00722 + RES 51230, hepsi 34).
 - Simdi 147->150 testi temiz sartlarda yapilabilir: beklenen 147->0, 150->0+34=34.
+
+## Fiyat duzeltmesi 1.7.2 (2026-11-12, staging GECER)
+
+- Sikayet: wizard'da 35 girilmesine ragmen hedef satir 30'da kaldi. Kok neden:
+  buyutme dali fiyati hic yazmiyordu (yalniz yeni satirda kullaniliyordu).
+- Duzeltme (`ba53deb`, 1.7.2): wizard fiyati buyutmede de yazilir; wizard
+  varsayilani mevcut hedef satir fiyati (degistirilmezse surpriz yok), yoksa
+  supplierinfo. Chatter'a fiyatli not ("... at price 35.0 TRY").
+  Reviewer kritik bulmadi; 2 oneri uygulandi (UoM-eslesmeli varsayilan, hedef
+  degisince stale fiyat sifirlanir).
+- Re-test rollback'li: T-P1 acik 35 -> hedef 15.0 @35 + fiyatli chatter + kaynak 0;
+  T-P2 dokunulmazsa varsayilan 35, fiyat korunur.
+- Not: gercek 150/1556 satiri hala 30 (transfer eski kodla oldu). UI'dan 35
+  yapilabilir veya soylenirse shell ile yazilir.
