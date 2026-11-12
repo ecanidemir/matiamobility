@@ -1188,3 +1188,69 @@
 - Not: prod diskte 1.8.3 kod, DB'de 1.8.0 kayitli (Update now cekmis, Upgrade
   bekliyor) — view/i18n degisiklikleri icin Apps Upgrade sart. Siradaki
   (ayri onayli): prod panel Update now + purchase 1.8.4 Upgrade.
+
+## MO tuketim guard 1.2.1 (2026-11-12, staging GECER - prod bekliyor)
+
+- Istek: Components'ta tuketilen miktar elle artirilabiliyordu. Cozum
+  `matiamobility_manufacturing` 1.2.1 (`6fba5ed`): `stock.move.write`
+  artisi eldeki stokla karsilastirir (child_of, rezerve dusulmez), yetmezse
+  ValidationError; azaltma serbest, create denetlenmez (stoksuz onay korunur).
+  Sifir miktarda `picked/manual` temizlenir (sifir-satir rezervi korlestirmesin).
+- Ders: artis tespiti `@api.constrains` + `_origin` ile YAPILAMAZ (write sonrasi
+  origin de yeni degeri gosterdi, shell ile kanitli) -> eski deger write'ta
+  super oncesi okunur (errors-log + Mem0'da).
+- Staging WHUS/MO/26-00071: E1MTRN01 125 satirlik siskinlik 1 satira + qty 1.0'a
+  indirildi; N1LBRN20 qty 0 + `picked=False` (stok 0, 2 birim 72/73'te rezerve).
+  Son durum: res `confirmed`, avail `Not Available`, Check availability gorunur.
+  UI testi kullanicida GECER (30 artisi blok mesaji, Discard ile temiz).
+- MCP notu: per-instance araclar UUID dogrulamasinda takiliyor (Cloudpepper
+  ID'leri reddediyor) -> panel Update now + SSH/shell fallback (errors-log'da).
+- Siradaki (ayri onayli): prod Update now + manufacturing 1.2.1 Upgrade + ayni
+  iki satirin prod karsiligi (staging referans, state karsilastirmali).
+
+## Hayalet rezervasyon temizligi (2026-11-12, staging+prod GECER)
+
+- Kapsam: acik emirlerde `assigned` ama fiziki stok yetmeyen satirlar. Taramada
+  fasonlar haric 5 emir cikti (72, 73 + WHTR 01885/86/89); prod'da ayrica 71 ve
+  75'te ayni desen (74'te N1LBRN20 yoktu).
+- Duzeltme: qty 0 + `picked/manual=False` + unreserve -> `confirmed`, rozet
+  `unavailable`. E1MTRN01 (stok yeterli) ve benzerlerine dokunulmadi.
+- YANLIS-ALARM duzeltmesi: ilk turda `is_storable=False` ambalaj satirlari da
+  cozulmustu (N1FTTR05/PGRNxx: `consu` + stok-takipsiz, stoksuz assign NORMAL).
+  Guard kodunda bu filtre vardi, shell scriptte yoktu -> `action_assign` ile
+  geri alindi (staging + prod). Ders errors-log + Mem0'da. 74 bastan beri
+  dogruymus (etiket kullanmiyor).
+- Final: staging 0 hayalet, prod 0 hayalet. 71/72/73/75 `confirmed` +
+  `unavailable` (N1LBRN20 bekleniyor), 74 `assigned` + `available` (dogru).
+- Acik soru (is karari): N1LBRN20 etiketleri WHTR'de 100 adet duruyor, WHUS'ta
+  0. Transfer mi, sayim duzeltmesi mi? Depo teyidi bekleniyor.
+
+## Lot/Serial sutunu + seri baglama (2026-11-12, staging+prod GECER)
+
+- Istek: Lot/Serial sutunu hep gorunsun. Cozum 1.2.2 (`1fe02dd`): `optional`
+  attribute kaldirildi (sutun kapatilamaz); `show_lot_ids` kosulu aynen
+  (takipsiz bilesende gizli kalir, dogru davranis).
+- Hucre-boslugu kok nedeni: goc replay'i rezerv satirlarini lotsuz yazmis
+  (staging 72'de 92 satir). Seriler stokta bos dururken satir bostu.
+  Cozum: unreserve + `action_assign` (cekirdek bos serileri kendi baglar).
+  Staging 72 lotsuz 92->0 (E1MTRN01 -> 2452122); prod 72 lotsuz 0 (E1MTRN01 ->
+  2452118). Emirler `confirmed` + Not Available (N1LBRN20 haneli durust tablo).
+- 74 notu: ilk `assigned` gorunumu NCR karantinadaki bosta stok yuzundenmiss
+  (LIKE'li sayim yaniltir, `child_of` dogru olcut). E1BTRN03 (2 adet) +
+  P2CPAS32 (1 adet) WHUS/Stock'ta gercekten yok; Ekim'den 50 adetlik acik
+  giris fisi var (satin alma takip etmeli). Rozet forecast yuzunden
+  `available` diyor ama rezervasyon (`confirmed`) ve Uret kapisi durust.
+- 1.2.4 (`e89b0c9`, staging GECER): satir forecast'u da NCR-kor + rozet
+  duzeltmesi + dusen `tr.po` girdisi iade (baska oturumun merge'i dusurmustu).
+  72 E1BTRN satiri forecast 0.0/tarihsiz, emir `confirmed` + `unavailable`.
+  Prod'da Update now + Upgrade 1.2.4 bekliyor.
+- Oturum kapanisi (2026-11-12): tum teknik basliklar kapali; acik kalanlar
+  is karari (N1LBRN20 transferi, 50 adet E1BTRN03 fisi takibi) + test
+  suitinin kosturulmasi.
+
+## PO transfer + RES saglamlastirma (2026-11-12, prod GECER - restart bekliyor)
+
+- PO/26-00082 fason->ic uretim: 156/157 satir transfer butonuyla MO/26-01879 + MO/26-01881 taslak MO'ya tasindi (SBC 00638/00639 cancel, satirlar 0'landi).
+- Bulgu zinciri (purchase 1.8.5->1.9.0): iade-dusumsuz guard (net bakiye), done-hareket cancel patlamasi, MO-dali sifirlama eksigi, paylasimli-fis cascade katliami (shelter + grup-restore), bitmis-MO hayalet talebi (skip), birlesik-origin korlugu (`=like PO,%`), hazir fise ekleme (overlap'li secim, buyutme yalniz draft). Tum pushlandi, reviewer temiz, lint 0.
+- 82 son durum: 377 iptal, 353 hazir (5 eski + 2 yeni: 1x M3H2LN21, 28x M3S1BN02; 1823 36->37 buyumus). Kopya/hayalet temizlandi.
+- ACIK: servis Restart (panel, 1.9.0 tum worker'lara gecsin - son basis bayat worker'a dustu, sonuc dogru); 353 onayi depoda; Stock -160 sayimda kapanacak.
