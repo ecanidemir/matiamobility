@@ -26,9 +26,11 @@
             </xpath>
             <xpath expr="//page[@name='components']//field[@name='move_raw_ids']/list/field[@name='lot_ids']" position="attributes">
                 <attribute name="string">Lot/Serial</attribute>
+                <attribute name="optional"></attribute>
             </xpath>
             <xpath expr="//page[@name='finished_products']//field[@name='move_byproduct_ids']/list/field[@name='lot_ids']" position="attributes">
                 <attribute name="string">Lot/Serial</attribute>
+                <attribute name="optional"></attribute>
             </xpath>
         </field>
     </record>
