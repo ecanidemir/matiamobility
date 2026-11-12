@@ -1138,3 +1138,21 @@
 - Staging Upgrade temiz (1.8.0, 0 Traceback). Re-test rollback'li: kaynak
   hareket 1->0, picking bosaldi, chatter akisi hatasiz, kaynak 0.
 - Siradaki: prod `Update now` + purchase 1.8.0 Upgrade (ayri onayli).
+
+## Over-supply final kapsam (2026-11-12, staging GECER - prod Upgrade bekliyor)
+
+- Karar (kullanici): Adet-disi birimde uyari+ENGELLEME, buyutme yok; Adet'te
+  eski buyutme akisi aynen. Merged-origin'e takilma kalkti (standart Odoo
+  birlestirmesi; satir-bazli cozum sart).
+- Kod (`429b9dd`, pushlandi, 19.0.1.8.2): `_resolve_order` (move ->
+  production_group -> SBC -> IN -> PO; grupsuzda tek-origin fallback) +
+  Units-kapisi + buyutme matematigi 1.7.3'ten aynen. Reviewer MUST-FIX yok;
+  benim yakaladigim eksik `UserError` import'u eklendi (errors-log'da).
+- Dogrulama: lint strict 0/0, py_compile temiz. Prod verisiyle salt-okunur
+  prova: 30169/30188 PO/26-00146'ya cozuldu, mm kapisinda bloklandi, aday 0,
+  merged-blok yok. Staging 1.8.0->1.8.2 Upgrade temiz; kurulu kodla
+  RES/26-00345: M3C2TN06 Units 76->82 extra 6, PO/26-00149 dogru cozuldu
+  (tarihi dogru buyutmeyle birebir).
+- Siradaki (ayri onayli): prod panel Update now + purchase 1.8.2 Upgrade.
+  Acik soru: stock-grubu wizard ACL satirlari olu yetki (guard Purchase/MRP
+  istiyor) - temizlik mi stock manager istisnasi mi, kullanici karari.
