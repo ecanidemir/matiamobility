@@ -606,8 +606,8 @@ msgstr "Bu satır artık taşınamaz (SA durumu: %s)."
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/purchase_order.py:0
-msgid "Target PO %s is not confirmed (state: %s)."
-msgstr "Hedef SA %s onaylı değil (durum: %s)."
+msgid "Target PO %s must be a draft, sent or confirmed order (state: %s)."
+msgstr "Hedef SA %s taslak, gönderilmiş veya onaylı bir emir olmalı (durum: %s)."
 
 #. module: matiamobility_purchase
 #. odoo-python

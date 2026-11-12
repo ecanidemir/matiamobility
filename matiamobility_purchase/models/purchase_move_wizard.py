@@ -36,7 +36,7 @@ class PurchaseMoveWizard(models.TransientModel):
         "purchase.order",
         string="Target PO",
         ondelete="cascade",
-        domain="[('state', '=', 'purchase')]",
+        domain="[('state', 'in', ('draft', 'sent', 'purchase'))]",
     )
     price_unit = fields.Float(string="Unit Price", digits="Product Price")
     date_planned = fields.Datetime(

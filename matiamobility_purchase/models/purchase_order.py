@@ -329,7 +329,7 @@ class PurchaseOrderLine(models.Model):
     def _compute_x_movable_to_po(self):
         """Flag lines that can move to another purchase order.
 
-        Any product line on a draft or confirmed order can move; a
+        Any product line on a draft, sent or confirmed order can move; a
         BOM-less normal product moves receipt-only (no manufacturing
         chain), so neither a BOM nor the conversion blocklist is
         required here. The in-house option stays behind its own flag.
@@ -340,18 +340,19 @@ class PurchaseOrderLine(models.Model):
             line.x_movable_to_po = bool(
                 line.product_id
                 and not line.display_type
-                and line.order_id.state in ("draft", "purchase")
+                and line.order_id.state in ("draft", "sent", "purchase")
             )
 
     def action_convert_to_mo(self):
         """Move this subcontract line to a draft manufacturing order.
 
-        Draft PO: the line is unlinked (no chain exists yet). Confirmed PO:
-        only untouched chains are converted (no done receipt/RES/production);
-        the line's moves are cancelled in place because a confirmed line
-        cannot be unlinked, and the converted line stays on the cancelled PO
-        as an audit trace. A PO left without lines is cancelled. Missing
-        BOMs are auto-copied on first use (never converted in place).
+        Draft or sent PO: the line is unlinked (no chain exists yet).
+        Confirmed PO: only untouched chains are converted (no done
+        receipt/RES/production); the line's moves are cancelled in place
+        because a confirmed line cannot be unlinked, and the converted
+        line stays on the cancelled PO as an audit trace. A PO left
+        without lines is cancelled. Missing BOMs are auto-copied on
+        first use (never converted in place).
 
         @return: window action opening the new manufacturing order.
         """
@@ -359,7 +360,7 @@ class PurchaseOrderLine(models.Model):
         if self.display_type or not self.product_id:
             raise UserError(_("Only product lines can be converted to in-house manufacturing."))
         order = self.order_id
-        if order.state not in ("draft", "purchase"):
+        if order.state not in ("draft", "sent", "purchase"):
             raise UserError(
                 _("This line can no longer be converted (PO state: %s).") % order.state
             )
@@ -407,7 +408,7 @@ class PurchaseOrderLine(models.Model):
         if finished.uom_id.compare(mo_qty, 0.0) <= 0:
             raise UserError(_("Quantity to convert is zero; no action taken."))
 
-        if order.state == "draft":
+        if order.state == "draft" or order.state == "sent":
             order_name = order.name
             company = order.company_id
             order_id = order.id
@@ -550,7 +551,7 @@ class PurchaseOrderLine(models.Model):
         self.ensure_one()
         if self.display_type or not self.product_id:
             raise UserError(_("Only product lines can be moved."))
-        if self.order_id.state not in ("draft", "purchase"):
+        if self.order_id.state not in ("draft", "sent", "purchase"):
             raise UserError(
                 _("This line can no longer be moved (PO state: %s).")
                 % self.order_id.state
@@ -564,7 +565,7 @@ class PurchaseOrderLine(models.Model):
         }
 
     def action_move_to_other_po(self, target_po, price_unit=0.0, date_planned=False):
-        """Move this full line to another confirmed purchase order.
+        """Move this full line to another purchase order.
 
         Two paths share the guards and the target grow-or-create step:
 
@@ -577,7 +578,9 @@ class PurchaseOrderLine(models.Model):
           procurement builds plain receipt moves on the target.
 
         The target line is grown when the same product already exists
-        there, otherwise a new line is created.
+        there, otherwise a new line is created. The target may be a
+        draft/sent RFQ (its chain forms when it is confirmed) or an
+        already confirmed order (its chain forms immediately).
 
         @param target_po: ``purchase.order`` destination (single).
         @param price_unit: unit price for a newly created target line.
@@ -588,7 +591,7 @@ class PurchaseOrderLine(models.Model):
         if self.display_type or not self.product_id:
             raise UserError(_("Only product lines can be moved to another PO."))
         source = self.order_id
-        if source.state not in ("draft", "purchase"):
+        if source.state not in ("draft", "sent", "purchase"):
             raise UserError(
                 _("This line can no longer be moved (PO state: %s).")
                 % source.state
@@ -597,9 +600,9 @@ class PurchaseOrderLine(models.Model):
             raise UserError(_("Select the target purchase order."))
         if target_po.id == source.id:
             raise UserError(_("Source and target purchase orders must differ."))
-        if target_po.state != "purchase":
+        if target_po.state not in ("draft", "sent", "purchase"):
             raise UserError(
-                _("Target PO %s is not confirmed (state: %s).")
+                _("Target PO %s must be a draft, sent or confirmed order (state: %s).")
                 % (target_po.name, target_po.state)
             )
         if target_po.company_id.id != source.company_id.id:
@@ -692,25 +695,16 @@ class PurchaseOrderLine(models.Model):
             )
             if not remaining:
                 source.button_cancel()
-            if sub_bom:
-                self.env["purchase.order.line"]._refresh_subcontract_chain(
-                    target_po, target_line
-                )
-            else:
-                self.env["purchase.order.line"]._refresh_receipt_chain(
-                    target_po, target_line
-                )
-        else:
-            if sub_bom:
-                blocked = conversion_block_reason(source.company_id, finished)
-                if blocked:
-                    raise UserError(blocked)
-                if vendor and vendor.id not in sub_bom.subcontractor_ids.ids:
-                    sub_bom.write({"subcontractor_ids": [(4, vendor.id)]})
-                    source.message_post(
-                        body=_("Vendor %s added to subcontract BOM %s for PO transfer.")
-                        % (vendor.display_name, sub_bom.display_name),
+            if target_po.state == "purchase":
+                if sub_bom:
+                    self.env["purchase.order.line"]._refresh_subcontract_chain(
+                        target_po, target_line
                     )
+                else:
+                    self.env["purchase.order.line"]._refresh_receipt_chain(
+                        target_po, target_line
+                    )
+        else:
             source_name = source.name
             source_id = source.id
             line_qty = self.product_qty
@@ -777,14 +771,15 @@ class PurchaseOrderLine(models.Model):
                 and l.product_id.id == finished.id
                 and l.product_uom_id.id == line_uom.id
             )
-            if sub_bom:
-                self.env["purchase.order.line"]._refresh_subcontract_chain(
-                    target_po, moved
-                )
-            else:
-                self.env["purchase.order.line"]._refresh_receipt_chain(
-                    target_po, moved
-                )
+            if target_po.state == "purchase":
+                if sub_bom:
+                    self.env["purchase.order.line"]._refresh_subcontract_chain(
+                        target_po, moved
+                    )
+                else:
+                    self.env["purchase.order.line"]._refresh_receipt_chain(
+                        target_po, moved
+                    )
         return {
             "type": "ir.actions.act_window",
             "res_model": "purchase.order",
