@@ -6,8 +6,10 @@ Standard Odoo creates RES transfers (Stock -> Subcontracting) from the
 subcontract BOM when a PO is confirmed, but a return of a RES does not
 re-create the missing outbound. This extension computes
 ``required - net_done - pending`` per component and offers one button
-to complete it: reuse a draft RES if one exists, otherwise open a new
-draft. Assigned pickings are never amended (reservation safety).
+to complete it: reuse a draft RES if one exists, otherwise append to
+the assigned RES already carrying most of the need, otherwise open a
+new draft. Existing reservations are never amended (new moves join as
+confirmed).
 """
 
 from collections import defaultdict
@@ -203,6 +205,32 @@ class PurchaseOrder(models.Model):
         res_pickings = meta.get("res_pickings") or self.env["stock.picking"]
         target = res_pickings.filtered(lambda p: p.state == "draft")[:1]
         if not target:
+            # No draft to reuse: append to the assigned/partially-ready
+            # picking that already carries most of the needed groups
+            # (existing reservations are never amended, new moves join
+            # as confirmed). Only a real group overlap qualifies;
+            # otherwise fall through to a fresh draft picking.
+            comp_groups = meta.get("comp_groups", {})
+            need_groups = {
+                comp_groups[p.id]
+                for p in missing
+                if comp_groups.get(p.id)
+            }
+            if need_groups:
+                candidates = res_pickings.filtered(
+                    lambda p: p.state in ("assigned", "partially_available")
+                )
+
+                def _overlap(p):
+                    pg = set(p.move_ids.mapped("production_group_id").ids)
+                    return len(pg & need_groups)
+
+                ranked = sorted(
+                    candidates, key=lambda p: (_overlap(p), -p.id), reverse=True
+                )
+                if ranked and _overlap(ranked[0]) > 0:
+                    target = ranked[0]
+        if not target:
             ref = res_pickings[:1]
             if ref:
                 picking_type = ref.picking_type_id
@@ -242,7 +270,9 @@ class PurchaseOrder(models.Model):
                 lambda m, p=product: m.product_id.id == p.id
                 and m.state not in ("done", "cancel")
             )[:1]
-            if existing:
+            if existing and target.state == "draft":
+                # Growing is safe only on draft targets; on a ready
+                # picking it would inflate a possibly reserved line.
                 existing.product_uom_qty += product.uom_id._compute_quantity(
                     qty, existing.product_uom, rounding_method="HALF-UP"
                 )

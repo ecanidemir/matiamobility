@@ -1,6 +1,6 @@
 {
     "name": "Matia Purchase",
-    "version": "19.0.1.8.9",
+    "version": "19.0.1.9.0",
     "category": "Matia",
     "summary": "Matia purchase and subcontracting extensions.",
     "description": """
@@ -13,8 +13,9 @@ new outgoing transfer automatically, so the shortage stays in the air.
 
 This module shows the shortage on the purchase order form
 (required - net - pending) and completes it with a single button: it appends
-to a draft Resupply transfer if one exists, otherwise it creates a new draft.
-Ready (assigned) transfers are left untouched.
+to a draft Resupply transfer if one exists, otherwise to the assigned
+transfer already carrying most of the need, otherwise it creates a new draft.
+Existing reservations are never amended.
 
 It also adds two-way conversion: "Produce In-House" on a PO line
 (subcontract -> draft MO) and "Convert to Subcontract" on an MO form
