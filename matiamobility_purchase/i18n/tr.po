@@ -703,3 +703,9 @@ msgstr "%s fazla gönderimi elle işlem gerektiriyor (adet-dışı birim: %s -> 
 #: code:addons/matiamobility_purchase/models/purchase_order.py:0
 msgid "Cancelled moves of %s were removed from the transfers."
 msgstr "%s ürününün iptal edilen hareketleri transferlerden kaldırıldı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Cancelled moves of %s could not be removed (missing rights); they remain cancelled."
+msgstr "%s ürününün iptal edilen hareketleri kaldırılamadı (yetki yok); iptal olarak duruyor."

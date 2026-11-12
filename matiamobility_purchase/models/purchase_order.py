@@ -13,7 +13,7 @@ draft. Assigned pickings are never amended (reservation safety).
 from collections import defaultdict
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools import float_compare
 
 from .common import (
@@ -456,9 +456,11 @@ class PurchaseOrderLine(models.Model):
         top-up RES moves carrying the same production group, and finally
         the line's own receipt moves (including the subcontract receipt:
         cancelling it keeps the source order from still expecting the
-        quantity). Other lines' chains are never touched, even when BOMs
-        share components. Guards first (any done receipt/RES/production
-        blocks), then cancels.
+        quantity). Cancelled moves are then removed from the pickings so
+        no dead rows remain; the chatter keeps the audit trail. Other
+        lines' chains are never touched, even when BOMs share components.
+        Guards first (any done receipt/RES/production blocks), then
+        cancels.
 
         @param order: ``purchase.order`` record (single, confirmed).
         @param finished: ``product.product`` being moved (single).
@@ -534,14 +536,31 @@ class PurchaseOrderLine(models.Model):
                 )
         for mo in sub_mos.filtered(lambda m: m.state != "cancel"):
             mo.action_cancel()
+        own_moves = self.move_ids.filtered(
+            lambda m: m.state not in ("done", "cancel")
+        )
         for move in (chain_raw | orphans).filtered(
             lambda m: m.state != "cancel"
         ):
             move._action_cancel()
-        for move in self.move_ids.filtered(
-            lambda m: m.state not in ("done", "cancel")
-        ):
+        for move in own_moves:
             move._action_cancel()
+        removed = (chain_raw | orphans | own_moves).filtered(
+            lambda m: m.state == "cancel"
+        )
+        if removed:
+            try:
+                removed.unlink()
+            except AccessError:
+                order.message_post(
+                    body=_("Cancelled moves of %s could not be removed (missing rights); they remain cancelled.")
+                    % finished.display_name
+                )
+            else:
+                order.message_post(
+                    body=_("Cancelled moves of %s were removed from the transfers.")
+                    % finished.display_name
+                )
 
     def action_open_move_wizard(self):
         """Open the MO-or-PO destination wizard for this line.
@@ -826,7 +845,9 @@ class PurchaseOrderLine(models.Model):
         """Cancel the untouched receipt moves of a normal PO line.
 
         Only the line's own open moves are cancelled; other lines are
-        never touched. Guards first (any done move blocks).
+        never touched. Cancelled moves are then removed from the picking
+        so no dead rows remain; the chatter keeps the audit trail.
+        Guards first (any done move blocks).
 
         @param finished: ``product.product`` being moved (single).
         @return: None.
@@ -842,10 +863,25 @@ class PurchaseOrderLine(models.Model):
                 _("Line %s already has done moves; please handle it manually first.")
                 % finished.display_name
             )
-        for move in self.move_ids.filtered(
+        own_moves = self.move_ids.filtered(
             lambda m: m.state not in ("done", "cancel")
-        ):
+        )
+        for move in own_moves:
             move._action_cancel()
+        removed = own_moves.filtered(lambda m: m.state == "cancel")
+        if removed:
+            try:
+                removed.unlink()
+            except AccessError:
+                self.order_id.message_post(
+                    body=_("Cancelled moves of %s could not be removed (missing rights); they remain cancelled.")
+                    % finished.display_name
+                )
+            else:
+                self.order_id.message_post(
+                    body=_("Cancelled moves of %s were removed from the transfers.")
+                    % finished.display_name
+                )
 
     @api.model
     def _refresh_subcontract_chain(self, target_po, lines):
