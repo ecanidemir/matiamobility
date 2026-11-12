@@ -368,6 +368,15 @@ class MrpProduction(models.Model):
         nothing reserved. Assign now commits on its own cursor BEFORE the
         pre-checks run; a later pre-check raise can no longer undo it.
 
+        Stuck-picked reset (same decision): core ``stock.move._action_assign``
+        (staging ``stock_move.py:2084``) skips moves with ``picked=True``
+        unless ``force_qty`` is set, so old ``picked=True`` moves without any
+        move lines (leftover manual touches; nothing manual to protect) can
+        never be re-reserved and the pre-check keeps listing them. Such
+        line-less moves are reset to ``picked=False`` right before
+        ``action_assign``; moves WITH lines are untouched so manual data is
+        preserved.
+
         Scope is deliberately narrow: same user and context (no sudo, no
         privilege change), only ``action_assign`` on this order, then an
         explicit ``cr.commit()``. Nothing else is written on that cursor.
@@ -386,11 +395,26 @@ class MrpProduction(models.Model):
         ):
             return
         if getattr(self.pool, "in_test_mode", lambda: False)():
+            stuck = self.move_raw_ids.filtered(
+                lambda m: m.picked
+                and not m.move_line_ids
+                and m.state not in ("done", "cancel")
+            )
+            if stuck:
+                stuck.write({"picked": False})
             self.action_assign()
             return
         with self.pool.cursor() as cr:
             try:
-                self.with_env(self.env(cr=cr)).action_assign()
+                mo_cr = self.with_env(self.env(cr=cr))
+                stuck = mo_cr.move_raw_ids.filtered(
+                    lambda m: m.picked
+                    and not m.move_line_ids
+                    and m.state not in ("done", "cancel")
+                )
+                if stuck:
+                    stuck.write({"picked": False})
+                mo_cr.action_assign()
             except Exception:
                 cr.rollback()
                 raise
