@@ -105,6 +105,30 @@ def _collect_oversupply(env, picking):
             )
             continue
         line, bom, bline = matches[0]
+        # Over-supply growth is Units-only. Component and finished UoMs
+        # must both be exactly the Units reference record: cross-family
+        # conversion (e.g. mm component into Units finished) produces
+        # meaningless growth, and even same-family Pack/Units mixes break
+        # the delta math (per-unit is assumed 1-to-1 below). Anything else
+        # is blocked with a manual-handling note.
+        unit_uom = env.ref("uom.product_uom_unit", raise_if_not_found=False)
+        if (
+            not unit_uom
+            or comp.uom_id.id != unit_uom.id
+            or line.product_id.uom_id.id != unit_uom.id
+        ):
+            blocks.append(
+                _(
+                    "Over-supply of %s needs manual handling "
+                    "(non-unit UoM: %s -> %s)."
+                )
+                % (
+                    comp.display_name,
+                    comp.uom_id.display_name,
+                    line.product_id.uom_id.display_name,
+                )
+            )
+            continue
         blocked_reason = conversion_block_reason(order.company_id, line.product_id)
         if blocked_reason:
             blocks.append(

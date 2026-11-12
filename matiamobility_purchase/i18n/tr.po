@@ -691,3 +691,15 @@ msgstr "%s için taşıma sonrası giriş hareketi bulunamadı; zinciri elle do�
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_move_wizard_form
 msgid "Move to Another PO"
 msgstr "Başka SA'ya Taşı"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Over-supply of %s needs manual handling (non-unit UoM: %s -> %s)."
+msgstr "%s fazla gönderimi elle işlem gerektiriyor (adet-dışı birim: %s -> %s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Cancelled moves of %s were removed from the transfers."
+msgstr "%s ürününün iptal edilen hareketleri transferlerden kaldırıldı."
