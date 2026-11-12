@@ -1100,3 +1100,26 @@
   T-P2 dokunulmazsa varsayilan 35, fiyat korunur.
 - Not: gercek 150/1556 satiri hala 30 (transfer eski kodla oldu). UI'dan 35
   yapilabilir veya soylenirse shell ile yazilir.
+
+## Birlesik-origin uyarisi + mm asiri-buyume duzeltmesi (2026-11-12, prod GECER)
+
+- Sikayet: WHTR/RES/26-00347 Onayla'da "birlesik kaynagi var; fazla gonderimi
+  elle cozun". Kok neden iki katmanli: (a) picking origin 3 parcali
+  (PO/26-00146 + 2 SBC) oldugu icin `_collect_oversupply` bastan blokluyor
+  (bizim kod, standart Odoo onaylar); 41 satirlik tek RES normal fason akisi.
+  (b) Daha agiri: ayni gun 08:21'deki 2 mm buyutme 70x/50x overshoot yapmis
+  (RSBNB010 62->692, RPCSB060 32->82). Sebep: komponent (mm) Adet mamule
+  cevrilip `delta` yerine `delta*per_unit` PO/MO adedine eklenmis.
+- Prod geri alma (shell, verify'li, COMMITTED): MO 1777 692->62 + 1796 82->32
+  (change.production.qty), PO satir 63/82 ayni degerlere, RES move 30169
+  48440->4340 + 30188 4100->1600 (unreserve+yaz+assign). received/produced=0
+  oldugu icin guvenliydi. Chatter duzeltme notlari yazildi (message_post'a
+  ham HTML verilmemeli - plain text + `->`, yoksa escape'leniyor).
+- Kod karari (kullanici): Adet-disi birimde BUYUME YOK, sadece uyari.
+  `matiamobility_purchase` 1.7.3 (`1a2877f`, pushlandi): Units degilse
+  candidate yok + "needs manual handling (non-unit UoM...)" blogu; guard
+  `env.ref("uom.product_uom_unit")` kimligi (factor ayirt etmiyor).
+  Lint strict 0/0, py_compile temiz. Siradaki: staging Update now + 1.7.3
+  Upgrade teyidi, sonra prod Upgrade (ayri onayli).
+- Not: repo'da `purchase_order.py` degisikligi duruyor (baska oturumun,
+  commitlenmedi, dokunulmadi).
