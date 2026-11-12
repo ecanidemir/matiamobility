@@ -125,8 +125,16 @@ class PurchaseOrder(models.Model):
             return {}, {}
 
         Picking = self.env["stock.picking"]
+        # Standard Odoo merges origins ("PO-name,MO-name") on shared
+        # pickings, so match those too; returns carry their own origin
+        # and are reconciled separately via origin_returned_move_id.
         res_pickings = Picking.search(
-            [("origin", "=", self.name), ("company_id", "=", self.company_id.id)]
+            [
+                "|",
+                ("origin", "=", self.name),
+                ("origin", "=like", self.name + ",%"),
+                ("company_id", "=", self.company_id.id),
+            ]
         )
         res_pickings = res_pickings.filtered(
             lambda p: p.picking_type_id.code == "internal"
@@ -523,7 +531,9 @@ class PurchaseOrderLine(models.Model):
         if groups:
             res_pickings = self.env["stock.picking"].search(
                 [
+                    "|",
                     ("origin", "=", order.name),
+                    ("origin", "=like", order.name + ",%"),
                     ("company_id", "=", order.company_id.id),
                 ]
             ).filtered(
@@ -578,8 +588,11 @@ class PurchaseOrderLine(models.Model):
         # lines' pending moves down with it. Move those survivors to a
         # fresh draft picking first, detached from the group so the
         # cascade cannot reach them; the origin stays so the shortage
-        # tracking still sees them as pending supply.
+        # tracking still sees them as pending supply. After the cascade
+        # the group link is restored so the PO Transfers button and later
+        # conversions keep working.
         relocated_names = []
+        relocated_groups = {}
         at_risk = sub_mos.picking_ids.filtered(
             lambda p: p.state not in ("done", "cancel")
         )
@@ -599,6 +612,9 @@ class PurchaseOrderLine(models.Model):
                     "company_id": picking.company_id.id,
                 }
             )
+            for mv in survivors:
+                if mv.production_group_id:
+                    relocated_groups[mv.id] = mv.production_group_id.id
             survivors.write(
                 {
                     "picking_id": new_picking.id,
@@ -609,14 +625,23 @@ class PurchaseOrderLine(models.Model):
             relocated_names.append(
                 "%s (%s)" % (new_picking.name, ", ".join(survivors.mapped("product_id.display_name")))
             )
-        for mo in sub_mos.filtered(lambda m: m.state != "cancel"):
-            mo.action_cancel()
-        for move in (chain_raw | orphans).filtered(
-            lambda m: m.state not in ("cancel", "done")
-        ):
-            move._action_cancel()
-        for move in own_moves:
-            move._action_cancel()
+        try:
+            for mo in sub_mos.filtered(lambda m: m.state != "cancel"):
+                mo.action_cancel()
+            for move in (chain_raw | orphans).filtered(
+                lambda m: m.state not in ("cancel", "done")
+            ):
+                move._action_cancel()
+            for move in own_moves:
+                move._action_cancel()
+        finally:
+            for mv_id, group_id in relocated_groups.items():
+                self.env["stock.move"].browse(mv_id).write(
+                    {"production_group_id": group_id}
+                )
+            for picking in at_risk:
+                if not picking.move_ids:
+                    picking.action_cancel()
         if relocated_names:
             order.message_post(
                 body=_("Pending moves of other lines were sheltered in %s before the conversion.")
