@@ -75,6 +75,7 @@ msgstr "Eksikleri İkmal Et"
 
 #. module: matiamobility_purchase
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_form_convert_line
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_move_wizard_form
 msgid "Produce In-House"
 msgstr "İçeride Üret"
 
@@ -549,21 +550,6 @@ msgid "Source Line"
 msgstr "Kaynak Satır"
 
 #. module: matiamobility_purchase
-#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__target_kind
-msgid "Destination"
-msgstr "Hedef"
-
-#. module: matiamobility_purchase
-#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__target_kind
-msgid "In-House Manufacturing"
-msgstr "İçeride Üretim"
-
-#. module: matiamobility_purchase
-#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__target_kind
-msgid "Another Purchase Order"
-msgstr "Başka Satınalma Emri"
-
-#. module: matiamobility_purchase
 #: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__target_po_id
 msgid "Target PO"
 msgstr "Hedef SA"
@@ -626,12 +612,6 @@ msgstr "Hedef SA %s onaylı değil (durum: %s)."
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/purchase_order.py:0
-msgid "Product %s has no subcontract BOM; move to another PO is blocked."
-msgstr "%s ürününün fason reçetesi yok; başka SA'ya taşıma engellendi."
-
-#. module: matiamobility_purchase
-#. odoo-python
-#: code:addons/matiamobility_purchase/models/purchase_order.py:0
 msgid "Vendor %s added to subcontract BOM %s for PO transfer."
 msgstr "%s tedarikçi %s fason reçetesine SA transferi için eklendi."
 
@@ -665,11 +645,6 @@ msgid "Move PO Line"
 msgstr "SA Satırını Taşı"
 
 #. module: matiamobility_purchase
-#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_move_wizard_form
-msgid "Move"
-msgstr "Taşı"
-
-#. module: matiamobility_purchase
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_form_convert_line
 msgid "Move to In-House or Another PO"
 msgstr "İçeriye veya Başka SA'ya Taşı"
@@ -683,3 +658,36 @@ msgstr "SA Satırı Taşıma Hedefi (Satın Alma)"
 #: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_purchase_move_wizard_mrp
 msgid "PO Line Move Destination (Manufacturing)"
 msgstr "SA Satırı Taşıma Hedefi (Üretim)"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_purchase_move_wizard__x_has_bom_option
+msgid "Has Manufacturing Option"
+msgstr "Üretim Seçeneği Var"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_move_wizard.py:0
+msgid "This line has no bill of materials; in-house manufacturing is not available."
+msgstr "Bu satırın reçetesi yok; içeride üretim kullanılamaz."
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order_line__x_movable_to_po
+msgid "Movable to Another PO"
+msgstr "Başka SA'ya Taşınabilir"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "Line %s already has done moves; please handle it manually first."
+msgstr "%s satırında tamamlanmış hareket var; lütfen önce elle işleyin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_order.py:0
+msgid "No receipt moves found for %s after the move; please confirm the chain manually."
+msgstr "%s için taşıma sonrası giriş hareketi bulunamadı; zinciri elle doğrulayın."
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_move_wizard_form
+msgid "Move to Another PO"
+msgstr "Başka SA'ya Taşı"

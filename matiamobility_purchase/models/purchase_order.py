@@ -273,6 +273,11 @@ class PurchaseOrderLine(models.Model):
         compute="_compute_x_convertible_to_mo",
         store=False,
     )
+    x_movable_to_po = fields.Boolean(
+        string="Movable to Another PO",
+        compute="_compute_x_movable_to_po",
+        store=False,
+    )
     # Deprecated alias (pre-1.3.0 name). Kept so view archs stored in
     # databases upgraded from 1.1.0/1.2.0 still validate while the upgrade
     # replaces them; new code uses x_convertible_to_mo.
@@ -318,6 +323,24 @@ class PurchaseOrderLine(models.Model):
             line.x_convertible_to_mo = bool(
                 find_bom(line.env, line.product_id, "subcontract", company)
                 or find_bom(line.env, line.product_id, "normal", company)
+            )
+
+    @api.depends("product_id", "order_id.state", "display_type")
+    def _compute_x_movable_to_po(self):
+        """Flag lines that can move to another purchase order.
+
+        Any product line on a draft or confirmed order can move; a
+        BOM-less normal product moves receipt-only (no manufacturing
+        chain), so neither a BOM nor the conversion blocklist is
+        required here. The in-house option stays behind its own flag.
+
+        @return: None (sets computed field).
+        """
+        for line in self:
+            line.x_movable_to_po = bool(
+                line.product_id
+                and not line.display_type
+                and line.order_id.state in ("draft", "purchase")
             )
 
     def action_convert_to_mo(self):
@@ -429,9 +452,12 @@ class PurchaseOrderLine(models.Model):
 
         Everything is scoped to this line's own chain: the subcontract MOs
         reached through the line's moves, their raw (RES) moves, plus manual
-        top-up RES moves carrying the same production group. Other lines'
-        chains are never touched, even when BOMs share components. Guards
-        first (any done receipt/RES/production blocks), then cancels.
+        top-up RES moves carrying the same production group, and finally
+        the line's own receipt moves (including the subcontract receipt:
+        cancelling it keeps the source order from still expecting the
+        quantity). Other lines' chains are never touched, even when BOMs
+        share components. Guards first (any done receipt/RES/production
+        blocks), then cancels.
 
         @param order: ``purchase.order`` record (single, confirmed).
         @param finished: ``product.product`` being moved (single).
@@ -512,7 +538,7 @@ class PurchaseOrderLine(models.Model):
         ):
             move._action_cancel()
         for move in self.move_ids.filtered(
-            lambda m: not m.is_subcontract and m.state not in ("done", "cancel")
+            lambda m: m.state not in ("done", "cancel")
         ):
             move._action_cancel()
 
@@ -540,13 +566,18 @@ class PurchaseOrderLine(models.Model):
     def action_move_to_other_po(self, target_po, price_unit=0.0, date_planned=False):
         """Move this full line to another confirmed purchase order.
 
-        The source chain is cancelled in place (untouched only, same
-        guards as the in-house move); the target line is grown when the
-        same product already exists there, otherwise a new line is
-        created and the standard procurement builds the new subcontract
-        chain. The target vendor is added to the subcontract BOM when
-        missing, otherwise the confirmation flow silently falls back to
-        a normal receipt.
+        Two paths share the guards and the target grow-or-create step:
+
+        * subcontract product: the source chain is cancelled in place
+          (untouched only, same guards as the in-house move); the target
+          vendor is added to the subcontract BOM when missing, otherwise
+          the confirmation flow silently falls back to a normal receipt.
+        * normal product (no subcontract BOM): the source receipt moves
+          are cancelled in place (untouched only); the standard
+          procurement builds plain receipt moves on the target.
+
+        The target line is grown when the same product already exists
+        there, otherwise a new line is created.
 
         @param target_po: ``purchase.order`` destination (single).
         @param price_unit: unit price for a newly created target line.
@@ -573,23 +604,19 @@ class PurchaseOrderLine(models.Model):
             )
         if target_po.company_id.id != source.company_id.id:
             raise UserError(_("Source and target orders must share the company."))
-        blocked = conversion_block_reason(source.company_id, self.product_id)
-        if blocked:
-            raise UserError(blocked)
         finished = self.product_id
         sub_bom = find_bom(self.env, finished, "subcontract", source.company_id)
-        if not sub_bom:
-            raise UserError(
-                _("Product %s has no subcontract BOM; move to another PO is blocked.")
-                % finished.display_name
-            )
         vendor = target_po.partner_id
-        if vendor and vendor.id not in sub_bom.subcontractor_ids.ids:
-            sub_bom.write({"subcontractor_ids": [(4, vendor.id)]})
-            source.message_post(
-                body=_("Vendor %s added to subcontract BOM %s for PO transfer.")
-                % (vendor.display_name, sub_bom.display_name),
-            )
+        if sub_bom:
+            blocked = conversion_block_reason(source.company_id, finished)
+            if blocked:
+                raise UserError(blocked)
+            if vendor and vendor.id not in sub_bom.subcontractor_ids.ids:
+                sub_bom.write({"subcontractor_ids": [(4, vendor.id)]})
+                source.message_post(
+                    body=_("Vendor %s added to subcontract BOM %s for PO transfer.")
+                    % (vendor.display_name, sub_bom.display_name),
+                )
         try:
             move_qty = self.product_uom_id._compute_quantity(
                 self.product_qty, finished.uom_id, rounding_method="HALF-UP"
@@ -610,9 +637,11 @@ class PurchaseOrderLine(models.Model):
             )[:1]
 
         if source.state == "purchase":
-            self._cancel_subcontract_chain(source, finished, sub_bom)
+            if sub_bom:
+                self._cancel_subcontract_chain(source, finished, sub_bom)
+            else:
+                self._cancel_normal_line(finished)
             source_name = source.name
-            company = source.company_id
             if target_line:
                 add_qty = self.product_uom_id._compute_quantity(
                     self.product_qty,
@@ -663,8 +692,25 @@ class PurchaseOrderLine(models.Model):
             )
             if not remaining:
                 source.button_cancel()
-            self.env["purchase.order.line"]._refresh_subcontract_chain(target_po)
+            if sub_bom:
+                self.env["purchase.order.line"]._refresh_subcontract_chain(
+                    target_po, target_line
+                )
+            else:
+                self.env["purchase.order.line"]._refresh_receipt_chain(
+                    target_po, target_line
+                )
         else:
+            if sub_bom:
+                blocked = conversion_block_reason(source.company_id, finished)
+                if blocked:
+                    raise UserError(blocked)
+                if vendor and vendor.id not in sub_bom.subcontractor_ids.ids:
+                    sub_bom.write({"subcontractor_ids": [(4, vendor.id)]})
+                    source.message_post(
+                        body=_("Vendor %s added to subcontract BOM %s for PO transfer.")
+                        % (vendor.display_name, sub_bom.display_name),
+                    )
             source_name = source.name
             source_id = source.id
             line_qty = self.product_qty
@@ -672,6 +718,11 @@ class PurchaseOrderLine(models.Model):
             line_price = self.price_unit
             line_date = self.date_planned
             line_taxes = self.tax_ids.ids
+            pre_existing = target_po.order_line.filtered(
+                lambda l: not l.display_type
+                and l.product_id.id == finished.id
+                and l.product_uom_id.id == line_uom.id
+            )[:1]
             self.unlink()
             left = self.env["purchase.order.line"].search_count(
                 [("order_id", "=", source_id), ("display_type", "=", False)]
@@ -721,7 +772,19 @@ class PurchaseOrderLine(models.Model):
                 body=_("Line %s received from %s.")
                 % (finished.display_name, source_name),
             )
-            self.env["purchase.order.line"]._refresh_subcontract_chain(target_po)
+            moved = pre_existing or target_po.order_line.filtered(
+                lambda l: not l.display_type
+                and l.product_id.id == finished.id
+                and l.product_uom_id.id == line_uom.id
+            )
+            if sub_bom:
+                self.env["purchase.order.line"]._refresh_subcontract_chain(
+                    target_po, moved
+                )
+            else:
+                self.env["purchase.order.line"]._refresh_receipt_chain(
+                    target_po, moved
+                )
         return {
             "type": "ir.actions.act_window",
             "res_model": "purchase.order",
@@ -730,20 +793,46 @@ class PurchaseOrderLine(models.Model):
             "target": "current",
         }
 
+    def _cancel_normal_line(self, finished):
+        """Cancel the untouched receipt moves of a normal PO line.
+
+        Only the line's own open moves are cancelled; other lines are
+        never touched. Guards first (any done move blocks).
+
+        @param finished: ``product.product`` being moved (single).
+        @return: None.
+        """
+        rounding = self.product_uom_id.rounding
+        if float_compare(self.qty_received, 0.0, precision_rounding=rounding) > 0:
+            raise UserError(
+                _("Line %s already has received quantities; please return them manually first.")
+                % finished.display_name
+            )
+        if any(m.state == "done" for m in self.move_ids):
+            raise UserError(
+                _("Line %s already has done moves; please handle it manually first.")
+                % finished.display_name
+            )
+        for move in self.move_ids.filtered(
+            lambda m: m.state not in ("done", "cancel")
+        ):
+            move._action_cancel()
+
     @api.model
-    def _refresh_subcontract_chain(self, target_po):
-        """Best-effort note when the target chain did not appear.
+    def _refresh_subcontract_chain(self, target_po, lines):
+        """Best-effort note when the moved line's chain did not appear.
 
         Creating or growing a line on a confirmed PO should trigger the
         standard subcontract procurement synchronously. When the
         subcontract MO is still missing afterwards, the chatter records
         it so the user confirms manually instead of trusting a silent
-        gap.
+        gap. Only the moved lines are checked, never the whole order.
 
         @param target_po: ``purchase.order`` destination (single).
+        @param lines: ``purchase.order.line`` moved lines (subset).
         @return: None.
         """
-        for line in target_po.order_line.filtered(
+        for line in lines.filtered(
             lambda l: not l.display_type and l.product_id
         ):
             company = target_po.company_id
@@ -760,6 +849,30 @@ class PurchaseOrderLine(models.Model):
                 target_po.message_post(
                     body=_(
                         "No subcontract MO found for %s after the move; "
+                        "please confirm the chain manually."
+                    )
+                    % line.product_id.display_name,
+                )
+
+    @api.model
+    def _refresh_receipt_chain(self, target_po, lines):
+        """Best-effort note when a moved normal line has no receipt moves.
+
+        Only the moved lines are checked, never the whole order.
+
+        @param target_po: ``purchase.order`` destination (single).
+        @param lines: ``purchase.order.line`` moved lines (subset).
+        @return: None.
+        """
+        for line in lines.filtered(
+            lambda l: not l.display_type and l.product_id
+        ):
+            if line.product_id.type in ("service", "combo"):
+                continue
+            if not line.move_ids.filtered(lambda m: m.state != "cancel"):
+                target_po.message_post(
+                    body=_(
+                        "No receipt moves found for %s after the move; "
                         "please confirm the chain manually."
                     )
                     % line.product_id.display_name,

@@ -6,18 +6,32 @@
         <field name="arch" type="xml">
             <form string="Move PO Line">
                 <group>
+                    <field name="x_has_bom_option" invisible="1"/>
                     <field name="po_line_id" readonly="1"/>
-                    <field name="target_kind"/>
-                    <field name="target_po_id" invisible="target_kind != 'po'" required="target_kind == 'po'"/>
-                    <field name="price_unit" invisible="target_kind != 'po'"/>
-                    <field name="date_planned" invisible="target_kind != 'po'"/>
+                    <field name="target_po_id" required="not x_has_bom_option"/>
+                    <field name="price_unit"/>
+                    <field name="date_planned"/>
                 </group>
                 <footer>
                     <button
-                        name="action_confirm"
-                        string="Move"
+                        name="action_confirm_mo"
+                        string="Produce In-House"
                         type="object"
                         class="btn-primary"
+                        invisible="not x_has_bom_option"
+                    />
+                    <button
+                        name="action_confirm_po"
+                        string="Move to Another PO"
+                        type="object"
+                        class="btn-primary"
+                        invisible="x_has_bom_option"
+                    />
+                    <button
+                        name="action_confirm_po"
+                        string="Move to Another PO"
+                        type="object"
+                        invisible="not x_has_bom_option"
                     />
                     <button string="Cancel" special="cancel"/>
                 </footer>

@@ -3,20 +3,22 @@
 """Choose the destination when moving a PO line.
 
 Single entry point for the line-level move button: the user picks
-in-house manufacturing (draft MO, existing flow) or another confirmed
-purchase order (full-quantity subcontract transfer). The wizard only
-collects the choice; the work stays in ``purchase.order.line`` so the
-existing guards and chain handling are reused.
+in-house manufacturing (draft MO, existing flow, only offered when the
+product has a bill of materials) or another confirmed purchase order
+(full-quantity transfer, receipt-only for BOM-less normal products).
+The wizard only collects the choice; the work stays in
+``purchase.order.line`` so the existing guards and chain handling are
+reused.
 """
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from .common import find_supplierinfo
+from .common import conversion_block_reason, find_bom, find_supplierinfo
 
 
 class PurchaseMoveWizard(models.TransientModel):
-    """Ask where a subcontract PO line should move."""
+    """Ask where a PO line should move."""
 
     _name = "matiamobility.purchase.move.wizard"
     _description = "PO Line Move Destination"
@@ -25,11 +27,10 @@ class PurchaseMoveWizard(models.TransientModel):
         "purchase.order.line", string="Source Line", required=True,
         readonly=True, ondelete="cascade",
     )
-    target_kind = fields.Selection(
-        [("mo", "In-House Manufacturing"), ("po", "Another Purchase Order")],
-        string="Destination",
-        required=True,
-        default="mo",
+    x_has_bom_option = fields.Boolean(
+        string="Has Manufacturing Option",
+        compute="_compute_x_has_bom_option",
+        store=False,
     )
     target_po_id = fields.Many2one(
         "purchase.order",
@@ -42,33 +43,68 @@ class PurchaseMoveWizard(models.TransientModel):
         string="Planned Date", default=lambda self: fields.Datetime.now()
     )
 
-    @api.onchange("target_kind", "target_po_id")
+    @api.depends("po_line_id")
+    def _compute_x_has_bom_option(self):
+        """Show the in-house button only when manufacturing is possible.
+
+        True when the line product has a subcontract or normal BOM and
+        the conversion blocklist does not rule it out. BOM-less normal
+        products move PO-to-PO only.
+
+        @return: None (sets computed field).
+        """
+        for wiz in self:
+            line = wiz.po_line_id
+            if not line or not line.product_id:
+                wiz.x_has_bom_option = False
+                continue
+            company = line.order_id.company_id or line.env.company
+            if conversion_block_reason(company, line.product_id):
+                wiz.x_has_bom_option = False
+                continue
+            wiz.x_has_bom_option = bool(
+                find_bom(line.env, line.product_id, "subcontract", company)
+                or find_bom(line.env, line.product_id, "normal", company)
+            )
+
+    @api.onchange("target_po_id")
     def _onchange_target_po_id(self):
         """Default the price from the target vendor's supplierinfo.
 
         @return: None (sets price_unit).
         """
-        if self.target_kind != "po":
-            return
-        line = self.po_line_id
         target = self.target_po_id
-        if not line or not line.product_id or not target or not target.partner_id:
+        line = self.po_line_id
+        if not target or not line or not line.product_id or not target.partner_id:
             return
         info = find_supplierinfo(self.env, target.partner_id, line.product_id)
         if info:
             self.price_unit = info.price
 
-    def action_confirm(self):
-        """Dispatch to the chosen destination.
+    def action_confirm_mo(self):
+        """Move the line to in-house manufacturing.
 
-        @return: window action opening the new MO or the target PO.
+        @return: window action opening the new manufacturing order.
         """
         self.ensure_one()
         line = self.po_line_id
         if not line or not line.exists():
             raise UserError(_("Source line is no longer available."))
-        if self.target_kind == "mo":
-            return line.action_convert_to_mo()
+        if not self.x_has_bom_option:
+            raise UserError(
+                _("This line has no bill of materials; in-house manufacturing is not available.")
+            )
+        return line.action_convert_to_mo()
+
+    def action_confirm_po(self):
+        """Move the line to the selected purchase order.
+
+        @return: window action opening the target purchase order.
+        """
+        self.ensure_one()
+        line = self.po_line_id
+        if not line or not line.exists():
+            raise UserError(_("Source line is no longer available."))
         target = self.target_po_id
         if not target:
             raise UserError(_("Select the target purchase order."))

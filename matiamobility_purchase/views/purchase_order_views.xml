@@ -34,9 +34,10 @@
                     icon="fa-exchange"
                     title="Move to In-House or Another PO"
                     groups="purchase.group_purchase_user,mrp.group_mrp_user"
-                    invisible="display_type or not x_convertible_to_mo or state not in ('draft', 'purchase')"
+                    invisible="display_type or (not x_convertible_to_mo and not x_movable_to_po) or state not in ('draft', 'purchase')"
                 />
                 <field name="x_convertible_to_mo" column_invisible="True"/>
+                <field name="x_movable_to_po" column_invisible="True"/>
             </xpath>
         </field>
     </record>
