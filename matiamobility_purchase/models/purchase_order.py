@@ -654,12 +654,22 @@ class PurchaseOrderLine(models.Model):
                     target_line.product_uom_id,
                     rounding_method="HALF-UP",
                 )
-                target_line.write({"product_qty": target_line.product_qty + add_qty})
+                applied_price = price_unit
+                if not applied_price:
+                    info = find_supplierinfo(self.env, vendor, finished)
+                    applied_price = info.price if info else target_line.price_unit
+                target_line.write(
+                    {
+                        "product_qty": target_line.product_qty + add_qty,
+                        "price_unit": applied_price,
+                    }
+                )
             else:
                 unit_price = price_unit
                 if not unit_price:
                     info = find_supplierinfo(self.env, vendor, finished)
                     unit_price = info.price if info else self.price_unit
+                applied_price = unit_price
                 target_po.write(
                     {
                         "order_line": [
@@ -690,8 +700,13 @@ class PurchaseOrderLine(models.Model):
                 % (finished.display_name, target_po.name),
             )
             target_po.message_post(
-                body=_("Line %s received from %s.")
-                % (finished.display_name, source_name),
+                body=_("Line %s received from %s at price %s %s.")
+                % (
+                    finished.display_name,
+                    source_name,
+                    applied_price,
+                    target_po.currency_id.display_name,
+                ),
             )
             self.write({"product_qty": 0.0})
             remaining = source.order_line.filtered(
@@ -736,12 +751,22 @@ class PurchaseOrderLine(models.Model):
                 add_qty = line_uom._compute_quantity(
                     line_qty, existing.product_uom_id, rounding_method="HALF-UP"
                 )
-                existing.write({"product_qty": existing.product_qty + add_qty})
+                applied_price = price_unit
+                if not applied_price:
+                    info = find_supplierinfo(self.env, vendor, finished)
+                    applied_price = info.price if info else existing.price_unit
+                existing.write(
+                    {
+                        "product_qty": existing.product_qty + add_qty,
+                        "price_unit": applied_price,
+                    }
+                )
             else:
                 unit_price = price_unit
                 if not unit_price:
                     info = find_supplierinfo(self.env, vendor, finished)
                     unit_price = info.price if info else line_price
+                applied_price = unit_price
                 target_po.write(
                     {
                         "order_line": [
@@ -767,8 +792,13 @@ class PurchaseOrderLine(models.Model):
                 % (finished.display_name, target_po.name),
             )
             target_po.message_post(
-                body=_("Line %s received from %s.")
-                % (finished.display_name, source_name),
+                body=_("Line %s received from %s at price %s %s.")
+                % (
+                    finished.display_name,
+                    source_name,
+                    applied_price,
+                    target_po.currency_id.display_name,
+                ),
             )
             moved = pre_existing or target_po.order_line.filtered(
                 lambda l: not l.display_type

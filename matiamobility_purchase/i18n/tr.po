@@ -624,8 +624,8 @@ msgstr "%s satırı %s hedefine taşındı (teslim alınmayacak)."
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/purchase_order.py:0
-msgid "Line %s received from %s."
-msgstr "%s satırı %s kaynağından alındı."
+msgid "Line %s received from %s at price %s %s."
+msgstr "%s satırı %s kaynağından %s %s fiyatla alındı."
 
 #. module: matiamobility_purchase
 #. odoo-python

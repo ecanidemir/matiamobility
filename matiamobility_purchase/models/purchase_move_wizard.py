@@ -69,17 +69,37 @@ class PurchaseMoveWizard(models.TransientModel):
 
     @api.onchange("target_po_id")
     def _onchange_target_po_id(self):
-        """Default the price from the target vendor's supplierinfo.
+        """Default the price from the target line or vendor supplierinfo.
+
+        When the target already holds the product, its line price wins
+        (growing must not silently reprice); otherwise the vendor's
+        supplierinfo price is offered. The user can still override it,
+        and the wizard price always applies to the target line.
 
         @return: None (sets price_unit).
         """
         target = self.target_po_id
         line = self.po_line_id
-        if not target or not line or not line.product_id or not target.partner_id:
+        if not target or not line or not line.product_id:
+            return
+        existing = target.order_line.filtered(
+            lambda l: not l.display_type
+            and l.product_id.id == line.product_id.id
+            and l.product_uom_id.id == line.product_uom_id.id
+        )[:1]
+        if not existing:
+            existing = target.order_line.filtered(
+                lambda l: not l.display_type
+                and l.product_id.id == line.product_id.id
+            )[:1]
+        if existing:
+            self.price_unit = existing[:1].price_unit
+            return
+        if not target.partner_id:
+            self.price_unit = 0.0
             return
         info = find_supplierinfo(self.env, target.partner_id, line.product_id)
-        if info:
-            self.price_unit = info.price
+        self.price_unit = info.price if info else 0.0
 
     def action_confirm_mo(self):
         """Move the line to in-house manufacturing.
