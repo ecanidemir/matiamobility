@@ -659,3 +659,45 @@ msgstr "%(names)s kaldırıldı: Matia formatında değil, bu emirde kalamaz."
 #: code:addons/matiamobility_manufacturing/models/stock_move.py:0
 msgid "%(product)s at %(location)s: need %(need)s %(uom)s but only %(onhand)s on hand; increase is blocked."
 msgstr "%(product)s / %(location)s: %(need)s %(uom)s gerekiyor ama elde yalnızca %(onhand)s var; artırmaya izin verilmedi."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(products)s are not reserved; run Check availability first."
+msgstr "%(products)s rezerve edilmedi; önce Uygunluğu Kontrol Et çalıştırın."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(product)s (needs %(units)g serial(s), picked %(have)g)"
+msgstr "%(product)s (%(units)g seri gerekli, %(have)g seçili)"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Missing lots/serials for this run: %(items)s."
+msgstr "Bu tur için lot/seri eksik: %(items)s."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(product)s at %(location)s: need %(need)s %(uom)s, on hand %(onhand)s"
+msgstr "%(product)s / %(location)s: %(need)s %(uom)s gerekli, elde %(onhand)s"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Produce is blocked: insufficient stock for %(items)s."
+msgstr "Üretim engellendi: yetersiz stok: %(items)s."
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "%(lot)s at %(location)s for %(product)s: holds %(usable)s %(uom)s, needs %(need)s"
+msgstr "%(location)s konumundaki %(lot)s lotu (%(product)s): %(usable)s %(uom)s var, %(need)s gerekli"
+
+#. module: matiamobility_manufacturing
+#. odoo-python
+#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
+msgid "Picked lots cannot cover this run: %(items)s."
+msgstr "Seçili lotlar bu turu karşılamıyor: %(items)s."

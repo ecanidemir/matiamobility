@@ -359,16 +359,57 @@ class MrpProduction(models.Model):
                 lot.sudo().unlink()
         return res
 
+    def _assign_raw_moves_committed(self):
+        """Reserve open raw moves in a separate committed transaction.
+
+        Decision 2026-11-12 (staging WHUS/MO/26-00072): the old in-request
+        ``action_assign()`` lived in the same transaction as the pre-checks,
+        so any pre-check raise rolled the reservation back and Close left
+        nothing reserved. Assign now commits on its own cursor BEFORE the
+        pre-checks run; a later pre-check raise can no longer undo it.
+
+        Scope is deliberately narrow: same user and context (no sudo, no
+        privilege change), only ``action_assign`` on this order, then an
+        explicit ``cr.commit()``. Nothing else is written on that cursor.
+        The ``cr.commit()`` risk is accepted here because reservation data
+        is idempotent (re-running Check availability converges) and losing
+        it silently was the worse failure. In test mode the separate commit
+        is skipped so test transactions stay rollback-safe.
+
+        @return: None.
+        @raises UserError/ValidationError: when assign itself fails
+            (rolled back, nothing committed).
+        """
+        self.ensure_one()
+        if not self.move_raw_ids.filtered(
+            lambda m: m.state not in ("done", "cancel")
+        ):
+            return
+        if getattr(self.pool, "in_test_mode", lambda: False)():
+            self.action_assign()
+            return
+        with self.pool.cursor() as cr:
+            try:
+                self.with_env(self.env(cr=cr)).action_assign()
+            except Exception:
+                cr.rollback()
+                raise
+            else:
+                cr.commit()
+        self.invalidate_recordset()
+
     def button_mark_done(self):
         """Open the slim duration window instead of closing directly.
 
         Draft orders are confirmed first (Plan/Start are hidden, locked
         2026-11-12). Then open raw moves are reserved (auto Check
-        availability — errors raise, never swallowed), and the sequential
-        pre-checks run (availability, finished lots); anything failing
-        raises and no window opens. Single in-house orders open the wizard.
-        Empty calls return True; multi-selects fall back to the standard
-        flow, which natively handles batches.
+        availability — committed immediately so a later pre-check raise
+        cannot roll it back; errors raise, never swallowed), and the
+        sequential pre-checks run (availability, reservations, lot cover,
+        finished lots); anything failing raises and no window opens.
+        Single in-house orders open the wizard. Empty calls return True;
+        multi-selects fall back to the standard flow, which natively
+        handles batches.
 
         @return: wizard window action, or the standard result when the
             wizard does not apply (empty, multi-select, subcontract,
@@ -391,11 +432,11 @@ class MrpProduction(models.Model):
         if self.product_uom_id.compare(remaining, 0.0) <= 0:
             return super().button_mark_done()
         # Auto Check availability (locked 2026-11-12): reserve open raw
-        # moves before the guards run. mrp.production.action_assign is the
-        # standard MO button (verified live in core); the done/cancel
-        # exclusion is explicit here, errors raise (never swallowed).
-        if self.move_raw_ids.filtered(lambda m: m.state not in ("done", "cancel")):
-            self.action_assign()
+        # moves in their own committed transaction (see
+        # _assign_raw_moves_committed) so a pre-check raise cannot roll
+        # them back; the done/cancel exclusion is explicit here, errors
+        # raise (never swallowed).
+        self._assign_raw_moves_committed()
         self.env["matiamobility.manufacturing.produce.wizard"]._precheck_produce(self)
         return {
             "type": "ir.actions.act_window",
