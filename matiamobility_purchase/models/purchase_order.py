@@ -459,8 +459,9 @@ class PurchaseOrderLine(models.Model):
         quantity). Cancelled moves are then removed from the pickings so
         no dead rows remain; the chatter keeps the audit trail. Other
         lines' chains are never touched, even when BOMs share components.
-        Guards first (any done receipt/RES/production blocks), then
-        cancels.
+        Guards first (any done receipt blocks; done RES blocks only the
+        not-yet-returned net quantity; any done raw consumption or produced
+        qty blocks), then cancels.
 
         @param order: ``purchase.order`` record (single, confirmed).
         @param finished: ``product.product`` being moved (single).
@@ -529,11 +530,35 @@ class PurchaseOrderLine(models.Model):
                 and m.id not in chain_raw.ids
                 and m.state != "cancel"
             )
-            if any(m.state == "done" for m in orphans):
-                raise UserError(
-                    _("Components for %s have already been sent to the subcontractor (done RES); please return them manually first.")
-                    % finished.display_name
-                )
+            done_orphans = orphans.filtered(lambda m: m.state == "done")
+            if done_orphans:
+                returned = defaultdict(float)
+                ret_moves = self.env["stock.move"].search(
+                    [("origin_returned_move_id", "in", done_orphans.ids)]
+                ).filtered(lambda m: m.state == "done")
+                for rm in ret_moves:
+                    try:
+                        rq = rm.product_uom._compute_quantity(
+                            rm.quantity, rm.product_id.uom_id, rounding_method="HALF-UP"
+                        )
+                    except Exception:
+                        rq = rm.quantity
+                    returned[rm.origin_returned_move_id.id] += rq
+                unreturned = []
+                for m in done_orphans:
+                    try:
+                        sq = m.product_uom._compute_quantity(
+                            m.quantity, m.product_id.uom_id, rounding_method="HALF-UP"
+                        )
+                    except Exception:
+                        sq = m.quantity
+                    if m.product_id.uom_id.compare(sq - returned.get(m.id, 0.0), 0.0) > 0:
+                        unreturned.append(m)
+                if unreturned:
+                    raise UserError(
+                        _("Components for %s have already been sent to the subcontractor (done RES); please return them manually first.")
+                        % finished.display_name
+                    )
         for mo in sub_mos.filtered(lambda m: m.state != "cancel"):
             mo.action_cancel()
         own_moves = self.move_ids.filtered(
