@@ -3,9 +3,9 @@
 """Warn on RES over-supply before validation.
 
 When a resupply transfer (internal Stock -> Subcontracting) carries more
-than demanded, the extra would sit unseen at the subcontractor. Instead
-of silently validating, the transfer opens the over-supply wizard so the
-user confirms growing the PO + subcontract MO first.
+than demanded, the transfer opens the over-supply wizard. Units extras
+grow the PO + subcontract MO after confirmation; non-unit extras (e.g.
+mm cutting allowance) are only noted and validation continues unchanged.
 """
 
 from odoo import _, models
@@ -62,9 +62,23 @@ class StockPicking(models.Model):
                 {"picking_id": picking.id}
             )
             for cand in candidates:
+                comp = cand["component"]
+                if cand.get("allowance"):
+                    self.env["matiamobility.res.oversupply.wizard.line"].create(
+                        {
+                            "wizard_id": wizard.id,
+                            "is_allowance": True,
+                            "component_id": comp.id,
+                            "order_id": cand["order"].id,
+                            "demand_qty": cand["demand_c"],
+                            "demand_uom": comp.uom_id.display_name,
+                            "sending_qty": cand["done_c"],
+                            "extra_qty": cand["extra_c"],
+                        }
+                    )
+                    continue
                 line = cand["po_line"]
                 order = cand["order"]
-                comp = cand["component"]
                 delta = cand["delta_finished"]
                 new_po = line.product_qty + delta
                 mo = False
@@ -140,7 +154,7 @@ class StockPicking(models.Model):
                 )
             return {
                 "type": "ir.actions.act_window",
-                "name": _("Confirm Over-Supply Growth"),
+                "name": _("Confirm Over-Supply"),
                 "res_model": "matiamobility.res.oversupply.wizard",
                 "res_id": wizard.id,
                 "view_mode": "form",

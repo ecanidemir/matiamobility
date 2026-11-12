@@ -384,6 +384,16 @@ msgid "Cost Impact"
 msgstr "Maliyet Etkisi"
 
 #. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__order_id
+msgid "Purchase Order"
+msgstr "Satınalma Emri"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_res_oversupply_wizard_line__is_allowance
+msgid "Allowance Only"
+msgstr "Yalnızca Pay"
+
+#. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
 msgid "%s: no single-component subcontract BOM found; over-supply cannot be converted."
@@ -467,13 +477,30 @@ msgstr "%(user)s fazla gönderimi onayladı: %(n)s bileşen için SA/ÜE büyüt
 
 #. module: matiamobility_purchase
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_res_oversupply_wizard_form
-msgid "Confirm Over-Supply Growth"
-msgstr "Fazla Gönderim Büyümesini Onayla"
+msgid "Confirm Over-Supply"
+msgstr "Fazla Gönderimi Onayla"
 
 #. module: matiamobility_purchase
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_res_oversupply_wizard_form
-msgid "Grow PO and MO"
-msgstr "SA ve ÜE'yi Büyüt"
+msgid "Allowance lines stay at the subcontractor as cutting share or waste; PO and MO quantities will not change for them."
+msgstr "Pay satırları fasoncuda kesim payı veya fire olarak kalır; bunlar için SA ve ÜE miktarları değişmez."
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_res_oversupply_wizard_form
+msgid "Confirm and Validate"
+msgstr "Onayla ve Doğrula"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Over-supply sent as allowance, no PO/MO change (approved by %(user)s): %(details)s"
+msgstr "Fazla gönderim pay olarak gitti, SA/ÜE değişmedi (%(user)s onayı): %(details)s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%(comp)s demand %(dem)g, sent %(sent)g (+%(extra)g) for %(po)s."
+msgstr "%(comp)s talep %(dem)g, gönderim %(sent)g (+%(extra)g), %(po)s için."
 
 #. module: matiamobility_purchase
 #: model:ir.model.access,name:matiamobility_purchase.access_matiamobility_purchase_convert_wizard_purchase
@@ -691,12 +718,6 @@ msgstr "%s için taşıma sonrası giriş hareketi bulunamadı; zinciri elle do�
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_move_wizard_form
 msgid "Move to Another PO"
 msgstr "Başka SA'ya Taşı"
-
-#. module: matiamobility_purchase
-#. odoo-python
-#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
-msgid "Over-supply of %s needs manual handling (non-unit UoM: %s -> %s)."
-msgstr "%s fazla gönderimi elle işlem gerektiriyor (adet-dışı birim: %s -> %s)."
 
 #. module: matiamobility_purchase
 #. odoo-python

@@ -12,7 +12,8 @@ standard PO write, and every step is noted in the chatter.
 
 Scope (v1): single-component subcontract BOMs only. Multi-component
 BOMs, ambiguous matches and partially received lines are blocked with
-a reason instead of guessing.
+a reason instead of guessing. Non-unit extras (e.g. mm) never grow:
+they travel as allowance, noted in chatter, validation continues.
 """
 
 import math
@@ -160,28 +161,25 @@ def _collect_oversupply(env, picking):
             )
             continue
         line, bom, bline = matches[0]
-        # Over-supply growth is Units-only. Component and finished UoMs
-        # must both be exactly the Units reference record: cross-family
-        # conversion (e.g. mm component into Units finished) produces
-        # meaningless growth, and even same-family Pack/Units mixes break
-        # the delta math (per-unit is assumed 1-to-1 below). Anything else
-        # is blocked with a manual-handling note.
+        # Growth is Units-only. Non-unit extras (e.g. mm cutting
+        # allowance) travel as allowance instead: no PO/MO change, the
+        # wizard only notes them and validation continues.
         unit_uom = env.ref("uom.product_uom_unit", raise_if_not_found=False)
         if (
             not unit_uom
             or comp.uom_id.id != unit_uom.id
             or line.product_id.uom_id.id != unit_uom.id
         ):
-            blocks.append(
-                _(
-                    "Over-supply of %s needs manual handling "
-                    "(non-unit UoM: %s -> %s)."
-                )
-                % (
-                    comp.display_name,
-                    comp.uom_id.display_name,
-                    line.product_id.uom_id.display_name,
-                )
+            candidates.append(
+                {
+                    "component": comp,
+                    "move": move,
+                    "order": order,
+                    "demand_c": demand_c,
+                    "done_c": done_c,
+                    "extra_c": extra_c,
+                    "allowance": True,
+                }
             )
             continue
         blocked_reason = conversion_block_reason(order.company_id, line.product_id)
@@ -220,6 +218,7 @@ def _collect_oversupply(env, picking):
                 "done_c": done_c,
                 "extra_c": extra_c,
                 "delta_finished": delta_finished,
+                "allowance": False,
             }
         )
     return candidates, blocks
@@ -243,12 +242,15 @@ class ResOversupplyWizardLine(models.TransientModel):
     finished_id = fields.Many2one(
         "product.product",
         string="Finished Product",
-        required=True,
         readonly=True,
     )
     po_line_id = fields.Many2one(
-        "purchase.order.line", string="PO Line", required=True, readonly=True
+        "purchase.order.line", string="PO Line", readonly=True
     )
+    order_id = fields.Many2one(
+        "purchase.order", string="Purchase Order", readonly=True
+    )
+    is_allowance = fields.Boolean(string="Allowance Only", readonly=True)
     mo_id = fields.Many2one("mrp.production", string="Subcontract MO", readonly=True)
     demand_qty = fields.Float(string="Demanded", readonly=True)
     demand_uom = fields.Char(string="Demand UoM", readonly=True)
@@ -261,7 +263,7 @@ class ResOversupplyWizardLine(models.TransientModel):
 
 
 class ResOversupplyWizard(models.TransientModel):
-    """Confirm growing PO + subcontract MO for RES over-supply."""
+    """Confirm RES over-supply (growth for Units, allowance otherwise)."""
 
     _name = "matiamobility.res.oversupply.wizard"
     _description = "RES Over-Supply Confirmation"
@@ -276,21 +278,40 @@ class ResOversupplyWizard(models.TransientModel):
     )
 
     def action_confirm(self):
-        """Grow PO lines + subcontract MOs, note chatter, resume validation.
+        """Note allowances, grow PO lines + subcontract MOs, resume validation.
 
-        All guards are re-checked here so a stale wizard cannot apply a
-        half-valid plan. Draft POs grow the line only (the MO is created
-        at confirm); confirmed POs grow the line (receipt syncs through
-        the standard write) and the MO (standard quantity-change flow).
+        Allowance lines (non-unit extras) only get a chatter note: PO and
+        MO stay untouched and the extra stays at the subcontractor.
+        Growth lines (Units extras) grow the PO line and the subcontract
+        MO as before. All guards are re-checked here so a stale wizard
+        cannot apply a half-valid plan. Draft POs grow the line only (the
+        MO is created at confirm); confirmed POs grow the line (receipt
+        syncs through the standard write) and the MO (standard
+        quantity-change flow).
 
-        @return: the picking validation result after growth.
+        @return: the picking validation result after noting/growth.
         """
         self.ensure_one()
         picking = self.picking_id
         if picking.state in ("done", "cancel"):
             raise UserError(_("Transfer %s is already closed.") % picking.name)
         user = self.env.user.display_name
-        for wiz_line in self.line_ids:
+        allowance_details = []
+        for wiz_line in self.line_ids.filtered("is_allowance"):
+            allowance_details.append(
+                _(
+                    "%(comp)s demand %(dem)g, sent %(sent)g (+%(extra)g) "
+                    "for %(po)s."
+                )
+                % {
+                    "comp": wiz_line.component_id.display_name,
+                    "dem": wiz_line.demand_qty,
+                    "sent": wiz_line.sending_qty,
+                    "extra": wiz_line.extra_qty,
+                    "po": wiz_line.order_id.display_name,
+                }
+            )
+        for wiz_line in self.line_ids.filtered(lambda l: not l.is_allowance):
             line = wiz_line.po_line_id
             order = line.order_id
             if order.state not in ("draft", "purchase"):
@@ -389,10 +410,23 @@ class ResOversupplyWizard(models.TransientModel):
                         "user": user,
                     }
                 )
-        picking.message_post(
-            body=_(
-                "Over-supply approved by %(user)s: PO/MO grown for %(n)s component(s)."
+        if allowance_details:
+            picking.message_post(
+                body=_(
+                    "Over-supply sent as allowance, no PO/MO change "
+                    "(approved by %(user)s): %(details)s"
+                )
+                % {"user": user, "details": " ".join(allowance_details)}
             )
-            % {"user": user, "n": len(self.line_ids)}
-        )
+        if self.line_ids.filtered(lambda l: not l.is_allowance):
+            picking.message_post(
+                body=_(
+                    "Over-supply approved by %(user)s: PO/MO grown for "
+                    "%(n)s component(s)."
+                )
+                % {
+                    "user": user,
+                    "n": len(self.line_ids.filtered(lambda l: not l.is_allowance)),
+                }
+            )
         return picking.with_context(skip_oversupply_check=True).button_validate()
