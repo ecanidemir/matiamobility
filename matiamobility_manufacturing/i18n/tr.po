@@ -583,6 +583,12 @@ msgstr "İş Emirleri"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_form_manual_time
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_form_manual_time
+msgid "Lot/Serial"
+msgstr "Lot/Seri"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_form_manual_time
 msgid "Lot/Serial Numbers"
 msgstr "Lot/Seri Numaraları"
 

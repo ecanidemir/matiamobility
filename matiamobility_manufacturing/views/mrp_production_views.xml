@@ -24,6 +24,12 @@
             <xpath expr="//page[@name='components']//field[@name='move_raw_ids']/list" position="attributes">
                 <attribute name="limit">200</attribute>
             </xpath>
+            <xpath expr="//field[@name='lot_ids'][starts-with(@help, 'Displays the consumed')]" position="attributes">
+                <attribute name="string">Lot/Serial</attribute>
+            </xpath>
+            <xpath expr="//field[@name='lot_ids'][starts-with(@help, 'Displays the produced')]" position="attributes">
+                <attribute name="string">Lot/Serial</attribute>
+            </xpath>
         </field>
     </record>
 
