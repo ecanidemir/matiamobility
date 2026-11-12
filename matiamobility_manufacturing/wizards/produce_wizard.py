@@ -976,7 +976,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             raise UserError(
                 _(
                     "%(products)s are not reserved; run Check availability first.",
-                    products=", ".join(unreserved),
+                    products="\n".join(unreserved),
                 )
             )
         if lot_missing or serial_short:

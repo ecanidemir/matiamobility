@@ -420,7 +420,15 @@ class MrpProduction(models.Model):
                 raise
             else:
                 cr.commit()
+        # The other cursor committed new move lines; this transaction cached
+        # the moves (and their empty line sets) BEFORE that commit, so all
+        # three levels must be dropped or the pre-checks below read stale
+        # data and report freshly reserved moves as missing (staging
+        # WHUS/MO/26-00072: first Produce listed 100+ reserved moves, the
+        # second listed only the true 2). Moves first, then their lines.
         self.invalidate_recordset()
+        self.move_raw_ids.invalidate_recordset()
+        self.move_raw_ids.move_line_ids.invalidate_recordset()
 
     def button_mark_done(self):
         """Open the slim duration window instead of closing directly.
