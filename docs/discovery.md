@@ -1123,3 +1123,18 @@
   Upgrade teyidi, sonra prod Upgrade (ayri onayli).
 - Not: repo'da `purchase_order.py` degisikligi duruyor (baska oturumun,
   commitlenmedi, dokunulmadi).
+
+## Iptal hareket temizligi 1.8.0 (2026-11-12, staging GECER - prod bekliyor)
+
+- Istek (kullanici): transferde iptal edilen hareketler picking'de olu satir
+  olarak kalmasin; Hazir IN'de silmenin zararsizligi teyitliydi, kod yapsin.
+- Duzeltme (`7d7417c`): `_cancel_*` iptal ettigi hareketleri unlink eder
+  (yalniz o dalda iptal olanlar; guard'lar done'u engeller) + chatter notu.
+  Yetkisizde `AccessError` yakalanir, eski davranisa dusulur (satirlar iptal
+  kalir) + not. MO baglari M2M oldugu icin sarkan FK kalmaz; reviewer kritik
+  bulmadi (6/6 PASS).
+- Not: paralel oturum `manifest` (1.8.0) + `tr.po` payimi kendi commit'ine
+  almisti (`1a2877f`); `purchase_order.py` bende kalmisti, cakisma yok.
+- Staging Upgrade temiz (1.8.0, 0 Traceback). Re-test rollback'li: kaynak
+  hareket 1->0, picking bosaldi, chatter akisi hatasiz, kaynak 0.
+- Siradaki: prod `Update now` + purchase 1.8.0 Upgrade (ayri onayli).
