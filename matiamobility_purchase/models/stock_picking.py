@@ -2,15 +2,14 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Warn on RES over-supply before validation.
 
-When a resupply transfer (internal Stock -> Subcontracting) carries more
-than demanded, the extra would sit unseen at the subcontractor. Instead
-of silently validating, the transfer opens the over-supply wizard so the
-user confirms growing the PO + subcontract MO first.
+When a resupply transfer (internal Stock -> Subcontracting) carries
+more than demanded, the transfer opens an info-confirm wizard instead
+of silently validating. Confirming only notes the allowance in the
+chatter (PO and MO quantities stay unchanged) and resumes validation.
 """
 
 from odoo import _, models
 from odoo.exceptions import UserError
-from odoo.tools import float_compare
 
 from .res_oversupply_wizard import _collect_oversupply
 
@@ -54,93 +53,29 @@ class StockPicking(models.Model):
             ):
                 raise UserError(
                     _(
-                        "Over-supply growth needs Purchase or Manufacturing "
-                        "rights; ask a responsible user."
+                        "Over-supply confirmation needs Purchase or "
+                        "Manufacturing rights; ask a responsible user."
                     )
                 )
             wizard = self.env["matiamobility.res.oversupply.wizard"].create(
                 {"picking_id": picking.id}
             )
             for cand in candidates:
-                line = cand["po_line"]
-                order = cand["order"]
                 comp = cand["component"]
-                delta = cand["delta_finished"]
-                new_po = line.product_qty + delta
-                mo = False
-                new_mo = 0.0
-                if order.state == "purchase":
-                    mos = (
-                        line.move_ids.filtered(lambda m: m.is_subcontract)
-                        .move_orig_ids.production_id
-                    )
-                    if len(mos) != 1:
-                        raise UserError(
-                            _(
-                                "Subcontract MO for %s was not found; "
-                                "close it manually."
-                            )
-                            % line.product_id.display_name
-                        )
-                    mo = mos[0]
-                    if mo.state not in ("confirmed", "progress"):
-                        raise UserError(
-                            _("Subcontract MO %s is no longer open (state: %s).")
-                            % (mo.name, mo.state)
-                        )
-                    if (
-                        float_compare(
-                            mo.qty_produced,
-                            0.0,
-                            precision_rounding=mo.product_uom_id.rounding,
-                        )
-                        > 0
-                    ):
-                        raise UserError(
-                            _("Subcontract MO %s already produced; handle it manually.")
-                            % mo.name
-                        )
-                    if (
-                        float_compare(
-                            line.qty_received,
-                            0.0,
-                            precision_rounding=line.product_uom_id.rounding,
-                        )
-                        > 0
-                    ):
-                        raise UserError(
-                            _("PO line %s already received; handle it manually.")
-                            % line.display_name
-                        )
-                    new_mo = mo.product_qty + line.product_uom_id._compute_quantity(
-                        delta,
-                        mo.product_uom_id,
-                        rounding_method="HALF-UP",
-                    )
                 self.env["matiamobility.res.oversupply.wizard.line"].create(
                     {
                         "wizard_id": wizard.id,
                         "component_id": comp.id,
-                        "finished_id": line.product_id.id,
-                        "po_line_id": line.id,
-                        "mo_id": mo.id if mo else False,
+                        "order_id": cand["order"].id,
                         "demand_qty": cand["demand_c"],
                         "demand_uom": comp.uom_id.display_name,
                         "sending_qty": cand["done_c"],
                         "extra_qty": cand["extra_c"],
-                        "delta_qty": line.product_uom_id._compute_quantity(
-                            delta,
-                            line.product_id.uom_id,
-                            rounding_method="HALF-UP",
-                        ),
-                        "new_po_qty": new_po,
-                        "new_mo_qty": new_mo,
-                        "amount_delta": delta * line.price_unit,
                     }
                 )
             return {
                 "type": "ir.actions.act_window",
-                "name": _("Confirm Over-Supply Growth"),
+                "name": _("Confirm Over-Supply Allowance"),
                 "res_model": "matiamobility.res.oversupply.wizard",
                 "res_id": wizard.id,
                 "view_mode": "form",
