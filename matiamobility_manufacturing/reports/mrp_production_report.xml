@@ -54,6 +54,7 @@
                             .matia-mo table.mo-compact th,
                             .matia-mo table.mo-compact td { padding: 1px 3px; line-height: 1.25; overflow: hidden; }
                             .matia-mo table.mo-compact thead th { border-bottom: 2px solid #444; font-weight: bold; }
+                            .matia-mo table.mo-frame { border: 2px solid #444; }
                             .matia-mo table.mo-compact th,
                             .matia-mo table.mo-compact td { padding: 1px 3px; line-height: 1.25; }
                             .matia-mo .num { text-align: right; white-space: nowrap; }
@@ -108,7 +109,7 @@
                         </table>
                         <div t-if="o.move_raw_ids">
                             <h3>Components</h3>
-                            <table class="table table-sm mo-compact">
+                            <table class="table table-sm mo-compact mo-frame">
                                 <colgroup>
                                     <col style="width: 46%"/>
                                     <col style="width: 14%"/>
