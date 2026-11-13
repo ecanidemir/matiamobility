@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_putaway_check_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.putaway.check.wizard.form</field>
+        <field name="model">matiamobility.putaway.check.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Putaway Check">
+                <sheet>
+                    <div class="alert alert-warning" role="alert">
+                        <p>Lines show on-hand stock under the rule arrival location that is not at the putaway destination. Transfer unreserves blockers first, then creates and validates one internal transfer per location pair with lot, package and owner preserved.</p>
+                    </div>
+                    <field name="line_ids">
+                        <list>
+                            <field name="selected"/>
+                            <field name="product_id"/>
+                            <field name="lot_id" optional="show"/>
+                            <field name="company_id" optional="show"/>
+                            <field name="source_location_id"/>
+                            <field name="dest_location_id"/>
+                            <field name="quantity"/>
+                            <field name="state"/>
+                            <field name="message" optional="show"/>
+                        </list>
+                    </field>
+                </sheet>
+                <footer>
+                    <button
+                        name="action_transfer"
+                        string="Transfer to Putaway"
+                        type="object"
+                        class="btn-primary"
+                    />
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

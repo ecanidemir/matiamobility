@@ -1,8 +1,8 @@
 {
     "name": "Matia Inventory",
-    "version": "19.0.1.0.3",
+    "version": "19.0.1.0.4",
     "category": "Matia",
-    "summary": "Matia inventory extensions (negative stock block, clear quantities).",
+    "summary": "Matia inventory extensions (negative stock block, clear quantities, putaway check).",
     "description": """
 Matia Inventory
 ===============
@@ -25,9 +25,12 @@ validation stops with ``ValidationError``.
     "license": "AGPL-3",
     "depends": ["stock"],
     "data": [
+        "security/ir.model.access.csv",
         "views/stock_picking_views.xml",
         "views/stock_quant_views.xml",
+        "views/putaway_check_wizard_views.xml",
         "data/stock_quant_cleanup.xml",
+        "data/putaway_check.xml",
     ],
     "installable": True,
     "application": False,

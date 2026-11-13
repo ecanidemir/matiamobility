@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_matiamobility_putaway_check_wizard_stock,Putaway Check Wizard (Inventory),model_matiamobility_putaway_check_wizard,stock.group_stock_user,1,1,1,1
+access_matiamobility_putaway_check_wizard_line_stock,Putaway Check Line (Inventory),model_matiamobility_putaway_check_wizard_line,stock.group_stock_user,1,1,1,1

@@ -90,3 +90,179 @@ msgstr "%(count)s boş satır silindi: %(lines)s"
 #: code:addons/matiamobility_inventory/models/stock_quant.py:0
 msgid "Skipped %(count)s selected line(s): not empty or count pending."
 msgstr "Atlandı %(count)s seçili satır: boş değil veya sayım bekliyor."
+
+#. module: matiamobility_inventory
+#: model:ir.model,name:matiamobility_inventory.model_matiamobility_putaway_check_wizard_line
+msgid "Putaway Check Line"
+msgstr "Putaway Kontrol Satırı"
+
+#. module: matiamobility_inventory
+#: model:ir.model,name:matiamobility_inventory.model_matiamobility_putaway_check_wizard
+msgid "Putaway Check and Transfer"
+msgstr "Putaway Kontrol ve Transfer"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__wizard_id
+msgid "Wizard"
+msgstr "Sihirbaz"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__rule_id
+msgid "Putaway Rule"
+msgstr "Putaway Kuralı"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__product_id
+msgid "Product"
+msgstr "Ürün"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__lot_id
+msgid "Lot/Serial"
+msgstr "Lot/Seri"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__package_id
+msgid "Package"
+msgstr "Paket"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__owner_id
+msgid "Owner"
+msgstr "Sahip"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__source_location_id
+msgid "Current Location"
+msgstr "Mevcut Konum"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__dest_location_id
+msgid "Putaway Location"
+msgstr "Putaway Konumu"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__company_id
+msgid "Company"
+msgstr "Şirket"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__quantity
+msgid "Quantity"
+msgstr "Miktar"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__selected
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__picking_id
+msgid "Transfer"
+msgstr "Transfer"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__state
+msgid "Status"
+msgstr "Durum"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_check_wizard_line__state__pending
+msgid "Pending"
+msgstr "Bekliyor"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_check_wizard_line__state__done
+msgid "Done"
+msgstr "Tamamlandı"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_check_wizard_line__state__error
+msgid "Error"
+msgstr "Hata"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__message
+msgid "Result"
+msgstr "Sonuç"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard__rule_ids
+msgid "Putaway Rules"
+msgstr "Putaway Kuralları"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard__line_ids
+msgid "Misplaced Stock"
+msgstr "Yeri Yanlış Stok"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Select at least one pending line first."
+msgstr "Önce bekleyen en az bir satır seçin."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Nothing to transfer."
+msgstr "Aktarılacak bir şey yok."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "No active internal transfer type found for this company."
+msgstr "Bu şirket için aktif iç transfer tipi bulunamadı."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Putaway fix %(src)s -> %(dest)s"
+msgstr "Putaway düzeltme %(src)s -> %(dest)s"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Putaway fix by %(user)s: moved %(n)s position(s) from %(src)s to %(dest)s."
+msgstr "Putaway düzeltme (%(user)s): %(src)s konumundan %(dest)s konumuna %(n)s pozisyon taşındı."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_putaway_rule.py:0
+msgid "Select at least one putaway rule first."
+msgstr "Önce en az bir putaway kuralı seçin."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_putaway_rule.py:0
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
+msgid "Putaway Check"
+msgstr "Putaway Kontrol"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_putaway_rule.py:0
+msgid "All stock under the selected rules is already at its putaway location."
+msgstr "Seçili kurallardaki tüm stok zaten putaway konumunda."
+
+#. module: matiamobility_inventory
+#: model:ir.actions.server,name:matiamobility_inventory.action_check_misplaced
+msgid "Check Misplaced Stock"
+msgstr "Yeri Yanlış Stoku Kontrol Et"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Putaway transfer needs internal locations on both ends (%(src)s -> %(dest)s)."
+msgstr "Putaway transferi iki uçta da iç konum ister (%(src)s -> %(dest)s)."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
+msgid "Lines show on-hand stock under the rule arrival location that is not at the putaway destination. Transfer unreserves blockers first, then creates and validates one internal transfer per location pair with lot, package and owner preserved."
+msgstr "Satırlar, kural giriş konumu altında olup putaway hedefinde olmayan elde stoku gösterir. Aktarım önce engelleyen rezervasyonları çözer, sonra her konum çifti için lot, paket ve sahip korunarak tek iç transfer oluşturup onaylar."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
+msgid "Transfer to Putaway"
+msgstr "Putaway Konumuna Aktar"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
+msgid "Cancel"
+msgstr "İptal"

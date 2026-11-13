@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Putaway check: list server action on stock.putaway.rule.
+         Core ships only an editable list + search for this model, so the
+         Actions-menu entry is the correct Odoo pattern (no form to extend). -->
+    <data noupdate="0">
+        <record id="action_check_misplaced" model="ir.actions.server">
+            <field name="name">Check Misplaced Stock</field>
+            <field name="model_id" ref="stock.model_stock_putaway_rule"/>
+            <field name="binding_model_id" ref="stock.model_stock_putaway_rule"/>
+            <field name="binding_view_types">list</field>
+            <field name="group_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
+            <field name="state">code</field>
+            <field name="code">action = model.action_check_misplaced()</field>
+        </record>
+    </data>
+</odoo>
