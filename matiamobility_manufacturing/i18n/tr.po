@@ -689,3 +689,8 @@ msgstr "%(location)s konumundaki %(lot)s lotu (%(product)s): %(usable)s %(uom)s 
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
 msgid "Picked lots cannot cover this run: %(items)s."
 msgstr "Seçili lotlar bu turu karşılamıyor: %(items)s."
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_mrp_production__can_edit_components
+msgid "Can Edit Components"
+msgstr "Bileşenleri Düzenleyebilir"

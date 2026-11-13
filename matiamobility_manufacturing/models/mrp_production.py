@@ -56,6 +56,20 @@ class MrpProduction(models.Model):
         "Clear deletes only these when still unused.",
     )
 
+    can_edit_components = fields.Boolean(
+        string="Can Edit Components",
+        compute="_compute_can_edit_components",
+    )
+
+    def _compute_can_edit_components(self):
+        """Flag manager-only component editing (locked 2026-11-13).
+
+        @return: None (writes computed fields).
+        """
+        can_edit = self.env.user.has_group("mrp.group_mrp_manager")
+        for order in self:
+            order.can_edit_components = can_edit
+
     @api.constrains("manual_duration")
     def _check_manual_duration(self):
         """Block negative manual time (also writable outside the wizard).
