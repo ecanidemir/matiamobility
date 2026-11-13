@@ -373,6 +373,23 @@ class MrpProduction(models.Model):
                 lot.sudo().unlink()
         return res
 
+    def _matia_sorted_moves(self):
+        """Component moves for the compact print, reserved-complete first.
+
+        Odoo 19 has no ``reserved_availability`` on ``stock.move`` (15
+        field, verified via live ``fields_get``); reserved is the sum of
+        the move lines in the move UoM. Sorting is stable, so BOM order
+        survives inside each group.
+
+        @return: ``stock.move`` recordset, open-shortfall lines last.
+        """
+        self.ensure_one()
+        return self.move_raw_ids.sorted(
+            key=lambda m: (
+                m.product_uom.compare(m._matia_open_qty(), 0.0) > 0
+            )
+        )
+
     def button_mark_done(self):
         """Open the slim duration window instead of closing directly.
 

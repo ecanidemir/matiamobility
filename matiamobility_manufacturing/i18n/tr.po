@@ -94,6 +94,7 @@ msgstr "Bileşen"
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__consumed_line_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_produce_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
 msgid "Components"
 msgstr "Bileşenler"
 
@@ -335,6 +336,7 @@ msgstr "Kaliteyi Aç"
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__operation_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
 msgid "Operation"
 msgstr "Operasyon"
 
@@ -374,6 +376,7 @@ msgstr "Üretilecek miktar sıfırdan büyük olmalıdır."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard__product_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
 msgid "Product"
 msgstr "Ürün"
 
@@ -501,6 +504,7 @@ msgstr "Bu bileşenin kaynak konumda stoğu olan lotları."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__expected_qty
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
 msgid "To Consume"
 msgstr "Tüketilecek"
 
@@ -546,6 +550,7 @@ msgstr "İş Emirleri"
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_form_manual_time
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_form_manual_time
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
 msgid "Lot/Serial"
 msgstr "Lot/Seri"
 
@@ -694,3 +699,73 @@ msgstr "Seçili lotlar bu turu karşılamıyor: %(items)s."
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_mrp_production__can_edit_components
 msgid "Can Edit Components"
 msgstr "Bileşenleri Düzenleyebilir"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Source Document:"
+msgstr "Kaynak Belge:"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Responsible:"
+msgstr "Sorumlu:"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Finished Product:"
+msgstr "Mamul:"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Quantity to Produce:"
+msgstr "Üretilecek Miktar:"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Lot/Serial Number:"
+msgstr "Lot/Seri Numarası:"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Date:"
+msgstr "Tarih:"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Description:"
+msgstr "Açıklama:"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Operations Planned"
+msgstr "Planlanan Operasyonlar"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Operations Done"
+msgstr "Tamamlanan Operasyonlar"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Work Center"
+msgstr "İş Merkezi"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Duration (min)"
+msgstr "Süre (dk)"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "From"
+msgstr "Konum"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Reserved"
+msgstr "Rezerve"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+msgid "Open"
+msgstr "Açık"

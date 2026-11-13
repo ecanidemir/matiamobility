@@ -152,6 +152,46 @@ class StockMove(models.Model):
                     )
         return super().write(vals)
 
+    def _matia_reserved_qty(self):
+        """Reserved quantity for the compact MO print, in the move UoM.
+
+        Sums the move lines (``stock.move`` carries no reserved total in
+        19). Lines in another UoM are converted; zero-quantity lines add
+        nothing.
+
+        @return: reserved quantity as float.
+        """
+        self.ensure_one()
+        total = 0.0
+        for line in self.move_line_ids:
+            total += line.product_uom_id._compute_quantity(
+                line.quantity, self.product_uom, rounding_method="HALF-UP"
+            )
+        return total
+
+    def _matia_open_qty(self):
+        """Unreserved remainder (demand minus reserved) in the move UoM.
+
+        @return: open quantity as float (negative clamped to zero).
+        """
+        self.ensure_one()
+        return max(self.product_uom_qty - self._matia_reserved_qty(), 0.0)
+
+    def _matia_short_location(self):
+        """Short source location for the compact MO print.
+
+        Drops the warehouse root so repeated prefixes do not eat the
+        page (``WHTR/Stock/OTS Storage/7E`` -> ``OTS Storage/7E``).
+
+        @return: shortened location name.
+        """
+        self.ensure_one()
+        name = self.location_id.complete_name or ""
+        parts = [part for part in name.split("/") if part]
+        if len(parts) > 2:
+            return "/".join(parts[-2:])
+        return name
+
     @api.model_create_multi
     def create(self, vals_list):
         """Clear picked/manual for zero-quantity MO component lines.
