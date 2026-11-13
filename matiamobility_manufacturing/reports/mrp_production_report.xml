@@ -48,7 +48,7 @@
                         <style>
                             .matia-mo h2 { font-size: 20px; margin: 0 0 6px; }
                             .matia-mo h3 { font-size: 13px; margin: 8px 0 3px; font-weight: bold; }
-                            .matia-mo .mo-date { font-size: 11px; font-weight: bold; }
+                            .matia-mo .mo-date { font-size: 13px; font-weight: bold; }
                             .matia-mo .mo-date .mo-val { font-weight: normal; }
                             .matia-mo .mo-head { font-size: 11px; }
                             .matia-mo .mo-label { font-size: 11px; font-weight: bold; }
