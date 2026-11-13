@@ -737,8 +737,8 @@ msgstr "İş Merkezi:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Operation Time:"
-msgstr "İşlem Süresi:"
+msgid "Operation Time (min):"
+msgstr "İşlem Süresi (dk):"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
