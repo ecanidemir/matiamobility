@@ -72,6 +72,10 @@
                 <attribute name="readonly">1</attribute>
                 <attribute name="widget"></attribute>
             </xpath>
+            <!-- Row action menu is hidden too (display-only tab). -->
+            <xpath expr="//widget[@name='mo_view_list_dropdown']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
         </field>
     </record>
 
