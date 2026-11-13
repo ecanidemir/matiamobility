@@ -70,6 +70,7 @@
             <!-- Status badge never opens its changer (name already shows it). -->
             <xpath expr="//field[@name='state']" position="attributes">
                 <attribute name="readonly">1</attribute>
+                <attribute name="widget"></attribute>
             </xpath>
         </field>
     </record>
