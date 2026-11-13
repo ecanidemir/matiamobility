@@ -42,7 +42,7 @@
 
     <template id="report_mo_compact">
         <t t-call="web.html_container">
-            <t t-foreach="docs" t-as="o" t-lang="env.user.lang">
+            <t t-foreach="docs" t-as="o">
                 <t t-call="matiamobility_manufacturing.internal_layout_mo_compact">
                     <div class="page matia-mo">
                         <style>
