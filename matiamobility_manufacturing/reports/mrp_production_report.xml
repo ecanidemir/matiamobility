@@ -79,7 +79,7 @@
                         </div>
                         <table class="table table-sm mo-compact mo-frame mo-info">
                             <colgroup>
-                                <col style="width: 45%"/>
+                                <col style="width: 40%"/>
                                 <col style="width: 30%"/>
                                 <col style="width: 10%"/>
                                 <col style="width: 10%"/>
@@ -88,10 +88,10 @@
                             <thead>
                                 <tr>
                                     <th>Finished Product</th>
-                                    <th class="num">Quantity to Produce</th>
+                                    <th>Quantity to Produce</th>
                                     <th>Lot/Serial</th>
                                     <th>Work Center</th>
-                                    <th class="num">Time (min)</th>
+                                    <th>Time (min)</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -116,7 +116,7 @@
                             <h3>Components</h3>
                             <table class="table table-sm mo-compact mo-frame">
                                 <colgroup>
-                                    <col style="width: 45%"/>
+                                    <col style="width: 40%"/>
                                     <col style="width: 30%"/>
                                     <col style="width: 10%"/>
                                     <col style="width: 10%"/>
@@ -127,8 +127,8 @@
                                         <th>Product</th>
                                         <th>From</th>
                                         <th>Lot/Serial</th>
-                                        <th class="num">Reserved</th>
-                                        <th class="num">Open</th>
+                                        <th>Reserved</th>
+                                        <th>Open</th>
                                     </tr>
                                 </thead>
                                 <tbody>
