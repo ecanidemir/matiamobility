@@ -112,7 +112,7 @@ class PutawayMissingWizardLine(models.TransientModel):
             {
                 "product_id": self.product_id.id,
                 "location_in_id": self.arrival_location_id.id,
-                "location_dest_id": dest.id,
+                "location_out_id": dest.id,
                 "company_id": self.company_id.id,
             }
         )
