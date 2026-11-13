@@ -18,7 +18,8 @@ Two Actions-menu entries on `stock.putaway.rule`:
 
 - Module: `matiamobility_inventory` 1.0.4 -> 1.0.5 (check wizard: free-qty
   transfer, reserved report; no stored fields on existing models) ->
-  1.0.6 (missing-putaway wizard, two new Transient models).
+  1.0.6 (missing-putaway wizard, two new Transient models) ->
+  1.0.7 (missing scan runs from a menu, no selection needed).
 - Entry: `stock.putaway.rule` list server action (Actions menu, selected rules).
 - Scan scope: ONLY selected putaway rules (product rules + category rules expanded to products).
   Source quants: `location_id child_of rule.location_in_id`, `quantity > 0`,
@@ -117,12 +118,11 @@ Two Actions-menu entries on `stock.putaway.rule`:
 
 - `data/putaway_check.xml`: one server action on `stock.putaway.rule`
   (binding list, `stock.group_stock_user`): Check Misplaced (opens wizard).
-- `data/putaway_missing.xml`: one server action on `stock.putaway.rule`
-  (binding list, `stock.group_stock_user`): List Products Without Putaway.
-  No form/list xpath inheritance: core has only editable `list` + `search`
-  (live arch 2026-11-13), so Actions-menu entries are the correct Odoo
-  pattern. Rule-less products have no row on this screen, so no search
-  filter could list them — the wizard computes the uncovered set.
+- `data/putaway_missing.xml`: server action (no list binding — global scan
+  needs no selection) + menu `menu_putaway_missing` under
+  `stock.menu_warehouse_config` (sequence 9, after Putaway Rules).
+  Rule-less products have no row on the putaway screen, so no search
+  filter could list them — the menu opens the product-based wizard.
 - `views/putaway_check_wizard_views.xml`: check wizard form + lines list.
 - `views/putaway_missing_wizard_views.xml`: missing wizard form + editable dest list.
 - `security/ir.model.access.csv`: both wizards + lines, `stock.group_stock_user` 1/1/1/1.

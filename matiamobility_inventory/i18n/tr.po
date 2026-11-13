@@ -311,6 +311,7 @@ msgstr "Oluştur"
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard__line_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
+#: model:ir.ui.menu,name:matiamobility_inventory.menu_putaway_missing
 msgid "Products Without Putaway"
 msgstr "Putaway Kuralı Olmayan Ürünler"
 

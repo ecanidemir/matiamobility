@@ -1,17 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Missing putaway: global scan from the putaway rules screen.
-         Rule-less products have no row here, so a search filter cannot
-         show them; the Actions-menu entry opens the product-based wizard. -->
+    <!-- Missing putaway: global scan, no selection needed.
+         Rule-less products have no row on the putaway screen, so this runs
+         from a menu (not a list action) and opens the product-based wizard. -->
     <data noupdate="0">
         <record id="action_list_missing_putaway" model="ir.actions.server">
             <field name="name">List Products Without Putaway</field>
             <field name="model_id" ref="stock.model_stock_putaway_rule"/>
-            <field name="binding_model_id" ref="stock.model_stock_putaway_rule"/>
-            <field name="binding_view_types">list</field>
             <field name="group_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
             <field name="state">code</field>
             <field name="code">action = model.action_list_missing_putaway()</field>
         </record>
+
+        <menuitem id="menu_putaway_missing"
+            name="Products Without Putaway"
+            parent="stock.menu_warehouse_config"
+            sequence="9"
+            action="action_list_missing_putaway"
+            groups="stock.group_stock_user"/>
     </data>
 </odoo>
