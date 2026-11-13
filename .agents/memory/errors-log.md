@@ -101,3 +101,4 @@
 2026-11-12 | u19-shortage-ignores-done-mo (Eksikleri Gonder hayalet talep) | Bitmis fason MO'lu satira da ihtiyac yaziyordu (00642 done + 99 teslimata ragmen 84x) -> tum sub MO'lari done ise satir atlanir. purchase 1.8.8
 2026-11-12 | u19-merged-origin-RES-gorunmez (Eksikleri Gonder kopya uretti) | Standart Odoo RES originini 'PO,MO' birlestirir; '=' eslesme hazir fisi (00353) gormez -> origin '=' VEYA '=like PO,%'; shelter grup-restore finally'de. purchase 1.8.9
 2026-11-12 | u19-shortage-reuse-ready-RES (hazir fis varken yeni taslak aciyordu) | Taslak yoksa ihtiyacin grubunu tasiyan assigned/partial fise confirmed satir ekle; ortusme yoksa yeni taslak; buyutme yalniz draft'ta. purchase 1.9.0
+2026-11-13 | u19-menu-groups_id-yanlis-alan | Odoo 19 ir.ui.menu groups_id -> group_ids; ezber XML kalibi, HOT odoo19-xml-ezber-kalibi -> group_ids (core ir_ui_menu.py:29 canli teyitli); XML alan adini fields_get/core ile dogrula
