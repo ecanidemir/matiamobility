@@ -199,25 +199,80 @@ class StockMove(models.Model):
             short = "/".join(parts[1:]) if len(parts) > 1 else name
         return short or parts[-1]
 
+    def _matia_putaway_location(self):
+        """Fixed shelf from the putaway rules, for never-reserved moves.
+
+        Tells the shop floor where to collect a component that has no
+        reservation yet. Prefers the product-specific rule, then the
+        category rule (both by sequence); location scope must cover
+        the move source. Warehouse root stripped like elsewhere.
+
+        @return: shortened location name, or empty when no rule matches.
+        """
+        self.ensure_one()
+        rule_model = self.env["stock.putaway.rule"]
+        loc = self.location_id
+        if not loc:
+            return ""
+        base_domain = [
+            ("active", "=", True),
+            ("location_in_id", "parent_of", loc.id),
+            "|",
+            ("company_id", "=", False),
+            ("company_id", "=", self.company_id.id),
+        ]
+        rule = rule_model.search(
+            base_domain + [("product_id", "=", self.product_id.id)],
+            order="sequence, id",
+            limit=1,
+        )
+        if not rule and self.product_id.categ_id:
+            rule = rule_model.search(
+                base_domain
+                + [
+                    ("product_id", "=", False),
+                    ("category_id", "parent_of", self.product_id.categ_id.id),
+                ],
+                order="sequence, id",
+                limit=1,
+            )
+        if not rule or not rule.location_out_id:
+            return ""
+        return self._matia_strip_root(rule.location_out_id)
+
     def _matia_short_location(self):
         """Source locations for the compact MO print.
 
         Shows where the stock is actually reserved (the move lines),
-        not the move's generic source: distinct locations of lines
-        with quantity, warehouse root stripped. Moves without lines
-        fall back to the move source location.
+        not the move's generic source. For TR, a bare ``Stock``
+        segment is never shown: mixed locations drop it
+        (``Stock, OTS Storage/17D`` -> ``OTS Storage/17D``). Moves
+        without any reservation fall back to the product's putaway
+        shelf, then to the move source location.
 
         @return: shortened location name(s), comma-separated.
         """
         self.ensure_one()
+        country = (self.company_id.country_id.code or "")
         locations = []
         for line in self.move_line_ids:
             if line.location_id and line.location_id not in locations:
                 if line.product_uom_id.compare(line.quantity, 0.0) > 0:
                     locations.append(line.location_id)
+        names = [self._matia_strip_root(loc) for loc in locations]
+        if country == "TR":
+            names = [name for name in names if name != "Stock"]
+        if names:
+            return ", ".join(names)
         if not locations and self.location_id:
-            locations = [self.location_id]
-        return ", ".join(self._matia_strip_root(loc) for loc in locations)
+            putaway = self._matia_putaway_location()
+            if putaway and not (country == "TR" and putaway == "Stock"):
+                return putaway
+            fallback = self._matia_strip_root(self.location_id)
+            if country == "TR" and fallback == "Stock":
+                return ""
+            return fallback
+        return ""
 
     @api.model_create_multi
     def create(self, vals_list):

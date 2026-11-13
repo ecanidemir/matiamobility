@@ -47,7 +47,9 @@
                     <div class="page matia-mo">
                         <style>
                             .matia-mo h2 { font-size: 20px; margin: 0 0 6px; }
-                            .matia-mo h3 { font-size: 13px; margin: 8px 0 3px; }
+                            .matia-mo h3 { font-size: 13px; margin: 8px 0 3px; font-weight: bold; }
+                            .matia-mo .mo-date { font-size: 11px; font-weight: bold; }
+                            .matia-mo .mo-date .mo-val { font-weight: normal; }
                             .matia-mo .mo-head { font-size: 11px; }
                             .matia-mo .mo-label { font-size: 11px; font-weight: bold; }
                             .matia-mo table.mo-compact { font-size: 8pt; table-layout: fixed; width: 100%; }
@@ -55,6 +57,8 @@
                             .matia-mo table.mo-compact td { padding: 1px 3px; line-height: 1.25; overflow: hidden; }
                             .matia-mo table.mo-compact thead th { border-bottom: 2px solid #444; font-weight: bold; }
                             .matia-mo table.mo-frame { border: 2px solid #444; }
+                            .matia-mo table.mo-frame th + th,
+                            .matia-mo table.mo-frame td + td { border-left: 2px solid #444; }
                             .matia-mo table.mo-compact th,
                             .matia-mo table.mo-compact td { padding: 1px 3px; line-height: 1.25; }
                             .matia-mo .num { text-align: right; white-space: nowrap; }
@@ -64,15 +68,14 @@
                                 <h2><span t-field="o.name"/></h2>
                             </div>
                             <div class="col-4 text-end mo-head" t-if="o.date_start">
-                                <div class="mo-label">Date:</div>
-                                <span t-field="o.date_start" t-options='{"format": "d MMMM Y"}'/>
+                                <div class="mo-date">Date: <span class="mo-val" t-field="o.date_start" t-options='{"format": "d MMMM Y"}'/></div>
                             </div>
                         </div>
                         <div class="mo-head" t-if="o.product_description_variants">
                             <div class="mo-label">Description:</div>
                             <span t-field="o.product_description_variants"/>
                         </div>
-                        <table class="table table-sm mo-compact mo-info">
+                        <table class="table table-sm mo-compact mo-frame mo-info">
                             <colgroup>
                                 <col style="width: 32%"/>
                                 <col style="width: 14%"/>
