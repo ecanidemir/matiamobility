@@ -97,6 +97,7 @@ class StockPutawayRule(models.Model):
             )
         return {
             "type": "ir.actions.act_window",
+            "name": _("Products Without Putaway"),
             "res_model": "matiamobility.putaway.missing.wizard",
             "res_id": wizard.id,
             "view_mode": "form",
@@ -218,6 +219,7 @@ class StockPutawayRule(models.Model):
             )
         return {
             "type": "ir.actions.act_window",
+            "name": _("Check Misplaced Stock"),
             "res_model": "matiamobility.putaway.check.wizard",
             "res_id": wizard.id,
             "view_mode": "form",

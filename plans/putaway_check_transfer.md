@@ -22,7 +22,8 @@ Two Actions-menu entries on `stock.putaway.rule`:
   1.0.7 (missing scan runs from a menu, no selection needed) ->
   1.0.8 (missing list as full page with per-row Save; saved rows vanish) ->
   1.0.9 (missing lines editable inline like Putaway Rules, no form popup) ->
-  1.0.10 (fix: rule create uses `location_out_id`, not `location_dest_id`).
+  1.0.10 (fix: rule create uses `location_out_id`, not `location_dest_id`) ->
+  1.0.11 (wizard window actions carry `name`, no more `model,id` title).
 - Entry: `stock.putaway.rule` list server action (Actions menu, selected rules).
 - Scan scope: ONLY selected putaway rules (product rules + category rules expanded to products).
   Source quants: `location_id child_of rule.location_in_id`, `quantity > 0`,
