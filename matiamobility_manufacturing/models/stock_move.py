@@ -177,19 +177,18 @@ class StockMove(models.Model):
         self.ensure_one()
         return max(self.product_uom_qty - self._matia_reserved_qty(), 0.0)
 
-    def _matia_short_location(self):
-        """Short source location for the compact MO print.
+    def _matia_strip_root(self, location):
+        """Strip the warehouse root from a location name, company-aware.
 
-        Company-aware prefix trim (locked 2026-11-13): TR hides the
-        ``WHTR/Stock`` root (``WHTR/Stock/OTS Storage/7E`` ->
-        ``OTS Storage/7E``); US hides only the ``WHUS/`` root
-        (``WHUS/Stock`` -> ``Stock``). Falls back to the last segment
-        so the cell is never blank.
+        TR hides the ``WHTR/Stock`` root (``WHTR/Stock/OTS Storage/7E``
+        -> ``OTS Storage/7E``); other companies hide only the warehouse
+        root (``WHUS/Stock`` -> ``Stock``). Never returns blank.
 
+        @param location: ``stock.location`` record.
         @return: shortened location name.
         """
         self.ensure_one()
-        name = self.location_id.complete_name or ""
+        name = location.complete_name or ""
         parts = [part for part in name.split("/") if part]
         if not parts:
             return name
@@ -199,6 +198,26 @@ class StockMove(models.Model):
         else:
             short = "/".join(parts[1:]) if len(parts) > 1 else name
         return short or parts[-1]
+
+    def _matia_short_location(self):
+        """Source locations for the compact MO print.
+
+        Shows where the stock is actually reserved (the move lines),
+        not the move's generic source: distinct locations of lines
+        with quantity, warehouse root stripped. Moves without lines
+        fall back to the move source location.
+
+        @return: shortened location name(s), comma-separated.
+        """
+        self.ensure_one()
+        locations = []
+        for line in self.move_line_ids:
+            if line.location_id and line.location_id not in locations:
+                if line.product_uom_id.compare(line.quantity, 0.0) > 0:
+                    locations.append(line.location_id)
+        if not locations and self.location_id:
+            locations = [self.location_id]
+        return ", ".join(self._matia_strip_root(loc) for loc in locations)
 
     @api.model_create_multi
     def create(self, vals_list):
