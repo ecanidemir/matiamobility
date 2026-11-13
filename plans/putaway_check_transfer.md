@@ -20,7 +20,8 @@ Two Actions-menu entries on `stock.putaway.rule`:
   transfer, reserved report; no stored fields on existing models) ->
   1.0.6 (missing-putaway wizard, two new Transient models) ->
   1.0.7 (missing scan runs from a menu, no selection needed) ->
-  1.0.8 (missing list as full page with per-row Save; saved rows vanish).
+  1.0.8 (missing list as full page with per-row Save; saved rows vanish) ->
+  1.0.9 (missing lines editable inline like Putaway Rules, no form popup).
 - Entry: `stock.putaway.rule` list server action (Actions menu, selected rules).
 - Scan scope: ONLY selected putaway rules (product rules + category rules expanded to products).
   Source quants: `location_id child_of rule.location_in_id`, `quantity > 0`,

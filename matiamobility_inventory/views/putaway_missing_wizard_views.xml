@@ -10,7 +10,7 @@
                         <p>Products below have no active putaway rule (neither product nor category). Enter the putaway destination per line and create the rules. New receipts arriving at the arrival location will then be routed automatically.</p>
                     </div>
                     <field name="line_ids">
-                        <list>
+                        <list editable="bottom">
                             <field name="create_it"/>
                             <field name="product_id"/>
                             <field name="categ_id" optional="show"/>
