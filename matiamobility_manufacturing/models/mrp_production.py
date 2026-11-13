@@ -414,7 +414,7 @@ class MrpProduction(models.Model):
             digits += 1
         value = float_round(amount, precision_digits=digits)
         lang = self.env["res.lang"]._lang_get(self.env.lang or "en_US")
-        text = lang.format("%.*f" % (digits, value), value, grouping=False)
+        text = lang.format("%." + str(digits) + "f", value, grouping=False)
         sep = lang.decimal_point or "."
         if sep in text:
             text = text.rstrip("0").rstrip(sep)
