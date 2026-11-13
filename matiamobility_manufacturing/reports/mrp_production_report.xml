@@ -79,11 +79,11 @@
                         </div>
                         <table class="table table-sm mo-compact mo-frame mo-info">
                             <colgroup>
-                                <col style="width: 40%"/>
-                                <col style="width: 30%"/>
-                                <col style="width: 10%"/>
-                                <col style="width: 10%"/>
-                                <col style="width: 10%"/>
+                                <col style="width: 38%"/>
+                                <col style="width: 26%"/>
+                                <col style="width: 12%"/>
+                                <col style="width: 12%"/>
+                                <col style="width: 12%"/>
                             </colgroup>
                             <thead>
                                 <tr>
@@ -116,11 +116,11 @@
                             <h3>Components</h3>
                             <table class="table table-sm mo-compact mo-frame">
                                 <colgroup>
-                                    <col style="width: 40%"/>
-                                    <col style="width: 30%"/>
-                                    <col style="width: 10%"/>
-                                    <col style="width: 10%"/>
-                                    <col style="width: 10%"/>
+                                    <col style="width: 38%"/>
+                                    <col style="width: 26%"/>
+                                    <col style="width: 12%"/>
+                                    <col style="width: 12%"/>
+                                    <col style="width: 12%"/>
                                 </colgroup>
                                 <thead>
                                     <tr>
