@@ -27,6 +27,7 @@
             </xpath>
             <xpath expr="//page[@name='components']//field[@name='move_raw_ids']" position="attributes">
                 <attribute name="readonly">state == 'cancel' or (state == 'done' and is_locked) or not can_edit_components</attribute>
+                <attribute name="force_save">1</attribute>
             </xpath>
             <xpath expr="//page[@name='components']//field[@name='move_raw_ids']/list/field[@name='lot_ids']" position="attributes">
                 <attribute name="string">Lot/Serial</attribute>
