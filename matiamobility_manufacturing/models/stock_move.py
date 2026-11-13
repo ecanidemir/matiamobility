@@ -222,10 +222,16 @@ class StockMove(models.Model):
         if not totals:
             return False
         formatter = self.env["mrp.production"]
-        return ", ".join(
-            "%s (%s)" % (name, formatter._matia_format_qty(qty, self.product_uom))
-            for name, qty in totals.values()
-        )
+        parts = []
+        for name, qty in totals.values():
+            if self.product_uom.compare(qty, 1.0) == 0:
+                parts.append(name)
+            else:
+                parts.append(
+                    "%s (%s)"
+                    % (name, formatter._matia_format_qty(qty, self.product_uom))
+                )
+        return ", ".join(parts)
 
     def _matia_putaway_location(self):
         """Fixed shelf from the putaway rules, for never-reserved moves.
