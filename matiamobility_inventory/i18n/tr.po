@@ -363,3 +363,9 @@ msgstr "Yeniden Tara"
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
 msgid "Create Rules"
 msgstr "Kuralları Oluştur"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/product_template.py:0
+msgid "Product name cannot be longer than %(limit)s characters (currently %(length)s). Shorten it before saving."
+msgstr "Ürün adı %(limit)s karakterden uzun olamaz (şu an %(length)s). Kaydetmeden önce kısaltın."

@@ -10,7 +10,11 @@ diverged. These overrides keep one value per field in every language; only
 the picking description (``description_picking``) stays translated.
 """
 
-from odoo import fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
+
+# Label/report layout limit: longer names break printed labels and reports.
+MAX_PRODUCT_NAME_LENGTH = 55
 
 
 class ProductTemplate(models.Model):
@@ -30,3 +34,53 @@ class ProductTemplate(models.Model):
     description_purchase = fields.Text(translate=False)
     description_pickingin = fields.Text(translate=False)
     description_pickingout = fields.Text(translate=False)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Strip leading/trailing spaces from product names on create.
+
+        The web client trims its own inputs, but API/import writes bypass
+        it, so stray spaces accumulated over time (116 records cleaned on
+        2026-11-14). Stripping here closes that gap for every entry path.
+
+        @param vals_list: list of create value dicts.
+        @return: created records.
+        """
+        for vals in vals_list:
+            if vals.get("name"):
+                vals["name"] = vals["name"].strip()
+        return super().create(vals_list)
+
+    def write(self, vals):
+        """Strip leading/trailing spaces from product names on write.
+
+        @param vals: write values (``name`` is stripped when present).
+        @return: True.
+        """
+        if vals.get("name"):
+            vals["name"] = vals["name"].strip()
+        return super().write(vals)
+
+    @api.constrains("name")
+    def _check_name_length(self):
+        """Block product names longer than 55 characters.
+
+        Long names break labels, reports and barcode layouts. The check
+        runs only when ``name`` is written, so existing records never block
+        a module upgrade; they are stopped at the next rename until
+        shortened. Raises a bilingual warning (EN source, TR in
+        ``i18n/tr.po``) instead of failing silently.
+        """
+        for record in self:
+            if record.name and len(record.name) > MAX_PRODUCT_NAME_LENGTH:
+                raise ValidationError(
+                    _(
+                        "Product name cannot be longer than "
+                        "%(limit)s characters (currently %(length)s). "
+                        "Shorten it before saving."
+                    )
+                    % {
+                        "limit": MAX_PRODUCT_NAME_LENGTH,
+                        "length": len(record.name),
+                    }
+                )
