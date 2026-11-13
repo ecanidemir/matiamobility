@@ -180,17 +180,25 @@ class StockMove(models.Model):
     def _matia_short_location(self):
         """Short source location for the compact MO print.
 
-        Drops the warehouse root so repeated prefixes do not eat the
-        page (``WHTR/Stock/OTS Storage/7E`` -> ``OTS Storage/7E``).
+        Company-aware prefix trim (locked 2026-11-13): TR hides the
+        ``WHTR/Stock`` root (``WHTR/Stock/OTS Storage/7E`` ->
+        ``OTS Storage/7E``); US hides only the ``WHUS/`` root
+        (``WHUS/Stock`` -> ``Stock``). Falls back to the last segment
+        so the cell is never blank.
 
         @return: shortened location name.
         """
         self.ensure_one()
         name = self.location_id.complete_name or ""
         parts = [part for part in name.split("/") if part]
-        if len(parts) > 2:
-            return "/".join(parts[-2:])
-        return name
+        if not parts:
+            return name
+        country = (self.company_id.country_id.code or "")
+        if country == "TR" and len(parts) > 2 and parts[1] == "Stock":
+            short = "/".join(parts[2:])
+        else:
+            short = "/".join(parts[1:]) if len(parts) > 1 else name
+        return short or parts[-1]
 
     @api.model_create_multi
     def create(self, vals_list):

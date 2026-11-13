@@ -702,16 +702,6 @@ msgstr "Bileşenleri Düzenleyebilir"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Source Document:"
-msgstr "Kaynak Belge:"
-
-#. module: matiamobility_manufacturing
-#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Responsible:"
-msgstr "Sorumlu:"
-
-#. module: matiamobility_manufacturing
-#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
 msgid "Finished Product:"
 msgstr "Mamul:"
 
@@ -722,8 +712,8 @@ msgstr "Üretilecek Miktar:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Lot/Serial Number:"
-msgstr "Lot/Seri Numarası:"
+msgid "Lot/Serial:"
+msgstr "Lot/Seri:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
@@ -737,23 +727,18 @@ msgstr "Açıklama:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Operations Planned"
-msgstr "Planlanan Operasyonlar"
+msgid "Operation:"
+msgstr "Operasyon:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Operations Done"
-msgstr "Tamamlanan Operasyonlar"
+msgid "Work Center:"
+msgstr "İş Merkezi:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Work Center"
-msgstr "İş Merkezi"
-
-#. module: matiamobility_manufacturing
-#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Duration (min)"
-msgstr "Süre (dk)"
+msgid "Operation Time:"
+msgstr "İşlem Süresi:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact

@@ -390,6 +390,20 @@ class MrpProduction(models.Model):
             )
         )
 
+    def _matia_print_company_name(self):
+        """Short company name for the compact MO print header.
+
+        The TR legal title is too long for the header line (locked
+        2026-11-13): TR prints ``Matia Robotics A.Ş.``, other
+        companies print their full name.
+
+        @return: display name string.
+        """
+        self.ensure_one()
+        if (self.company_id.country_id.code or "") == "TR":
+            return "Matia Robotics A.Ş."
+        return self.company_id.name or ""
+
     def button_mark_done(self):
         """Open the slim duration window instead of closing directly.
 
