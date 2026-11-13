@@ -4,7 +4,7 @@
         <field name="name">matiamobility.putaway.missing.wizard.form</field>
         <field name="model">matiamobility.putaway.missing.wizard</field>
         <field name="arch" type="xml">
-            <form string="Products Without Putaway">
+            <form string="Products Without Putaway" create="0">
                 <sheet>
                     <div class="alert alert-warning" role="alert">
                         <p>Products below have no active putaway rule (neither product nor category). Enter the putaway destination per line and create the rules. New receipts arriving at the arrival location will then be routed automatically.</p>

@@ -12,7 +12,7 @@ the rules one by one (row Save button) or in bulk. Duplicate creation is
 guarded by a re-check.
 """
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -143,6 +143,17 @@ class PutawayMissingWizard(models.TransientModel):
         "wizard_id",
         string="Products Without Putaway",
     )
+
+    @api.depends_context("lang")
+    def _compute_display_name(self):
+        """Show a friendly page title instead of the technical record name.
+
+        The page opens a single wizard record, so the control panel title
+        is the record display name; without this it falls back to
+        ``model,id``.
+        """
+        for wizard in self:
+            wizard.display_name = _("Products Without Putaway")
 
     def action_create_rules(self):
         """Create rules for all rows with a destination set.

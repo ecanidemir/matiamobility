@@ -305,6 +305,7 @@ msgstr "Giriş Konumu"
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
 #: model:ir.ui.menu,name:matiamobility_inventory.menu_putaway_missing
 #: code:addons/matiamobility_inventory/models/stock_putaway_rule.py:0
+#: code:addons/matiamobility_inventory/models/putaway_missing_wizard.py:0
 msgid "Products Without Putaway"
 msgstr "Putaway Kuralı Olmayan Ürünler"
 
