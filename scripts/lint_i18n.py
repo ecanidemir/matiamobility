@@ -74,6 +74,7 @@ XML_CODE_ATTRS = {
     "context", "attrs", "groups", "options", "widget", "nolabel", "colspan",
     "create", "edit", "delete", "duplicate", "import", "editable",
     "multi_edit", "default_order", "js_class", "sample", "mode",
+    "optional",
 }
 RE_ATTR_NAME = re.compile(r'<attribute\s+name="([^"]+)"')
 
