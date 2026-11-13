@@ -359,86 +359,18 @@ class MrpProduction(models.Model):
                 lot.sudo().unlink()
         return res
 
-    def _assign_raw_moves_committed(self):
-        """Reserve open raw moves in a separate committed transaction.
-
-        Decision 2026-11-12 (staging WHUS/MO/26-00072): the old in-request
-        ``action_assign()`` lived in the same transaction as the pre-checks,
-        so any pre-check raise rolled the reservation back and Close left
-        nothing reserved. Assign now commits on its own cursor BEFORE the
-        pre-checks run; a later pre-check raise can no longer undo it.
-
-        Stuck-picked reset (same decision): core ``stock.move._action_assign``
-        (staging ``stock_move.py:2084``) skips moves with ``picked=True``
-        unless ``force_qty`` is set, so old ``picked=True`` moves without any
-        move lines (leftover manual touches; nothing manual to protect) can
-        never be re-reserved and the pre-check keeps listing them. Such
-        line-less moves are reset to ``picked=False`` right before
-        ``action_assign``; moves WITH lines are untouched so manual data is
-        preserved.
-
-        Scope is deliberately narrow: same user and context (no sudo, no
-        privilege change), only ``action_assign`` on this order, then an
-        explicit ``cr.commit()``. Nothing else is written on that cursor.
-        The ``cr.commit()`` risk is accepted here because reservation data
-        is idempotent (re-running Check availability converges) and losing
-        it silently was the worse failure. In test mode the separate commit
-        is skipped so test transactions stay rollback-safe.
-
-        @return: None.
-        @raises UserError/ValidationError: when assign itself fails
-            (rolled back, nothing committed).
-        """
-        self.ensure_one()
-        if not self.move_raw_ids.filtered(
-            lambda m: m.state not in ("done", "cancel")
-        ):
-            return
-        if getattr(self.pool, "in_test_mode", lambda: False)():
-            stuck = self.move_raw_ids.filtered(
-                lambda m: m.picked
-                and not m.move_line_ids
-                and m.state not in ("done", "cancel")
-            )
-            if stuck:
-                stuck.write({"picked": False})
-            self.action_assign()
-            return
-        with self.pool.cursor() as cr:
-            try:
-                mo_cr = self.with_env(self.env(cr=cr))
-                stuck = mo_cr.move_raw_ids.filtered(
-                    lambda m: m.picked
-                    and not m.move_line_ids
-                    and m.state not in ("done", "cancel")
-                )
-                if stuck:
-                    stuck.write({"picked": False})
-                mo_cr.action_assign()
-            except Exception:
-                cr.rollback()
-                raise
-            else:
-                cr.commit()
-        # The other cursor committed new move lines; this transaction cached
-        # the moves (and their empty line sets) BEFORE that commit, so all
-        # three levels must be dropped or the pre-checks below read stale
-        # data and report freshly reserved moves as missing (staging
-        # WHUS/MO/26-00072: first Produce listed 100+ reserved moves, the
-        # second listed only the true 2). Moves first, then their lines.
-        self.invalidate_recordset()
-        self.move_raw_ids.invalidate_recordset()
-        self.move_raw_ids.move_line_ids.invalidate_recordset()
-
     def button_mark_done(self):
         """Open the slim duration window instead of closing directly.
 
         Draft orders are confirmed first (Plan/Start are hidden, locked
-        2026-11-12). Then open raw moves are reserved (auto Check
-        availability — committed immediately so a later pre-check raise
-        cannot roll it back; errors raise, never swallowed), and the
-        sequential pre-checks run (availability, reservations, lot cover,
-        finished lots); anything failing raises and no window opens.
+        2026-11-12). Then the sequential pre-checks run (availability,
+        reservations, lot cover, finished lots); anything failing raises
+        and no window opens. Unreserved moves are NOT auto-reserved here
+        on purpose (locked 2026-11-13): reservation belongs to the
+        standard Check availability button, and auto-reserving inside
+        this call fought Odoo's transaction semantics (separate cursor,
+        explicit commit, stale reads). The pre-check message tells the
+        user to run Check availability first.
         Single in-house orders open the wizard. Empty calls return True;
         multi-selects fall back to the standard flow, which natively
         handles batches.
@@ -463,12 +395,8 @@ class MrpProduction(models.Model):
         remaining = self.product_qty - self.qty_produced
         if self.product_uom_id.compare(remaining, 0.0) <= 0:
             return super().button_mark_done()
-        # Auto Check availability (locked 2026-11-12): reserve open raw
-        # moves in their own committed transaction (see
-        # _assign_raw_moves_committed) so a pre-check raise cannot roll
-        # them back; the done/cancel exclusion is explicit here, errors
-        # raise (never swallowed).
-        self._assign_raw_moves_committed()
+        # No auto-reserve here (locked 2026-11-13): unreserved moves fail
+        # the pre-check below with "run Check availability first".
         self.env["matiamobility.manufacturing.produce.wizard"]._precheck_produce(self)
         return {
             "type": "ir.actions.act_window",
