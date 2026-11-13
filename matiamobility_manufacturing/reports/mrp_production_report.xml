@@ -80,10 +80,10 @@
                         <table class="table table-sm mo-compact mo-frame mo-info">
                             <colgroup>
                                 <col style="width: 45%"/>
-                                <col style="width: 15%"/>
+                                <col style="width: 30%"/>
                                 <col style="width: 10%"/>
-                                <col style="width: 15%"/>
-                                <col style="width: 15%"/>
+                                <col style="width: 10%"/>
+                                <col style="width: 10%"/>
                             </colgroup>
                             <thead>
                                 <tr>
@@ -91,7 +91,7 @@
                                     <th class="num">Quantity to Produce</th>
                                     <th>Lot/Serial</th>
                                     <th>Work Center</th>
-                                    <th class="num">Operation Time (min)</th>
+                                    <th class="num">Time (min)</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -117,10 +117,10 @@
                             <table class="table table-sm mo-compact mo-frame">
                                 <colgroup>
                                     <col style="width: 45%"/>
-                                    <col style="width: 15%"/>
+                                    <col style="width: 30%"/>
                                     <col style="width: 10%"/>
-                                    <col style="width: 15%"/>
-                                    <col style="width: 15%"/>
+                                    <col style="width: 10%"/>
+                                    <col style="width: 10%"/>
                                 </colgroup>
                                 <thead>
                                     <tr>

@@ -726,8 +726,8 @@ msgstr "Açıklama:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Operation Time (min)"
-msgstr "İşlem Süresi (dk)"
+msgid "Time (min)"
+msgstr "Süre (dk)"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
