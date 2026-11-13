@@ -966,16 +966,11 @@ class ManufacturingProduceWizard(models.TransientModel):
             if product.uom_id.compare(lotted, units) < 0:
                 serial_short.append((product, units, lotted))
         if unreserved:
-            if len(unreserved) == 1:
-                raise UserError(
-                    _(
-                        "%(product)s is not reserved; run Check availability first.",
-                        product=unreserved[0],
-                    )
-                )
             raise UserError(
                 _(
-                    "%(products)s are not reserved; run Check availability first.",
+                    "To start production, all components must be reserved. "
+                    "Please run Check availability first, then press Produce again."
+                    "\n\nMissing:\n%(products)s",
                     products="\n".join(unreserved),
                 )
             )
