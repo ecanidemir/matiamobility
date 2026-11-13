@@ -199,6 +199,34 @@ class StockMove(models.Model):
             short = "/".join(parts[1:]) if len(parts) > 1 else name
         return short or parts[-1]
 
+    def _matia_lot_summary(self):
+        """Per-lot reserved quantities as ``LOT-A (3), LOT-B (7)``.
+
+        Groups the move lines by lot, quantities in the move UoM.
+        Empty when nothing is reserved yet.
+
+        @return: summary string or False.
+        """
+        self.ensure_one()
+        totals = {}
+        for line in self.move_line_ids:
+            if not line.lot_id:
+                continue
+            qty = line.product_uom_id._compute_quantity(
+                line.quantity, self.product_uom, rounding_method="HALF-UP"
+            )
+            if self.product_uom.compare(qty, 0.0) <= 0:
+                continue
+            entry = totals.setdefault(line.lot_id.id, [line.lot_id.name, 0.0])
+            entry[1] += qty
+        if not totals:
+            return False
+        formatter = self.env["mrp.production"]
+        return ", ".join(
+            "%s (%s)" % (name, formatter._matia_format_qty(qty, self.product_uom))
+            for name, qty in totals.values()
+        )
+
     def _matia_putaway_location(self):
         """Fixed shelf from the putaway rules, for never-reserved moves.
 
