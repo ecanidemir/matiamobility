@@ -134,6 +134,7 @@
                                 <tbody>
                                     <tr t-foreach="o._matia_sorted_moves()" t-as="move">
                                         <t t-set="open_qty" t-value="move._matia_open_qty()"/>
+                                        <t t-set="res_qty" t-value="move._matia_reserved_qty()"/>
                                         <td><span t-field="move.product_id"/></td>
                                         <td><span t-out="move._matia_short_location()"/></td>
                                         <td>
@@ -141,8 +142,10 @@
                                             <span t-else="" t-field="move.lot_ids"/>
                                         </td>
                                         <td class="num">
-                                            <span t-esc="o._matia_format_qty(move._matia_reserved_qty(), move.product_uom)"/>
-                                            <span t-field="move.product_uom"/>
+                                            <t t-if="move.product_uom.compare(res_qty, 0.0) > 0">
+                                                <span t-esc="o._matia_format_qty(res_qty, move.product_uom)"/>
+                                                <span t-field="move.product_uom"/>
+                                            </t>
                                         </td>
                                         <td class="num">
                                             <t t-if="move.product_uom.compare(open_qty, 0.0) > 0">
