@@ -23,6 +23,8 @@ class StockPutawayRule(models.Model):
     def action_list_missing_putaway(self):
         """Open the missing-putaway wizard for uncovered products.
 
+        Scoped to the current company: only its warehouses are scanned and
+        only its coverage counts. Switch company to list the other one.
         Coverage is per (product, company): active product rules and active
         category rules on ancestor categories both count. Only active
         storable variants are considered.
@@ -33,7 +35,12 @@ class StockPutawayRule(models.Model):
         Product = self.env["product.product"]
         Category = self.env["product.category"]
         Warehouse = self.env["stock.warehouse"]
-        warehouses = Warehouse.search([("active", "=", True)])
+        warehouses = Warehouse.search(
+            [
+                ("active", "=", True),
+                ("company_id", "=", self.env.company.id),
+            ]
+        )
         if not warehouses:
             raise UserError(_("No active warehouse found."))
         rules = Rule.search([("active", "=", True)])

@@ -26,7 +26,8 @@ Two Actions-menu entries on `stock.putaway.rule`:
   1.0.11 (wizard window actions carry `name`, no more `model,id` title) ->
   1.0.12 (missing list mirrors Putaway Rules: no Create/Status/Result/
   Arrival columns, no row add/delete; per-row Save, errors as popups) ->
-  1.0.13 (friendly page title via display_name, +New hidden).
+  1.0.13 (friendly page title via display_name, +New hidden) ->
+  1.0.14 (missing scan scoped to current company).
 - Entry: `stock.putaway.rule` list server action (Actions menu, selected rules).
 - Scan scope: ONLY selected putaway rules (product rules + category rules expanded to products).
   Source quants: `location_id child_of rule.location_in_id`, `quantity > 0`,
