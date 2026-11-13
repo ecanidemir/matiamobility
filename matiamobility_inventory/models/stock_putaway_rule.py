@@ -100,7 +100,7 @@ class StockPutawayRule(models.Model):
             "res_model": "matiamobility.putaway.missing.wizard",
             "res_id": wizard.id,
             "view_mode": "form",
-            "target": "new",
+            "target": "current",
         }
 
     def action_check_misplaced(self):

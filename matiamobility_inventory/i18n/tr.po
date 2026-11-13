@@ -346,6 +346,11 @@ msgid "Rule already exists for %(product)s (%(company)s); skipped."
 msgstr "%(product)s (%(company)s) için zaten kural var; atlandı."
 
 #. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
+msgid "Save"
+msgstr "Kaydet"
+
+#. module: matiamobility_inventory
 #: model:ir.actions.server,name:matiamobility_inventory.action_list_missing_putaway
 msgid "List Products Without Putaway"
 msgstr "Putaway Kuralı Eksik Ürünleri Listele"

@@ -19,7 +19,8 @@ Two Actions-menu entries on `stock.putaway.rule`:
 - Module: `matiamobility_inventory` 1.0.4 -> 1.0.5 (check wizard: free-qty
   transfer, reserved report; no stored fields on existing models) ->
   1.0.6 (missing-putaway wizard, two new Transient models) ->
-  1.0.7 (missing scan runs from a menu, no selection needed).
+  1.0.7 (missing scan runs from a menu, no selection needed) ->
+  1.0.8 (missing list as full page with per-row Save; saved rows vanish).
 - Entry: `stock.putaway.rule` list server action (Actions menu, selected rules).
 - Scan scope: ONLY selected putaway rules (product rules + category rules expanded to products).
   Source quants: `location_id child_of rule.location_in_id`, `quantity > 0`,
@@ -79,8 +80,12 @@ Two Actions-menu entries on `stock.putaway.rule`:
   `reserved_quantity`, `selected` (default True), `state` (pending/done/error),
   `message`.
 - `matiamobility.putaway.missing.wizard` (Transient): `line_ids` O2m.
-  `action_create_rules()` validates dest (active/internal/same-or-shared
-  company), re-checks coverage, creates one rule per line.
+  Opens full-page (`target=current`, like a Putaway Rules page).
+  `action_create_rules()` bulk path; per-row `action_create_one` on the
+  line creates the rule and unlinks the line so the row vanishes, then
+  reopens the page. Shared `_create_rule()` validates dest
+  (active/internal/same-or-shared company), re-checks coverage, creates
+  one rule. Failures keep their reason on the row.
 - `matiamobility.putaway.missing.wizard.line` (Transient):
   `wizard_id`, `product_id`, `categ_id`, `company_id`,
   `arrival_location_id` (readonly, warehouse Stock), `dest_location_id`

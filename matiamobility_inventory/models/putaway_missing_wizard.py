@@ -3,12 +3,13 @@
 """List products without a putaway rule and create the missing rules.
 
 Entry point is :meth:`StockPutawayRule.action_list_missing_putaway`,
-called from a list server action on ``stock.putaway.rule``. The scan covers
-active storable products: a product counts as covered for a company when an
-active rule names the product or any of its ancestor categories for that
-company. Uncovered (product, company) pairs become wizard lines with the
-company's Stock as arrival; the user enters the destination per line and
-creates the rules in bulk. Duplicate creation is guarded by a re-check.
+called from the Warehouse Management menu. The scan covers active storable
+products: a product counts as covered for a company when an active rule
+names the product or any of its ancestor categories for that company.
+Uncovered (product, company) pairs become wizard lines with the company's
+Stock as arrival; the user enters the destination per line and creates
+the rules one by one or in bulk. Duplicate creation is guarded by a
+re-check.
 """
 
 from odoo import _, fields, models
@@ -53,6 +54,106 @@ class PutawayMissingWizardLine(models.TransientModel):
     )
     message = fields.Char(string="Result", readonly=True)
 
+    def _create_rule(self):
+        """Create the putaway rule for this line.
+
+        Destination must be an active internal location of the line company;
+        coverage is re-checked so concurrently created rules are skipped
+        instead of duplicated. On success the line is removed so it
+        vanishes from the list; the product then shows on Putaway Rules.
+
+        @return: None.
+        """
+        self.ensure_one()
+        dest = self.dest_location_id
+        if not dest:
+            self.write(
+                {
+                    "state": "error",
+                    "message": _("Enter a putaway location first."),
+                }
+            )
+            return
+        if (
+            not dest.active
+            or dest.usage != "internal"
+            or (
+                dest.company_id
+                and dest.company_id.id != self.company_id.id
+            )
+        ):
+            self.write(
+                {
+                    "state": "error",
+                    "message": _(
+                        "Destination must be an internal location of "
+                        "%(company)s."
+                    )
+                    % {"company": self.company_id.display_name},
+                }
+            )
+            return
+        if self._covered_now():
+            self.write(
+                {
+                    "state": "error",
+                    "message": _(
+                        "Rule already exists for %(product)s "
+                        "(%(company)s); skipped."
+                    )
+                    % {
+                        "product": self.product_id.display_name,
+                        "company": self.company_id.display_name,
+                    },
+                }
+            )
+            return
+        self.env["stock.putaway.rule"].create(
+            {
+                "product_id": self.product_id.id,
+                "location_in_id": self.arrival_location_id.id,
+                "location_dest_id": dest.id,
+                "company_id": self.company_id.id,
+            }
+        )
+        self.unlink()
+
+    def _covered_now(self):
+        """Re-check rule coverage for this line.
+
+        @return: True when an active product or category rule now covers it.
+        """
+        rules = self.env["stock.putaway.rule"].search(
+            [
+                ("active", "=", True),
+                ("company_id", "=", self.company_id.id),
+                "|",
+                ("product_id", "=", self.product_id.id),
+                (
+                    "category_id",
+                    "parent_of",
+                    self.product_id.categ_id.id,
+                ),
+            ]
+        )
+        return bool(rules)
+
+    def action_create_one(self):
+        """Create this row's rule and refresh the page.
+
+        @return: wizard reopen action (full page refresh).
+        """
+        self.ensure_one()
+        wizard_id = self.wizard_id.id
+        self._create_rule()
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "matiamobility.putaway.missing.wizard",
+            "res_id": wizard_id,
+            "view_mode": "form",
+            "target": "current",
+        }
+
 
 class PutawayMissingWizard(models.TransientModel):
     """Create putaway rules for uncovered products."""
@@ -69,11 +170,9 @@ class PutawayMissingWizard(models.TransientModel):
     def action_create_rules(self):
         """Create one putaway rule per selected line.
 
-        Destination must be an active internal location of the line
-        company; coverage is re-checked so concurrently created rules are
-        skipped instead of duplicated.
+        Created rows vanish from the list; failures keep their reason.
 
-        @return: True (wizard stays open with results).
+        @return: True (page stays open with results).
         """
         self.ensure_one()
         lines = self.line_ids.filtered(
@@ -81,86 +180,6 @@ class PutawayMissingWizard(models.TransientModel):
         )
         if not lines:
             raise UserError(_("Select at least one pending line first."))
-        Rule = self.env["stock.putaway.rule"]
         for line in lines:
-            dest = line.dest_location_id
-            if not dest:
-                line.write(
-                    {
-                        "state": "error",
-                        "message": _(
-                            "Enter a putaway location first."
-                        ),
-                    }
-                )
-                continue
-            if (
-                not dest.active
-                or dest.usage != "internal"
-                or (
-                    dest.company_id
-                    and dest.company_id.id != line.company_id.id
-                )
-            ):
-                line.write(
-                    {
-                        "state": "error",
-                        "message": _(
-                            "Destination must be an internal location of "
-                            "%(company)s."
-                        )
-                        % {"company": line.company_id.display_name},
-                    }
-                )
-                continue
-            if self._covered_now(line):
-                line.write(
-                    {
-                        "state": "error",
-                        "message": _(
-                            "Rule already exists for %(product)s "
-                            "(%(company)s); skipped."
-                        )
-                        % {
-                            "product": line.product_id.display_name,
-                            "company": line.company_id.display_name,
-                        },
-                    }
-                )
-                continue
-            rule = Rule.create(
-                {
-                    "product_id": line.product_id.id,
-                    "location_in_id": line.arrival_location_id.id,
-                    "location_out_id": dest.id,
-                    "company_id": line.company_id.id,
-                }
-            )
-            line.write(
-                {
-                    "state": "done",
-                    "message": rule.display_name,
-                }
-            )
+            line._create_rule()
         return True
-
-    def _covered_now(self, line):
-        """Re-check rule coverage for a wizard line.
-
-        @param line: missing-putaway wizard line (single).
-        @return: True when an active product or category rule now covers it.
-        """
-        rules = self.env["stock.putaway.rule"].search(
-            [
-                ("active", "=", True),
-                ("company_id", "=", line.company_id.id),
-                "|",
-                ("product_id", "=", line.product_id.id),
-                (
-                    "category_id",
-                    "parent_of",
-                    line.product_id.categ_id.id,
-                ),
-            ]
-        )
-        return bool(rules)
