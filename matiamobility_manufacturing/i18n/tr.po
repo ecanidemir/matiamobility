@@ -24,12 +24,6 @@ msgstr "Bu ürün için seri no girmek zorunludur. Lütfen \"Seri Numarası Olu�
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "%(product)s at %(location)s: need %(need)s %(uom)s, on hand %(onhand)s"
-msgstr "%(product)s / %(location)s: %(need)s %(uom)s gerekiyor, elde %(onhand)s"
-
-#. module: matiamobility_manufacturing
-#. odoo-python
-#: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
 msgid "%(product)s consumes %(units)d unit(s): select exactly %(units)d serial(s) (%(have)d selected)."
 msgstr "%(product)s %(units)d birim tüketiyor: tam olarak %(units)d seri seçin (%(have)d seçili)."
 

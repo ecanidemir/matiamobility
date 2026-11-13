@@ -717,18 +717,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             if product.uom_id.compare(onhand - need, 0.0) < 0:
                 short.append((product, move.location_id, need, onhand))
         if short:
-            items = "\n".join(
-                _(
-                    "%(product)s at %(location)s: need %(need)s %(uom)s, "
-                    "on hand %(onhand)s",
-                    product=product.display_name,
-                    location=location.complete_name,
-                    need=("%g" % need),
-                    uom=product.uom_id.name,
-                    onhand=("%g" % onhand),
-                )
-                for product, location, need, onhand in short
-            )
+            items = "\n".join(product.display_name for product, _loc, _need, _on in short)
             raise ValidationError(
                 _(
                     "To start production, all components must be in stock. "
