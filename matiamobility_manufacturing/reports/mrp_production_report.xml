@@ -116,11 +116,11 @@
                             <h3>Components</h3>
                             <table class="table table-sm mo-compact mo-frame">
                                 <colgroup>
-                                    <col style="width: 46%"/>
-                                    <col style="width: 14%"/>
-                                    <col style="width: 12%"/>
-                                    <col style="width: 14%"/>
-                                    <col style="width: 14%"/>
+                                    <col style="width: 45%"/>
+                                    <col style="width: 15%"/>
+                                    <col style="width: 10%"/>
+                                    <col style="width: 15%"/>
+                                    <col style="width: 15%"/>
                                 </colgroup>
                                 <thead>
                                     <tr>
