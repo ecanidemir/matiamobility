@@ -100,6 +100,11 @@ class ManufacturingProduceWizardWoLine(models.TransientModel):
         related="wo_id.operation_id",
         readonly=True,
     )
+    wo_display = fields.Char(
+        string="Work Order",
+        related="wo_id.display_name",
+        readonly=True,
+    )
     duration_expected = fields.Float(
         string="Expected (min)",
         related="wo_id.duration_expected",
