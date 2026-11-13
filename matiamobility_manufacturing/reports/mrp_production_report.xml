@@ -64,51 +64,41 @@
                                 <div class="mo-label">Finished Product:</div>
                                 <span t-field="o.product_id"/>
                             </div>
-                            <div class="col-3" t-if="o.product_description_variants">
+                            <div class="col" t-if="o.product_description_variants">
                                 <div class="mo-label">Description:</div>
                                 <span t-field="o.product_description_variants"/>
                             </div>
-                            <div class="col-3">
+                            <div class="col">
                                 <div class="mo-label">Quantity to Produce:</div>
                                 <span t-field="o.product_qty"/>
                                 <span t-field="o.product_uom_id"/>
                             </div>
-                            <div class="col-3" t-if="o.lot_producing_ids">
+                            <div class="col" t-if="o.lot_producing_ids">
                                 <div class="mo-label">Lot/Serial:</div>
                                 <span t-field="o.lot_producing_ids"/>
                             </div>
-                            <div class="col-3" t-if="o.date_start">
+                            <div class="col" t-if="o.date_start">
                                 <div class="mo-label">Date:</div>
                                 <span t-field="o.date_start" t-options='{"format": "d MMMM Y"}'/>
                             </div>
-                        </div>
-                        <div t-if="o.workorder_ids" groups="mrp.group_mrp_routings">
-                            <div class="row mo-head" t-foreach="o.workorder_ids" t-as="wo">
-                                <div class="col-3">
-                                    <div class="mo-label">Operation:</div>
-                                    <span t-field="wo.name"/>
-                                </div>
-                                <div class="col-3">
-                                    <div class="mo-label">Work Center:</div>
-                                    <span t-field="wo.workcenter_id"/>
-                                </div>
-                                <div class="col-3">
-                                    <div class="mo-label">Operation Time (min):</div>
-                                    <span t-if="o.state != 'done'" t-field="wo.duration_expected"/>
-                                    <span t-if="o.state == 'done'" t-field="wo.duration"/>
-                                </div>
+                            <div class="col" t-if="o.workorder_ids" groups="mrp.group_mrp_routings">
+                                <div class="mo-label">Work Center:</div>
+                                <span t-out="o._matia_header_workcenters()"/>
+                            </div>
+                            <div class="col" t-if="o.workorder_ids" groups="mrp.group_mrp_routings">
+                                <div class="mo-label">Operation Time (min):</div>
+                                <span t-esc="o._matia_header_duration()" t-options='{"widget": "float", "precision": 2}'/>
                             </div>
                         </div>
                         <div t-if="o.move_raw_ids">
                             <h3>Components</h3>
                             <table class="table table-sm mo-compact">
                                 <colgroup>
-                                    <col style="width: 40%"/>
+                                    <col style="width: 46%"/>
+                                    <col style="width: 14%"/>
                                     <col style="width: 12%"/>
-                                    <col style="width: 12%"/>
-                                    <col style="width: 12%"/>
-                                    <col style="width: 12%"/>
-                                    <col style="width: 12%"/>
+                                    <col style="width: 14%"/>
+                                    <col style="width: 14%"/>
                                 </colgroup>
                                 <thead>
                                     <tr>
@@ -116,12 +106,12 @@
                                         <th>From</th>
                                         <th>Lot/Serial</th>
                                         <th class="num">Reserved</th>
-                                        <th class="num">To Consume</th>
                                         <th class="num">Open</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr t-foreach="o._matia_sorted_moves()" t-as="move">
+                                        <t t-set="open_qty" t-value="move._matia_open_qty()"/>
                                         <td><span t-field="move.product_id"/></td>
                                         <td><span t-out="move._matia_short_location()"/></td>
                                         <td><span t-field="move.lot_ids"/></td>
@@ -130,12 +120,10 @@
                                             <span t-field="move.product_uom"/>
                                         </td>
                                         <td class="num">
-                                            <span t-field="move.product_uom_qty"/>
-                                            <span t-field="move.product_uom"/>
-                                        </td>
-                                        <td class="num">
-                                            <span t-esc="move._matia_open_qty()" t-options='{"widget": "float", "precision": 2}'/>
-                                            <span t-field="move.product_uom"/>
+                                            <t t-if="move.product_uom.compare(open_qty, 0.0) > 0">
+                                                <span t-esc="open_qty" t-options='{"widget": "float", "precision": 2}'/>
+                                                <span t-field="move.product_uom"/>
+                                            </t>
                                         </td>
                                     </tr>
                                 </tbody>

@@ -390,6 +390,30 @@ class MrpProduction(models.Model):
             )
         )
 
+    def _matia_header_workcenters(self):
+        """Distinct workcenter names for the single-line print header.
+
+        @return: comma-separated workcenter names (empty when no WO).
+        """
+        self.ensure_one()
+        names = []
+        for wo in self.workorder_ids:
+            name = wo.workcenter_id.display_name or ""
+            if name and name not in names:
+                names.append(name)
+        return ", ".join(names)
+
+    def _matia_header_duration(self):
+        """Total operation time for the single-line print header.
+
+        Sums expected durations (actuals once done), in minutes.
+
+        @return: total minutes as float.
+        """
+        self.ensure_one()
+        field = "duration" if self.state == "done" else "duration_expected"
+        return sum(self.workorder_ids.mapped(field))
+
     def _matia_print_company_name(self):
         """Short company name for the compact MO print header.
 

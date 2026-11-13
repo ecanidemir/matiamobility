@@ -504,7 +504,6 @@ msgstr "Bu bileşenin kaynak konumda stoğu olan lotları."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_consumed_line__expected_qty
-#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
 msgid "To Consume"
 msgstr "Tüketilecek"
 
@@ -724,11 +723,6 @@ msgstr "Tarih:"
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
 msgid "Description:"
 msgstr "Açıklama:"
-
-#. module: matiamobility_manufacturing
-#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Operation:"
-msgstr "Operasyon:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
