@@ -98,7 +98,7 @@
                                 <tr>
                                     <td><span t-field="o.product_id"/></td>
                                     <td class="num">
-                                        <span t-field="o.product_qty"/>
+                                        <span t-esc="o._matia_format_qty(o.product_qty, o.product_uom_id)"/>
                                         <span t-field="o.product_uom_id"/>
                                     </td>
                                     <td>
@@ -141,12 +141,12 @@
                                             <span t-else="" t-field="move.lot_ids"/>
                                         </td>
                                         <td class="num">
-                                            <span t-esc="move._matia_reserved_qty()" t-options='{"widget": "float", "precision": 2}'/>
+                                            <span t-esc="o._matia_format_qty(move._matia_reserved_qty(), move.product_uom)"/>
                                             <span t-field="move.product_uom"/>
                                         </td>
                                         <td class="num">
                                             <t t-if="move.product_uom.compare(open_qty, 0.0) > 0">
-                                                <span t-esc="open_qty" t-options='{"widget": "float", "precision": 2}'/>
+                                                <span t-esc="o._matia_format_qty(open_qty, move.product_uom)"/>
                                                 <span t-field="move.product_uom"/>
                                             </t>
                                         </td>

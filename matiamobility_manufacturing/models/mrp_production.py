@@ -11,6 +11,7 @@ orders have no Produce button at all (header replaced in
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import float_round
 
 from ..wizards.produce_wizard import _validate_tekrmd_serial, _validate_ywwnn
 
@@ -392,6 +393,32 @@ class MrpProduction(models.Model):
                 m.product_id.default_code or "",
             )
         )
+
+    @api.model
+    def _matia_format_qty(self, amount, uom):
+        """Format a quantity without trailing zeros, locale-aware.
+
+        Whole numbers print bare (``1200``, ``5``), fractions keep
+        their decimals (``2,5`` in TR). Locale decimal separator comes
+        from the render language; grouping is off so thousands never
+        gain separators. Precision follows the UoM rounding.
+
+        @param amount: numeric quantity.
+        @param uom: ``uom.uom`` record for precision.
+        @return: formatted string.
+        """
+        rounding = uom.rounding or 0.01
+        digits = 0
+        while rounding < 1 and digits < 6:
+            rounding *= 10
+            digits += 1
+        value = float_round(amount, precision_digits=digits)
+        lang = self.env["res.lang"]._lang_get(self.env.lang or "en_US")
+        text = lang.format("%.*f" % (digits, value), value, grouping=False)
+        sep = lang.decimal_point or "."
+        if sep in text:
+            text = text.rstrip("0").rstrip(sep)
+        return text
 
     def _matia_header_workcenters(self):
         """Distinct workcenter names for the single-line print header.
