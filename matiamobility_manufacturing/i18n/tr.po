@@ -701,18 +701,18 @@ msgstr "Bileşenleri Düzenleyebilir"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Finished Product:"
-msgstr "Mamul:"
+msgid "Finished Product"
+msgstr "Mamul"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Quantity to Produce:"
-msgstr "Üretilecek Miktar:"
+msgid "Quantity to Produce"
+msgstr "Üretilecek Miktar"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Lot/Serial:"
-msgstr "Lot/Seri:"
+msgid "Work Center"
+msgstr "İş Merkezi"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
@@ -726,13 +726,13 @@ msgstr "Açıklama:"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Work Center:"
-msgstr "İş Merkezi:"
+msgid "Operation Time (min)"
+msgstr "İşlem Süresi (dk)"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
-msgid "Operation Time (min):"
-msgstr "İşlem Süresi (dk):"
+msgid "N/A"
+msgstr "N/A"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
