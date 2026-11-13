@@ -716,21 +716,8 @@ class ManufacturingProduceWizard(models.TransientModel):
             onhand = sum(quants.mapped("quantity"))
             if product.uom_id.compare(onhand - need, 0.0) < 0:
                 short.append((product, move.location_id, need, onhand))
-        if len(short) == 1:
-            product, location, need, onhand = short[0]
-            raise ValidationError(
-                _(
-                    "%(product)s at %(location)s: need %(need)s %(uom)s "
-                    "but only %(onhand)s on hand; produce is blocked.",
-                    product=product.display_name,
-                    location=location.complete_name,
-                    need=("%g" % need),
-                    uom=product.uom_id.name,
-                    onhand=("%g" % onhand),
-                )
-            )
         if short:
-            items = "; ".join(
+            items = "\n".join(
                 _(
                     "%(product)s at %(location)s: need %(need)s %(uom)s, "
                     "on hand %(onhand)s",
@@ -744,7 +731,9 @@ class ManufacturingProduceWizard(models.TransientModel):
             )
             raise ValidationError(
                 _(
-                    "Produce is blocked: insufficient stock for %(items)s.",
+                    "To start production, all components must be in stock. "
+                    "Supply the missing quantities, then press Produce again."
+                    "\n\nShortages:\n%(items)s",
                     items=items,
                 )
             )

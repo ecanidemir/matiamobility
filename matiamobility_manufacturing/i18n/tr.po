@@ -24,8 +24,8 @@ msgstr "Bu ürün için seri no girmek zorunludur. Lütfen \"Seri Numarası Olu�
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "%(product)s at %(location)s: need %(need)s %(uom)s but only %(onhand)s on hand; produce is blocked."
-msgstr "%(product)s / %(location)s: %(need)s %(uom)s gerekiyor ama elde yalnızca %(onhand)s var; üretime izin verilmedi."
+msgid "%(product)s at %(location)s: need %(need)s %(uom)s, on hand %(onhand)s"
+msgstr "%(product)s / %(location)s: %(need)s %(uom)s gerekiyor, elde %(onhand)s"
 
 #. module: matiamobility_manufacturing
 #. odoo-python
@@ -681,8 +681,8 @@ msgstr "%(product)s / %(location)s: %(need)s %(uom)s gerekli, elde %(onhand)s"
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "Produce is blocked: insufficient stock for %(items)s."
-msgstr "Üretim engellendi: yetersiz stok: %(items)s."
+msgid "To start production, all components must be in stock. Supply the missing quantities, then press Produce again.\n\nShortages:\n%(items)s"
+msgstr "Üretimi başlatmak için tüm bileşenlerin stokta olması gerekir. Eksik miktarları tamamlayıp tekrar Üret'e basın.\n\nEksikler:\n%(items)s"
 
 #. module: matiamobility_manufacturing
 #. odoo-python
