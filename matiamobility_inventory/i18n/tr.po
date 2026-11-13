@@ -103,6 +103,7 @@ msgstr "Putaway Kontrol ve Transfer"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__wizard_id
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__wizard_id
 msgid "Wizard"
 msgstr "Sihirbaz"
 
@@ -113,6 +114,7 @@ msgstr "Putaway Kuralı"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__product_id
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__product_id
 msgid "Product"
 msgstr "Ürün"
 
@@ -138,11 +140,13 @@ msgstr "Mevcut Konum"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__dest_location_id
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__dest_location_id
 msgid "Putaway Location"
 msgstr "Putaway Konumu"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__company_id
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__company_id
 msgid "Company"
 msgstr "Şirket"
 
@@ -152,6 +156,11 @@ msgid "Quantity"
 msgstr "Miktar"
 
 #. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__reserved_quantity
+msgid "Reserved"
+msgstr "Rezerve"
+
+#. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__selected
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__picking_id
 msgid "Transfer"
@@ -159,26 +168,31 @@ msgstr "Transfer"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__state
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__state
 msgid "Status"
 msgstr "Durum"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_check_wizard_line__state__pending
+#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_missing_wizard_line__state__pending
 msgid "Pending"
 msgstr "Bekliyor"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_check_wizard_line__state__done
+#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_missing_wizard_line__state__done
 msgid "Done"
 msgstr "Tamamlandı"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_check_wizard_line__state__error
+#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_missing_wizard_line__state__error
 msgid "Error"
 msgstr "Hata"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__message
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__message
 msgid "Result"
 msgstr "Sonuç"
 
@@ -195,14 +209,15 @@ msgstr "Yeri Yanlış Stok"
 #. module: matiamobility_inventory
 #. odoo-python
 #: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+#: code:addons/matiamobility_inventory/models/putaway_missing_wizard.py:0
 msgid "Select at least one pending line first."
 msgstr "Önce bekleyen en az bir satır seçin."
 
 #. module: matiamobility_inventory
 #. odoo-python
 #: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
-msgid "Nothing to transfer."
-msgstr "Aktarılacak bir şey yok."
+msgid "Reserved %(qty)s not moved."
+msgstr "Rezerve %(qty)s taşınmadı."
 
 #. module: matiamobility_inventory
 #. odoo-python
@@ -219,8 +234,8 @@ msgstr "Putaway düzeltme %(src)s -> %(dest)s"
 #. module: matiamobility_inventory
 #. odoo-python
 #: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
-msgid "Putaway fix by %(user)s: moved %(n)s position(s) from %(src)s to %(dest)s."
-msgstr "Putaway düzeltme (%(user)s): %(src)s konumundan %(dest)s konumuna %(n)s pozisyon taşındı."
+msgid "Putaway fix by %(user)s: moved %(moved)s, kept %(kept)s reserved, from %(src)s to %(dest)s."
+msgstr "Putaway düzeltme (%(user)s): %(src)s konumundan %(dest)s konumuna %(moved)s taşındı, %(kept)s rezerve bırakıldı."
 
 #. module: matiamobility_inventory
 #. odoo-python
@@ -254,8 +269,8 @@ msgstr "Putaway transferi iki uçta da iç konum ister (%(src)s -> %(dest)s)."
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
-msgid "Lines show on-hand stock under the rule arrival location that is not at the putaway destination. Transfer unreserves blockers first, then creates and validates one internal transfer per location pair with lot, package and owner preserved."
-msgstr "Satırlar, kural giriş konumu altında olup putaway hedefinde olmayan elde stoku gösterir. Aktarım önce engelleyen rezervasyonları çözer, sonra her konum çifti için lot, paket ve sahip korunarak tek iç transfer oluşturup onaylar."
+msgid "Lines show stock under the rule arrival location that is not at the putaway destination. Only free (unreserved) quantities are transferred, one internal transfer per location pair, with lot, package and owner preserved. Reserved quantities stay and are reported per line."
+msgstr "Satırlar, kural giriş konumu altında olup putaway hedefinde olmayan stoku gösterir. Yalnız boş (rezervesiz) miktarlar taşınır; her konum çifti için lot, paket ve sahip korunarak tek iç transfer oluşturulur. Rezerve miktarlar yerinde kalır ve satırda raporlanır."
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
@@ -264,5 +279,82 @@ msgstr "Putaway Konumuna Aktar"
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
 msgid "Cancel"
 msgstr "İptal"
+
+#. module: matiamobility_inventory
+#: model:ir.model,name:matiamobility_inventory.model_matiamobility_putaway_missing_wizard_line
+msgid "Putaway Missing Product Line"
+msgstr "Putaway Eksik Ürün Satırı"
+
+#. module: matiamobility_inventory
+#: model:ir.model,name:matiamobility_inventory.model_matiamobility_putaway_missing_wizard
+msgid "Putaway Missing Products"
+msgstr "Putaway Kuralı Eksik Ürünler"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__categ_id
+msgid "Product Category"
+msgstr "Ürün Kategorisi"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__arrival_location_id
+msgid "Arrival Location"
+msgstr "Giriş Konumu"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__create_it
+msgid "Create"
+msgstr "Oluştur"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard__line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
+msgid "Products Without Putaway"
+msgstr "Putaway Kuralı Olmayan Ürünler"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_putaway_rule.py:0
+msgid "No active warehouse found."
+msgstr "Aktif depo bulunamadı."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_putaway_rule.py:0
+msgid "All active storable products already have a putaway rule."
+msgstr "Aktif stoklanabilir ürünlerin tamamında putaway kuralı var."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_missing_wizard.py:0
+msgid "Enter a putaway location first."
+msgstr "Önce bir putaway konumu girin."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_missing_wizard.py:0
+msgid "Destination must be an internal location of %(company)s."
+msgstr "Hedef, %(company)s şirketinin iç konumu olmalı."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_missing_wizard.py:0
+msgid "Rule already exists for %(product)s (%(company)s); skipped."
+msgstr "%(product)s (%(company)s) için zaten kural var; atlandı."
+
+#. module: matiamobility_inventory
+#: model:ir.actions.server,name:matiamobility_inventory.action_list_missing_putaway
+msgid "List Products Without Putaway"
+msgstr "Putaway Kuralı Eksik Ürünleri Listele"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
+msgid "Products below have no active putaway rule (neither product nor category). Enter the putaway destination per line and create the rules. New receipts arriving at the arrival location will then be routed automatically."
+msgstr "Aşağıdaki ürünlerin aktif putaway kuralı yok (ne ürün ne kategori). Satır bazında putaway hedefini girip kuralları oluşturun. Giriş konumuna gelen yeni teslimatlar bundan sonra otomatik yönlendirilir."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
+msgid "Create Rules"
+msgstr "Kuralları Oluştur"

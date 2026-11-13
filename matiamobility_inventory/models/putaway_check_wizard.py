@@ -1,13 +1,13 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Wizard listing misplaced putaway stock and transferring it home.
+"""Wizard listing misplaced putaway stock and transferring free quantities.
 
 The check step only reports on-hand quants under each rule's
 ``location_in_id`` that sit outside the ``location_out_id`` subtree.
-Transfer groups lines by (company, source, dest), unreserves open moves
-holding the same product at the source, then creates, confirms and validates
-one internal picking per group with lot/package/owner preserved. Per-group
-failures stay on their lines as warnings; successful groups commit.
+Transfer moves only free (unreserved) quantities: one internal picking per
+(company, source, dest) with lot/package/owner preserved. Reserved
+quantities stay where they are and are reported per line. No reservation
+of other documents is touched.
 """
 
 from collections import defaultdict
@@ -54,6 +54,7 @@ class PutawayCheckWizardLine(models.TransientModel):
         "res.company", string="Company", required=True, readonly=True
     )
     quantity = fields.Float(string="Quantity", readonly=True)
+    reserved_quantity = fields.Float(string="Reserved", readonly=True)
     selected = fields.Boolean(string="Transfer", default=True)
     state = fields.Selection(
         [("pending", "Pending"), ("done", "Done"), ("error", "Error")],
@@ -85,11 +86,12 @@ class PutawayCheckWizard(models.TransientModel):
     def action_transfer(self):
         """Create and validate internal transfers for selected lines.
 
+        Only free (unreserved) quantities move: availability is re-checked
+        live per line, so reservations made after the scan are honoured.
         Lines are grouped by (company, source, dest) so each group becomes
-        one picking. Open moves reserving the same product at the source are
-        unreserved first (best effort). Lot, package and owner travel on the
-        move lines. Groups that fail keep their error on the line; the rest
-        commit.
+        one picking. Lot, package and owner travel on the move lines. Fully
+        reserved lines are skipped with a "not moved" reason; groups that
+        fail keep their error on the line; the rest commit.
 
         @return: True (wizard stays open with results).
         """
@@ -97,46 +99,104 @@ class PutawayCheckWizard(models.TransientModel):
         lines = self.line_ids.filtered(lambda l: l.selected and l.state != "done")
         if not lines:
             raise UserError(_("Select at least one pending line first."))
-        groups = defaultdict(list)
+        planned = {}
         for line in lines:
-            if not line.quantity or line.quantity <= 0:
+            want = max(
+                (line.quantity or 0.0) - (line.reserved_quantity or 0.0), 0.0
+            )
+            qty = min(want, self._available_now(line))
+            if qty <= 0:
                 line.write(
-                    {"state": "error", "message": _("Nothing to transfer.")}
+                    {
+                        "state": "error",
+                        "message": _("Reserved %(qty)s not moved.")
+                        % {"qty": line.reserved_quantity or 0.0},
+                    }
                 )
                 continue
+            planned[line] = (qty, want)
+        if not planned:
+            return True
+        groups = defaultdict(list)
+        for line, (qty, _want) in planned.items():
             groups[
                 (
                     line.company_id.id,
                     line.source_location_id.id,
                     line.dest_location_id.id,
                 )
-            ].append(line)
-        for (company_id, source_id, dest_id), group_lines in groups.items():
+            ].append((line, qty))
+        for (company_id, source_id, dest_id), items in groups.items():
             try:
                 picking = self._transfer_group(
-                    company_id, source_id, dest_id, group_lines
+                    company_id, source_id, dest_id, items
                 )
             except Exception as exc:
-                for line in group_lines:
+                for line, _qty in items:
                     line.write({"state": "error", "message": str(exc)})
                 continue
-            for line in group_lines:
+            for line, qty in items:
+                want = max(
+                    (line.quantity or 0.0) - (line.reserved_quantity or 0.0),
+                    0.0,
+                )
+                if qty < want:
+                    message = "%s (%s)" % (
+                        picking.name,
+                        _("Reserved %(qty)s not moved.") % {"qty": want - qty},
+                    )
+                else:
+                    message = picking.name
                 line.write(
                     {
                         "state": "done",
                         "picking_id": picking.id,
-                        "message": picking.name,
+                        "message": message,
                     }
                 )
         return True
 
-    def _transfer_group(self, company_id, source_id, dest_id, group_lines):
-        """Unreserve, create, confirm and validate one internal picking.
+    def _available_now(self, line):
+        """Re-check free quantity for a wizard line at transfer time.
+
+        Mirrors the scan domain (product, exact source, lot, package,
+        owner) and subtracts current reservations, so stock reserved
+        after the scan is never moved.
+
+        @param line: putaway check wizard line (single).
+        @return: free quantity (never negative).
+        """
+        available = 0.0
+        for quant in self.env["stock.quant"].search(
+            [
+                ("product_id", "=", line.product_id.id),
+                ("location_id", "=", line.source_location_id.id),
+                ("lot_id", "=", line.lot_id.id if line.lot_id else False),
+                (
+                    "package_id",
+                    "=",
+                    line.package_id.id if line.package_id else False,
+                ),
+                ("owner_id", "=", line.owner_id.id if line.owner_id else False),
+            ]
+        ):
+            if quant.company_id and quant.company_id.id != line.company_id.id:
+                continue
+            available += (quant.quantity or 0.0) - (
+                quant.reserved_quantity or 0.0
+            )
+        return max(available, 0.0)
+
+    def _transfer_group(self, company_id, source_id, dest_id, items):
+        """Create, confirm and validate one internal picking.
+
+        Only the free quantities in ``items`` move; reservations of other
+        documents are never touched.
 
         @param company_id: res.company id for the picking.
         @param source_id: stock.location id the stock sits at.
         @param dest_id: stock.location putaway destination.
-        @param group_lines: wizard lines in this group.
+        @param items: list of (wizard line, transfer quantity) tuples.
         @return: validated stock.picking record.
         """
         PickingType = self.env["stock.picking.type"]
@@ -162,7 +222,6 @@ class PutawayCheckWizard(models.TransientModel):
             raise UserError(
                 _("No active internal transfer type found for this company.")
             )
-        self._unreserve_blockers(company_id, source_id, group_lines)
         company = self.env["res.company"].browse(company_id)
         source = self.env["stock.location"].browse(source_id)
         dest = self.env["stock.location"].browse(dest_id)
@@ -185,12 +244,12 @@ class PutawayCheckWizard(models.TransientModel):
             }
         )
         by_product = defaultdict(list)
-        for line in group_lines:
-            by_product[line.product_id.id].append(line)
+        for line, qty in items:
+            by_product[line.product_id.id].append((line, qty))
         Move = self.env["stock.move"]
-        for product_id, product_lines in by_product.items():
+        for product_id, product_items in by_product.items():
             product = self.env["product.product"].browse(product_id)
-            total = sum(l.quantity for l in product_lines)
+            total = sum(qty for _line, qty in product_items)
             move = Move.create(
                 {
                     "product_id": product.id,
@@ -204,7 +263,7 @@ class PutawayCheckWizard(models.TransientModel):
             )
             move.quantity = total
             MoveLine = self.env["stock.move.line"]
-            for line in product_lines:
+            for line, qty in product_items:
                 MoveLine.create(
                     {
                         "picking_id": picking.id,
@@ -219,60 +278,28 @@ class PutawayCheckWizard(models.TransientModel):
                         "location_id": source.id,
                         "location_dest_id": dest.id,
                         "company_id": company.id,
-                        "quantity": line.quantity,
+                        "quantity": qty,
                         "picked": True,
                     }
                 )
         picking.action_confirm()
         picking.button_validate()
+        moved = sum(qty for _line, qty in items)
+        kept = sum(
+            (line.quantity or 0.0) - qty for line, qty in items
+        )
         picking.message_post(
             body=_(
-                "Putaway fix by %(user)s: moved %(n)s position(s) "
+                "Putaway fix by %(user)s: moved %(moved)s, "
+                "kept %(kept)s reserved, "
                 "from %(src)s to %(dest)s."
             )
             % {
                 "user": self.env.user.display_name,
-                "n": len(group_lines),
+                "moved": moved,
+                "kept": kept,
                 "src": source.display_name,
                 "dest": dest.display_name,
             }
         )
         return picking
-
-    def _unreserve_blockers(self, company_id, source_id, group_lines):
-        """Unreserve open moves holding the grouped products at source.
-
-        Only non-picked reservation lines are released (core
-        ``_do_unreserve`` skips picked lines by design). Failures here are
-        best effort: the transfer still attempts with on-hand stock.
-
-        @param company_id: res.company id.
-        @param source_id: stock.location source id.
-        @param group_lines: wizard lines in the transfer group.
-        @return: None.
-        """
-        product_ids = list({l.product_id.id for l in group_lines})
-        open_states = ["confirmed", "assigned", "partially_available", "waiting"]
-        for product_id in product_ids:
-            lines = self.env["stock.move.line"].search(
-                [
-                    ("product_id", "=", product_id),
-                    ("location_id", "=", source_id),
-                    ("company_id", "=", company_id),
-                    ("state", "not in", ["done", "cancel"]),
-                ]
-            )
-            moves = lines.move_id.filtered(lambda m: m.state in open_states)
-            direct = self.env["stock.move"].search(
-                [
-                    ("product_id", "=", product_id),
-                    ("location_id", "=", source_id),
-                    ("company_id", "=", company_id),
-                    ("state", "in", open_states),
-                ]
-            )
-            for move in (moves | direct):
-                try:
-                    move._do_unreserve()
-                except Exception:
-                    continue

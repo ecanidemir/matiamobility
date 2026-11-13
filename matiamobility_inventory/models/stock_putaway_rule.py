@@ -1,16 +1,16 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Check stock against putaway rules and move misplaced quants home.
+"""Check stock against putaway rules and move free quants home.
 
 Entry point is :meth:`StockPutawayRule.action_check_misplaced`, called from
 a list server action on ``stock.putaway.rule``. Only the selected rules are
-scanned: for each rule, on-hand quants under ``location_in_id`` that are not
-already under ``location_out_id`` become wizard lines. The wizard then creates
-and validates internal transfers per (company, source, dest), unreserving
-blockers first and preserving lot/package/owner.
+scanned: for each rule, quants under ``location_in_id`` that are not already
+under ``location_out_id`` become wizard lines with on-hand and reserved
+amounts. The wizard then transfers only free quantities to the putaway
+location and reports reserved quantities left behind.
 """
 
-from odoo import _, models
+from odoo import _, api, models
 from odoo.exceptions import UserError
 
 
@@ -19,12 +19,96 @@ class StockPutawayRule(models.Model):
 
     _inherit = "stock.putaway.rule"
 
+    @api.model
+    def action_list_missing_putaway(self):
+        """Open the missing-putaway wizard for uncovered products.
+
+        Coverage is per (product, company): active product rules and active
+        category rules on ancestor categories both count. Only active
+        storable variants are considered.
+
+        @return: wizard window action or a notification when all covered.
+        """
+        Rule = self.env["stock.putaway.rule"]
+        Product = self.env["product.product"]
+        Category = self.env["product.category"]
+        Warehouse = self.env["stock.warehouse"]
+        warehouses = Warehouse.search([("active", "=", True)])
+        if not warehouses:
+            raise UserError(_("No active warehouse found."))
+        rules = Rule.search([("active", "=", True)])
+        direct = {
+            (rule.product_id.id, rule.company_id.id)
+            for rule in rules
+            if rule.product_id
+        }
+        cat_rules = [
+            (rule.category_id.id, rule.company_id.id)
+            for rule in rules
+            if rule.category_id
+        ]
+        ancestors = {}
+        for category in Category.search([]):
+            path = category.parent_path or ""
+            ancestors[category.id] = {
+                int(part) for part in path.split("/") if part.isdigit()
+            } | {category.id}
+        missing = []
+        products = Product.with_context(active_test=False).search(
+            [("active", "=", True)]
+        )
+        for product in products.filtered("is_storable"):
+            own_parents = ancestors.get(product.categ_id.id, set())
+            for warehouse in warehouses:
+                company_id = warehouse.company_id.id
+                if (product.id, company_id) in direct:
+                    continue
+                if any(
+                    cat_id in own_parents and rule_company == company_id
+                    for cat_id, rule_company in cat_rules
+                ):
+                    continue
+                missing.append(
+                    {
+                        "product_id": product.id,
+                        "categ_id": product.categ_id.id,
+                        "company_id": company_id,
+                        "arrival_location_id": warehouse.lot_stock_id.id,
+                    }
+                )
+        if not missing:
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("Putaway Check"),
+                    "message": _(
+                        "All active storable products already have a "
+                        "putaway rule."
+                    ),
+                    "type": "success",
+                    "sticky": False,
+                },
+            }
+        wizard = self.env["matiamobility.putaway.missing.wizard"].create({})
+        for values in missing:
+            self.env["matiamobility.putaway.missing.wizard.line"].create(
+                dict(values, wizard_id=wizard.id)
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "matiamobility.putaway.missing.wizard",
+            "res_id": wizard.id,
+            "view_mode": "form",
+            "target": "new",
+        }
+
     def action_check_misplaced(self):
         """Open the putaway check wizard for the selected rules.
 
         Works both as a multi-record button and as a server action reading
         ``active_ids`` from context. Category rules are expanded to their
-        products; only internal on-hand quants under ``location_in_id``
+        products; quants under ``location_in_id`` (on-hand or reserved)
         outside the ``location_out_id`` subtree are reported.
 
         @return: wizard window action or a notification when nothing is found.
@@ -68,7 +152,9 @@ class StockPutawayRule(models.Model):
                 [
                     ("product_id", "in", products.ids),
                     ("location_id", "in", src_internal.ids),
+                    "|",
                     ("quantity", ">", 0),
+                    ("reserved_quantity", ">", 0),
                 ]
             )
             for quant in quants:
@@ -78,6 +164,9 @@ class StockPutawayRule(models.Model):
                     continue
                 if quant.location_id.usage != "internal":
                     continue
+                # One line per stock position: overlapping product and category
+                # rules for the same destination collapse, so the same
+                # on-hand can never be planned twice.
                 key = (
                     quant.product_id.id,
                     quant.lot_id.id if quant.lot_id else False,
@@ -86,7 +175,6 @@ class StockPutawayRule(models.Model):
                     quant.location_id.id,
                     rule.location_out_id.id,
                     rule.company_id.id,
-                    rule.id,
                 )
                 if key not in groups:
                     groups[key] = {
@@ -101,8 +189,10 @@ class StockPutawayRule(models.Model):
                         "dest_location_id": rule.location_out_id.id,
                         "company_id": rule.company_id.id,
                         "quantity": 0.0,
+                        "reserved_quantity": 0.0,
                     }
                 groups[key]["quantity"] += quant.quantity or 0.0
+                groups[key]["reserved_quantity"] += quant.reserved_quantity or 0.0
         if not groups:
             return {
                 "type": "ir.actions.client",
@@ -121,7 +211,7 @@ class StockPutawayRule(models.Model):
             {"rule_ids": [(6, 0, rules.ids)]}
         )
         for values in groups.values():
-            if values["quantity"] <= 0:
+            if values["quantity"] <= 0 and values["reserved_quantity"] <= 0:
                 continue
             self.env["matiamobility.putaway.check.wizard.line"].create(
                 dict(values, wizard_id=wizard.id)

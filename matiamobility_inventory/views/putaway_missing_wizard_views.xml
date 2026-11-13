@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_putaway_missing_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.putaway.missing.wizard.form</field>
+        <field name="model">matiamobility.putaway.missing.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Products Without Putaway">
+                <sheet>
+                    <div class="alert alert-warning" role="alert">
+                        <p>Products below have no active putaway rule (neither product nor category). Enter the putaway destination per line and create the rules. New receipts arriving at the arrival location will then be routed automatically.</p>
+                    </div>
+                    <field name="line_ids">
+                        <list>
+                            <field name="create_it"/>
+                            <field name="product_id"/>
+                            <field name="categ_id" optional="show"/>
+                            <field name="company_id" optional="show"/>
+                            <field name="arrival_location_id" optional="show"/>
+                            <field name="dest_location_id"/>
+                            <field name="state"/>
+                            <field name="message" optional="show"/>
+                        </list>
+                    </field>
+                </sheet>
+                <footer>
+                    <button
+                        name="action_create_rules"
+                        string="Create Rules"
+                        type="object"
+                        class="btn-primary"
+                    />
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
