@@ -18,8 +18,8 @@ msgstr ""
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "%(count)d serials entered but %(expected)g units are produced; one serial per unit is required."
-msgstr "%(count)d seri girildi ama %(expected)g birim üretiliyor; birim başına bir seri zorunludur."
+msgid "A serial number is required for this product. Create one with the \"Generate Serial\" button or enter it manually, then press Produce again."
+msgstr "Bu ürün için seri no girmek zorunludur. Lütfen \"Seri Numarası Oluştur\" butonu ile oluşturun ya da manuel girin ve sonra tekrar Üret butonuna basın."
 
 #. module: matiamobility_manufacturing
 #. odoo-python
@@ -48,8 +48,8 @@ msgstr "%(product)s için %(free)d yeni seriye karşılık %(open)d boş birim s
 #. module: matiamobility_manufacturing
 #. odoo-python
 #: code:addons/matiamobility_manufacturing/wizards/produce_wizard.py:0
-msgid "A lot is required for this product."
-msgstr "Bu ürün için lot zorunludur."
+msgid "A lot number is required for this product. Create one with the \"Generate Lot\" button or enter it manually, then press Produce again."
+msgstr "Bu ürün için lot no girmek zorunludur. Lütfen \"Lot Oluştur\" butonu ile oluşturun ya da manuel girin ve sonra tekrar Üret butonuna basın."
 
 #. module: matiamobility_manufacturing
 #: model:ir.model.fields,field_description:matiamobility_manufacturing.field_matiamobility_manufacturing_produce_wizard_wo_line__duration

@@ -880,7 +880,13 @@ class ManufacturingProduceWizard(models.TransientModel):
         lots = mo.lot_producing_ids.filtered(lambda l: l.product_id == product)
         if tracking == "lot":
             if len(lots) != 1:
-                raise ValidationError(_("A lot is required for this product."))
+                raise ValidationError(
+                    _(
+                        "A lot number is required for this product. Create one "
+                        'with the "Generate Lot" button or enter it manually, '
+                        "then press Produce again."
+                    )
+                )
             _validate_ywwnn(self.env, lots.name)
             return
         serials = sorted(set(lots.mapped("name")))
@@ -890,10 +896,9 @@ class ManufacturingProduceWizard(models.TransientModel):
         if product.uom_id.compare(len(serials), expected) != 0:
             raise ValidationError(
                 _(
-                    "%(count)d serials entered but %(expected)g units are produced; "
-                    "one serial per unit is required.",
-                    count=len(serials),
-                    expected=expected,
+                    "A serial number is required for this product. Create one "
+                    'with the "Generate Serial" button or enter it manually, '
+                    "then press Produce again."
                 )
             )
         check = _validate_tekrmd_serial
