@@ -144,6 +144,81 @@ class PutawayMissingWizard(models.TransientModel):
         string="Products Without Putaway",
     )
 
+    def _find_missing(self):
+        """Compute uncovered (product, company) pairs for current company.
+
+        @return: list of line value dicts (without wizard_id).
+        """
+        Rule = self.env["stock.putaway.rule"]
+        Product = self.env["product.product"]
+        Category = self.env["product.category"]
+        Warehouse = self.env["stock.warehouse"]
+        warehouses = Warehouse.search(
+            [
+                ("active", "=", True),
+                ("company_id", "=", self.env.company.id),
+            ]
+        )
+        if not warehouses:
+            raise UserError(_("No active warehouse found."))
+        rules = Rule.search([("active", "=", True)])
+        direct = {
+            (rule.product_id.id, rule.company_id.id)
+            for rule in rules
+            if rule.product_id
+        }
+        cat_rules = [
+            (rule.category_id.id, rule.company_id.id)
+            for rule in rules
+            if rule.category_id
+        ]
+        ancestors = {}
+        for category in Category.search([]):
+            path = category.parent_path or ""
+            ancestors[category.id] = {
+                int(part) for part in path.split("/") if part.isdigit()
+            } | {category.id}
+        missing = []
+        products = Product.with_context(active_test=False).search(
+            [("active", "=", True)]
+        )
+        for product in products.filtered("is_storable"):
+            own_parents = ancestors.get(product.categ_id.id, set())
+            for warehouse in warehouses:
+                company_id = warehouse.company_id.id
+                if (product.id, company_id) in direct:
+                    continue
+                if any(
+                    cat_id in own_parents and rule_company == company_id
+                    for cat_id, rule_company in cat_rules
+                ):
+                    continue
+                missing.append(
+                    {
+                        "product_id": product.id,
+                        "categ_id": product.categ_id.id,
+                        "company_id": company_id,
+                        "arrival_location_id": warehouse.lot_stock_id.id,
+                    }
+                )
+        return missing
+
+    def action_rescan(self):
+        """Drop current lines and rescan for the current company.
+
+        Company switch only reloads the page; it never recomputes stored
+        wizard lines. Use this after switching company.
+
+        @return: True (page reloads with the fresh list).
+        """
+        self.ensure_one()
+        self.line_ids.unlink()
+        for values in self._find_missing():
+            self.env["matiamobility.putaway.missing.wizard.line"].create(
+                dict(values, wizard_id=self.id)
+            )
+        return True
+
     @api.depends_context("lang")
     def _compute_display_name(self):
         """Show a friendly page title instead of the technical record name.

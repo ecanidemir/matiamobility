@@ -351,8 +351,13 @@ msgstr "Putaway Kuralı Eksik Ürünleri Listele"
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
-msgid "Products below have no active putaway rule (neither product nor category). Enter the putaway destination per line and create the rules. New receipts arriving at the arrival location will then be routed automatically."
-msgstr "Aşağıdaki ürünlerin aktif putaway kuralı yok (ne ürün ne kategori). Satır bazında putaway hedefini girip kuralları oluşturun. Giriş konumuna gelen yeni teslimatlar bundan sonra otomatik yönlendirilir."
+msgid "Products below have no active putaway rule (neither product nor category). Enter the putaway destination per line and press Save, or fill several lines and press Create Rules. Switching company only reloads this page; press Rescan afterwards to list the other company's products. New receipts arriving at the arrival location will then be routed automatically."
+msgstr "Aşağıdaki ürünlerin aktif putaway kuralı yok (ne ürün ne kategori). Satır bazında putaway hedefini girip Kaydet'e basın veya birkaç satır doldurup Kuralları Oluştur'a basın. Şirket değiştirmek bu sayfayı yalnızca yeniden yükler; diğer şirketin ürünlerini listelemek için sonrasında Yeniden Tara'ya basın. Giriş konumuna gelen yeni teslimatlar bundan sonra otomatik yönlendirilir."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form
+msgid "Rescan"
+msgstr "Yeniden Tara"
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_missing_wizard_form

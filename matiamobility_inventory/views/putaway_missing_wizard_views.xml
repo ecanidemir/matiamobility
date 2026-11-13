@@ -5,9 +5,16 @@
         <field name="model">matiamobility.putaway.missing.wizard</field>
         <field name="arch" type="xml">
             <form string="Products Without Putaway" create="0">
+                <header>
+                    <button
+                        name="action_rescan"
+                        string="Rescan"
+                        type="object"
+                    />
+                </header>
                 <sheet>
                     <div class="alert alert-warning" role="alert">
-                        <p>Products below have no active putaway rule (neither product nor category). Enter the putaway destination per line and create the rules. New receipts arriving at the arrival location will then be routed automatically.</p>
+                        <p>Products below have no active putaway rule (neither product nor category). Enter the putaway destination per line and press Save, or fill several lines and press Create Rules. Switching company only reloads this page; press Rescan afterwards to list the other company's products. New receipts arriving at the arrival location will then be routed automatically.</p>
                     </div>
                     <field name="line_ids">
                         <list editable="bottom" create="0" delete="0">
