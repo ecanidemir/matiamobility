@@ -23,7 +23,9 @@ Two Actions-menu entries on `stock.putaway.rule`:
   1.0.8 (missing list as full page with per-row Save; saved rows vanish) ->
   1.0.9 (missing lines editable inline like Putaway Rules, no form popup) ->
   1.0.10 (fix: rule create uses `location_out_id`, not `location_dest_id`) ->
-  1.0.11 (wizard window actions carry `name`, no more `model,id` title).
+  1.0.11 (wizard window actions carry `name`, no more `model,id` title) ->
+  1.0.12 (missing list mirrors Putaway Rules: no Create/Status/Result/
+  Arrival columns, no row add/delete; per-row Save, errors as popups).
 - Entry: `stock.putaway.rule` list server action (Actions menu, selected rules).
 - Scan scope: ONLY selected putaway rules (product rules + category rules expanded to products).
   Source quants: `location_id child_of rule.location_in_id`, `quantity > 0`,
@@ -84,15 +86,15 @@ Two Actions-menu entries on `stock.putaway.rule`:
   `message`.
 - `matiamobility.putaway.missing.wizard` (Transient): `line_ids` O2m.
   Opens full-page (`target=current`, like a Putaway Rules page).
-  `action_create_rules()` bulk path; per-row `action_create_one` on the
-  line creates the rule and unlinks the line so the row vanishes, then
-  reopens the page. Shared `_create_rule()` validates dest
-  (active/internal/same-or-shared company), re-checks coverage, creates
-  one rule. Failures keep their reason on the row.
+  List mirrors Putaway Rules: inline dest edit, per-row Save, no add/delete
+  and no Create/Status/Result columns. Bulk `action_create_rules()` creates
+  for all rows with a destination (all-or-nothing). Shared `_check_dest()`
+  validates (active/internal/same-or-shared company); failures raise popups.
+  Per-row Save unlinks the row so it vanishes.
 - `matiamobility.putaway.missing.wizard.line` (Transient):
   `wizard_id`, `product_id`, `categ_id`, `company_id`,
-  `arrival_location_id` (readonly, warehouse Stock), `dest_location_id`
-  (editable), `create_it` (default True), `state`, `message`.
+  `arrival_location_id` (warehouse Stock, model-only), `dest_location_id`
+  (editable).
 
 ### Flow
 

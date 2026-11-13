@@ -103,7 +103,6 @@ msgstr "Putaway Kontrol ve Transfer"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__wizard_id
-#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__wizard_id
 msgid "Wizard"
 msgstr "Sihirbaz"
 
@@ -114,7 +113,6 @@ msgstr "Putaway Kuralı"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__product_id
-#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__product_id
 msgid "Product"
 msgstr "Ürün"
 
@@ -140,13 +138,11 @@ msgstr "Mevcut Konum"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__dest_location_id
-#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__dest_location_id
 msgid "Putaway Location"
 msgstr "Putaway Konumu"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__company_id
-#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__company_id
 msgid "Company"
 msgstr "Şirket"
 
@@ -168,31 +164,26 @@ msgstr "Transfer"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__state
-#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__state
 msgid "Status"
 msgstr "Durum"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_check_wizard_line__state__pending
-#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_missing_wizard_line__state__pending
 msgid "Pending"
 msgstr "Bekliyor"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_check_wizard_line__state__done
-#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_missing_wizard_line__state__done
 msgid "Done"
 msgstr "Tamamlandı"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_check_wizard_line__state__error
-#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_putaway_missing_wizard_line__state__error
 msgid "Error"
 msgstr "Hata"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_check_wizard_line__message
-#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__message
 msgid "Result"
 msgstr "Sonuç"
 
@@ -209,9 +200,14 @@ msgstr "Yeri Yanlış Stok"
 #. module: matiamobility_inventory
 #. odoo-python
 #: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
-#: code:addons/matiamobility_inventory/models/putaway_missing_wizard.py:0
 msgid "Select at least one pending line first."
 msgstr "Önce bekleyen en az bir satır seçin."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_missing_wizard.py:0
+msgid "Enter a putaway location on at least one line."
+msgstr "En az bir satırda putaway konumu girin."
 
 #. module: matiamobility_inventory
 #. odoo-python
@@ -303,11 +299,6 @@ msgstr "Ürün Kategorisi"
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__arrival_location_id
 msgid "Arrival Location"
 msgstr "Giriş Konumu"
-
-#. module: matiamobility_inventory
-#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard_line__create_it
-msgid "Create"
-msgstr "Oluştur"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_putaway_missing_wizard__line_ids
