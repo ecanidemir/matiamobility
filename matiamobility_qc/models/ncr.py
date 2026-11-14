@@ -8,8 +8,12 @@ and closes. Every transition and every required field is enforced
 server-side, so UI/view rules cannot be bypassed via RPC.
 """
 
+import logging
+
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+
+_logger = logging.getLogger(__name__)
 
 
 class Ncr(models.Model):
@@ -328,6 +332,44 @@ class Ncr(models.Model):
         _("NCR number must be unique."),
     )
 
+    # -- Per-warehouse numbering (Odoo 15 layout) -----------------------------
+    # TR (IST warehouse / TR company) takes the WHTR series, US (SLC
+    # warehouse / US company) the WHUS series. The legacy single "NCR/…"
+    # series stays installed for history but is no longer consumed.
+    _NCR_SEQ_TR = "matiamobility.ncr.tr"
+    _NCR_SEQ_US = "matiamobility.ncr.us"
+    _NCR_US_WAREHOUSE_CODE = "WHUS"
+    _NCR_US_COUNTRY_CODE = "US"
+
+    @api.model
+    def _ncr_sequence_code(self, vals):
+        """Return the NCR sequence code for new values (warehouse-first).
+
+        :param vals: create values (``warehouse_id`` and/or ``company_id``).
+        :return: sequence code, TR series by default.
+        """
+        warehouse = self.env["stock.warehouse"].browse(
+            vals.get("warehouse_id") or 0
+        )
+        if warehouse.exists():
+            if warehouse.code == self._NCR_US_WAREHOUSE_CODE:
+                return self._NCR_SEQ_US
+            return self._NCR_SEQ_TR
+        company = self.env["res.company"].browse(
+            vals.get("company_id") or 0
+        )
+        if not company.exists():
+            company = self.env.company
+        country = company.partner_id.country_id.code or ""
+        _logger.warning(
+            "NCR created without warehouse (company %s); using %s series.",
+            company.display_name,
+            "US" if country == self._NCR_US_COUNTRY_CODE else "TR",
+        )
+        if country == self._NCR_US_COUNTRY_CODE:
+            return self._NCR_SEQ_US
+        return self._NCR_SEQ_TR
+
     # -- Create / sequence ----------------------------------------------------
     @api.model_create_multi
     def create(self, vals_list):
@@ -345,7 +387,7 @@ class Ncr(models.Model):
         for vals in vals_list:
             if vals.get("name", _("New")) == _("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
-                    "matiamobility.ncr"
+                    self._ncr_sequence_code(vals)
                 ) or _("New")
             if vals.get("state", "draft") != "draft" and not self.env.context.get(
                 "ncr_migration"
@@ -938,3 +980,52 @@ class Ncr(models.Model):
         )
         move._action_done()
         return move
+
+
+# Migration-year (2026) sequence seeds: TR starts at 1 (no WHTR/26-*
+# migrated), US continues after the 14 migrated WHUS/26-00001..00014.
+_NCR_SEQ_SEEDS_2026 = {
+    "matiamobility.ncr.tr": 1,
+    "matiamobility.ncr.us": 15,
+}
+_NCR_SEED_YEAR = 2026
+
+
+def ensure_ncr_sequence_ranges(env):
+    """Create the migration-year date ranges for the warehouse NCR sequences.
+
+    Runs on install and upgrade (post-init hook); creation-only, so later
+    upgrades never rewind a consumed counter (rewriting ``number_next``
+    via ``noupdate="0"`` data would restart the underlying postgres
+    sequence and recycle consumed numbers). Later years are auto-created
+    by Odoo starting at 1, which is correct for yearly series.
+
+    :param env: migration environment.
+    """
+    seq_model = env["ir.sequence"]
+    range_model = env["ir.sequence.date_range"]
+    year_start = "%d-01-01" % _NCR_SEED_YEAR
+    year_end = "%d-12-31" % _NCR_SEED_YEAR
+    for code, seed in _NCR_SEQ_SEEDS_2026.items():
+        seq = seq_model.search([("code", "=", code)], limit=1)
+        if not seq:
+            _logger.error("NCR sequence %s missing; skipping range seed.", code)
+            continue
+        exists = range_model.search(
+            [
+                ("sequence_id", "=", seq.id),
+                ("date_from", "=", year_start),
+                ("date_to", "=", year_end),
+            ],
+            limit=1,
+        )
+        if exists:
+            continue
+        range_model.create(
+            {
+                "sequence_id": seq.id,
+                "date_from": year_start,
+                "date_to": year_end,
+                "number_next": seed,
+            }
+        )

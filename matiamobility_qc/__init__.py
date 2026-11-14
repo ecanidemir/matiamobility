@@ -9,6 +9,7 @@ manager's disposition (return, concession, scrap, vendor return, rework).
 
 from . import models
 from . import wizards
+from .models.ncr import ensure_ncr_sequence_ranges
 from .ncr_location import resolve_ncr_location
 
 
@@ -28,3 +29,15 @@ def ensure_ncr_locations(env):
         if not warehouse.view_location_id:
             continue
         resolve_ncr_location(env, warehouse, create=True)
+
+
+def ensure_ncr_setup(env):
+    """Install/upgrade setup: NCR locations + warehouse sequence ranges.
+
+    Both steps are idempotent; sequence ranges are creation-only so
+    upgrades never rewind a consumed counter.
+
+    :param env: migration environment.
+    """
+    ensure_ncr_locations(env)
+    ensure_ncr_sequence_ranges(env)

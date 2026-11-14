@@ -8,5 +8,32 @@
             <field name="padding">4</field>
             <field name="number_increment">1</field>
         </record>
+        <!-- Per-warehouse NCR numbering (Odoo 15 layout): TR warehouse takes
+             WHTR/NCR/YY-NNNNN, US warehouse WHUS/NCR/YY-NNNNN (padding 5,
+             yearly ranges). The 2026 ranges are seeded by the post-init hook
+             (creation-only: TR from 1, US from 15 after the 14 migrated
+             WHUS/26-00001..00014). Seeds live in code, NOT here: rewriting
+             number_next via noupdate="0" data would restart the postgres
+             sequence on every upgrade and recycle consumed numbers. The
+             legacy single series above stays installed for history but is no
+             longer consumed by new NCRs. -->
+        <record id="seq_ncr_tr" model="ir.sequence">
+            <field name="name">NCR TR</field>
+            <field name="code">matiamobility.ncr.tr</field>
+            <field name="prefix">WHTR/NCR/%(range_y)s-</field>
+            <field name="padding">5</field>
+            <field name="number_increment">1</field>
+            <field name="company_id" eval="False"/>
+            <field name="use_date_range">True</field>
+        </record>
+        <record id="seq_ncr_us" model="ir.sequence">
+            <field name="name">NCR US</field>
+            <field name="code">matiamobility.ncr.us</field>
+            <field name="prefix">WHUS/NCR/%(range_y)s-</field>
+            <field name="padding">5</field>
+            <field name="number_increment">1</field>
+            <field name="company_id" eval="False"/>
+            <field name="use_date_range">True</field>
+        </record>
     </data>
 </odoo>

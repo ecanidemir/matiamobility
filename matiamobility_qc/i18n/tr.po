@@ -1123,6 +1123,16 @@ msgid "NCR Reporter"
 msgstr "NCR Raporlayan"
 
 #. module: matiamobility_qc
+#: model:ir.sequence,name:matiamobility_qc.seq_ncr_tr
+msgid "NCR TR"
+msgstr "NCR TR"
+
+#. module: matiamobility_qc
+#: model:ir.sequence,name:matiamobility_qc.seq_ncr_us
+msgid "NCR US"
+msgstr "NCR US"
+
+#. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "NCR awaiting decision: %s"
