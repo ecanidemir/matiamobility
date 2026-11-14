@@ -2,9 +2,12 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """NCR lines: one product/quantity/lot entry per segregated batch.
 
-A single NCR may hold several lines (e.g. two defects of one transfer), and
-several NCRs may reference the same product/lot — each line carries its own
-quantity and closing documents, so dispositions stay independent.
+One NCR holds exactly one product; several lines split that product's
+lots (e.g. two serials of one transfer). A second, different product
+can never join the same NCR — the guards below reject it server-side,
+so the rule cannot be bypassed via RPC or imports. Several NCRs may
+reference the same product/lot — each line carries its own quantity
+and closing documents, so dispositions stay independent.
 """
 
 from odoo import _, api, fields, models
@@ -345,6 +348,7 @@ class NcrLine(models.Model):
         """
         if self.env.context.get("ncr_migration"):
             return super().create(vals_list)
+        self._check_single_product_create(vals_list)
         if self._is_split_create():
             # Split children are born submitted with a locked description;
             # the manager-only wizard verified everything already.
@@ -400,6 +404,8 @@ class NcrLine(models.Model):
             raise UserError(
                 _("Lines can only change while the NCR is a draft.")
             )
+        if "product_id" in vals or "ncr_id" in vals:
+            self._check_single_product_write(vals)
         res = super().write(vals)
         if any(
             self.env.context.get(flag)
@@ -423,6 +429,85 @@ class NcrLine(models.Model):
                     line._check_availability()
             self.mapped("ncr_id")._sync_source_location()
         return res
+
+    @api.model
+    def _check_single_product_create(self, vals_list):
+        """Reject batches that would mix products in one NCR.
+
+        One NCR holds exactly one product; lot/serial splits of that
+        product stay as separate lines. Runs on every creation path
+        except the legacy migration (closed history keeps its shape).
+
+        :param vals_list: line value dicts about to be created.
+        :raises UserError: when a target NCR would hold two products.
+        """
+        by_ncr = {}
+        for vals in vals_list:
+            if not vals.get("ncr_id") or not vals.get("product_id"):
+                continue
+            by_ncr.setdefault(vals["ncr_id"], set()).add(
+                vals["product_id"]
+            )
+        for ncr_id, new_products in by_ncr.items():
+            parent = self.env["matiamobility.ncr"].browse(ncr_id)
+            if not parent.exists():
+                continue
+            distinct = set(
+                parent.line_ids.mapped("product_id").ids
+            ) | new_products
+            if len(distinct) > 1:
+                self._raise_mixed_product(distinct)
+
+    def _check_single_product_write(self, vals):
+        """Reject edits that would mix products in one NCR.
+
+        Covers both a product change on the line and a re-parenting
+        (``ncr_id``) onto lines of another product. Runs only from
+        :meth:`write` when one of those two fields changes.
+
+        :param vals: values being written.
+        :raises UserError: when the target NCR would hold two products.
+        """
+        new_product = vals.get("product_id")
+        new_ncr = vals.get("ncr_id")
+        for line in self:
+            target = (
+                self.env["matiamobility.ncr"].browse(new_ncr)
+                if new_ncr
+                else line.ncr_id
+            )
+            if not target.exists():
+                continue
+            siblings = target.line_ids.filtered(
+                lambda other: other.id != line.id
+            )
+            distinct = set(siblings.mapped("product_id").ids)
+            product_id = new_product or line.product_id.id
+            if product_id:
+                distinct.add(product_id)
+            if len(distinct) > 1:
+                self._raise_mixed_product(distinct)
+
+    @api.model
+    def _raise_mixed_product(self, product_ids):
+        """Raise the single-product violation in plain language.
+
+        :param product_ids: distinct product ids that would share one NCR.
+        :raises UserError: always.
+        """
+        names = (
+            self.env["product.product"]
+            .browse(sorted(product_ids))
+            .mapped("display_name")
+        )
+        raise UserError(
+            _(
+                "One NCR holds a single product: %(product)s does not "
+                "match %(first)s.",
+                product=names[-1],
+                first=", ".join(names[:-1]),
+            )
+        )
 
     def unlink(self):
         """Re-derive the header source after batch removal.

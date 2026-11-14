@@ -424,9 +424,16 @@ class NcrCreateWizard(models.TransientModel):
 
     # -- Confirm ------------------------------------------------------------------------
     def action_confirm(self):
-        """Validate, segregate to the NCR location, and create the NCR.
+        """Validate, segregate to the NCR location, and create the NCRs.
 
-        :return: action opening the created NCR.
+        One NCR holds exactly one product: when the batches below carry
+        several products, one draft NCR is opened per product (each with
+        its own segregation moves), so nobody has to split them by hand.
+        A single product keeps the previous behaviour (the NCR form opens
+        directly); several products open the NCR list filtered to the new
+        records.
+
+        :return: action opening the created NCR(s).
         :raises UserError: on missing data, insufficient stock, or missing
             inventory rights.
         """
@@ -442,53 +449,72 @@ class NcrCreateWizard(models.TransientModel):
                 )
             )
         ncr_location = None
+        groups = {}
+        for wizard_line in self.line_ids:
+            groups.setdefault(wizard_line.product_id.id, []).append(
+                wizard_line
+            )
         # Button flow: the wizard — opened from a transfer, MO, or check —
         # is the only path allowed to set a linked source (see NCR create).
         ncr_model = self.env["matiamobility.ncr"].with_context(
             ncr_from_button=True
         )
+        ncrs = self.env["matiamobility.ncr"].browse()
         try:
             ncr_location = self._resolve_ncr_location()
             self._check_lines(company)
-            ncr = ncr_model.create(
-                {
-                    "company_id": company.id,
-                    "warehouse_id": self.warehouse_id.id,
-                    "ncr_location_id": ncr_location.id,
-                    "source_location_id": self.source_location_id.id,
-                    "source_type": self.source_type,
-                    "picking_id": self.picking_id.id or False,
-                    "production_id": self.production_id.id or False,
-                    "vendor_id": self.vendor_id.id or False,
-                    "qc_check_id": self.qc_check_id.id or False,
-                    "line_ids": [
-                        (
-                            0,
-                            0,
-                            {
-                                "product_id": line.product_id.id,
-                                "product_uom_qty": line.product_uom_qty,
-                                "uom_id": line.uom_id.id,
-                                "lot_id": line.lot_id.id or False,
-                                "origin_location_id": self.source_location_id.id,
-                            },
-                        )
-                        for line in self.line_ids
-                    ],
-                }
-            )
-            for wizard_line, ncr_line in zip(self.line_ids, ncr.line_ids):
-                move = ncr._make_internal_move(
-                    wizard_line.product_id,
-                    wizard_line.product_uom_qty,
-                    wizard_line.uom_id,
-                    wizard_line.lot_id,
-                    self.source_location_id,
-                    ncr_location,
-                    ncr.name,
+            for product_id in sorted(groups):
+                group_lines = groups[product_id]
+                ncr = ncr_model.create(
+                    {
+                        "company_id": company.id,
+                        "warehouse_id": self.warehouse_id.id,
+                        "ncr_location_id": ncr_location.id,
+                        "source_location_id": self.source_location_id.id,
+                        "source_type": self.source_type,
+                        "picking_id": self.picking_id.id or False,
+                        "production_id": self.production_id.id or False,
+                        "vendor_id": self.vendor_id.id or False,
+                        "qc_check_id": self.qc_check_id.id or False,
+                        "line_ids": [
+                            (
+                                0,
+                                0,
+                                {
+                                    "product_id": line.product_id.id,
+                                    "product_uom_qty": line.product_uom_qty,
+                                    "uom_id": line.uom_id.id,
+                                    "lot_id": line.lot_id.id or False,
+                                    "origin_location_id": self.source_location_id.id,
+                                },
+                            )
+                            for line in group_lines
+                        ],
+                    }
                 )
-                ncr_line.segregate_move_id = move.id
-            ncr.segregated = True
+                for wizard_line, ncr_line in zip(group_lines, ncr.line_ids):
+                    move = ncr._make_internal_move(
+                        wizard_line.product_id,
+                        wizard_line.product_uom_qty,
+                        wizard_line.uom_id,
+                        wizard_line.lot_id,
+                        self.source_location_id,
+                        ncr_location,
+                        ncr.name,
+                    )
+                    ncr_line.segregate_move_id = move.id
+                ncr.segregated = True
+                ncr.message_post(
+                    body=_(
+                        "Opened from %(source)s; %(count)d batch(es) segregated to %(loc)s.",
+                        source=ncr.picking_id.display_name
+                        or ncr.production_id.display_name
+                        or _("standalone"),
+                        count=len(ncr.line_ids),
+                        loc=ncr_location.display_name,
+                    )
+                )
+                ncrs |= ncr
         except AccessError:
             raise UserError(
                 _(
@@ -502,22 +528,25 @@ class NcrCreateWizard(models.TransientModel):
             raise UserError(
                 _("Could not create the NCR: %(error)s.", error=exc)
             )
-        ncr.message_post(
-            body=_(
-                "Opened from %(source)s; %(count)d batch(es) segregated to %(loc)s.",
-                source=ncr.picking_id.display_name
-                or ncr.production_id.display_name
-                or _("standalone"),
-                count=len(ncr.line_ids),
-                loc=ncr_location.display_name,
-            )
+        if len(ncrs) == 1:
+            return {
+                "type": "ir.actions.act_window",
+                "name": _("NCR %s", ncrs.name),
+                "res_model": "matiamobility.ncr",
+                "res_id": ncrs.id,
+                "view_mode": "form",
+            }
+        source = (
+            ncrs[0].picking_id.display_name
+            or ncrs[0].production_id.display_name
+            or _("standalone")
         )
         return {
             "type": "ir.actions.act_window",
-            "name": _("NCR %s", ncr.name),
+            "name": _("NCRs from %(source)s", source=source),
             "res_model": "matiamobility.ncr",
-            "res_id": ncr.id,
-            "view_mode": "form",
+            "view_mode": "list,form",
+            "domain": [("id", "in", ncrs.ids)],
         }
 
     def _resolve_ncr_location(self):

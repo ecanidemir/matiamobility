@@ -1332,6 +1332,12 @@ msgstr "NCR kopyalanamaz; yenisini açın."
 
 #. module: matiamobility_qc
 #. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "NCRs from %(source)s"
+msgstr "%(source)s kaynağından NCR'ler"
+
+#. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "New"
@@ -2337,6 +2343,13 @@ msgstr "NCR'yi açan kullanıcı. Taslağı yalnızca raporlayan veya bir yönet
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__report_date
 msgid "Date the nonconformity was reported."
 msgstr "Uygunsuzluğun raporlandığı tarih."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "One NCR holds a single product: %(product)s does not match %(first)s."
+msgstr "Bir NCR tek ürün taşır: %(product)s, %(first)s ile eşleşmiyor."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__line_ids
@@ -3459,6 +3472,12 @@ msgstr "Açılan tamir işleri: %s"
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Only the NCR Manager group can create rework jobs (they are created by the decision)."
 msgstr "Tamir işlerini yalnızca NCR Yönetici grubu oluşturabilir (kararla oluşturulurlar)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Single product per NCR"
+msgstr "NCR başına tek ürün"
 
 #. module: matiamobility_qc
 #. odoo-python

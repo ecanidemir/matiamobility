@@ -2,12 +2,12 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Split wizard: distribute a submitted parent NCR into child NCRs.
 
-One child per disposition (return to stock, concession, scrap, vendor
-return, rework). Every parent line must be distributed exactly — no
-short, no excess. Children inherit description, containment, and
-evaluation from the parent and start submitted; each closes with its
-own single disposition. The parent records decision "split" and closes
-only after all children are closed.
+One child per product and disposition (return to stock, concession,
+scrap, vendor return, rework): every parent batch must be distributed
+exactly — no short, no excess. Children inherit description,
+containment, and evaluation from the parent and start submitted; each
+closes with its own single disposition. The parent records decision
+"split" and closes only after all children are closed.
 """
 
 from odoo import _, api, fields, models
@@ -92,7 +92,13 @@ class NcrSplitWizardLine(models.TransientModel):
 
 
 class NcrSplitWizard(models.TransientModel):
-    """Distribute every parent batch across dispositions."""
+    """Distribute every parent batch across dispositions.
+
+    Children are split per product and disposition: a legacy
+    multi-product parent yields one single-product child per
+    (product, disposition) pair, so every new NCR keeps the
+    one-product rule.
+    """
 
     _name = "matiamobility.ncr.split.wizard"
     _description = "NCR Split by Disposition"
@@ -190,7 +196,7 @@ class NcrSplitWizard(models.TransientModel):
             raise UserError(
                 _("Before splitting, add at least one affected batch.")
             )
-        distribution = {code: [] for code in _SPLIT_ORDER}
+        distribution = {}
         for wizard_line in self.line_ids:
             source = wizard_line.source_line_id
             if not source.exists() or source.ncr_id != parent:
@@ -228,9 +234,18 @@ class NcrSplitWizard(models.TransientModel):
                 )
             for code, qty in quantities.items():
                 if qty:
-                    distribution[code].append((source, qty))
+                    # One child per product and disposition: a legacy
+                    # multi-product parent still yields single-product
+                    # children, so the one-product rule holds for every
+                    # new NCR without exception.
+                    distribution.setdefault(
+                        (source.product_id.id, code), []
+                    ).append((source, qty))
         vendor_total = sum(
-            qty for _source, qty in distribution["vendor_return"]
+            qty
+            for (_product_id, code), rows in distribution.items()
+            for _source, qty in rows
+            if code == "vendor_return"
         )
         if vendor_total and not parent.vendor_id:
             raise UserError(
@@ -246,13 +261,16 @@ class NcrSplitWizard(models.TransientModel):
         ncr_model = self.env["matiamobility.ncr"].with_context(
             ncr_split=True
         )
-        for code in _SPLIT_ORDER:
-            rows = distribution[code]
-            if not rows:
-                continue
-            child_name = "%s-%d" % (parent.name, index)
-            index += 1
-            child = ncr_model.create(
+        for product_id in sorted(
+            {pid for (pid, _code) in distribution}
+        ):
+            for code in _SPLIT_ORDER:
+                rows = distribution.get((product_id, code))
+                if not rows:
+                    continue
+                child_name = "%s-%d" % (parent.name, index)
+                index += 1
+                child = ncr_model.create(
                 {
                     "name": child_name,
                     "parent_id": parent.id,

@@ -714,6 +714,41 @@ class Ncr(models.Model):
                     {"source_location_id": target}
                 )
 
+    @api.model
+    def _check_create_lines_single_product(self, line_cmds):
+        """Reject multi-product batches before the sequence is consumed.
+
+        The line-level guard would catch the mix as well, but only
+        after the NCR number is already consumed (``next_by_code`` is
+        non-transactional). Checking the ``(0, 0, {...})`` commands
+        first keeps failed attempts from burning numbers.
+
+        :param line_cmds: ``line_ids`` x2many commands (may be empty).
+        :raises UserError: when the commands carry two products.
+        """
+        products = set()
+        for cmd in line_cmds or []:
+            if (
+                cmd[0] == 0
+                and isinstance(cmd[2], dict)
+                and cmd[2].get("product_id")
+            ):
+                products.add(cmd[2]["product_id"])
+        if len(products) > 1:
+            names = (
+                self.env["product.product"]
+                .browse(sorted(products))
+                .mapped("display_name")
+            )
+            raise UserError(
+                _(
+                    "One NCR holds a single product: %(product)s does not "
+                    "match %(first)s.",
+                    product=names[-1],
+                    first=", ".join(names[:-1]),
+                )
+            )
+
     # -- Create / sequence ----------------------------------------------------
     @api.model_create_multi
     def create(self, vals_list):
@@ -729,6 +764,10 @@ class Ncr(models.Model):
         :return: created recordset.
         """
         for vals in vals_list:
+            if not self.env.context.get("ncr_migration"):
+                self._check_create_lines_single_product(
+                    vals.get("line_ids")
+                )
             company = self.env["res.company"].browse(
                 vals.get("company_id") or 0
             )
@@ -1409,6 +1448,8 @@ class Ncr(models.Model):
                         missing.append(
                             _("Batch %(n)d: Lot/Serial", n=idx)
                         )
+                if len(self.line_ids.mapped("product_id")) > 1:
+                    missing.append(_("Single product per NCR"))
             if self._is_empty_html(val("defect_description")):
                 missing.append(_("Nonconformity Description"))
             if not val("spec_not_met"):
