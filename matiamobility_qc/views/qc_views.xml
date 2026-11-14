@@ -131,7 +131,7 @@
                             <field name="check_date"/>
                             <field name="finished_by"/>
                             <field name="finish_date"/>
-                            <field name="plan_id"/>
+                            <field name="plan_id" readonly="1" options="{'no_create': True}"/>
                             <field name="plan_version"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>

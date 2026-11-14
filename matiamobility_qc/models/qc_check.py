@@ -80,7 +80,8 @@ class QcCheck(models.Model):
         string="Plan",
         comodel_name="matiamobility.qc.plan",
         readonly=True,
-        help="Active plan at check time.",
+        help="Active plan revision, assigned automatically from the "
+        "product's active plan; cannot be picked or changed here.",
     )
     plan_version = fields.Integer(
         string="Plan Revision",
@@ -159,6 +160,10 @@ class QcCheck(models.Model):
     def create(self, vals_list):
         """Assign the check sequence and freeze the active plan.
 
+        The plan snapshot always comes from the product's active
+        revision: any plan values in the call are dropped, so a check
+        can never open with a picked plan.
+
         :param vals_list: list of value dicts.
         :return: created recordset.
         """
@@ -167,10 +172,35 @@ class QcCheck(models.Model):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     "matiamobility.qc.check"
                 ) or _("New")
+            vals.pop("plan_id", None)
+            vals.pop("plan_version", None)
+            vals.pop("plan_html", None)
         records = super().create(vals_list)
         for check in records:
             check._freeze_plan()
         return records
+
+    def write(self, vals):
+        """Block changes to the frozen plan snapshot.
+
+        The plan fields are written once by the freeze step; any later
+        change is rejected, so the audit trail keeps the revision the
+        check actually ran against.
+
+        :param vals: values to write.
+        :raises UserError: when the plan snapshot is touched outside freeze.
+        :return: True.
+        """
+        if not self.env.context.get("qc_freeze_plan") and any(
+            field in vals for field in ("plan_id", "plan_version", "plan_html")
+        ):
+            raise UserError(
+                _(
+                    "The inspection plan is assigned automatically "
+                    "and cannot be changed."
+                )
+            )
+        return super().write(vals)
 
     def _freeze_plan(self):
         """Copy the active template plan (revision + criteria) into the check.
@@ -186,7 +216,8 @@ class QcCheck(models.Model):
         if not plan:
             raise UserError(
                 _(
-                    "No active inspection plan for %(tmpl)s.",
+                    "No active inspection plan for %(tmpl)s; "
+                    "open a plan first.",
                     tmpl=template.display_name,
                 )
             )
@@ -197,7 +228,7 @@ class QcCheck(models.Model):
                     plan=plan.display_name,
                 )
             )
-        self.write(
+        self.with_context(qc_freeze_plan=True).write(
             {
                 "plan_id": plan.id,
                 "plan_version": plan.version,

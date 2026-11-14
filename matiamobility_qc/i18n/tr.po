@@ -75,8 +75,8 @@ msgstr "Aktif"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__plan_id
-msgid "Active plan at check time."
-msgstr "Kontrol anındaki aktif plan."
+msgid "Active plan revision, assigned automatically from the product's active plan; cannot be picked or changed here."
+msgstr "Aktif plan revizyonu, ürünün aktif planından otomatik atanır; buradan seçilemez ve değiştirilemez."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_ids
@@ -1406,8 +1406,14 @@ msgstr "Müşteri / Mevzuat Onayı Alındı"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
-msgid "No active inspection plan for %(tmpl)s."
-msgstr "%(tmpl)s için aktif kontrol planı yok."
+msgid "No active inspection plan for %(tmpl)s; open a plan first."
+msgstr "%(tmpl)s ürününün aktif kontrol planı yok; önce plan açın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "The inspection plan is assigned automatically and cannot be changed."
+msgstr "Kontrol planı otomatik atanır ve değiştirilemez."
 
 #. module: matiamobility_qc
 #. odoo-python
