@@ -60,8 +60,8 @@
                     </group>
                     <notebook>
                         <page string="Description &amp; Evidence">
-                            <p class="text-muted">Describe what is wrong and add every affected batch. Before submitting you will need: at least one batch, the unmet requirement with its categories, the description, the severity, and the vendor when the fault is supplier-related. After submitting, this phase locks and cannot change. Attach evidence photos below — they stay visible here.</p>
-                            <!-- Submit-gate visual marks: class="o_required_modifier" reuses the core required input styling (no custom CSS) without the required modifier, so draft Save stays open. Real enforcement is server-side (ncr.py _check_state_requirements). -->
+                            <div class="alert alert-warning" role="alert">Before submitting, fill in: Affected Batches (at least one line with Product, Quantity, Source Location, plus Lot/Serial for tracked products), Requirement Not Met, Requirement Categories, Nonconformity Description, Severity (top of the form), and Vendor (top, when Supplier Related is ticked). Submit lists any missing items by name. Saving a draft never blocks; submitting does. After submitting, this phase locks.</div>
+                            <!-- Submit-gate visual marks: class="o_required_modifier" reuses the core required input styling (no custom CSS) without the required modifier, so draft Save stays open. Real enforcement is server-side (ncr.py _check_state_requirements, all missing items listed at once). -->
                             <group readonly="state != 'draft'">
                                 <field name="spec_not_met" colspan="2" class="o_required_modifier"/>
                             </group>

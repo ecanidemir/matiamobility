@@ -1271,6 +1271,54 @@ class Ncr(models.Model):
                     )
         return super().write(vals)
 
+    @staticmethod
+    def _is_empty_html(value):
+        """Check whether an Html value has no visible text.
+
+        A blank editor paragraph (``<p><br></p>``) is truthy as a
+        string but carries no content; stripping tags catches it so
+        the submit gate does not pass an empty description.
+
+        :param value: stored Html value (may be False).
+        :return: True when there is no visible text.
+        """
+        if not value:
+            return True
+        text = re.sub(r"<[^>]+>", "", str(value))
+        text = text.replace("\xa0", " ").replace("&nbsp;", " ")
+        return not text.strip()
+
+    def _has_m2m_value(self, field, vals):
+        """Check an x2many field for content (commands or stored).
+
+        Submit writes carry only state plus stamps, so the check
+        normally falls back to the stored recordset. Command lists
+        (``[(6, 0, ids)]`` and friends) are resolved too, so a
+        ``[(6, 0, [])]`` clear-all is not mistaken for content.
+
+        :param field: x2many field name.
+        :param vals: new values being written.
+        :return: True when at least one linked record remains.
+        """
+        if field not in vals:
+            return bool(self[field])
+        new_value = vals[field]
+        if isinstance(new_value, models.Model):
+            return bool(new_value)
+        if isinstance(new_value, (list, tuple)):
+            for cmd in new_value:
+                if not isinstance(cmd, (list, tuple)) or not cmd:
+                    continue
+                op = cmd[0]
+                if op == 6:
+                    return bool(cmd[2]) if len(cmd) > 2 else False
+                if op == 5:
+                    return False
+                if op in (0, 1, 4):
+                    return True
+            return bool(self[field])
+        return bool(new_value)
+
     def _check_state_requirements(self, target, vals):
         """Validate required data for the target state.
 
@@ -1279,7 +1327,8 @@ class Ncr(models.Model):
 
         :param target: destination state key.
         :param vals: new values being written.
-        :raises UserError: listing the first missing item.
+        :raises UserError: listing all missing submit items by name
+            (split/decide/close keep their own single-item messages).
         """
         self.ensure_one()
 
@@ -1309,22 +1358,41 @@ class Ncr(models.Model):
                 )
 
         if target == "submitted":
+            missing = []
             if not val("line_ids"):
-                raise UserError(
-                    _("Before submitting, add at least one affected batch.")
-                )
-            need("defect_description", _("Nonconformity Description"))
-            need("spec_not_met", _("Requirement Not Met"))
-            if not val("requirement_category_ids"):
-                raise UserError(
-                    _(
-                        "Before submitting, add at least one requirement "
-                        "category."
-                    )
-                )
-            need("severity", _("Severity"))
+                missing.append(_("Affected Batches"))
+            else:
+                for idx, line in enumerate(self.line_ids, start=1):
+                    if not line.product_id:
+                        missing.append(
+                            _("Batch %(n)d: Product", n=idx)
+                        )
+                    if not line.product_uom_qty:
+                        missing.append(
+                            _("Batch %(n)d: Quantity", n=idx)
+                        )
+                    if not line.origin_location_id:
+                        missing.append(
+                            _("Batch %(n)d: Source Location", n=idx)
+                        )
+                    tracking = line.product_id.tracking
+                    if tracking in ("lot", "serial") and not line.lot_id:
+                        missing.append(
+                            _("Batch %(n)d: Lot/Serial", n=idx)
+                        )
+            if self._is_empty_html(val("defect_description")):
+                missing.append(_("Nonconformity Description"))
+            if not val("spec_not_met"):
+                missing.append(_("Requirement Not Met"))
+            if not self._has_m2m_value(
+                "requirement_category_ids", vals
+            ):
+                missing.append(_("Requirement Categories"))
+            if not val("severity"):
+                missing.append(_("Severity"))
             if val("supplier_related"):
-                need("vendor_id", _("Vendor"))
+                if not val_id("vendor_id"):
+                    missing.append(_("Vendor"))
             elif val("vendor_id"):
                 raise UserError(
                     _(
@@ -1332,6 +1400,11 @@ class Ncr(models.Model):
                         "supplier-related; clear the vendor or tick Supplier "
                         "Related."
                     )
+                )
+            if missing:
+                raise UserError(
+                    _("Before submitting, fill in: %(fields)s.",
+                      fields=", ".join(missing))
                 )
         elif target == "decided":
             need("decision", _("Disposition"))
