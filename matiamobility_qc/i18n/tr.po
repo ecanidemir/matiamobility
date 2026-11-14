@@ -1911,6 +1911,7 @@ msgstr "Revizyon"
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__rework
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Rework"
 msgstr "Yeniden İşleme"
 
@@ -4478,26 +4479,6 @@ msgstr "Parti %(n)d: Kaynak Lokasyon"
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Batch %(n)d: Lot/Serial"
 msgstr "Parti %(n)d: Lot/Seri"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Containment opens after Submit. Submit the Description first."
-msgstr "Muhafaza, Göndermeden sonra açılır. Önce Tanımı gönderin."
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Evaluation opens after Submit. Submit the Description first."
-msgstr "Değerlendirme, Göndermeden sonra açılır. Önce Tanımı gönderin."
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Closure opens after the disposition is recorded."
-msgstr "Kapanış, bertaraf kaydedildikten sonra açılır."
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Containment, Evaluation and Closure open as the NCR moves forward."
-msgstr "Muhafaza, Değerlendirme ve Kapanış, NCR ilerledikçe açılır."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
