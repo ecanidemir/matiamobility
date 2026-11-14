@@ -214,6 +214,13 @@ class Ncr(models.Model):
         help="Whether the current user is an NCR Manager. Technical view "
         "aid for role-based edit rights; never stored.",
     )
+    x_splittable = fields.Boolean(
+        string="Splittable",
+        compute="_compute_x_splittable",
+        store=False,
+        help="Whether this NCR holds more than one unit in total and can "
+        "be split by disposition. Technical view aid; never stored.",
+    )
     defect_description = fields.Html(
         string="Nonconformity Description",
         sanitize=True,
@@ -677,6 +684,22 @@ class Ncr(models.Model):
         )
         for rec in self:
             rec.x_is_ncr_manager = is_manager
+
+    @api.depends("line_ids.product_uom_qty")
+    def _compute_x_splittable(self):
+        """Flag whether the NCR holds more than one unit in total.
+
+        Splitting a single unit across dispositions is meaningless, so
+        the split button stays hidden then. The plain sum is a coarse
+        gate on purpose (view and server use the same number); the exact
+        per-line reconciliation stays in the split wizard and the
+        decision checks.
+
+        :return: None (writes computed fields).
+        """
+        for rec in self:
+            total = sum(rec.line_ids.mapped("product_uom_qty"))
+            rec.x_splittable = total > 1
 
     @api.model
     def _derive_source_location_id(self, warehouse, line_cmds):
@@ -1982,6 +2005,27 @@ class Ncr(models.Model):
                     )
                 )
 
+    def _check_splittable_qty(self):
+        """Reject splitting when the NCR holds one unit or less in total.
+
+        A single unit cannot be distributed across dispositions, so the
+        split wizard must not open for it either (the button hides this
+        case, but the wizard stays reachable by RPC).
+
+        :raises UserError: when the batch total is one unit or less.
+        """
+        self.ensure_one()
+        total = sum(self.line_ids.mapped("product_uom_qty"))
+        if total <= 1:
+            raise UserError(
+                _(
+                    "NCR %(ncr)s holds only %(qty)s in total; splitting "
+                    "needs more than one unit.",
+                    ncr=self.name,
+                    qty=total,
+                )
+            )
+
     def _check_split_ready(self):
         """Ensure description, containment, and evaluation are complete.
 
@@ -1993,6 +2037,7 @@ class Ncr(models.Model):
         :raises UserError: listing the missing fields.
         """
         self.ensure_one()
+        self._check_splittable_qty()
         missing = []
         for fname, label in [
             ("defect_description", _("Nonconformity Description")),
@@ -2099,6 +2144,7 @@ class Ncr(models.Model):
                     state=self._state_label(self.state),
                 )
             )
+        self._check_splittable_qty()
         return {
             "type": "ir.actions.act_window",
             "name": _("Split %s by Disposition", self.name),
