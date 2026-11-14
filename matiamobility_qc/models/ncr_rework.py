@@ -39,7 +39,7 @@ class NcrRework(models.Model):
         help="NCR this job reworks.",
     )
     ncr_line_id = fields.Many2one(
-        string="NCR Batch",
+        string="Source NCR Batch",
         comodel_name="matiamobility.ncr.line",
         readonly=True,
         ondelete="restrict",
@@ -81,8 +81,8 @@ class NcrRework(models.Model):
     rework_type = fields.Selection(
         string="Rework Type",
         selection=[
-            ("no_material", "Without Material"),
-            ("material", "With Material"),
+            ("no_material", "Without Material (No Stock Move)"),
+            ("material", "With Material (Consumes Stock)"),
         ],
         required=True,
         help="Without material: polish, repaint, re-weld, drilling — no "
@@ -122,7 +122,7 @@ class NcrRework(models.Model):
         help="Technician doing the rework. Defaults to who starts the job.",
     )
     labor_hours = fields.Float(
-        string="Labor (hours)",
+        string="Labor Hours",
         digits="Product Unit",
         help="Hands-on rework time in hours.",
     )
@@ -138,7 +138,7 @@ class NcrRework(models.Model):
         required=True,
     )
     work_note = fields.Text(
-        string="Work Result",
+        string="Work Performed & Result",
         help="What was done, and the outcome (mandatory when finishing).",
     )
     consumption_ids = fields.One2many(
@@ -749,8 +749,8 @@ class NcrReworkRemoved(models.Model):
         "sub-job under the same NCR.",
     )
     note = fields.Char(
-        string="Note",
-        help="Where the part is, or why it was removed.",
+        string="Part Note",
+        help="Where the removed part is stored, or why it was removed.",
     )
     sub_job_id = fields.Many2one(
         string="Sub-Job",

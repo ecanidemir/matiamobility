@@ -68,7 +68,7 @@ class NcrLine(models.Model):
         help="Internal move that placed this batch into the NCR location.",
     )
     closing_move_id = fields.Many2one(
-        string="Closing Move",
+        string="Disposition Move",
         comodel_name="stock.move",
         readonly=True,
         help="Disposition move created at decision and completed at closing.",

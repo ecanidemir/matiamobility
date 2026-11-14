@@ -22,7 +22,7 @@ class NcrLocationAuditLine(models.TransientModel):
     _order = "location_id, product_id"
 
     wizard_id = fields.Many2one(
-        string="Audit",
+        string="NCR Location Audit",
         comodel_name="matiamobility.ncr.audit.wizard",
         required=True,
         ondelete="cascade",
@@ -43,7 +43,7 @@ class NcrLocationAuditLine(models.TransientModel):
         readonly=True,
     )
     expected_qty = fields.Float(
-        string="Expected",
+        string="Expected Quantity",
         readonly=True,
         digits="Product Unit",
         help="Open NCR lines expect this much here.",
@@ -55,7 +55,7 @@ class NcrLocationAuditLine(models.TransientModel):
         help="Physical quantity in the NCR location.",
     )
     diff_qty = fields.Float(
-        string="Difference",
+        string="Difference (On Hand - Expected)",
         readonly=True,
         digits="Product Unit",
         help="On hand minus expected.",
@@ -63,15 +63,15 @@ class NcrLocationAuditLine(models.TransientModel):
     status = fields.Selection(
         string="Finding",
         selection=[
-            ("short", "Short"),
-            ("unexpected", "Unexpected"),
+            ("short", "Missing Stock"),
+            ("unexpected", "Unexplained Stock"),
         ],
         readonly=True,
-        help="Short: expected stock is missing. Unexpected: stock has "
-        "no open NCR covering it.",
+        help="Missing: expected stock is missing. Unexplained: stock "
+        "has no open NCR covering it.",
     )
     ncr_names = fields.Char(
-        string="NCRs",
+        string="Covering NCRs",
         readonly=True,
         help="Open NCRs expecting this stock.",
     )

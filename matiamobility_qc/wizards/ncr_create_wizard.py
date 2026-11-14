@@ -20,7 +20,7 @@ class NcrCreateWizardLine(models.TransientModel):
     _description = "NCR Creation Wizard Line"
 
     wizard_id = fields.Many2one(
-        string="Wizard",
+        string="NCR Creation",
         comodel_name="matiamobility.ncr.wizard",
         required=True,
         ondelete="cascade",
@@ -68,7 +68,7 @@ class NcrCreateWizard(models.TransientModel):
         selection=[
             ("picking", "Transfer"),
             ("production", "Manufacturing Order"),
-            ("standalone", "Standalone"),
+            ("standalone", "Manual Entry"),
         ],
         required=True,
         default="standalone",
@@ -85,10 +85,10 @@ class NcrCreateWizard(models.TransientModel):
         readonly=True,
     )
     mo_scope = fields.Selection(
-        string="MO Lines",
+        string="Manufacturing Order Content",
         selection=[
-            ("finished", "Finished Product"),
-            ("component", "Components"),
+            ("finished", "Finished Product (Receipt)"),
+            ("component", "Components (Consumption)"),
         ],
         default="finished",
         help="Which manufacturing order lines to load.",
@@ -115,7 +115,7 @@ class NcrCreateWizard(models.TransientModel):
         readonly=True,
     )
     line_ids = fields.One2many(
-        string="Batches",
+        string="Batches to Segregate",
         comodel_name="matiamobility.ncr.wizard.line",
         inverse_name="wizard_id",
     )

@@ -131,9 +131,9 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="NCRs">
+                        <page string="Related NCRs">
                             <field name="ncr_ids" readonly="1">
-                                <list string="NCRs">
+                                <list string="Related NCRs">
                                     <field name="name"/>
                                     <field name="state"/>
                                     <field name="decision"/>

@@ -99,8 +99,8 @@
                 <field name="ncr_id"/>
                 <field name="operator_id"/>
                 <filter string="Open" name="open" domain="[('state', 'in', ('open', 'in_progress'))]"/>
-                <filter string="With Material" name="material" domain="[('rework_type', '=', 'material')]"/>
-                <filter string="Without Material" name="no_material" domain="[('rework_type', '=', 'no_material')]"/>
+                <filter string="With Material (Consumes Stock)" name="material" domain="[('rework_type', '=', 'material')]"/>
+                <filter string="Without Material (No Stock Move)" name="no_material" domain="[('rework_type', '=', 'no_material')]"/>
                 <separator/>
                 <group>
                     <filter string="Status" name="state" context="{'group_by': 'state'}"/>

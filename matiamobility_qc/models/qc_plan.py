@@ -47,7 +47,7 @@ class QcPlan(models.Model):
         readonly=True,
     )
     prepare_date = fields.Date(
-        string="Prepare Date",
+        string="Preparation Date",
         default=fields.Date.context_today,
         readonly=True,
     )

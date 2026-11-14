@@ -28,7 +28,7 @@
     </record>
 
     <record id="action_ncr_audit" model="ir.actions.act_window">
-        <field name="name">Location Audit</field>
+        <field name="name">NCR Location Audit</field>
         <field name="res_model">matiamobility.ncr.audit.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>

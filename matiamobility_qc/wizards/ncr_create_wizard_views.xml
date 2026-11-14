@@ -21,7 +21,7 @@
                 </group>
                 <separator string="Batches to Segregate"/>
                 <field name="line_ids">
-                    <list string="Batches" editable="bottom">
+                    <list string="Batches to Segregate" editable="bottom">
                         <field name="product_id"/>
                         <field name="product_uom_qty"/>
                         <field name="uom_id"/>

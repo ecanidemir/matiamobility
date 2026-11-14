@@ -112,7 +112,7 @@ class QcCheck(models.Model):
         inverse_name="check_id",
     )
     ncr_ids = fields.One2many(
-        string="NCRs",
+        string="Related NCRs",
         comodel_name="matiamobility.ncr",
         inverse_name="qc_check_id",
         readonly=True,

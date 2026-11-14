@@ -58,12 +58,12 @@ class Ncr(models.Model):
     decision = fields.Selection(
         string="Disposition",
         selection=[
-            ("return_stock", "Return to Stock (Concessionary)"),
-            ("conditional_accept", "Conditional Acceptance"),
+            ("return_stock", "Return to Stock (Concession)"),
+            ("conditional_accept", "Conditional Acceptance (Concession)"),
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
             ("rework", "Rework"),
-            ("split", "Split (Child NCRs)"),
+            ("split", "Split into Child NCRs"),
         ],
         tracking=True,
         help="Manager's disposition. Set during evaluation.",
@@ -99,7 +99,7 @@ class Ncr(models.Model):
         selection=[
             ("picking", "Transfer"),
             ("production", "Manufacturing Order"),
-            ("standalone", "Standalone"),
+            ("standalone", "Manual Entry"),
         ],
         required=True,
         default="standalone",
@@ -144,13 +144,13 @@ class Ncr(models.Model):
         help="Date the nonconformity was reported.",
     )
     detected_at_location = fields.Selection(
-        string="Detected At",
+        string="Detection Stage",
         selection=[
             ("incoming", "Incoming Inspection"),
             ("in_process", "In-Process"),
             ("final", "Final Inspection"),
             ("warehouse", "Warehouse"),
-            ("field", "Field / Customer"),
+            ("field", "Customer Site (Field)"),
         ],
         required=True,
         default="warehouse",
@@ -166,7 +166,7 @@ class Ncr(models.Model):
         help="Objective description of the deviation plus the reporter's proposal.",
     )
     corrective_proposal = fields.Text(
-        string="Reporter Proposal",
+        string="Reporter Suggestion",
         help="Reporter's suggested handling (non-binding).",
     )
     line_ids = fields.One2many(
@@ -195,13 +195,13 @@ class Ncr(models.Model):
         help="What was done to prevent further distribution or use.",
     )
     distributed_affected = fields.Boolean(
-        string="Distributed Product Affected",
+        string="Delivered Product Affected",
         default=False,
         help="Tick when the same batch may already be delivered.",
     )
     distributed_impact = fields.Text(
-        string="Distribution Impact",
-        help="Affected customers, batches, and quantities (mandatory when distributed).",
+        string="Delivery Impact",
+        help="Affected customers, batches, and quantities (mandatory when delivered product is affected).",
     )
 
     # -- Evaluation (Phase 3, manager, mandatory before decision) ----------------
@@ -229,8 +229,8 @@ class Ncr(models.Model):
         help="Overall risk after assessment: low, medium, or high.",
     )
     scope_note = fields.Text(
-        string="Scope",
-        help="Affected batches/quantities incl. parent/child BOM where-used.",
+        string="Scope of Nonconformity",
+        help="Affected batches/quantities, including parent/child BOM where-used.",
     )
     investigation_required = fields.Boolean(
         string="Investigation Required",
@@ -243,17 +243,17 @@ class Ncr(models.Model):
         help="Findings and root cause of the investigation.",
     )
     supplier_notified = fields.Boolean(
-        string="External Party Notified",
+        string="Vendor / External Party Notified",
         default=False,
         help="Tick when the vendor or another external party is told. "
         "The notification date and note below become mandatory.",
     )
     supplier_notify_date = fields.Date(
-        string="Notification Date",
+        string="External Party Notification Date",
         help="Date the external party was notified.",
     )
     external_party_note = fields.Text(
-        string="External Party Notes",
+        string="External Party Notification Notes",
         help="Who was notified, when, and how (email, phone, or visit).",
     )
     # NOTE (design, user decision pending): the CAPA_* columns below are
@@ -261,15 +261,15 @@ class Ncr(models.Model):
     # role in any gate or report (CAPA lives outside this module, v2).
     # ASK: drop the columns with a migration, or keep them dormant?
     capa_required = fields.Boolean(
-        string="CAPA Candidate",
+        string="Corrective Action Candidate (CAPA)",
         default=False,
-        help="Critical, recurring, field-affecting, or systemic supplier issue.",
+        help="Critical, recurring, field-affecting, or systemic supplier issue. Corrective and preventive actions (CAPA) are tracked outside this module for now.",
     )
     capa_ref = fields.Char(
-        string="CAPA Reference",
-        help="CAPA number/link (CAPA tracked outside this module for now).",
+        string="Corrective Action Reference (CAPA)",
+        help="Corrective action number/link (tracked outside this module for now).",
     )
-    capa_rationale = fields.Text(string="CAPA Rationale")
+    capa_rationale = fields.Text(string="Corrective Action Rationale (CAPA)")
     customer_notification_required = fields.Boolean(
         string="Customer Notification Required",
         default=False,
@@ -293,7 +293,7 @@ class Ncr(models.Model):
         "(Part 806 evaluation).",
     )
     advisory_no_reason = fields.Text(
-        string="Advisory No Rationale",
+        string="No Advisory Notice Rationale",
         help="Why no advisory notice is needed although delivered product "
         "may be affected (mandatory when no advisory notice is issued).",
     )
@@ -347,27 +347,27 @@ class Ncr(models.Model):
         help="Manager approving the concession. Must be an NCR Manager.",
     )
     customer_regulatory_ok = fields.Boolean(
-        string="No Customer/Regulatory Objection",
+        string="Customer / Regulatory Approval Confirmed",
         default=False,
-        help="Confirmed that no customer or regulatory rule forbids concession.",
+        help="Confirmed: no customer contract or regulatory rule forbids concession (use-as-is).",
     )
     rework_instructions = fields.Text(
         string="Rework Instructions",
         help="Step-by-step rework instructions for the shop floor.",
     )
     rework_adverse_effect = fields.Text(
-        string="Rework Adverse-Effect Assessment",
-        help="Potential adverse effect of the rework on the product.",
+        string="Rework Adverse Effects",
+        help="Potential adverse effects of the rework on safety, performance, or compliance (ISO 13485 §8.3.4).",
     )
     rework_verification = fields.Text(
-        string="Re-Verification",
+        string="Re-Verification Findings",
         help="Acceptance criteria and result after rework (mandatory at closing).",
     )
     rework_type = fields.Selection(
         string="Rework Type",
         selection=[
-            ("no_material", "Without Material"),
-            ("material", "With Material"),
+            ("no_material", "Without Material (No Stock Move)"),
+            ("material", "With Material (Consumes Stock)"),
         ],
         help="Without material: polish, repaint, re-weld, drilling — no "
         "stock movement. With material: replace defective components "
@@ -433,7 +433,7 @@ class Ncr(models.Model):
 
     # -- Closure + trace (Phase 4) --------------------------------------------------
     return_picking_id = fields.Many2one(
-        string="Execution Transfer",
+        string="Disposition Transfer",
         comodel_name="stock.picking",
         readonly=True,
         help="Draft transfer created at decision, completed at closing. "
@@ -463,19 +463,19 @@ class Ncr(models.Model):
 
     # -- Legacy 15 migration --------------------------------------------------
     legacy_id = fields.Integer(
-        string="Legacy ID",
+        string="Legacy Record ID",
         readonly=True,
         copy=False,
         help="Odoo 15 transfer id (migrated records only).",
     )
     legacy_html = fields.Html(
-        string="Legacy Record",
+        string="Legacy Record (Original Note)",
         readonly=True,
         sanitize=False,
         help="Original Odoo 15 note, kept verbatim for audit.",
     )
     legacy_note_parsed = fields.Boolean(
-        string="Legacy Parsed",
+        string="Legacy Note Cleaned",
         readonly=True,
         default=False,
         help="Legacy note table was cleaned into the description field.",
@@ -933,19 +933,19 @@ class Ncr(models.Model):
             need("decision_note", _("Disposition Rationale"))
             need("risk_assessment", _("Risk Assessment"))
             need("risk_level", _("Risk Level"))
-            need("scope_note", _("Scope"))
+            need("scope_note", _("Scope of Nonconformity"))
             if val("distributed_affected"):
-                need("distributed_impact", _("Distribution Impact"))
+                need("distributed_impact", _("Delivery Impact"))
                 if val("advisory_required"):
                     need("advisory_ref", _("Advisory Notice Reference"))
                 else:
-                    need("advisory_no_reason", _("Advisory No Rationale"))
+                    need("advisory_no_reason", _("No Advisory Notice Rationale"))
             if val("customer_notification_required") and not val(
                 "distributed_affected"
             ):
                 raise UserError(
                     _(
-                        "Customer notification requires distributed product to be flagged."
+                        "Customer notification requires delivered product to be flagged."
                     )
                 )
             if val("customer_notification_required"):
@@ -953,8 +953,8 @@ class Ncr(models.Model):
             if val("investigation_required"):
                 need("investigation_note", _("Investigation Notes"))
             if val("supplier_notified"):
-                need("supplier_notify_date", _("Notification Date"))
-                need("external_party_note", _("External Party Notes"))
+                need("supplier_notify_date", _("External Party Notification Date"))
+                need("external_party_note", _("External Party Notification Notes"))
             if val("regulatory_reporting"):
                 need("regulatory_ref", _("Regulatory Reference"))
             # CAPA columns are dormant history (see field note); no gate.
@@ -1000,14 +1000,14 @@ class Ncr(models.Model):
                 if not val("customer_regulatory_ok"):
                     raise UserError(
                         _(
-                            "Concession requires confirming no customer/regulatory objection."
+                            "Concession requires confirming customer/regulatory approval."
                         )
                     )
             if decision == "rework":
                 need("rework_instructions", _("Rework Instructions"))
                 need(
                     "rework_adverse_effect",
-                    _("Rework Adverse-Effect Assessment"),
+                    _("Rework Adverse Effects"),
                 )
                 need("rework_type", _("Rework Type"))
             if decision == "vendor_return" and not val("vendor_id"):
@@ -1016,7 +1016,7 @@ class Ncr(models.Model):
                 )
         elif target == "closed":
             if val("decision") == "rework":
-                need("rework_verification", _("Re-Verification"))
+                need("rework_verification", _("Re-Verification Findings"))
                 need("rework_verified_by", _("Re-Verified By"))
                 need("rework_verify_date", _("Re-Verification Date"))
                 need("rework_verdict", _("Re-Verification Verdict"))
@@ -1154,23 +1154,23 @@ class Ncr(models.Model):
             ("severity", _("Severity")),
             ("risk_assessment", _("Risk Assessment")),
             ("risk_level", _("Risk Level")),
-            ("scope_note", _("Scope")),
+            ("scope_note", _("Scope of Nonconformity")),
         ]:
             if not self[fname]:
                 missing.append(label)
         if self.distributed_affected:
             if not self.distributed_impact:
-                missing.append(_("Distribution Impact"))
+                missing.append(_("Delivery Impact"))
             if self.advisory_required:
                 if not self.advisory_ref:
                     missing.append(_("Advisory Notice Reference"))
             elif not self.advisory_no_reason:
-                missing.append(_("Advisory No Rationale"))
+                missing.append(_("No Advisory Notice Rationale"))
         if self.customer_notification_required:
             if not self.distributed_affected:
                 raise UserError(
                     _(
-                        "Customer notification requires distributed product to be flagged."
+                        "Customer notification requires delivered product to be flagged."
                     )
                 )
             if not self.customer_notify_date:
@@ -1179,9 +1179,9 @@ class Ncr(models.Model):
             missing.append(_("Investigation Notes"))
         if self.supplier_notified:
             if not self.supplier_notify_date:
-                missing.append(_("Notification Date"))
+                missing.append(_("External Party Notification Date"))
             if not self.external_party_note:
-                missing.append(_("External Party Notes"))
+                missing.append(_("External Party Notification Notes"))
         if self.regulatory_reporting and not self.regulatory_ref:
             missing.append(_("Regulatory Reference"))
         if missing:
@@ -1497,7 +1497,7 @@ class Ncr(models.Model):
 
     # -- Decision-time execution (no unexecuted decision) --------------------------
     # Recording the decision immediately creates the execution documents
-    # as DRAFTS: the execution transfer (internal or vendor return),
+    # as DRAFTS: the disposition transfer (internal or vendor return),
     # draft scrap orders, and — for rework — one confirmed rework MO per
     # batch. Drafts stay visible in Inventory until closing completes
     # them, so a decision can never silently stay unexecuted (the 15-era
@@ -1544,7 +1544,7 @@ class Ncr(models.Model):
             ).id
 
     def _prepare_execution_picking(self):
-        """Create the draft execution transfer (internal or vendor return).
+        """Create the draft disposition transfer (internal or vendor return).
 
         Return, concession, and rework share one internal transfer
         (NCR location to each line's origin); vendor return uses one
@@ -1755,7 +1755,7 @@ class Ncr(models.Model):
         return True
 
     def _close_execution_picking(self):
-        """Confirm, assign, and validate the draft execution transfer.
+        """Confirm, assign, and validate the draft disposition transfer.
 
         :raises UserError: when the transfer needs manual completion.
         """
@@ -1764,7 +1764,7 @@ class Ncr(models.Model):
         if not picking:
             raise UserError(
                 _(
-                    "No execution transfer on %(ncr)s; record the decision "
+                    "No disposition transfer on %(ncr)s; record the decision "
                         "again.",
                     ncr=self.name,
                 )
@@ -1774,7 +1774,7 @@ class Ncr(models.Model):
         if picking.state == "cancel":
             raise UserError(
                 _(
-                    "Execution transfer %(picking)s is cancelled; redo it "
+                    "Disposition transfer %(picking)s is cancelled; redo it "
                     "manually in Inventory.",
                     picking=picking.name,
                 )
@@ -1788,7 +1788,7 @@ class Ncr(models.Model):
         if isinstance(result, dict):
             raise UserError(
                 _(
-                    "Execution transfer %(picking)s needs manual completion in Inventory.",
+                    "Disposition transfer %(picking)s needs manual completion in Inventory.",
                     picking=picking.name,
                 )
             )

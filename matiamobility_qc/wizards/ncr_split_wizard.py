@@ -30,7 +30,7 @@ class NcrSplitWizardLine(models.TransientModel):
     _description = "NCR Split Wizard Line"
 
     wizard_id = fields.Many2one(
-        string="Split Wizard",
+        string="NCR Split",
         comodel_name="matiamobility.ncr.split.wizard",
         required=True,
         ondelete="cascade",
@@ -65,12 +65,12 @@ class NcrSplitWizardLine(models.TransientModel):
         readonly=True,
     )
     qty_return_stock = fields.Float(
-        string="To Stock",
+        string="Return to Stock",
         default=0.0,
         help="Quantity of this batch going back to stock.",
     )
     qty_conditional_accept = fields.Float(
-        string="Concession",
+        string="Conditional Acceptance (Concession)",
         default=0.0,
         help="Quantity of this batch accepted under concession.",
     )
@@ -80,7 +80,7 @@ class NcrSplitWizardLine(models.TransientModel):
         help="Quantity of this batch going to scrap.",
     )
     qty_vendor_return = fields.Float(
-        string="To Vendor",
+        string="Return to Vendor",
         default=0.0,
         help="Quantity of this batch returning to the vendor.",
     )
@@ -105,13 +105,13 @@ class NcrSplitWizard(models.TransientModel):
         help="Submitted parent NCR being split.",
     )
     line_ids = fields.One2many(
-        string="Batch Split",
+        string="Batches by Disposition",
         comodel_name="matiamobility.ncr.split.wizard.line",
         inverse_name="wizard_id",
         help="One row per parent batch; each row must add up exactly.",
     )
     decision_note = fields.Text(
-        string="Split Note",
+        string="Split Rationale",
         help="Optional note recorded as the split rationale.",
     )
 
