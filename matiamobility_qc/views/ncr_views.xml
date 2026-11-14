@@ -120,6 +120,8 @@
                                 <field name="advisory_required"/>
                                 <label for="advisory_ref" invisible="not advisory_required"/>
                                 <field name="advisory_ref" nolabel="1" invisible="not advisory_required"/>
+                                <label for="advisory_no_reason" invisible="advisory_required"/>
+                                <field name="advisory_no_reason" nolabel="1" invisible="advisory_required"/>
                                 <field name="supplier_notified"/>
                                 <field name="supplier_notify_date" invisible="not supplier_notified"/>
                                 <label for="external_party_note" invisible="not supplier_notified"/>

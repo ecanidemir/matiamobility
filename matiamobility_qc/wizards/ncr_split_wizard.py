@@ -281,6 +281,7 @@ class NcrSplitWizard(models.TransientModel):
                     "customer_notify_date": parent.customer_notify_date,
                     "advisory_required": parent.advisory_required,
                     "advisory_ref": parent.advisory_ref,
+                    "advisory_no_reason": parent.advisory_no_reason,
                     "risk_assessment": parent.risk_assessment,
                     "risk_level": parent.risk_level,
                     "scope_note": parent.scope_note,

@@ -56,6 +56,7 @@
                             <tr t-if="doc.distributed_affected"><td>Distribution Impact</td><td><t t-field="doc.distributed_impact"/></td></tr>
                             <tr t-if="doc.customer_notification_required"><td>Customer Notification Date</td><td><t t-field="doc.customer_notify_date"/></td></tr>
                             <tr t-if="doc.advisory_required"><td>Advisory Notice Reference</td><td><t t-field="doc.advisory_ref"/></td></tr>
+                            <tr t-if="not doc.advisory_required and doc.advisory_no_reason"><td>Advisory No Rationale</td><td><t t-field="doc.advisory_no_reason"/></td></tr>
                             <tr t-if="doc.supplier_notified"><td>Notification Date</td><td><t t-field="doc.supplier_notify_date"/></td></tr>
                             <tr t-if="doc.supplier_notified"><td>External Party Notes</td><td><t t-field="doc.external_party_note"/></td></tr>
                         </table>

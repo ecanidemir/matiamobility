@@ -2116,6 +2116,16 @@ msgid "Notice number, date, and owner of the advisory notice (Part 806 evaluatio
 msgstr "Uyarı bildiriminin numarası, tarihi ve sorumlusu (Bölüm 806 değerlendirmesi)."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__advisory_no_reason
+msgid "Advisory No Rationale"
+msgstr "Uyarı Yok Gerekçesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__advisory_no_reason
+msgid "Why no advisory notice is needed although delivered product may be affected (mandatory when no advisory notice is issued)."
+msgstr "Dağıtılmış ürün etkilenmiş olabileceği halde neden uyarı bildirimi gerekmedi (uyarı bildirimi yoksa zorunlu)."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__submitted_by
 msgid "Submitted By"
 msgstr "Gönderen"

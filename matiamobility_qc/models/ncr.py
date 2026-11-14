@@ -292,6 +292,11 @@ class Ncr(models.Model):
         help="Notice number, date, and owner of the advisory notice "
         "(Part 806 evaluation).",
     )
+    advisory_no_reason = fields.Text(
+        string="Advisory No Rationale",
+        help="Why no advisory notice is needed although delivered product "
+        "may be affected (mandatory when no advisory notice is issued).",
+    )
     submitted_by = fields.Many2one(
         string="Submitted By",
         comodel_name="res.users",
@@ -653,6 +658,7 @@ class Ncr(models.Model):
             "customer_notify_date",
             "advisory_required",
             "advisory_ref",
+            "advisory_no_reason",
             "supplier_notified",
             "supplier_notify_date",
             "external_party_note",
@@ -930,15 +936,10 @@ class Ncr(models.Model):
             need("scope_note", _("Scope"))
             if val("distributed_affected"):
                 need("distributed_impact", _("Distribution Impact"))
-                if not val("advisory_required"):
-                    raise UserError(
-                        _(
-                            "Distributed product needs an advisory notice "
-                            "decision: tick Advisory Notice Required and "
-                            "fill the reference."
-                        )
-                    )
-                need("advisory_ref", _("Advisory Notice Reference"))
+                if val("advisory_required"):
+                    need("advisory_ref", _("Advisory Notice Reference"))
+                else:
+                    need("advisory_no_reason", _("Advisory No Rationale"))
             if val("customer_notification_required") and not val(
                 "distributed_affected"
             ):
@@ -1160,16 +1161,11 @@ class Ncr(models.Model):
         if self.distributed_affected:
             if not self.distributed_impact:
                 missing.append(_("Distribution Impact"))
-            if not self.advisory_required:
-                raise UserError(
-                    _(
-                        "Distributed product needs an advisory notice "
-                        "decision: tick Advisory Notice Required and "
-                        "fill the reference."
-                    )
-                )
-            if not self.advisory_ref:
-                missing.append(_("Advisory Notice Reference"))
+            if self.advisory_required:
+                if not self.advisory_ref:
+                    missing.append(_("Advisory Notice Reference"))
+            elif not self.advisory_no_reason:
+                missing.append(_("Advisory No Rationale"))
         if self.customer_notification_required:
             if not self.distributed_affected:
                 raise UserError(
@@ -1282,6 +1278,18 @@ class Ncr(models.Model):
                 )
             )
         self._check_split_quantities()
+
+    @api.onchange("advisory_required")
+    def _onchange_advisory_required(self):
+        """Clear the no-advisory rationale when an advisory is required.
+
+        Yes/No are mutually exclusive branches; stale text on the hidden
+        branch would contradict the recorded decision.
+
+        :return: None.
+        """
+        if self.advisory_required:
+            self.advisory_no_reason = False
 
     # -- Metrics --------------------------------------------------------------------
     def _compute_attachments(self):
