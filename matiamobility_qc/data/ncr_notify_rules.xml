@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Fixed event set; managers only flip the flags from
+             Quality / Settings / Notification Rules. -->
+        <record id="notify_rule_submit" model="matiamobility.ncr.notify.rule">
+            <field name="stage">submit</field>
+            <field name="active" eval="True"/>
+            <field name="to_managers" eval="True"/>
+            <field name="to_reporter" eval="False"/>
+            <field name="to_technician" eval="False"/>
+        </record>
+        <record id="notify_rule_decide" model="matiamobility.ncr.notify.rule">
+            <field name="stage">decide</field>
+            <field name="active" eval="True"/>
+            <field name="to_managers" eval="False"/>
+            <field name="to_reporter" eval="True"/>
+            <field name="to_technician" eval="False"/>
+        </record>
+        <record id="notify_rule_close" model="matiamobility.ncr.notify.rule">
+            <field name="stage">close</field>
+            <field name="active" eval="True"/>
+            <field name="to_managers" eval="True"/>
+            <field name="to_reporter" eval="True"/>
+            <field name="to_technician" eval="False"/>
+        </record>
+        <record id="notify_rule_rework_assign" model="matiamobility.ncr.notify.rule">
+            <field name="stage">rework_assign</field>
+            <field name="active" eval="True"/>
+            <field name="to_managers" eval="False"/>
+            <field name="to_reporter" eval="False"/>
+            <field name="to_technician" eval="True"/>
+        </record>
+    </data>
+</odoo>

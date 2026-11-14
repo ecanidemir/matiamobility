@@ -1234,12 +1234,14 @@ msgstr "NCR Alanı"
 
 #. module: matiamobility_qc
 #: model:res.groups,name:matiamobility_qc.group_ncr_manager
+#: model:ir.model.fields,field_description:matiamobility_qc.field_res_users__x_ncr_manager
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_list
+msgid "NCR Manager"
+msgstr "NCR Yöneticisi"
+
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_pivot
 msgid "NCR Count"
-msgstr "NCR Sayısı"
-
-msgid "NCR Manager"
 msgstr "NCR Yöneticisi"
 
 #. module: matiamobility_qc
@@ -1249,6 +1251,8 @@ msgstr "NCR Numarası"
 
 #. module: matiamobility_qc
 #: model:res.groups,name:matiamobility_qc.group_ncr_user
+#: model:ir.model.fields,field_description:matiamobility_qc.field_res_users__x_ncr_reporter
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_list
 msgid "NCR Reporter"
 msgstr "NCR Raporlayan"
 
@@ -4004,3 +4008,211 @@ msgstr "%(company)s şirketi için depo bulunamadı; NCR açmadan önce bir depo
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Company and warehouse are set automatically from your active company; they cannot be changed by hand."
 msgstr "Şirket ve depo aktif şirketinizden otomatik atanır; elle değiştirilemez."
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_notify_rule
+msgid "NCR Notification Rule"
+msgstr "NCR Bildirim Kuralı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__stage
+msgid "Event"
+msgstr "Olay"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__stage
+msgid "Workflow event this rule applies to. One rule per event."
+msgstr "Bu kuralın uygulandığı iş akışı olayı. Olay başına bir kural."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__submit
+msgid "NCR Submitted"
+msgstr "NCR Gönderildi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__decide
+msgid "Disposition Recorded"
+msgstr "Bertaraf Kaydedildi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__close
+msgid "NCR Closed"
+msgstr "NCR Kapatıldı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__rework_assign
+msgid "Rework Assigned"
+msgstr "Tamir Atandı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__active
+msgid "Enabled"
+msgstr "Etkin"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__active
+msgid "Untick to silence all notifications for this event. The record history (chatter) is always kept."
+msgstr "Bu olayın tüm bildirimlerini kapatmak için işareti kaldırın. Kayıt geçmişi her zaman tutulur."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__to_managers
+msgid "Notify NCR Managers"
+msgstr "NCR Yöneticilerine Bildir"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__to_managers
+msgid "Send a to-do to every NCR manager."
+msgstr "Her NCR yöneticisine yapılacak iş gönderir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__to_reporter
+msgid "Notify Reporter"
+msgstr "Raportöre Bildir"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__to_reporter
+msgid "Send a to-do to the user who reported the NCR."
+msgstr "NCR'ı raporlayan kullanıcıya yapılacak iş gönderir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__to_technician
+msgid "Notify Technician"
+msgstr "Teknisyene Bildir"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__to_technician
+msgid "Send a to-do to the assigned rework technician (rework events only)."
+msgstr "Atanan tamir teknisyenine yapılacak iş gönderir (yalnız tamir olayları)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__extra_user_ids
+msgid "Additional People"
+msgstr "Ek Kişiler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__extra_user_ids
+msgid "Extra users who also receive a to-do for this event."
+msgstr "Bu olayda yapılacak işi ayrıca alacak kullanıcılar."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+#: model:ir.model.constraint,message:matiamobility_qc.constraint_matiamobility_ncr_notify_rule_stage_unique
+msgid "One notification rule per event; edit the existing row."
+msgstr "Olay başına bir bildirim kuralı; mevcut satırı düzenleyin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_res_users__x_ncr_reporter
+msgid "Grants NCR Reporter: open NCRs, file reports, run inspection checks and plans. NCR Managers always carry this right."
+msgstr "NCR Raporlayan hakkı verir: NCR açma, rapor yazma, muayene kontrol ve planları. NCR Yöneticileri bu hakkı her zaman taşır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_res_users__x_ncr_manager
+msgid "Read-only: managers are assigned only by the system administrator in Settings, Users."
+msgstr "Salt okunur: yöneticiler yalnız sistem yöneticisi tarafından Ayarlar, Kullanıcılar ekranından atanır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/res_users_qc.py:0
+msgid "Only the NCR Manager group can manage quality users."
+msgstr "Kalite kullanıcılarını yalnız NCR Yönetici grubu yönetebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/res_users_qc.py:0
+msgid "Internal users only."
+msgstr "Yalnız şirket içi kullanıcılar."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/res_users_qc.py:0
+msgid "NCR managers always carry reporter rights; manager assignment is done by the administrator."
+msgstr "NCR yöneticileri raporlayan hakkını her zaman taşır; yönetici ataması sistem yöneticisi tarafından yapılır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "Disposition recorded: %s"
+msgstr "Bertaraf kaydedildi: %s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "The manager recorded a disposition on this NCR."
+msgstr "Yönetici bu NCR'a bertaraf kaydetti."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "NCR closed: %s"
+msgstr "NCR kapatıldı: %s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "This NCR is closed."
+msgstr "Bu NCR kapalıdır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "Rework assigned: %s"
+msgstr "Tamir atandı: %s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "You are assigned as technician."
+msgstr "Teknisyen olarak atandınız."
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_settings
+msgid "Settings"
+msgstr "Ayarlar"
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_users
+#: model:ir.actions.act_window,name:matiamobility_qc.action_qc_users
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_search
+msgid "Users"
+msgstr "Kullanıcılar"
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_ncr_notify_rules
+#: model:ir.actions.act_window,name:matiamobility_qc.action_ncr_notify_rules
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_notify_rule_list
+msgid "Notification Rules"
+msgstr "Bildirim Kuralları"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
+msgid "Grant Reporter"
+msgstr "Raportörlük Ver"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
+msgid "Revoke Reporter"
+msgstr "Raportörlüğü Geri Al"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
+msgid "User"
+msgstr "Kullanıcı"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
+msgid "Reporter rights are managed here. Manager rights are assigned only by the system administrator in Settings, Users."
+msgstr "Raporlayan hakları buradan yönetilir. Yöneticilik hakları yalnız sistem yöneticisi tarafından Ayarlar, Kullanıcılar ekranından atanır."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_search
+msgid "Search Users"
+msgstr "Kullanıcı Ara"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_notify_rule_form
+msgid "Notification Rule"
+msgstr "Bildirim Kuralı"

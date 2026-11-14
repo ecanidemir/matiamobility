@@ -1,0 +1,138 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Settings-driven NCR notifications (no hardcoded recipients).
+
+Reads ``matiamobility.ncr.notify.rule`` per event and schedules a
+to-do per recipient. A disabled event only skips the to-do; record
+history (chatter posts) is always kept.
+"""
+
+from odoo import _, api, models
+
+
+class NcrNotify(models.Model):
+    """Notification helper mixed into the NCR."""
+
+    _inherit = "matiamobility.ncr"
+
+    @api.model
+    def _notify_texts(self, stage, name):
+        """Summary + note per event (single source for wording).
+
+        :param stage: event key.
+        :param name: record display name for the summary.
+        :return: (summary, note) lazy-translated pair.
+        """
+        return {
+            "submit": (
+                _("NCR awaiting decision: %s", name),
+                _("Evaluate the nonconformity and record a disposition."),
+            ),
+            "decide": (
+                _("Disposition recorded: %s", name),
+                _("The manager recorded a disposition on this NCR."),
+            ),
+            "close": (
+                _("NCR closed: %s", name),
+                _("This NCR is closed."),
+            ),
+            "rework_assign": (
+                _("Rework assigned: %s", name),
+                _("You are assigned as technician."),
+            ),
+        }[stage]
+
+    def _notify_stage(self, stage, technician=None):
+        """Schedule a to-do per rule recipient for an event.
+
+        Reads the rule with sudo (reporters have no settings rights);
+        skips silently when the event is disabled or nobody matches.
+
+        :param stage: event key (submit/decide/close/rework_assign).
+        :param technician: user record for rework assignment.
+        :return: True.
+        """
+        self.ensure_one()
+        rule = (
+            self.env["matiamobility.ncr.notify.rule"]
+            .sudo()
+            ._ensure_stage(stage)
+        )
+        if not rule.active:
+            return True
+        recipients = self.env["res.users"]
+        if rule.to_managers:
+            recipients |= (
+                self.env.ref("matiamobility_qc.group_ncr_manager")
+                .sudo()
+                .user_ids
+            )
+        if rule.to_reporter and self.reporter_id:
+            recipients |= self.reporter_id
+        if rule.to_technician and technician:
+            recipients |= technician
+        recipients |= rule.extra_user_ids.sudo()
+        recipients = recipients.filtered("active")
+        if not recipients:
+            return True
+        summary, note = self._notify_texts(stage, self.name)
+        for user in recipients:
+            try:
+                self.activity_schedule(
+                    "mail.mail_activity_data_todo",
+                    user_id=user.id,
+                    summary=summary,
+                    note=note,
+                )
+            except Exception:
+                continue
+        return True
+
+
+class NcrReworkNotify(models.Model):
+    """Notify the technician when a rework job gets one."""
+
+    _inherit = "matiamobility.ncr.rework"
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Notify on creation with a technician set.
+
+        :param vals_list: list of value dicts.
+        :return: created recordset.
+        """
+        jobs = super().create(vals_list)
+        if self.env.context.get("ncr_migration"):
+            return jobs
+        for job in jobs:
+            if job.operator_id and job.state in ("open", "in_progress"):
+                try:
+                    job.ncr_id._notify_stage(
+                        "rework_assign", technician=job.operator_id
+                    )
+                except Exception:
+                    continue
+        return jobs
+
+    def write(self, vals):
+        """Notify when the technician changes.
+
+        :param vals: values to write.
+        :return: True.
+        """
+        result = super().write(vals)
+        if "operator_id" in vals and not self.env.context.get(
+            "ncr_migration"
+        ):
+            for job in self:
+                if job.operator_id and job.state in (
+                    "open",
+                    "in_progress",
+                ):
+                    try:
+                        job.ncr_id._notify_stage(
+                            "rework_assign", technician=job.operator_id
+                        )
+                    except Exception:
+                        continue
+        return result

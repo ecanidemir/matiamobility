@@ -1404,10 +1404,11 @@ class Ncr(models.Model):
 
     # -- Buttons -----------------------------------------------------------------------
     def action_submit(self):
-        """Submit the draft for manager evaluation + notify managers.
+        """Submit the draft for manager evaluation + notify per settings.
 
         Submitting stamps who/when and LOCKS the description phase:
-        it cannot change afterwards, not even by a manager.
+        it cannot change afterwards, not even by a manager. Recipients
+        come from Quality / Settings / Notification Rules.
 
         :return: True.
         """
@@ -1419,21 +1420,7 @@ class Ncr(models.Model):
                 "submit_date": fields.Date.context_today(self),
             }
         )
-        managers = self.env.ref(
-            "matiamobility_qc.group_ncr_manager"
-        ).user_ids
-        for user in managers:
-            try:
-                self.activity_schedule(
-                    "mail.mail_activity_data_todo",
-                    user_id=user.id,
-                    summary=_("NCR awaiting decision: %s", self.name),
-                    note=_(
-                        "Evaluate the nonconformity and record a disposition."
-                    ),
-                )
-            except Exception:
-                continue
+        self._notify_stage("submit")
         return True
 
     def action_decide(self):
@@ -1459,6 +1446,7 @@ class Ncr(models.Model):
             self.activity_feedback(["mail.mail_activity_data_todo"])
         except Exception:
             pass
+        self._notify_stage("decide")
         return True
 
     def action_close(self):
@@ -1506,6 +1494,7 @@ class Ncr(models.Model):
                 "closed_by": self.env.user.id,
             }
         )
+        self._notify_stage("close")
         return True
 
     def action_cancel(self):
