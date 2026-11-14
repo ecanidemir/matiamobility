@@ -146,7 +146,6 @@
                                  readonly lives on fields (e.g. hr_expense, calendar). -->
                             <group>
                                 <field name="segregated"/>
-                                <button name="action_segregate" string="Segregate" type="object" class="btn-primary" invisible="not track_stock or segregated or state != 'submitted'" confirm="Move the batch quantities to the NCR location now?"/>
                             </group>
                             <group>
                                 <label for="containment_actions"/>

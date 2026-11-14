@@ -407,8 +407,7 @@ class NcrLine(models.Model):
         """Block line edits on non-draft NCRs.
 
         Plain draft edits re-verify availability and re-derive the
-        header source; execution writes (closing documents) and the
-        segregate-button stamp skip both.
+        header source; execution writes (closing documents) skip both.
 
         :param vals: values to write.
         :raises UserError: when the parent NCR is not a draft.
@@ -424,13 +423,6 @@ class NcrLine(models.Model):
                 and self._is_closing_docs_write(vals)
             ):
                 line._check_closing_docs_link(vals)
-                continue
-            if (
-                line.ncr_id.state == "submitted"
-                and set(vals) <= {"segregate_move_id"}
-                and self.env.context.get("ncr_segregate")
-            ):
-                line._check_segregate_link(vals)
                 continue
             raise UserError(
                 _("Lines can only change while the NCR is a draft.")
@@ -584,31 +576,6 @@ class NcrLine(models.Model):
                 raise UserError(
                     _(
                         "The scrap order does not belong to this batch."
-                    )
-                )
-
-    def _check_segregate_link(self, vals):
-        """Verify a segregation stamp links this batch's own move.
-
-        The segregate context alone could otherwise stamp an unrelated
-        move onto the batch. The linked move must carry this batch's
-        product from this batch's origin into this NCR's location.
-
-        :param vals: values being written.
-        :raises UserError: when the linked move belongs elsewhere.
-        """
-        self.ensure_one()
-        if vals.get("segregate_move_id"):
-            move = self.env["stock.move"].browse(vals["segregate_move_id"])
-            if (
-                not move.exists()
-                or move.product_id != self.product_id
-                or move.location_id != self.origin_location_id
-                or move.location_dest_id != self.ncr_id.ncr_location_id
-            ):
-                raise UserError(
-                    _(
-                        "The segregation move does not belong to this batch."
                     )
                 )
 

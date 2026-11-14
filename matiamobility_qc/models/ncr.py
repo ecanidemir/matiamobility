@@ -1254,15 +1254,7 @@ class Ncr(models.Model):
                     )
                 )
         elif self.state == "submitted":
-            phase1_touched = changed & self._PHASE1_FIELDS
-            # Segregation is containment work: the button moves the
-            # quantity and stamps the flag in one step, so that exact
-            # write is exempt here (the write guard still verifies the
-            # button context, the state, and the flag direction).
-            if phase1_touched and not (
-                phase1_touched == {"segregated"}
-                and self.env.context.get("ncr_segregate")
-            ):
+            if changed & self._PHASE1_FIELDS:
                 raise UserError(
                     _(
                         "Description of %(ncr)s is locked after submitting; "
@@ -1429,18 +1421,13 @@ class Ncr(models.Model):
                     )
                 if not rec.segregated and new_val:
                     if rec.state == "draft":
-                        continue
-                    # Manual NCRs never pass through the creation wizard,
-                    # so the segregate button stamps the flag in submitted
-                    # (the containment phase). Hand writes stay blocked.
-                    if (
-                        rec.state == "submitted"
-                        and self.env.context.get("ncr_segregate")
-                    ):
+                        # The submit flow stamps the flag right before the
+                        # state moves to submitted (same transaction).
                         continue
                     raise UserError(
                         _(
-                            "Segregation of %(ncr)s can only be set by its button.",
+                            "Segregation of %(ncr)s happens automatically "
+                            "on submit; it cannot be changed by hand.",
                             ncr=rec.name,
                         )
                     )
@@ -2226,12 +2213,17 @@ class Ncr(models.Model):
         """Submit the draft for manager evaluation + notify per settings.
 
         Submitting stamps who/when and LOCKS the description phase:
-        it cannot change afterwards, not even by a manager. Recipients
-        come from Quality / Settings / Notification Rules.
+        it cannot change afterwards, not even by a manager. Tracked
+        stock moves to the NCR location automatically first (same
+        transaction): if the shelf cannot cover a batch, submit stops
+        and names the short line. Recipients come from Quality /
+        Settings / Notification Rules.
 
         :return: True.
         """
         self.ensure_one()
+        if self.track_stock and not self.segregated:
+            self._segregate_stock()
         self.with_context(ncr_button="submit").write(
             {
                 "state": "submitted",
@@ -2242,53 +2234,25 @@ class Ncr(models.Model):
         self._notify_stage("submit")
         return True
 
-    def action_segregate(self):
-        """Move the batch quantities to the NCR location (containment).
+    def _segregate_stock(self):
+        """Move the batch quantities to the NCR location (submit step).
 
-        The creation wizard segregates automatically, but manual NCRs
-        never pass through it — without this button their quantity
-        stays on the shelf forever and the disposition gate keeps
-        failing on empty NCR-location stock. Runs in submitted (the
-        containment phase, where lines are already locked, so the
-        segregated quantity cannot skew afterwards); later phases stay
-        locked. Availability is re-checked per line with the same
-        free-stock rule as the batch guard, so the button can never
-        promise what the shelf cannot cover.
+        Runs inside :meth:`action_submit` for tracked, not-yet-segregated
+        NCRs (the wizard flow segregates at creation, so it never reaches
+        here). Availability is re-checked per line with the same
+        free-stock rule as the batch guard, so submit can never promise
+        what the shelf cannot cover. Everything runs in the submit
+        transaction: a later requirements failure rolls the moves back.
 
-        :return: True.
-        :raises UserError: when the NCR is stock-free, already
-            segregated, not submitted, batchless, or short on
-            source stock.
+        :raises UserError: when a batch is short on source stock, or
+            inventory rights are missing.
         """
         self.ensure_one()
-        if not self.track_stock:
-            raise UserError(
-                _(
-                    "Stock-free NCRs (removed part) can only be scrapped "
-                    "or reworked; no stock moves exist."
-                )
-            )
-        if self.segregated:
-            raise UserError(
-                _(
-                    "Quantity of %(ncr)s is already segregated.",
-                    ncr=self.name,
-                )
-            )
-        if self.state != "submitted":
-            raise UserError(
-                _(
-                    "Segregation of %(ncr)s is only possible on submitted "
-                    "NCRs.",
-                    ncr=self.name,
-                )
-            )
         if not self.line_ids:
             raise UserError(
-                _(
-                    "Before segregating, add at least one batch to %(ncr)s.",
-                    ncr=self.name,
-                )
+                _("Before %(target)s, fill in: %(label)s.",
+                  target=self._state_label("submitted"),
+                  label=_("Affected Batches"))
             )
         try:
             for line in self.line_ids:
@@ -2321,10 +2285,8 @@ class Ncr(models.Model):
                     self.ncr_location_id,
                     self.name,
                 )
-                line.with_context(ncr_segregate=True).write(
-                    {"segregate_move_id": move.id}
-                )
-            self.with_context(ncr_segregate=True).write({"segregated": True})
+                line.write({"segregate_move_id": move.id})
+            self.write({"segregated": True})
             self.message_post(
                 body=_(
                     "Segregated %(count)d batch(es) to %(loc)s.",
@@ -2350,7 +2312,6 @@ class Ncr(models.Model):
                     error=exc,
                 )
             )
-        return True
 
     def action_decide(self):
         """Record the disposition and move to decided (manager only).

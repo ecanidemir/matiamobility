@@ -166,12 +166,6 @@ msgid "Before %(target)s, fill in: %(label)s."
 msgstr "%(target)s öncesi doldurun: %(label)s."
 
 #. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Before segregating, add at least one batch to %(ncr)s."
-msgstr "Ayırmadan önce %(ncr)s kaydına en az bir parti ekleyin."
-
-#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__equipment__caliper
 msgid "Caliper"
 msgstr "Kumpas"
@@ -1235,11 +1229,6 @@ msgid "Minor"
 msgstr "Minör"
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Move the batch quantities to the NCR location now?"
-msgstr "Parti miktarları şimdi NCR alanına taşınsın mı?"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__my_activity_date_deadline
 msgid "My Activity Deadline"
 msgstr ""
@@ -2037,11 +2026,6 @@ msgstr "Uygunsuz Ürün Ara"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 msgid "Search Plans"
 msgstr "Plan Ara"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Segregate"
-msgstr "NCR'ye Al"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
@@ -3265,12 +3249,6 @@ msgstr "Bu partiden tedarikçiye dönen miktar."
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_rework
 msgid "Quantity of this batch going to rework."
 msgstr "Bu partiden tamire giden miktar."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Quantity of %(ncr)s is already segregated."
-msgstr "%(ncr)s miktarı zaten ayrıldı."
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_evidence_wizard
@@ -4578,14 +4556,8 @@ msgstr "Ayrım işareti %(ncr)s kaydında elle kaldırılamaz; miktarın geri al
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Segregation of %(ncr)s can only be set by its button."
-msgstr "%(ncr)s ayrımı yalnızca ayırma düğmesiyle yapılabilir."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Segregation of %(ncr)s is only possible on submitted NCRs."
-msgstr "%(ncr)s ayrımı yalnızca gönderilmiş NCR'lerde yapılabilir."
+msgid "Segregation of %(ncr)s happens automatically on submit; it cannot be changed by hand."
+msgstr "%(ncr)s ayrımı gönderimde otomatik yapılır; elle değiştirilemez."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
@@ -4646,12 +4618,6 @@ msgstr "Bertaraf hareketi bu partiye ait değil."
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "The scrap order does not belong to this batch."
 msgstr "Hurda emri bu partiye ait değil."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr_line.py:0
-msgid "The segregation move does not belong to this batch."
-msgstr "Ayırma hareketi bu partiye ait değil."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
