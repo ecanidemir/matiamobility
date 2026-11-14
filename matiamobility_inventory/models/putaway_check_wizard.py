@@ -250,6 +250,10 @@ class PutawayCheckWizard(models.TransientModel):
         for product_id, product_items in by_product.items():
             product = self.env["product.product"].browse(product_id)
             total = sum(qty for _line, qty in product_items)
+            # NOTE: do not write move.quantity here. In Odoo 19 quantity is
+            # computed from move lines; writing it first auto-creates a line
+            # and the manual lines below would double the done quantity
+            # (demand 8 -> done 16, oversupply block).
             move = Move.create(
                 {
                     "product_id": product.id,
@@ -261,7 +265,6 @@ class PutawayCheckWizard(models.TransientModel):
                     "company_id": company.id,
                 }
             )
-            move.quantity = total
             MoveLine = self.env["stock.move.line"]
             for line, qty in product_items:
                 MoveLine.create(
@@ -283,7 +286,9 @@ class PutawayCheckWizard(models.TransientModel):
                     }
                 )
         picking.action_confirm()
-        picking.button_validate()
+        # Putaway is never RES over-supply: skip the purchase guard so an
+        # internal Stock -> Spare move with an origin is not scanned.
+        picking.with_context(skip_oversupply_check=True).button_validate()
         moved = sum(qty for _line, qty in items)
         kept = sum(
             (line.quantity or 0.0) - qty for line, qty in items
