@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List -->
+    <record id="view_containment_action_list" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.containment.action.list</field>
+        <field name="model">matiamobility.ncr.containment.action</field>
+        <field name="arch" type="xml">
+            <list string="Containment Actions" default_order="sequence,id">
+                <field name="sequence" optional="show"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="active" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form -->
+    <record id="view_containment_action_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.containment.action.form</field>
+        <field name="model">matiamobility.ncr.containment.action</field>
+        <field name="arch" type="xml">
+            <form string="Containment Action">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                        <field name="sequence"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search -->
+    <record id="view_containment_action_search" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.containment.action.search</field>
+        <field name="model">matiamobility.ncr.containment.action</field>
+        <field name="arch" type="xml">
+            <search string="Search Containment Actions">
+                <field name="name"/>
+                <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_containment_action" model="ir.actions.act_window">
+        <field name="name">Containment Actions</field>
+        <field name="res_model">matiamobility.ncr.containment.action</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_containment_actions" name="Containment Actions" parent="menu_qc_root" action="action_containment_action" sequence="50" groups="matiamobility_qc.group_ncr_manager"/>
+</odoo>

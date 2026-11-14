@@ -50,7 +50,9 @@
                             <field name="target_value" optional="show"/>
                             <field name="tolerance" optional="show"/>
                             <field name="equipment" optional="hide"/>
+                            <field name="equipment_other" optional="show" invisible="equipment != 'other'"/>
                             <field name="sample_size" optional="hide"/>
+                            <field name="sample_size_other" optional="show" invisible="sample_size != 'other'"/>
                             <field name="note"/>
                         </list>
                     </field>

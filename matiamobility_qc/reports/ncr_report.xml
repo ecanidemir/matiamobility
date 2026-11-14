@@ -52,12 +52,14 @@
                         <h4>Containment &amp; Segregation</h4>
                         <table class="table table-sm">
                             <tr><td>NCR Location</td><td><span t-field="doc.ncr_location_id"/></td></tr>
-                            <tr><td>Containment Actions</td><td><span t-field="doc.containment_actions"/></td></tr>
+                            <tr><td>Containment Actions</td><td><t t-esc="', '.join(doc.containment_actions.mapped('display_name'))"/></td></tr>
+                            <tr t-if="doc.containment_actions_note"><td>Containment Details</td><td><span t-field="doc.containment_actions_note"/></td></tr>
                             <tr t-if="doc.distributed_affected"><td>Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
                             <tr t-if="doc.customer_notification_required"><td>Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>
                             <tr t-if="doc.advisory_required"><td>Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
                             <tr t-if="not doc.advisory_required and doc.advisory_no_reason"><td>No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
                             <tr t-if="doc.supplier_notified"><td>External Party Notification Date</td><td><span t-field="doc.supplier_notify_date"/></td></tr>
+                            <tr t-if="doc.supplier_notified and doc.notify_channel"><td>Notification Channel</td><td><span t-field="doc.notify_channel"/></td></tr>
                             <tr t-if="doc.supplier_notified"><td>External Party Notification Notes</td><td><span t-field="doc.external_party_note"/></td></tr>
                         </table>
                         <h4>Evaluation &amp; Decision</h4>

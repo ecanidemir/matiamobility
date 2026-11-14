@@ -115,7 +115,9 @@
                             </group>
                             <group readonly="state != 'submitted'">
                                 <label for="containment_actions"/>
-                                <field name="containment_actions" nolabel="1"/>
+                                <field name="containment_actions" nolabel="1" widget="many2many_tags" options="{'no_create': True}"/>
+                                <label for="containment_actions_note"/>
+                                <field name="containment_actions_note" nolabel="1"/>
                                 <label for="distributed_impact" invisible="not distributed_affected"/>
                                 <field name="distributed_impact" nolabel="1" invisible="not distributed_affected"/>
                                 <field name="customer_notification_required"/>
@@ -128,6 +130,8 @@
                                 <field name="advisory_no_reason" nolabel="1" invisible="advisory_required"/>
                                 <field name="supplier_notified"/>
                                 <field name="supplier_notify_date" invisible="not supplier_notified"/>
+                                <label for="notify_channel" invisible="not supplier_notified"/>
+                                <field name="notify_channel" nolabel="1" invisible="not supplier_notified"/>
                                 <label for="external_party_note" invisible="not supplier_notified"/>
                                 <field name="external_party_note" nolabel="1" invisible="not supplier_notified"/>
                             </group>

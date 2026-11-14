@@ -191,9 +191,17 @@ class Ncr(models.Model):
         readonly=True,
         help="Quantity moved to the NCR location (system set).",
     )
-    containment_actions = fields.Text(
+    containment_actions = fields.Many2many(
         string="Containment Actions",
+        comodel_name="matiamobility.ncr.containment.action",
+        relation="matiamobility_ncr_containment_rel",
+        column1="ncr_id",
+        column2="action_id",
         help="What was done to prevent further distribution or use.",
+    )
+    containment_actions_note = fields.Text(
+        string="Containment Details",
+        help="Details kept from the previous free-text field; new records use the tags above.",
     )
     distributed_affected = fields.Boolean(
         string="Delivered Product Affected",
@@ -252,6 +260,17 @@ class Ncr(models.Model):
     supplier_notify_date = fields.Date(
         string="External Party Notification Date",
         help="Date the external party was notified.",
+    )
+    notify_channel = fields.Selection(
+        string="Notification Channel",
+        selection=[
+            ("email", "Email"),
+            ("phone", "Phone"),
+            ("visit", "Visit"),
+            ("meeting", "Meeting"),
+            ("letter", "Formal Letter"),
+        ],
+        help="How the external party was notified.",
     )
     external_party_note = fields.Text(
         string="External Party Notification Notes",
@@ -653,6 +672,8 @@ class Ncr(models.Model):
     _PHASE2_FIELDS = frozenset(
         {
             "containment_actions",
+            "containment_actions_note",
+            "notify_channel",
             "distributed_affected",
             "distributed_impact",
             "customer_notification_required",

@@ -184,13 +184,36 @@ class QcPlanLine(models.Model):
         string="Tolerance",
         help="Allowed deviation around the target (e.g. +-0.1 mm).",
     )
-    equipment = fields.Char(
+    equipment = fields.Selection(
         string="Measuring Equipment",
-        help="Tool used for this criterion (e.g. caliper M-042).",
+        selection=[
+            ("caliper", "Caliper"),
+            ("micrometer", "Micrometer"),
+            ("cmm", "CMM"),
+            ("gauge", "Gauge"),
+            ("other", "Other (see note)"),
+        ],
+        help="Tool used for this criterion; choose Other and describe it in the note when it is not listed.",
     )
-    sample_size = fields.Char(
+    equipment_other = fields.Char(
+        string="Other Equipment",
+        help="Free-text tool name when the equipment list has no match; filled automatically for migrated values.",
+    )
+    sample_size = fields.Selection(
         string="Sample Size",
-        help="How many pieces to inspect (e.g. 5 per lot, 100%).",
+        selection=[
+            ("full_100", "100% Inspection"),
+            ("per_lot_5", "5 per Lot"),
+            ("per_lot_10", "10 per Lot"),
+            ("aql", "AQL Plan"),
+            ("fai", "First Piece Approval"),
+            ("other", "Other (see note)"),
+        ],
+        help="How many pieces to inspect; choose Other and describe it in the note when it is not listed.",
+    )
+    sample_size_other = fields.Char(
+        string="Other Sample Size",
+        help="Free-text sample description when the sample list has no match; filled automatically for migrated values.",
     )
     note = fields.Char(
         string="Guidance",

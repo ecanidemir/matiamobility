@@ -33,6 +33,26 @@ msgid ""
 msgstr ""
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__sample_size__per_lot_10
+msgid "10 per Lot"
+msgstr "Lot Başına 10"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__sample_size__full_100
+msgid "100% Inspection"
+msgstr "%100 Muayene"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__sample_size__per_lot_5
+msgid "5 per Lot"
+msgstr "Lot Başına 5"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__sample_size__aql
+msgid "AQL Plan"
+msgstr "AQL Planı"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verification
 msgid "Acceptance criteria and result after rework (mandatory at closing)."
 msgstr "Yeniden işleme sonrası kabul kriteri ve sonucu (kapanışta zorunlu)."
@@ -47,7 +67,9 @@ msgstr ""
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__active
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__active
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_containment_action__active
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_containment_action_list
 msgid "Active"
 msgstr "Aktif"
 
@@ -148,6 +170,45 @@ msgstr "%(target)s öncesi doldurun: %(label)s."
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Before submitting, add at least one affected batch."
 msgstr "Göndermeden önce en az bir etkilenen parti ekleyin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__equipment__caliper
+msgid "Caliper"
+msgstr "Kumpas"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__equipment__cmm
+msgid "CMM"
+msgstr "CMM"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_containment_action__code
+msgid "Code"
+msgstr "Kod"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_containment_action__name
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_containment_action_form
+msgid "Containment Action"
+msgstr "Muhafaza Aksiyonu"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_containment.py:0
+#: model:ir.model.constraint,message:matiamobility_qc.constraint_matiamobility_ncr_containment_action_code_unique
+msgid "Containment action code must be unique."
+msgstr "Muhafaza aksiyon kodu benzersiz olmalı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__containment_actions_note
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Containment Details"
+msgstr "Muhafaza Detayı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__containment_actions_note
+msgid "Details kept from the previous free-text field; new records use the tags above."
+msgstr "Önceki serbest metin alandan taşınan detaylar; yeni kayıtlar yukarıdaki etiketleri kullanır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__capa_required
@@ -312,6 +373,9 @@ msgstr "Teyit edildi: tavize müşteri sözleşmesi/mevzuat engeli yok (olduğu 
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__containment_actions
+#: model:ir.actions.act_window,name:matiamobility_qc.action_containment_action
+#: model:ir.ui.menu,name:matiamobility_qc.menu_containment_actions
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_containment_action_list
 msgid "Containment Actions"
 msgstr "Muhafaza Aksiyonları"
 
@@ -544,6 +608,11 @@ msgid "E.g. burr check, label content, drawing dimension."
 msgstr "Örn. çapak kontrolü, etiket bilgisi, resim ölçüsü."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__notify_channel__email
+msgid "Email"
+msgstr "E-posta"
+
+#. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Evaluate the nonconformity and record a disposition."
@@ -619,6 +688,31 @@ msgid "Finished checks or checks with NCRs cannot be deleted."
 msgstr "Bitmiş veya NCR'li kontroller silinemez."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__sample_size__fai
+msgid "First Piece Approval"
+msgstr "İlk Parça Onayı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__notify_channel__letter
+msgid "Formal Letter"
+msgstr "Resmi yazı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__sample_size_other
+msgid "Free-text sample description when the sample list has no match; filled automatically for migrated values."
+msgstr "Örneklem listesinde karşılık yoksa serbest metin açıklama; taşınan değerler buraya yazılır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__equipment_other
+msgid "Free-text tool name when the equipment list has no match; filled automatically for migrated values."
+msgstr "Ekipman listesinde karşılık yoksa serbest metin alet adı; taşınan değerler buraya yazılır."
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_freeze_lot
+msgid "Freeze Lot"
+msgstr "Lotu dondurma"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_follower_ids
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_follower_ids
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_follower_ids
@@ -648,6 +742,11 @@ msgid "Frozen revision number for audit."
 msgstr "Denetim için dondurulmuş revizyon no."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__equipment__gauge
+msgid "Gauge"
+msgstr "Mastar"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__guidance
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__note
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
@@ -667,9 +766,24 @@ msgid "High"
 msgstr "Yüksek"
 
 #. module: matiamobility_qc
+#: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_hold_customer
+msgid "Hold Customer Shipment"
+msgstr "Müşteri sevkiyatını tutma"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__note
 msgid "How to check this criterion."
 msgstr "Bu kriterin nasıl kontrol edileceği."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__sample_size
+msgid "How many pieces to inspect; choose Other and describe it in the note when it is not listed."
+msgstr "Kontrol edilecek parça sayısı; listede yoksa Diğer'i seçip nota yazın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__notify_channel
+msgid "How the external party was notified."
+msgstr "Harici tarafa nasıl bildirildi."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__id
@@ -734,9 +848,24 @@ msgid "In-Process"
 msgstr "Proses İçi"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_containment_action__active
+msgid "Inactive tags stay on old NCRs but cannot be picked on new ones."
+msgstr "Pasif etiketler eski NCR'lerde durur ama yenilerde seçilemez."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__detected_at_location__incoming
 msgid "Incoming Inspection"
 msgstr "Girdi Kontrol"
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_inform_supplier
+msgid "Inform Supplier"
+msgstr "Tedarikçiyi bilgilendirme"
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_inform_warehouse
+msgid "Inform Warehouse"
+msgstr "Depoyu bilgilendirme"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
@@ -847,6 +976,11 @@ msgstr ""
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision_note
 msgid "Justification of the disposition (mandatory)."
 msgstr "Kararın gerekçesi (zorunlu)."
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_label_quarantine
+msgid "Labeling / Quarantine"
+msgstr "Etiketleme/Karantina"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__write_uid
@@ -1009,6 +1143,11 @@ msgid "Medium"
 msgstr "Orta"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__notify_channel__meeting
+msgid "Meeting"
+msgstr "Toplantı"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_has_error
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__message_has_error
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_has_error
@@ -1021,6 +1160,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__message_ids
 msgid "Messages"
 msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__equipment__micrometer
+msgid "Micrometer"
+msgstr "Mikrometre"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__severity__minor
@@ -1052,6 +1196,11 @@ msgstr "NCR %s"
 #: model:res.groups.privilege,name:matiamobility_qc.privilege_ncr
 msgid "NCR Access"
 msgstr "NCR Erişimi"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_containment_action
+msgid "NCR Containment Action"
+msgstr "NCR Muhafaza Aksiyonu"
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_wizard
@@ -1251,6 +1400,12 @@ msgid "Note"
 msgstr "Not"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__notify_channel
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Notification Channel"
+msgstr "Bildirim Kanalı"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__supplier_notify_date
 msgid "External Party Notification Date"
 msgstr "Harici Taraf Bildirim Tarihi"
@@ -1384,9 +1539,30 @@ msgid "Opens NCRs and files reports; decides nothing."
 msgstr "NCR açar ve raporlar; karar vermez."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__equipment__other
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__sample_size__other
+msgid "Other (see note)"
+msgstr "Diğer (nota bakınız)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__equipment_other
+msgid "Other Equipment"
+msgstr "Diğer Ekipman"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__sample_size_other
+msgid "Other Sample Size"
+msgstr "Diğer Örneklem"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__linked_mo_id
 msgid "Manufacturing order, if the rework runs through one. Optional traceability link; the rework job is the work record."
 msgstr "Tamir bir üretim emriyle yürüyorsa o emir. Opsiyonel izlenebilirlik bağı; iş kaydı tamir işidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_containment_action__sequence
+msgid "Order of the tags."
+msgstr "Etiketlerin sırası."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__legacy_html
@@ -1408,6 +1584,11 @@ msgstr "Bekliyor"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__ncr_location_id
 msgid "Per-warehouse segregation location (auto-resolved)."
 msgstr "Depo başına ayırma lokasyonu (otomatik bulunur)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__notify_channel__phone
+msgid "Phone"
+msgstr "Telefon"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__plan_id
@@ -1752,6 +1933,11 @@ msgid "Search Checks"
 msgstr "Kontrol Ara"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_containment_action_search
+msgid "Search Containment Actions"
+msgstr "Muhafaza Aksiyonu Ara"
+
+#. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 msgid "Search Nonconforming Products"
 msgstr "Uygunsuz Ürün Ara"
@@ -1777,12 +1963,18 @@ msgid "Segregated quantity in the line unit."
 msgstr "Satır birimiyle ayrılan miktar."
 
 #. module: matiamobility_qc
+#: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_segregate
+msgid "Segregation"
+msgstr "Ayırma"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__segregate_move_id
 msgid "Segregation Move"
 msgstr "NCR'ye Alma Hareketi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__sequence
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_containment_action__sequence
 msgid "Sequence"
 msgstr "Sıra"
 
@@ -1801,6 +1993,11 @@ msgstr "Seri takipli %(product)s ürünü tek seferde bir adet taşınmalı."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 msgid "Severity"
 msgstr "Şiddet"
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_sorting
+msgid "Sorting"
+msgstr "Sıralama/ayıklama"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__source_type
@@ -1851,6 +2048,11 @@ msgid "Manual Entry"
 msgstr "Manuel Giriş"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_containment_action__code
+msgid "Stable technical key used by the data migration; never change it."
+msgstr "Veri taşıma için sabit teknik anahtar; asla değiştirmeyin."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__state
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__state
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
@@ -1878,6 +2080,11 @@ msgstr ""
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__source_location_id
 msgid "Stock is taken from here into the NCR location."
 msgstr "Stok buradan NCR alanına alınır."
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_stop_shipment
+msgid "Stop Shipment"
+msgstr "Sevkiyatı durdurma"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -1970,6 +2177,11 @@ msgstr "Tedarikçi iadesi için tedarikçi seçilmeli."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_search
 msgid "Verdict"
 msgstr "Hüküm"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__notify_channel__visit
+msgid "Visit"
+msgstr "Ziyaret"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__warehouse_id
@@ -3445,6 +3657,17 @@ msgid "Sample Size"
 msgstr "Örneklem"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_containment_action__name
+msgid "Tag label shown on the NCR form and reports."
+msgstr "NCR formunda ve raporlarda görünen etiket adı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_containment.py:0
+msgid "Tags used on %(count)d NCR(s) cannot be deleted; archive them instead."
+msgstr "%(count)d NCR'de kullanılan etiketler silinemez; yerine arşivleyin."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__target_value
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__target_value
 msgid "Target Value"
@@ -3482,6 +3705,11 @@ msgstr "Plan revizyonundan dondurulan tolerans."
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__equipment
 msgid "Tool used for this criterion (e.g. caliper M-042)."
 msgstr "Bu kriterde kullanılan alet (örn. kumpas M-042)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__equipment
+msgid "Tool used for this criterion; choose Other and describe it in the note when it is not listed."
+msgstr "Bu kriterde kullanılan alet; listede yoksa Diğer'i seçip nota yazın."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__picking_id

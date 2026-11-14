@@ -274,7 +274,11 @@ class NcrSplitWizard(models.TransientModel):
                     "corrective_proposal": parent.corrective_proposal,
                     "severity": parent.severity,
                     "segregated": True,
-                    "containment_actions": parent.containment_actions,
+                    "containment_actions": [
+                        (6, 0, parent.containment_actions.ids)
+                    ],
+                    "containment_actions_note": parent.containment_actions_note,
+                    "notify_channel": parent.notify_channel,
                     "distributed_affected": parent.distributed_affected,
                     "distributed_impact": parent.distributed_impact,
                     "customer_notification_required": parent.customer_notification_required,
