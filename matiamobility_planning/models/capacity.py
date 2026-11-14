@@ -300,6 +300,31 @@ def _cap_stock_scopes(env_sudo, include_tr=True, include_usa=True):
     return out
 
 
+def _cap_tmpl_ids_by_name(env_sudo, name, operator='='):
+    """product.template ids by name (Odoo 19 JSON-translation safe).
+
+    A direct ``('product_tmpl_id.name', ...)`` domain on mrp.bom
+    generates invalid SQL in Odoo 19 (translated ``name`` is JSONB;
+    the join path emits a raw ``IN ('text')`` against jsonb and
+    Postgres raises ``invalid input syntax for type json``). Resolving
+    template ids first with a direct ``name`` search (which the ORM
+    translates correctly) and then using ``product_tmpl_id in ids``
+    avoids the broken path.
+
+    @param env_sudo: sudo environment.
+    @param name: template name to look up.
+    @param operator: '=' or 'ilike'.
+    @return: list of template ids (possibly empty).
+    """
+    try:
+        return env_sudo['product.template'].search(
+            [('name', operator, name)], limit=50).ids
+    except Exception as exc:
+        _logger.warning('planning template lookup failed for %r: %s',
+                        name, exc)
+        return []
+
+
 def _cap_find_kit_boms(env_sudo):
     """Find the 4 kit BOMs by template name (active only).
 
@@ -311,18 +336,22 @@ def _cap_find_kit_boms(env_sudo):
     for cfg in _CAP_KIT_BOMS:
         bom = False
         for n in cfg['names']:
+            tids = _cap_tmpl_ids_by_name(env_sudo, n, '=')
+            if not tids:
+                continue
             bom = Bom.search([
                 ('active', '=', True),
-                ('product_tmpl_id.name', '=', n),
+                ('product_tmpl_id', 'in', tids),
             ], limit=1, order='id')
             if bom:
                 break
         if not bom:
             for n in cfg['names']:
+                tids = _cap_tmpl_ids_by_name(env_sudo, n, 'ilike')
                 bom = Bom.search([
                     ('active', '=', True),
                     '|',
-                    ('product_tmpl_id.name', 'ilike', n),
+                    ('product_tmpl_id', 'in', tids),
                     ('code', 'ilike', n),
                 ], limit=1, order='id')
                 if bom:
@@ -640,18 +669,22 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
         for cfg in _CAP_KIT_BOMS:
             bom = False
             for n in cfg['names']:
+                tids = _cap_tmpl_ids_by_name(env_sudo, n, '=')
+                if not tids:
+                    continue
                 bom = env_sudo['mrp.bom'].search([
                     ('active', '=', True),
-                    ('product_tmpl_id.name', '=', n),
+                    ('product_tmpl_id', 'in', tids),
                 ], limit=1, order='id')
                 if bom:
                     break
             if not bom:
                 for n in cfg['names']:
+                    tids = _cap_tmpl_ids_by_name(env_sudo, n, 'ilike')
                     bom = env_sudo['mrp.bom'].search([
                         ('active', '=', True),
                         '|',
-                        ('product_tmpl_id.name', 'ilike', n),
+                        ('product_tmpl_id', 'in', tids),
                         ('code', 'ilike', n),
                     ], limit=1, order='id')
                     if bom:

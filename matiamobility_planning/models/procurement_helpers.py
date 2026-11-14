@@ -18,6 +18,7 @@ import math
 
 from .capacity import _cap_company_ids as _planning_company_ids
 from .capacity import _cap_search_kit_forest as _planning_search_kit_forest
+from .capacity import _cap_tmpl_ids_by_name as _planning_tmpl_ids_by_name
 
 
 _logger = logging.getLogger(__name__)
@@ -714,18 +715,22 @@ def _planning_find_kit_boms(env_sudo):
     for cfg in _PLANNING_KIT_BOMS:
         bom = False
         for n in cfg['names']:
+            tids = _planning_tmpl_ids_by_name(env_sudo, n, '=')
+            if not tids:
+                continue
             bom = env_sudo['mrp.bom'].search(
                 [('active', '=', True),
-                 ('product_tmpl_id.name', '=', n)],
+                 ('product_tmpl_id', 'in', tids)],
                 limit=1, order='id')
             if bom:
                 break
         if not bom:
             for n in cfg['names']:
+                tids = _planning_tmpl_ids_by_name(env_sudo, n, 'ilike')
                 bom = env_sudo['mrp.bom'].search([
                     ('active', '=', True),
                     '|',
-                    ('product_tmpl_id.name', 'ilike', n),
+                    ('product_tmpl_id', 'in', tids),
                     ('code', 'ilike', n),
                 ], limit=1, order='id')
                 if bom:
