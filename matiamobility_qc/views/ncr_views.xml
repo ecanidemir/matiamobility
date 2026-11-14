@@ -126,14 +126,16 @@
                                     </templates>
                                 </kanban>
                             </field>
+                            <p class="text-muted" invisible="state != 'draft'">Containment, Evaluation and Closure open as the NCR moves forward.</p>
                         </page>
                         <page string="Containment &amp; Segregation">
-                            <p class="text-muted">Record how the suspect quantity is isolated and whether delivered product is affected. After the decision, this phase locks.</p>
-                            <group readonly="state != 'submitted'">
+                            <div class="alert alert-info" role="alert" invisible="state != 'draft'">Containment opens after Submit. Submit the Description first.</div>
+                            <p class="text-muted" invisible="state == 'draft'">Record how the suspect quantity is isolated and whether delivered product is affected. After the decision, this phase locks.</p>
+                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
                                 <field name="segregated"/>
                                 <field name="distributed_affected"/>
                             </group>
-                            <group readonly="state != 'submitted'">
+                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
                                 <label for="containment_actions"/>
                                 <field name="containment_actions" nolabel="1" widget="many2many_tags" options="{'no_create': True}"/>
                                 <label for="containment_actions_note"/>
@@ -157,15 +159,16 @@
                             </group>
                         </page>
                         <page string="Evaluation &amp; Decision">
-                            <p class="text-muted">Evaluate the risk, then record one disposition. Draft execution documents are created at decision; closing completes them.</p>
-                            <group readonly="state != 'submitted'">
+                            <div class="alert alert-info" role="alert" invisible="state != 'draft'">Evaluation opens after Submit. Submit the Description first.</div>
+                            <p class="text-muted" invisible="state == 'draft'">Evaluate the risk, then record one disposition. Draft execution documents are created at decision; closing completes them.</p>
+                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
                                 <field name="risk_level"/>
                                 <field name="investigation_required"/>
                                 <field name="capa_required"/>
                                 <field name="regulatory_reporting"/>
                                 <field name="regulatory_ref" invisible="not regulatory_reporting"/>
                             </group>
-                            <group readonly="state != 'submitted'">
+                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
                                 <label for="risk_assessment"/>
                                 <field name="risk_assessment" nolabel="1"/>
                                 <label for="scope_note"/>
@@ -173,7 +176,7 @@
                                 <label for="investigation_note" invisible="not investigation_required"/>
                                 <field name="investigation_note" nolabel="1" invisible="not investigation_required"/>
                             </group>
-                            <group readonly="state != 'submitted'">
+                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
                                 <field name="decision"/>
                                 <field name="decider_id"/>
                                 <field name="decide_date"/>
@@ -181,7 +184,7 @@
                                 <field name="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
                                 <field name="linked_mo_id" invisible="decision != 'rework'"/>
                             </group>
-                            <group readonly="state != 'submitted'">
+                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
                                 <label for="decision_note"/>
                                 <field name="decision_note" nolabel="1"/>
                                 <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
@@ -191,8 +194,8 @@
                                 <label for="rework_adverse_effect" invisible="decision != 'rework'"/>
                                 <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'"/>
                             </group>
-                            <separator string="Rework Jobs" invisible="decision != 'rework'"/>
-                            <field name="rework_job_ids" readonly="1" invisible="decision != 'rework'">
+                            <separator string="Rework Jobs" invisible="decision != 'rework' or state == 'draft'"/>
+                            <field name="rework_job_ids" readonly="1" invisible="decision != 'rework' or state == 'draft'">
                                 <list string="Rework Jobs">
                                     <field name="name"/>
                                     <field name="product_id"/>
@@ -201,15 +204,15 @@
                                     <field name="operator_id"/>
                                 </list>
                             </field>
-                            <separator string="Child NCRs" invisible="not child_ids"/>
-                            <field name="child_ids" readonly="1" invisible="not child_ids">
+                            <separator string="Child NCRs" invisible="not child_ids or state == 'draft'"/>
+                            <field name="child_ids" readonly="1" invisible="not child_ids or state == 'draft'">
                                 <list string="Child NCRs">
                                     <field name="name"/>
                                     <field name="decision"/>
                                     <field name="state"/>
                                 </list>
                             </field>
-                            <group readonly="state not in ('submitted', 'decided')" invisible="decision != 'rework'">
+                            <group readonly="state not in ('submitted', 'decided')" invisible="decision != 'rework' or state == 'draft'">
                                 <label for="rework_verification"/>
                                 <field name="rework_verification" nolabel="1"/>
                                 <field name="rework_verdict"/>
@@ -219,7 +222,8 @@
                             </group>
                         </page>
                         <page string="Closure &amp; Traceability">
-                            <group>
+                            <div class="alert alert-info" role="alert" invisible="state in ('decided', 'closed', 'cancelled')">Closure opens after the disposition is recorded.</div>
+                            <group invisible="state not in ('decided', 'closed', 'cancelled')">
                                 <field name="return_picking_id"/>
                                 <field name="close_date"/>
                                 <field name="closed_by"/>
@@ -228,8 +232,8 @@
                                 <field name="legacy_id"/>
                                 <field name="legacy_note_parsed"/>
                             </group>
-                            <label for="legacy_html" invisible="not legacy_html"/>
-                            <field name="legacy_html" nolabel="1" invisible="not legacy_html"/>
+                            <label for="legacy_html" invisible="not legacy_html or state not in ('decided', 'closed', 'cancelled')"/>
+                            <field name="legacy_html" nolabel="1" invisible="not legacy_html or state not in ('decided', 'closed', 'cancelled')"/>
                         </page>
                     </notebook>
                 </sheet>
