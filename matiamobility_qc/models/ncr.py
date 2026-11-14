@@ -23,7 +23,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare
 
 from ..ncr_location import resolve_ncr_location
-from ..ncr_stock import is_trusted_migration, stocked_product_ids
+from ..ncr_stock import available_qty_at, is_trusted_migration, stocked_product_ids
 
 _logger = logging.getLogger(__name__)
 
@@ -1231,7 +1231,15 @@ class Ncr(models.Model):
                     )
                 )
         elif self.state == "submitted":
-            if changed & self._PHASE1_FIELDS:
+            phase1_touched = changed & self._PHASE1_FIELDS
+            # Segregation is containment work: the button moves the
+            # quantity and stamps the flag in one step, so that exact
+            # write is exempt here (the write guard still verifies the
+            # button context, the state, and the flag direction).
+            if phase1_touched and not (
+                phase1_touched == {"segregated"}
+                and self.env.context.get("ncr_segregate")
+            ):
                 raise UserError(
                     _(
                         "Description of %(ncr)s is locked after submitting; "
@@ -1396,10 +1404,20 @@ class Ncr(models.Model):
                             ncr=rec.name,
                         )
                     )
-                if not rec.segregated and new_val and rec.state != "draft":
+                if not rec.segregated and new_val:
+                    if rec.state == "draft":
+                        continue
+                    # Manual NCRs never pass through the creation wizard,
+                    # so the segregate button stamps the flag in submitted
+                    # (the containment phase). Hand writes stay blocked.
+                    if (
+                        rec.state == "submitted"
+                        and self.env.context.get("ncr_segregate")
+                    ):
+                        continue
                     raise UserError(
                         _(
-                            "Segregation of %(ncr)s can only be set on a draft.",
+                            "Segregation of %(ncr)s can only be set by its button.",
                             ncr=rec.name,
                         )
                     )
@@ -2178,6 +2196,116 @@ class Ncr(models.Model):
         self._notify_stage("submit")
         return True
 
+    def action_segregate(self):
+        """Move the batch quantities to the NCR location (containment).
+
+        The creation wizard segregates automatically, but manual NCRs
+        never pass through it — without this button their quantity
+        stays on the shelf forever and the disposition gate keeps
+        failing on empty NCR-location stock. Runs in submitted (the
+        containment phase, where lines are already locked, so the
+        segregated quantity cannot skew afterwards); later phases stay
+        locked. Availability is re-checked per line with the same
+        free-stock rule as the batch guard, so the button can never
+        promise what the shelf cannot cover.
+
+        :return: True.
+        :raises UserError: when the NCR is stock-free, already
+            segregated, not submitted, batchless, or short on
+            source stock.
+        """
+        self.ensure_one()
+        if not self.track_stock:
+            raise UserError(
+                _(
+                    "Stock-free NCRs (removed part) can only be scrapped "
+                    "or reworked; no stock moves exist."
+                )
+            )
+        if self.segregated:
+            raise UserError(
+                _(
+                    "Quantity of %(ncr)s is already segregated.",
+                    ncr=self.name,
+                )
+            )
+        if self.state != "submitted":
+            raise UserError(
+                _(
+                    "Segregation of %(ncr)s is only possible on submitted "
+                    "NCRs.",
+                    ncr=self.name,
+                )
+            )
+        if not self.line_ids:
+            raise UserError(
+                _(
+                    "Before segregating, add at least one batch to %(ncr)s.",
+                    ncr=self.name,
+                )
+            )
+        try:
+            for line in self.line_ids:
+                needed = line.uom_id._compute_quantity(
+                    line.product_uom_qty, line.product_id.uom_id
+                )
+                available = available_qty_at(
+                    self.env,
+                    line.product_id,
+                    line.origin_location_id,
+                    line.lot_id,
+                )
+                if available < needed:
+                    raise UserError(
+                        _(
+                            "Only %(avail)s of %(product)s is on hand in "
+                            "%(loc)s; lower the quantity or pick another "
+                            "source.",
+                            avail=available,
+                            product=line.product_id.display_name,
+                            loc=line.origin_location_id.display_name,
+                        )
+                    )
+                move = self._make_internal_move(
+                    line.product_id,
+                    line.product_uom_qty,
+                    line.uom_id,
+                    line.lot_id,
+                    line.origin_location_id,
+                    self.ncr_location_id,
+                    self.name,
+                )
+                line.with_context(ncr_segregate=True).write(
+                    {"segregate_move_id": move.id}
+                )
+            self.with_context(ncr_segregate=True).write({"segregated": True})
+            self.message_post(
+                body=_(
+                    "Segregated %(count)d batch(es) to %(loc)s.",
+                    count=len(self.line_ids),
+                    loc=self.ncr_location_id.display_name,
+                )
+            )
+        except AccessError:
+            raise UserError(
+                _(
+                    "Inventory access is required to segregate %(ncr)s. "
+                    "Ask your administrator for stock rights.",
+                    ncr=self.name,
+                )
+            )
+        except (UserError, ValidationError):
+            raise
+        except Exception as exc:
+            raise UserError(
+                _(
+                    "Could not segregate %(ncr)s: %(error)s.",
+                    ncr=self.name,
+                    error=exc,
+                )
+            )
+        return True
+
     def action_decide(self):
         """Record the disposition and move to decided (manager only).
 
@@ -2258,13 +2386,14 @@ class Ncr(models.Model):
         Stock-free follow-ups (removed part) have nothing to move back.
         Submitted NCRs return to cancelled the same way as drafts; the
         ``cancelled`` gate in :meth:`write` verifies the reversal, so a
-        forged cancel without the moves is rejected.
+        forged cancel without the moves is rejected. A never-segregated
+        NCR moves nothing back (there is nothing to return).
 
         :return: True.
         """
         self.ensure_one()
-        self._check_ncr_stock()
-        if self.track_stock:
+        if self.track_stock and self.segregated:
+            self._check_ncr_stock()
             try:
                 for line in self.line_ids:
                     self._make_internal_move(
@@ -2284,7 +2413,15 @@ class Ncr(models.Model):
                     )
                 )
         self.with_context(ncr_button="cancel").write({"state": "cancelled"})
-        self.message_post(body=_("Cancelled; quantity moved back to source."))
+        if self.segregated:
+            self.message_post(body=_("Cancelled; quantity moved back to source."))
+        else:
+            # Never segregated: nothing was ever moved, so there is
+            # nothing to move back (moving back blindly would fabricate
+            # stock at the source).
+            self.message_post(
+                body=_("Cancelled before segregation; no stock to move back.")
+            )
         return True
 
     # -- Closing implementations (private helpers are underscore-prefixed) -----
