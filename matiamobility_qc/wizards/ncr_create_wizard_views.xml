@@ -26,6 +26,7 @@
                     <list string="Batches to Segregate" editable="bottom">
                         <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
                         <field name="product_uom_qty"/>
+                        <field name="available_qty" readonly="1"/>
                         <field name="uom_id" readonly="1"/>
                         <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
                         <field name="available_lot_ids" column_invisible="1"/>

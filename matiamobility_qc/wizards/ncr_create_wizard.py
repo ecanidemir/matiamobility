@@ -12,6 +12,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 
 from ..ncr_location import resolve_ncr_location
 from ..ncr_stock import (
+    available_qty_at,
     stock_spare_location_ids,
     stocked_lot_ids,
     stocked_product_ids,
@@ -58,6 +59,15 @@ class NcrCreateWizardLine(models.TransientModel):
         help="Lots of this product stocked at the wizard source location "
         "(Stock/Spare scope); the current lot stays selectable.",
     )
+    available_qty = fields.Float(
+        string="On Hand",
+        compute="_compute_available_qty",
+        store=False,
+        digits="Product Unit",
+        help="Free quantity of this product at the source location "
+        "(lot-aware when a lot is set). The batch quantity cannot "
+        "exceed it.",
+    )
 
     @api.depends(
         "product_id", "wizard_id.warehouse_id",
@@ -88,6 +98,23 @@ class NcrCreateWizardLine(models.TransientModel):
             if own:
                 ids.add(own)
             line.available_lot_ids = self.env["stock.lot"].browse(sorted(ids))
+
+    @api.depends("product_id", "wizard_id.source_location_id", "lot_id")
+    def _compute_available_qty(self):
+        """Show the free quantity at the wizard source (lot-aware).
+
+        Same rule as the NCR batch rows (:func:`available_qty_at`), so
+        the number shown is the number the confirm guard enforces.
+        The field must be in the view arch to recompute on lot/source
+        change, same rule as the lot list above.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            source = line.wizard_id.source_location_id
+            line.available_qty = available_qty_at(
+                self.env, line.product_id, source, line.lot_id
+            )
 
     @api.model_create_multi
     def create(self, vals_list):

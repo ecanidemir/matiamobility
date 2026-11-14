@@ -110,14 +110,20 @@ def stocked_product_ids(env, warehouse):
 
 
 def stocked_lot_ids(env, warehouse, product, location=None):
-    """Lot ids of one product with on-hand stock in the Stock/Spare scope.
+    """Lot ids of one product with free stock in the Stock/Spare scope.
+
+    Free means on-hand minus reserved (``quantity - reserved_quantity``),
+    lot-aware and summed across quants — the exact number the batch
+    quantity guard enforces (:func:`available_qty_at`). A lot that is
+    fully reserved (free 0) is NOT listed, so the dropdown can never
+    offer a lot that fails with "Only 0.0 ... on hand" at confirm.
 
     :param env: Odoo environment.
     :param warehouse: ``stock.warehouse`` record (single, may be empty).
     :param product: ``product.product`` record (single, may be empty).
     :param location: optional ``stock.location`` to narrow the scope to;
-        when set, only lots stocked at that location are listed (the
-        NCR batch flow uses this after the source location is picked).
+        when set, only lots with free stock at that location are listed
+        (the NCR batch flow uses this after the source location is picked).
     :return: sorted list of lot ids (may be empty).
     """
     if not product or not product.exists():
@@ -133,8 +139,17 @@ def stocked_lot_ids(env, warehouse, product, location=None):
     ]
     if location and location.exists():
         domain.append(("location_id", "=", location.id))
-    quants = env["stock.quant"].sudo().search(domain)
-    return sorted(set(quants.mapped("lot_id").ids))
+    free_by_lot = {}
+    for quant in env["stock.quant"].sudo().search(domain):
+        if not quant.lot_id:
+            continue
+        free_by_lot.setdefault(quant.lot_id.id, 0.0)
+        free_by_lot[quant.lot_id.id] += (
+            quant.quantity - quant.reserved_quantity
+        )
+    return sorted(
+        lot_id for lot_id, free in free_by_lot.items() if free > 0
+    )
 
 
 def stocked_location_ids(env, warehouse, product):

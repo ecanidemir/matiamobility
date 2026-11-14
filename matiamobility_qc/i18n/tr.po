@@ -1079,11 +1079,13 @@ msgstr "Bu üründen elinde stok bulunduran Stok ve Yedek Parça lokasyonları; 
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__available_qty
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_qty
 msgid "On Hand"
 msgstr "Eldeki"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__available_qty
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_qty
 msgid "Free quantity of this product at the source location (lot-aware when a lot is set). The batch quantity cannot exceed it."
 msgstr "Bu ürünün kaynak lokasyondaki serbest miktarı (lot seçiliyse lota göre). Parti miktarı bunu aşamaz."
 
