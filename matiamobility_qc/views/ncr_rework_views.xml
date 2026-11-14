@@ -37,13 +37,13 @@
                             <field name="ncr_line_id"/>
                             <field name="round"/>
                         </group>
-                        <group readonly="state not in ('open', 'in_progress')">
+                        <group>
                             <field name="product_id"/>
                             <field name="product_uom_qty"/>
                             <field name="uom_id"/>
                             <field name="lot_id"/>
-                            <field name="operator_id"/>
-                            <field name="labor_hours"/>
+                            <field name="operator_id" readonly="state not in ('open', 'in_progress')"/>
+                            <field name="labor_hours" readonly="state not in ('open', 'in_progress')"/>
                         </group>
                     </group>
                     <label for="work_note"/>

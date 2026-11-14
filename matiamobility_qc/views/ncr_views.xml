@@ -44,21 +44,21 @@
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
                     <group>
-                        <group string="Reporting" readonly="state != 'draft'">
+                        <group string="Reporting">
                             <field name="reporter_id"/>
-                            <field name="report_date"/>
+                            <field name="report_date" readonly="state != 'draft'"/>
                             <field name="submitted_by"/>
                             <field name="submit_date"/>
-                            <field name="detected_at_location"/>
-                            <field name="severity" required="1"/>
+                            <field name="detected_at_location" readonly="state != 'draft'"/>
+                            <field name="severity" required="1" readonly="state != 'draft'"/>
                         </group>
-                        <group string="Source" readonly="state != 'draft'">
+                        <group string="Source">
                             <field name="source_type" readonly="1"/>
                             <field name="picking_id"/>
                             <field name="production_id"/>
                             <field name="qc_check_id"/>
-                            <field name="supplier_related"/>
-                            <field name="vendor_id" invisible="not supplier_related" required="supplier_related"/>
+                            <field name="supplier_related" readonly="state != 'draft'"/>
+                            <field name="vendor_id" invisible="not supplier_related" required="supplier_related" readonly="state != 'draft'"/>
                             <field name="available_product_ids" invisible="1"/>
                             <field name="parent_id" invisible="not parent_id"/>
                         </group>
@@ -73,17 +73,17 @@
                                  duplicated server-side (ncr.py
                                  _check_state_requirements) as the RPC
                                  fallback, naming one item per error. -->
-                            <group readonly="state != 'draft'">
-                                <field name="spec_not_met" required="1"/>
+                            <group>
+                                <field name="spec_not_met" required="1" readonly="state != 'draft'"/>
                             </group>
-                            <group readonly="state != 'draft'">
-                                <field name="requirement_category_ids" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" required="1"/>
-                                <field name="plan_id"/>
+                            <group>
+                                <field name="requirement_category_ids" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" required="1" readonly="state != 'draft'"/>
+                                <field name="plan_id" readonly="state != 'draft'"/>
                                 <field name="available_plan_ids" invisible="1"/>
                             </group>
-                            <group readonly="state != 'draft'">
-                                <field name="defect_description" required="1"/>
-                                <field name="corrective_proposal"/>
+                            <group>
+                                <field name="defect_description" required="1" readonly="state != 'draft'"/>
+                                <field name="corrective_proposal" readonly="state != 'draft'"/>
                             </group>
                             <separator string="Affected Batches"/>
                             <field name="line_ids" readonly="state != 'draft'">
@@ -128,68 +128,74 @@
                         <page string="Containment &amp; Segregation">
                             <div class="alert alert-info" role="alert" invisible="state != 'draft'">Containment opens after Submit. Submit the Description first.</div>
                             <p class="text-muted" invisible="state == 'draft'">Record how the suspect quantity is isolated and whether delivered product is affected. After the decision, this phase locks.</p>
-                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
+                            <!-- NOTE: readonly MUST stay on each <field/> below. The Odoo 19
+                                 web client drops readonly/invisible/required on container
+                                 nodes (view_compiler compileGenericNode skips them and
+                                 Field only evaluates its own fieldInfo), so group-level
+                                 readonly is silently ignored. Core precedent: all dynamic
+                                 readonly lives on fields (e.g. hr_expense, calendar). -->
+                            <group invisible="state == 'draft'">
                                 <field name="segregated"/>
-                                <field name="distributed_affected"/>
+                                <field name="distributed_affected" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
-                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
+                            <group invisible="state == 'draft'">
                                 <label for="containment_actions"/>
-                                <field name="containment_actions" nolabel="1" widget="many2many_tags" options="{'no_create': True}"/>
+                                <field name="containment_actions" nolabel="1" widget="many2many_tags" options="{'no_create': True}" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="containment_actions_note"/>
-                                <field name="containment_actions_note" nolabel="1"/>
+                                <field name="containment_actions_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="distributed_impact" invisible="not distributed_affected"/>
-                                <field name="distributed_impact" nolabel="1" invisible="not distributed_affected"/>
-                                <field name="customer_notification_required"/>
+                                <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="customer_notify_date" invisible="not customer_notification_required"/>
-                                <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required"/>
-                                <field name="advisory_required"/>
+                                <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="advisory_ref" invisible="not advisory_required"/>
-                                <field name="advisory_ref" nolabel="1" invisible="not advisory_required"/>
+                                <field name="advisory_ref" nolabel="1" invisible="not advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="advisory_no_reason" invisible="advisory_required"/>
-                                <field name="advisory_no_reason" nolabel="1" invisible="advisory_required"/>
-                                <field name="supplier_notified"/>
-                                <field name="supplier_notify_date" invisible="not supplier_notified"/>
+                                <field name="advisory_no_reason" nolabel="1" invisible="advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="supplier_notify_date" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="notify_channel" invisible="not supplier_notified"/>
-                                <field name="notify_channel" nolabel="1" invisible="not supplier_notified"/>
+                                <field name="notify_channel" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="external_party_note" invisible="not supplier_notified"/>
-                                <field name="external_party_note" nolabel="1" invisible="not supplier_notified"/>
+                                <field name="external_party_note" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                         </page>
                         <page string="Evaluation &amp; Decision">
                             <div class="alert alert-info" role="alert" invisible="state != 'draft'">Evaluation opens after Submit. Submit the Description first.</div>
                             <p class="text-muted" invisible="state == 'draft'">Evaluate the risk, then record one disposition. Draft execution documents are created at decision; closing completes them.</p>
-                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
-                                <field name="risk_level"/>
-                                <field name="investigation_required"/>
-                                <field name="capa_required"/>
-                                <field name="regulatory_reporting"/>
-                                <field name="regulatory_ref" invisible="not regulatory_reporting"/>
+                            <group invisible="state == 'draft'">
+                                <field name="risk_level" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="investigation_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="regulatory_reporting" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="regulatory_ref" invisible="not regulatory_reporting" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
-                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
+                            <group invisible="state == 'draft'">
                                 <label for="risk_assessment"/>
-                                <field name="risk_assessment" nolabel="1"/>
+                                <field name="risk_assessment" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="scope_note"/>
-                                <field name="scope_note" nolabel="1"/>
+                                <field name="scope_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="investigation_note" invisible="not investigation_required"/>
-                                <field name="investigation_note" nolabel="1" invisible="not investigation_required"/>
+                                <field name="investigation_note" nolabel="1" invisible="not investigation_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
-                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
-                                <field name="decision"/>
+                            <group invisible="state == 'draft'">
+                                <field name="decision" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <field name="decider_id"/>
                                 <field name="decide_date"/>
-                                <field name="concession_approved_by" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
-                                <field name="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
-                                <field name="linked_mo_id" invisible="decision != 'rework'"/>
+                                <field name="concession_approved_by" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="linked_mo_id" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
-                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
+                            <group invisible="state == 'draft'">
                                 <label for="decision_note"/>
-                                <field name="decision_note" nolabel="1"/>
+                                <field name="decision_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
-                                <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
+                                <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_instructions" invisible="decision != 'rework'"/>
-                                <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'"/>
+                                <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_adverse_effect" invisible="decision != 'rework'"/>
-                                <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'"/>
+                                <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <separator string="Rework Jobs" invisible="decision != 'rework' or state == 'draft'"/>
                             <field name="rework_job_ids" readonly="1" invisible="decision != 'rework' or state == 'draft'">
@@ -209,13 +215,13 @@
                                     <field name="state"/>
                                 </list>
                             </field>
-                            <group readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager" invisible="decision != 'rework' or state == 'draft'">
+                            <group invisible="decision != 'rework' or state == 'draft'">
                                 <label for="rework_verification"/>
-                                <field name="rework_verification" nolabel="1"/>
-                                <field name="rework_verdict"/>
+                                <field name="rework_verification" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="rework_verdict" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                                 <field name="rework_round"/>
-                                <field name="rework_verified_by"/>
-                                <field name="rework_verify_date"/>
+                                <field name="rework_verified_by" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="rework_verify_date" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                             </group>
                         </page>
                         <page string="Closure &amp; Traceability">
