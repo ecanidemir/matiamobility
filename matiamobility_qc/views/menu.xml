@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_qc_root" name="Quality" parent="stock.menu_stock_root" sequence="50" groups="matiamobility_qc.group_ncr_user"/>
+    <menuitem id="menu_qc_root" name="Quality" groups="matiamobility_qc.group_ncr_user" web_icon="matiamobility_qc,static/description/icon.png" sequence="90"/>
     <menuitem id="menu_qc_check_list" name="Inspection Checks" parent="menu_qc_root" action="action_qc_check" sequence="10" groups="matiamobility_qc.group_ncr_user"/>
     <menuitem id="menu_qc_plan_list" name="Inspection Plans" parent="menu_qc_root" action="action_qc_plan" sequence="20" groups="matiamobility_qc.group_ncr_user"/>
     <menuitem id="menu_ncr_list" name="Nonconformances" parent="menu_qc_root" action="action_ncr" sequence="30" groups="matiamobility_qc.group_ncr_user"/>
