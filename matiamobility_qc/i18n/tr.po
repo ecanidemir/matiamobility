@@ -4588,3 +4588,33 @@ msgstr "%(product)s tüketimi henüz gerçekleşmedi; %(job)s düğmesiyle bitir
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "The follow-up NCR for %(product)s is missing; finish through the button of %(job)s."
 msgstr "%(product)s için takip NCR'si eksik; %(job)s düğmesiyle bitirin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_is_ncr_manager
+msgid "Whether the current user is an NCR Manager. Technical view aid for role-based edit rights; never stored."
+msgstr "Geçerli kullanıcının NCR yöneticisi olup olmadığı. Rol tabanlı düzenleme hakları için teknik görünüm desteği; saklanmaz."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "This NCR is a draft. Complete the Description, then submit it for review."
+msgstr "Bu NCR taslak. Tanımı tamamlayıp incelemeye gönderin."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "This NCR is under review. Only NCR Managers can edit it now."
+msgstr "Bu NCR incelemede. Düzenleme yalnızca NCR yöneticisi tarafından yapılabilir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "The disposition is recorded. Only NCR Managers can close this NCR."
+msgstr "Bertaraf kaydedildi. Bu NCR'yi yalnızca NCR yöneticisi kapatabilir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "This NCR is closed. Read-only history."
+msgstr "Bu NCR kapalı. Salt okunur geçmiş."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "This NCR is cancelled. Read-only history."
+msgstr "Bu NCR iptal edildi. Salt okunur geçmiş."

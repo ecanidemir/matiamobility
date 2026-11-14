@@ -34,6 +34,12 @@
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>
                 </header>
                 <sheet>
+                    <field name="x_is_ncr_manager" invisible="1"/>
+                    <div class="alert alert-info" role="alert" invisible="state != 'draft'">This NCR is a draft. Complete the Description, then submit it for review.</div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'submitted'">This NCR is under review. Only NCR Managers can edit it now.</div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'decided'">The disposition is recorded. Only NCR Managers can close this NCR.</div>
+                    <div class="alert alert-secondary" role="alert" invisible="state != 'closed'">This NCR is closed. Read-only history.</div>
+                    <div class="alert alert-secondary" role="alert" invisible="state != 'cancelled'">This NCR is cancelled. Read-only history.</div>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
@@ -122,11 +128,11 @@
                         <page string="Containment &amp; Segregation">
                             <div class="alert alert-info" role="alert" invisible="state != 'draft'">Containment opens after Submit. Submit the Description first.</div>
                             <p class="text-muted" invisible="state == 'draft'">Record how the suspect quantity is isolated and whether delivered product is affected. After the decision, this phase locks.</p>
-                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
+                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
                                 <field name="segregated"/>
                                 <field name="distributed_affected"/>
                             </group>
-                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
+                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
                                 <label for="containment_actions"/>
                                 <field name="containment_actions" nolabel="1" widget="many2many_tags" options="{'no_create': True}"/>
                                 <label for="containment_actions_note"/>
@@ -152,14 +158,14 @@
                         <page string="Evaluation &amp; Decision">
                             <div class="alert alert-info" role="alert" invisible="state != 'draft'">Evaluation opens after Submit. Submit the Description first.</div>
                             <p class="text-muted" invisible="state == 'draft'">Evaluate the risk, then record one disposition. Draft execution documents are created at decision; closing completes them.</p>
-                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
+                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
                                 <field name="risk_level"/>
                                 <field name="investigation_required"/>
                                 <field name="capa_required"/>
                                 <field name="regulatory_reporting"/>
                                 <field name="regulatory_ref" invisible="not regulatory_reporting"/>
                             </group>
-                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
+                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
                                 <label for="risk_assessment"/>
                                 <field name="risk_assessment" nolabel="1"/>
                                 <label for="scope_note"/>
@@ -167,7 +173,7 @@
                                 <label for="investigation_note" invisible="not investigation_required"/>
                                 <field name="investigation_note" nolabel="1" invisible="not investigation_required"/>
                             </group>
-                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
+                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
                                 <field name="decision"/>
                                 <field name="decider_id"/>
                                 <field name="decide_date"/>
@@ -175,7 +181,7 @@
                                 <field name="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
                                 <field name="linked_mo_id" invisible="decision != 'rework'"/>
                             </group>
-                            <group readonly="state != 'submitted'" invisible="state == 'draft'">
+                            <group readonly="state != 'submitted' or not x_is_ncr_manager" invisible="state == 'draft'">
                                 <label for="decision_note"/>
                                 <field name="decision_note" nolabel="1"/>
                                 <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
@@ -203,7 +209,7 @@
                                     <field name="state"/>
                                 </list>
                             </field>
-                            <group readonly="state not in ('submitted', 'decided')" invisible="decision != 'rework' or state == 'draft'">
+                            <group readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager" invisible="decision != 'rework' or state == 'draft'">
                                 <label for="rework_verification"/>
                                 <field name="rework_verification" nolabel="1"/>
                                 <field name="rework_verdict"/>

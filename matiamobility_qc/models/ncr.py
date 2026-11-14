@@ -206,6 +206,14 @@ class Ncr(models.Model):
         help="Active inspection plans of the batch products; the current "
         "plan stays selectable.",
     )
+    x_is_ncr_manager = fields.Boolean(
+        string="NCR Manager",
+        compute="_compute_x_is_ncr_manager",
+        compute_sudo=True,
+        store=False,
+        help="Whether the current user is an NCR Manager. Technical view "
+        "aid for role-based edit rights; never stored.",
+    )
     defect_description = fields.Html(
         string="Nonconformity Description",
         sanitize=True,
@@ -654,6 +662,21 @@ class Ncr(models.Model):
             if templates:
                 domain.append(("product_tmpl_id", "in", templates.ids))
             rec.available_plan_ids = plan_model.search(domain)
+
+    @api.depends_context("uid")
+    def _compute_x_is_ncr_manager(self):
+        """Flag whether the current user is an NCR Manager.
+
+        The form shows locked phases read-only to reporters while managers
+        keep editing the active phase; server guards stay authoritative.
+
+        :return: None (writes computed fields).
+        """
+        is_manager = self.env.user.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        )
+        for rec in self:
+            rec.x_is_ncr_manager = is_manager
 
     @api.model
     def _derive_source_location_id(self, warehouse, line_cmds):
