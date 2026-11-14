@@ -714,6 +714,46 @@ class Ncr(models.Model):
                     {"source_location_id": target}
                 )
 
+    @staticmethod
+    def _create_val_is_set(value):
+        """Check whether a create value actually sets its field.
+
+        Blank forms submit falsy defaults (``False`` booleans,
+        ``[(6, 0, [])]`` empty x2many commands); only a real value
+        counts as touching the field, so an untouched draft create
+        never trips the phase guards below.
+
+        :param value: single create-dict value.
+        :return: True when the value carries content.
+        """
+        if value is False or value is None:
+            return False
+        if isinstance(value, str):
+            return bool(value.strip())
+        if isinstance(value, (int, float)):
+            return bool(value)
+        if isinstance(value, models.Model):
+            return bool(value)
+        if isinstance(value, (list, tuple)):
+            for cmd in value:
+                if not isinstance(cmd, (list, tuple)) or not cmd:
+                    continue
+                op = cmd[0]
+                if op == 6:
+                    if len(cmd) > 2 and cmd[2]:
+                        return True
+                elif op in (0, 1, 4):
+                    if len(cmd) > 2:
+                        if isinstance(cmd[2], dict):
+                            if cmd[2]:
+                                return True
+                        elif cmd[2]:
+                            return True
+                    else:
+                        return True
+            return False
+        return bool(value)
+
     @api.model
     def _check_create_lines_single_product(self, line_cmds):
         """Reject multi-product batches before the sequence is consumed.
@@ -908,11 +948,20 @@ class Ncr(models.Model):
                             "faults; tick Supplier Related first."
                         )
                     )
-                late = set(vals) & (
-                    self._PHASE2_FIELDS
-                    | self._PHASE3_FIELDS
-                    | self._STAMP_FIELDS
-                )
+                # Presence alone is not a touch: blank forms submit
+                # falsy defaults (False booleans, empty x2many
+                # commands). Only a real value trips the phase guard,
+                # so an untouched draft create always passes.
+                late = {
+                    field
+                    for field in (
+                        self._PHASE2_FIELDS
+                        | self._PHASE3_FIELDS
+                        | self._STAMP_FIELDS
+                    )
+                    if field in vals
+                    and self._create_val_is_set(vals[field])
+                }
                 if late:
                     raise UserError(
                         _(
