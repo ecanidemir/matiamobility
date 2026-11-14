@@ -1240,11 +1240,6 @@ msgid "NCR Manager"
 msgstr "NCR Yöneticisi"
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_pivot
-msgid "NCR Count"
-msgstr "NCR Yöneticisi"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__name
 msgid "NCR Number"
 msgstr "NCR Numarası"

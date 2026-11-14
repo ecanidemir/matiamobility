@@ -266,7 +266,6 @@
         <field name="model">matiamobility.ncr</field>
         <field name="arch" type="xml">
             <pivot string="Nonconforming Product Analysis">
-                <field name="__count" type="measure" string="NCR Count"/>
                 <field name="decision" type="row"/>
                 <field name="severity" type="col"/>
             </pivot>
