@@ -25,7 +25,8 @@ class SaleOrderLine(models.Model):
             return super()._get_location_final()
         dest_company = partner.commercial_partner_id.ref_company_ids[:1]
         if dest_company and dest_company != seller_order.company_id:
-            return partner.with_company(
+            loc = partner.with_company(
                 seller_order.company_id
             ).property_stock_customer
+            return self.env["stock.location"].browse(loc.id)
         return super()._get_location_final()

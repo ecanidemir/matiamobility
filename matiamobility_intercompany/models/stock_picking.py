@@ -125,10 +125,12 @@ class StockPicking(models.Model):
             dest_picking.intercompany_picking_id = self
         self.sudo().intercompany_picking_id = dest_picking
         errors = []
+        synced = 0
         for move in self.move_ids.filtered(lambda move: move.state != "cancel"):
             try:
                 with self.env.cr.savepoint():
-                    self._sync_intercompany_move(move, dest_picking)
+                    if self._sync_intercompany_move(move, dest_picking):
+                        synced += 1
             except Exception as move_error:  # noqa: BLE001 - collected below
                 _logger.warning(
                     "Intercompany receipt sync failed for %s (%s): %s",
@@ -140,12 +142,31 @@ class StockPicking(models.Model):
                     "%s: %s" % (move.product_id.display_name, move_error)
                 )
         if errors:
-            raise UserError(
-                self.env._(
-                    "Some receipt lines could not be filled: %(errors)s.",
-                    errors="; ".join(errors),
+            if synced == 0:
+                raise UserError(
+                    self.env._(
+                        "Some receipt lines could not be filled: %(errors)s.",
+                        errors="; ".join(errors),
+                    )
+                )
+            _logger.warning(
+                "Intercompany receipt %s partially filled from delivery %s: "
+                "%s line(s) synced, %s failed: %s.",
+                dest_picking.name,
+                self.name,
+                synced,
+                len(errors),
+                "; ".join(errors),
+            )
+            self._notify_intercompany_sync_failure(
+                UserError(
+                    self.env._(
+                        "Some receipt lines could not be filled: %(errors)s.",
+                        errors="; ".join(errors),
+                    )
                 )
             )
+            return
         self._clear_intercompany_sync_warnings(dest_picking, purchase)
 
     def _backorder_chain(self):
@@ -163,7 +184,13 @@ class StockPicking(models.Model):
         return chain
 
     def _sync_intercompany_move(self, move, dest_picking):
-        """Copy one delivered move to the matching receipt move."""
+        """Copy one delivered move to the matching receipt move.
+
+        Return True when at least one receipt line was written, False when
+        the move was skipped (no counterpart line or nothing shipped). The
+        caller counts True results so a partial sync keeps its successes
+        instead of rolling everything back.
+        """
         self.ensure_one()
         purchase_line = move.sale_line_id.sudo().auto_purchase_line_id.sudo()
         if not purchase_line:
@@ -173,7 +200,7 @@ class StockPicking(models.Model):
                 "was created).",
                 move.product_id.display_name,
             )
-            return
+            return False
         dest_move = purchase_line.move_ids.filtered(
             lambda candidate: candidate.picking_id == dest_picking
             and candidate.state not in ("done", "cancel")
@@ -189,7 +216,7 @@ class StockPicking(models.Model):
             )
         source_lines = move.move_line_ids.filtered(lambda line: line.quantity > 0)
         if not source_lines:
-            return
+            return False
         dest_move = dest_move.sudo()
         free_lines = dest_move.move_line_ids
         for source_line in source_lines:
@@ -221,6 +248,7 @@ class StockPicking(models.Model):
                 self.env["stock.move.line"].sudo().create(
                     dict(dest_move._prepare_move_line_vals(quantity=0), **values)
                 )
+        return True
 
     def _pick_intercompany_dest_line(self, free_lines, source_line):
         """Return the receipt line that should receive ``source_line``.
