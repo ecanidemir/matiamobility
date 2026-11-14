@@ -11,7 +11,7 @@ import io
 import json
 from datetime import datetime
 
-from odoo import http
+from odoo import _, http
 from odoo.http import request
 
 try:
@@ -72,9 +72,21 @@ class MatiamobilityCostExportController(http.Controller):
             return request.not_found()
         combos = data.get('combos', {}) or {}
         groups = data.get('groups', []) or []
+        if not isinstance(groups, list):
+            return request.make_response(
+                _('Cost export payload is malformed. '
+                  'Please retry the export.'),
+                status=400)
+        for _grp in groups:
+            if not isinstance(_grp, dict) or not isinstance(
+                    _grp.get('items', []) or [], list):
+                return request.make_response(
+                    _('Cost export payload is malformed. '
+                      'Please retry the export.'),
+                    status=400)
         if sum(len(g.get('items', []) or []) for g in groups) > 5000:
             return request.make_response(
-                'Too many cost rows (max 5000).', status=400)
+                _('Too many cost rows (max 5000).'), status=400)
 
         if not xlsxwriter:
             csv = cost_csv_lines(combos, groups)

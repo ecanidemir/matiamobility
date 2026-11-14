@@ -35,6 +35,29 @@ from .procurement_helpers import (
 _logger = logging.getLogger(__name__)
 
 
+def _mo_covers_line(mo, line):
+    """True when an existing MO covers the plan line's need.
+
+    Fail-safe True (legacy relink behavior) when UoMs are missing
+    or the conversion fails.
+
+    @param mo: mrp.production record.
+    @param line: planning plan line record.
+    @return: bool.
+    """
+    try:
+        need = float(line.order_qty or 0.0)
+        if not need:
+            return True
+        if line.uom_id and mo.product_uom_id \
+                and line.uom_id.id != mo.product_uom_id.id:
+            need = line.uom_id._compute_quantity(
+                need, mo.product_uom_id)
+        return float(mo.product_qty or 0.0) >= need - 1e-9
+    except Exception:
+        return True
+
+
 class MatiamobilityPlanningFulfill(models.Model):
     """Fulfillment views + MO creation for the preview plan."""
 
@@ -56,8 +79,16 @@ class MatiamobilityPlanningFulfill(models.Model):
             'capped': bool}.
         """
         env_sudo = _planning_env_sudo(self)
-        plan = env_sudo['matiamobility.planning.plan'].browse(
-            int(plan_id)) if plan_id else False
+        plan = False
+        if plan_id:
+            try:
+                _pid = int(plan_id)
+            except (TypeError, ValueError):
+                raise UserError(_('Invalid plan reference.'))
+            _plan = env_sudo['matiamobility.planning.plan'].browse(
+                _pid)
+            if _plan.exists():
+                plan = _plan
         try:
             max_depth = int(max_depth)
         except (TypeError, ValueError):
@@ -892,7 +923,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                 ('company_id', '=', plan.company_id.id),
                 ('state', '!=', 'cancel'),
             ], order='id desc', limit=1)
-            if existing_mo:
+            if existing_mo and _mo_covers_line(existing_mo, line):
                 try:
                     line.write({'mo_id': existing_mo.id})
                 except Exception as exc:

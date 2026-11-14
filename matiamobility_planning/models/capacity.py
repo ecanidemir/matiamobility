@@ -253,6 +253,11 @@ def _loc_cname(loc):
 
 
 _LOC_CACHE = {}
+_LOC_CACHE_TIME = {}
+# Scope cache lifetime (seconds). Locations/warehouses change rarely;
+# a short TTL bounds staleness without a restart (process-global
+# memo would otherwise hide new locations until the worker recycles).
+_LOC_CACHE_TTL = 300.0
 
 
 def _cap_stock_scopes(env_sudo, include_tr=True, include_usa=True):
@@ -270,7 +275,13 @@ def _cap_stock_scopes(env_sudo, include_tr=True, include_usa=True):
     key = (env_sudo.cr.dbname, bool(include_tr), bool(include_usa))
     cached = _LOC_CACHE.get(key)
     if cached is not None:
-        return cached
+        try:
+            import time as _time
+            if _time.monotonic() - _LOC_CACHE_TIME.get(key, 0.0) \
+                    < _LOC_CACHE_TTL:
+                return cached
+        except Exception:
+            return cached
     tr_id, us_id = _cap_company_ids(env_sudo)
     tr_stock, usa_stock, tr_ncr, usa_ncr = [], [], [], []
     for loc in env_sudo['stock.location'].search(
@@ -296,7 +307,13 @@ def _cap_stock_scopes(env_sudo, include_tr=True, include_usa=True):
     out = (tr_stock, usa_stock, tr_ncr, usa_ncr)
     if len(_LOC_CACHE) > 32:
         _LOC_CACHE.clear()
+        _LOC_CACHE_TIME.clear()
     _LOC_CACHE[key] = out
+    try:
+        import time as _time
+        _LOC_CACHE_TIME[key] = _time.monotonic()
+    except Exception:
+        pass
     return out
 
 
@@ -487,8 +504,8 @@ def _cap_search_kit_forest(env_sudo, query, cap=100):
     if len(q) < 2:
         return {'matches': [], 'total': 0}
     kit_cfgs = _cap_find_kit_boms(env_sudo)
-    group_title = {'base': 'Base', 'screws': 'Screws',
-                   'outdoor': 'Outdoor', 'seat': 'Seat'}
+    group_title = {'base': _('Base'), 'screws': _('Screws'),
+                   'outdoor': _('Outdoor'), 'seat': _('Seat')}
     matches = []
     prod_cache = {}
     bom_cache = {}
@@ -666,29 +683,10 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
 
         all_product_ids = set()
         groups_data = []
+        kit_boms = {
+            k['key']: k['bom'] for k in _cap_find_kit_boms(env_sudo)}
         for cfg in _CAP_KIT_BOMS:
-            bom = False
-            for n in cfg['names']:
-                tids = _cap_tmpl_ids_by_name(env_sudo, n, '=')
-                if not tids:
-                    continue
-                bom = env_sudo['mrp.bom'].search([
-                    ('active', '=', True),
-                    ('product_tmpl_id', 'in', tids),
-                ], limit=1, order='id')
-                if bom:
-                    break
-            if not bom:
-                for n in cfg['names']:
-                    tids = _cap_tmpl_ids_by_name(env_sudo, n, 'ilike')
-                    bom = env_sudo['mrp.bom'].search([
-                        ('active', '=', True),
-                        '|',
-                        ('product_tmpl_id', 'in', tids),
-                        ('code', 'ilike', n),
-                    ], limit=1, order='id')
-                    if bom:
-                        break
+            bom = kit_boms.get(cfg['key'], False)
             lines_list = []
             if bom:
                 bom_lines = bom.bom_line_ids
@@ -722,11 +720,11 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
                     })
             groups_data.append({
                 'key': cfg['key'],
-                'title': cfg['title'],
-                'badge': cfg['badge'],
+                'title': _(cfg['title']),
+                'badge': _(cfg['badge']),
                 'color_class': cfg['color_class'],
                 'bom_id': bom.id if bom else False,
-                'bom_name': bom.display_name if bom else cfg['title'],
+                'bom_name': bom.display_name if bom else _(cfg['title']),
                 'items': lines_list,
             })
 
@@ -1055,6 +1053,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
             'title': title,
             'print_label': _("Print"),
             'excel_label': _("Export Excel"),
+            'no_label': _("No"),
             'empty_label': _("No records"),
             'file_base': file_base,
             'scope_titles': {

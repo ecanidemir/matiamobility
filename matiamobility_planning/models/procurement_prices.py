@@ -11,20 +11,17 @@ import logging
 import math
 
 from odoo import api, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 from .procurement_helpers import (
-    _planning_browse_plan,
+    _planning_can_create_docs,
     _planning_env_sudo,
-    _planning_find_kit_boms,
     _planning_kit_tmpl_ids,
     _planning_last_buy_scope,
     _planning_location_routes,
     _planning_price_overrides,
     _planning_product_routes,
-    _planning_resolve_bom,
     _planning_stock_per_po_factor,
-    _planning_subcontract_tmpl_ids,
     _planning_uom_en,
 )
 
@@ -43,12 +40,15 @@ class MatiamobilityPlanningPrices(models.Model):
         """Create or update one product override (global, all plans).
 
         @param product_id: product.product ID.
-        @param corrected_price_usd: manual USD price per purchase UoM
+        @param corrected_price_usd: manual USD price per stock UoM
             (>= 0; False keeps the stored value).
         @param location: 'tr' / 'us' / False (False keeps stored).
         @return: {'product_id', 'corrected', 'corrected_display',
             'price_uom', 'price_factor', 'location'}.
         """
+        if not _planning_can_create_docs(self):
+            raise AccessError(_(
+                'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         try:
             pid = int(product_id)
@@ -160,6 +160,9 @@ class MatiamobilityPlanningPrices(models.Model):
         @return: {'updated': int, 'skipped': [codes],
             'errors': [messages]}.
         """
+        if not _planning_can_create_docs(self):
+            raise AccessError(_(
+                'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         rows = list(rows or [])
         if not rows:
@@ -241,6 +244,9 @@ class MatiamobilityPlanningPrices(models.Model):
         @param location: 'tr' or 'us'.
         @return: {'updated': int, 'location': str}.
         """
+        if not _planning_can_create_docs(self):
+            raise AccessError(_(
+                'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         loc = (location or '').lower()
         if loc not in ('tr', 'us'):
@@ -292,6 +298,9 @@ class MatiamobilityPlanningPrices(models.Model):
         @param product_ids: list of product.product IDs.
         @return: {'cleared': int}.
         """
+        if not _planning_can_create_docs(self):
+            raise AccessError(_(
+                'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         pids = []
         for _p in product_ids or []:

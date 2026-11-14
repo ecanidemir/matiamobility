@@ -333,7 +333,7 @@ export class PlanDashboard extends Component {
                 }
                 return parseFloat(p) || 0;
             }
-            if (k === "est") return parseFloat(r.est_usd) || 0;
+            if (k === "est") return this.rowEst(r, r._level || 0);
             return this.rowNet(r);
         }
         return ((r.code || "") + " " + (r.name || "")).toLowerCase();
@@ -907,7 +907,7 @@ export class PlanDashboard extends Component {
         if (!this.state.summary) return;
         let dirtyMsg = null;
         if (this.state.dirtyNeeds || this.state.dirtySlotNote) {
-            dirtyMsg = "Unsaved Needed/description changes are NOT included for other slots - Save first.";
+            dirtyMsg = _t("Unsaved Needed/description changes are NOT included for other slots - Save first.");
         }
         let slots = this.state.slots || [];
         let canAdmin = false;

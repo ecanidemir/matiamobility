@@ -813,7 +813,7 @@ class MatiamobilityPlanExportController(http.Controller):
         headers, groups, filter_info = self._resolve_capacity(data)
         if sum(len(g.get('items', []) or []) for g in groups or []) > 5000:
             return request.make_response(
-                'Too many capacity rows (max 5000).', status=400)
+                _('Too many capacity rows (max 5000).'), status=400)
         if not xlsxwriter:
             lines = capacity_csv_lines(
                 headers, groups, filter_info, title=_(CAPACITY_TITLE))
@@ -918,17 +918,17 @@ class MatiamobilityPlanExportController(http.Controller):
         data_json = kwargs.get('data')
         if not data_json:
             return request.make_response(
-                'Export payload is missing. Please retry the export.',
+                _('Export payload is missing. Please retry the export.'),
                 status=400)
         try:
             data = json.loads(data_json)
         except (TypeError, ValueError):
             return request.make_response(
-                'Export payload is not valid JSON. Please retry the '
-                'export.', status=400)
+                _('Export payload is not valid JSON. Please retry the '
+                  'export.'), status=400)
         if not isinstance(data, dict):
             return request.make_response(
-                'Export payload is malformed. Please retry the export.',
+                _('Export payload is malformed. Please retry the export.'),
                 status=400)
         # Mode-based gate: capacity_only serves the already-public
         # capacity data to every internal user (the Capacity page is
@@ -959,7 +959,7 @@ class MatiamobilityPlanExportController(http.Controller):
             return self._export_capacity_only(data)
         if data.get('mode') is not None:
             return request.make_response(
-                'Unknown export mode.', status=400,
+                _('Unknown export mode.'), status=400,
                 headers=[('Content-Type', 'text/plain')])
         groups = data.get('groups', [])
         total = data.get('total', 0)
@@ -1224,7 +1224,7 @@ class MatiamobilityPlanExportController(http.Controller):
         rows = data.get('tree_rows', []) or []
         if len(rows) > 5000:
             return request.make_response(
-                'Too many plan rows (max 5000).', status=400)
+                _('Too many plan rows (max 5000).'), status=400)
         combo = data.get('combo')
         kits = data.get('kits', [])
         scratch_total = data.get('scratch_total', 0)
@@ -1348,7 +1348,7 @@ class MatiamobilityPlanExportController(http.Controller):
         rows = data.get('tree_rows', []) or []
         if len(rows) > 5000:
             return request.make_response(
-                'Too many plan rows (max 5000).', status=400)
+                _('Too many plan rows (max 5000).'), status=400)
         combo = data.get('combo')
         if not xlsxwriter:
             lines = _plan_csv_lines(
@@ -1695,7 +1695,7 @@ class MatiamobilityPlanExportController(http.Controller):
         """Combined matrix from normalized plans (client or server)."""
         if sum(len(p.get('rows', []) or []) for p in plans) > 5000:
             return request.make_response(
-                'Too many combined rows (max 5000).', status=400)
+                _('Too many combined rows (max 5000).'), status=400)
         # Canonical rows from the first slot, re-sorted into the
         # canonical group order (Base > Outdoor > Seat, Screws last
         # inside Base); per-slot overlays are sorted the same way so

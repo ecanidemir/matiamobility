@@ -769,6 +769,8 @@ class MatiamobilityPlanningRfq(models.Model):
                 'purchase_order_ids': [(4, c['id']) for c in created],
                 'state': 'rfq_created',
             })
+        except UserError:
+            raise
         except Exception:
             _logger.exception('Planning draft RFQ creation failed.')
             raise UserError(_(
@@ -936,6 +938,8 @@ class MatiamobilityPlanningRfq(models.Model):
                 'purchase_order_ids': [(4, c['id']) for c in created],
                 'state': 'rfq_created',
             })
+        except UserError:
+            raise
         except Exception:
             _logger.exception('Planning draft RFQ creation failed.')
             raise UserError(_(

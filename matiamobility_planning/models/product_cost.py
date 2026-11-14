@@ -17,10 +17,11 @@ import logging
 import math
 
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 from .procurement_helpers import (
     _PLANNING_MAX_LEVEL,
+    _planning_can_create_docs,
     _planning_company_ids,
     _planning_env_sudo,
     _planning_find_kit_boms,
@@ -34,7 +35,6 @@ from .procurement_helpers import (
     _planning_resolve_bom,
     _planning_search_kit_forest,
     _planning_stock_per_po_factor,
-    _planning_subcontract_tmpl_ids,
     _planning_uom_en,
 )
 
@@ -491,8 +491,8 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 kit_names[kit['key']] = kit['bom'].display_name or ''
             except Exception:
                 kit_names[kit['key']] = ''
-        group_labels = {'base': 'Base', 'outdoor': 'Outdoor',
-                        'seat': 'Seat', 'screws': 'Screws'}
+        group_labels = {'base': _('Base'), 'outdoor': _('Outdoor'),
+                        'seat': _('Seat'), 'screws': _('Screws')}
         groups = []
         totals = {}
         count = 0
@@ -519,7 +519,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             items.sort(key=lambda r: (r['code'] or '', r['name'] or ''))
             set_total = round(set_total, 2)
             totals[cfg['key']] = set_total
-            kit_name = kit_names.get(cfg['key']) or cfg['title']
+            kit_name = kit_names.get(cfg['key']) or _(cfg['title'])
             groups.append({
                 'key': cfg['key'],
                 'title': '%s (%s)' % (
@@ -709,8 +709,8 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 'code': info.get('default_code') or '',
                 'name': info.get('name') or '',
                 'route': route,
-                'route_label': _MPC_ROUTE_LABELS.get(
-                    route, 'Unknown'),
+                'route_label': _(_MPC_ROUTE_LABELS.get(
+                    route, 'Unknown')),
                 'seller': pm.get('seller') or '',
                 'uom': uom_txt,
                 'last_uom': pm.get('last_uom') or '',
@@ -747,8 +747,8 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 if _pend and ((
                         _pend[1], _pend[0]) in loc_routes):
                     it['route'] = loc_routes[(_pend[1], _pend[0])]
-                    it['route_label'] = _MPC_ROUTE_LABELS.get(
-                        it['route'], 'Unknown')
+                    it['route_label'] = _(_MPC_ROUTE_LABELS.get(
+                        it['route'], 'Unknown'))
         items.sort(key=lambda r: (r['code'] or '', r['name'] or ''))
         return {
             'items': items,
@@ -767,6 +767,9 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         @param product_ids: product.product IDs to reset.
         @return: {'updated': int, 'skipped': [codes]}.
         """
+        if not _planning_can_create_docs(self):
+            raise AccessError(_(
+                'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         pids = []
         for _p in (product_ids or []):
@@ -821,6 +824,9 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         @param product_ids: product.product IDs to fill.
         @return: {'updated': int, 'skipped': [codes]}.
         """
+        if not _planning_can_create_docs(self):
+            raise AccessError(_(
+                'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         pids = []
         for _p in (product_ids or []):
@@ -910,10 +916,9 @@ class MatiamobilityPlanningCost(models.AbstractModel):
     def import_price_overrides(self, rows=False):
         """Bulk upsert of manual prices/locations from a CSV import.
 
-        Units: 'corrected' is per purchase UoM (the commercial unit,
-        same as the Prices tab input), NOT per stock UoM; the server
-        converts it on store. Use the export's 'corrected_usd_po'
-        column verbatim for round-trips.
+        Units: 'corrected' is per stock UoM (same as the Prices tab
+        input). Use the export's 'corrected_usd_po' column verbatim
+        for round-trips.
 
         The product is resolved by default_code only (falling back to
         product_id). Empty corrected/location means "keep stored";
@@ -923,6 +928,9 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         @return: {'updated': int, 'skipped': [codes],
             'warnings': [messages], 'errors': [messages]}.
         """
+        if not _planning_can_create_docs(self):
+            raise AccessError(_(
+                'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         rows = list(rows or [])
         if not rows:
@@ -940,7 +948,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         bulk_pids = set()
         for idx, row in enumerate(rows):
             if not isinstance(row, dict):
-                errors.append('Row %d: not a mapping.' % (idx + 1))
+                errors.append(_('Row %d: not a mapping.') % (idx + 1))
                 continue
             code = (row.get('code') or '').strip() \
                 if isinstance(row.get('code'), str) else ''
@@ -949,7 +957,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             except (TypeError, ValueError):
                 _pid = 0
             if not code and not _pid:
-                errors.append('Row %d: no product code.' % (idx + 1))
+                errors.append(_('Row %d: no product code.') % (idx + 1))
                 continue
             parsed.append((idx, row, code, _pid))
             if code:
@@ -978,7 +986,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             if not pr and _pid:
                 pr = by_id.get(_pid)
             if not pr:
-                errors.append('Row %d: product not found (%s).' % (
+                errors.append(_('Row %d: product not found (%s).') % (
                     idx + 1, code or ('id %s' % _pid)))
                 continue
             prod_id = pr['id']
@@ -986,9 +994,9 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 if isinstance(row.get('name'), str) else ''
             db_name = (pr.get('name') or '').strip()
             if row_name and row_name != db_name:
-                warnings.append(
+                warnings.append(_(
                     'Row %d [%s]: name mismatch, skipped '
-                    '(file "%s" vs database "%s").' % (
+                    '(file "%s" vs database "%s").') % (
                         idx + 1, code, row_name, db_name))
                 continue
             label = pr.get('default_code') or pr.get('name') or \
@@ -1000,11 +1008,11 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 try:
                     corr = float(str(raw_corr).strip().replace(',', '.'))
                 except (TypeError, ValueError):
-                    errors.append('Row %d [%s]: invalid price.' % (
+                    errors.append(_('Row %d [%s]: invalid price.') % (
                         idx + 1, label))
                     continue
                 if corr < 0 or not math.isfinite(corr):
-                    errors.append('Row %d [%s]: negative price.' % (
+                    errors.append(_('Row %d [%s]: negative price.') % (
                         idx + 1, label))
                     continue
             raw_loc = row.get('location', '')
@@ -1013,7 +1021,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                     and str(raw_loc).strip() != '':
                 loc = str(raw_loc).strip().lower()
                 if loc not in ('tr', 'us'):
-                    errors.append('Row %d [%s]: invalid location.' % (
+                    errors.append(_('Row %d [%s]: invalid location.') % (
                         idx + 1, label))
                     continue
             if corr is False and loc is False:

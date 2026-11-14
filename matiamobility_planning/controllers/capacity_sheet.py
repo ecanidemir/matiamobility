@@ -15,6 +15,14 @@ Cell shape (mirrors capacity.js buildExportCells):
     type is one of 'ok' | 'need' | 'number' | 'text'.
 """
 from datetime import datetime
+import csv
+import io
+
+try:
+    from odoo import _
+except ImportError:  # plain-python unit tests without Odoo
+    def _(s):
+        return s
 
 
 CAPACITY_TITLE = 'Matia TekRMD Device Stock & Capacity Plan'
@@ -30,18 +38,25 @@ def capacity_csv_lines(headers, groups, filter_info='',
     @param title: report title line prefix.
     @return: list of text lines (first carries the UTF-8 BOM).
     """
-    lines = ['\ufeff' + '%s - %s' % (title, filter_info or '')]
-    lines.append(';'.join(headers or []))
+    out = io.StringIO()
+    writer = csv.writer(out, delimiter=';', quoting=csv.QUOTE_MINIMAL,
+                        lineterminator='\r\n')
+    writer.writerow(['%s - %s' % (title, filter_info or '')])
+    writer.writerow(list(headers or []))
     for grp in groups or []:
         if not isinstance(grp, dict):
             continue
-        lines.append('--- %s ---' % grp.get('title', ''))
+        writer.writerow(['--- %s ---' % grp.get('title', '')])
         for itm in grp.get('items', []) or []:
             if not isinstance(itm, dict):
                 continue
-            vals = [str(c.get('val', '')) for c in itm.get('cells', []) or []
-                    if isinstance(c, dict)]
-            lines.append(';'.join(vals))
+            writer.writerow([
+                c.get('val', '') if isinstance(c, dict) else ''
+                for c in itm.get('cells', []) or []])
+    lines = out.getvalue().split('\r\n')
+    if lines and lines[-1] == '':
+        lines.pop()
+    lines[0] = '\ufeff' + lines[0] if lines else '\ufeff'
     return lines
 
 
@@ -189,7 +204,7 @@ def write_capacity_sheet(workbook, ws, headers, groups, filter_info='',
     ws.write(row, 0, title, title_format)
     row += 1
     now_str = now.strftime('%Y-%m-%d %H:%M')
-    ws.write(row, 0, 'Report Date: %s | Filter: %s' % (
+    ws.write(row, 0, _('Report Date: %s | Filter: %s') % (
         now_str, filter_info or ''), info_format)
     row += 2
 
@@ -221,7 +236,7 @@ def write_capacity_sheet(workbook, ws, headers, groups, filter_info='',
 
         ws.set_row(row, 24)
         ws.merge_range(row, 0, row, len(headers) - 1,
-                       '  %s (%s Parts)' % (grp_title, len(items)),
+                       _('  %s (%s Parts)') % (grp_title, len(items)),
                        g_fmt)
         row += 1
 

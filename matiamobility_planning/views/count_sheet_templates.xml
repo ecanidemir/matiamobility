@@ -58,8 +58,8 @@
             </head>
             <body>
                 <div class="toolbar">
-                    <button class="primary" onclick="window.print()"><t t-esc="sheet.get('print_label', 'Print')"/></button>
-                    <a id="msp-excel-btn" class="btn" t-attf-href="/matiamobility_planning/count_sheet/#{sheet.get('company', '')}/xlsx/tekrmd" t-att-data-company="sheet.get('company', '')"><t t-esc="sheet.get('excel_label', 'Excel')"/></a>
+                    <button class="primary" onclick="window.print()"><t t-esc="sheet.get('print_label', '')"/></button>
+                    <a id="msp-excel-btn" class="btn" t-attf-href="/matiamobility_planning/count_sheet/#{sheet.get('company', '')}/xlsx/tekrmd" t-att-data-company="sheet.get('company', '')"><t t-esc="sheet.get('excel_label', '')"/></a>
                 </div>
                 <h1><t t-esc="sheet.get('title', '')"/></h1>
                 <p class="sub"><t t-esc="sheet.get('subtitle', '')"/></p>
@@ -72,7 +72,7 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>No</th>
+                                    <th><t t-esc="sheet.get('no_label', '')"/></th>
                                     <th t-foreach="lst.get('headers', [])" t-as="h"><t t-esc="h"/></th>
                                 </tr>
                             </thead>

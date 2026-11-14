@@ -265,6 +265,16 @@ class MatiamobilityPlanningRelease(models.Model):
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists() or not plan.line_ids:
             raise UserError(_('Plan has no lines to release.'))
+        try:
+            env_sudo.cr.execute(
+                'SELECT id FROM matiamobility_planning_plan '
+                'WHERE id = %s FOR UPDATE NOWAIT',
+                (plan.id,))
+        except Exception:
+            raise UserError(_(
+                'Another release is already running for this plan. '
+                'Please wait, then check the RFQ/MO lists before '
+                'trying again.'))
         if plan.release_state in ('released', 'closed'):
             raise UserError(_(
                 'Plan is already released. Open it for revision first '
@@ -332,14 +342,14 @@ class MatiamobilityPlanningRelease(models.Model):
         except Exception as exc:
             _logger.warning(
                 'Planning release: lock write failed for plan %s (%s) '
-                'rev %s after %d RFQ(s)/%d MO(s) were created: %s',
-                plan.name, plan.id, rev,
-                len(rfq_summary['created']), len(mo_summary['created']),
-                exc)
+                'rev %s: %s',
+                plan.name, plan.id, rev, exc)
+            # The exception above rolls the whole transaction back, so
+            # no RFQ/MO survives: report the rollback, not phantom docs.
             raise UserError(_(
-                'Release documents were created but the plan could not '
-                'be locked (rev %s). Check the RFQ/MO lists, then open '
-                'for revision and release again.') % rev)
+                'Release failed before the plan could be locked (rev %s) '
+                'and all release documents were rolled back. Check the '
+                'RFQ/MO lists, then try again.') % rev)
         self.env['matiamobility.planning.plan'].browse(
             plan.id).message_post(
             body=_(

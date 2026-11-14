@@ -1717,8 +1717,14 @@ msgstr "Yayın verisi yüklenemedi:"
 #. module: matiamobility_planning
 #. odoo-python
 #: code:addons/matiamobility_planning/models/procurement_release.py:0
-msgid "Release documents were created but the plan could not be locked (rev %s). Check the RFQ/MO lists, then open for revision and release again."
-msgstr "Yayın belgeleri oluşturuldu ama plan kilitlenemedi (rev %s). RFQ/MO listelerini kontrol edip revizyona açarak yeniden yayınlayın."
+msgid "Release failed before the plan could be locked (rev %s) and all release documents were rolled back. Check the RFQ/MO lists, then try again."
+msgstr "Yayın plan kilitlenmeden önce başarısız oldu (rev %s) ve tüm yayın belgeleri geri alındı. RFQ/MO listelerini kontrol edip yeniden deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_release.py:0
+msgid "Another release is already running for this plan. Please wait, then check the RFQ/MO lists before trying again."
+msgstr "Bu plan için başka bir yayın zaten çalışıyor. Lütfen bekleyin, sonra RFQ/MO listelerini kontrol edip yeniden deneyin."
 
 #. module: matiamobility_planning
 #: model:ir.model.fields,help:matiamobility_planning.field_matiamobility_planning_plan__release_state
@@ -2882,3 +2888,261 @@ msgstr "PO iptal"
 #: code:addons/matiamobility_planning/static/src/js/plan.js:0
 msgid "No order"
 msgstr "Sipariş yok"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/capacity_export.py:0
+msgid "Capacity export payload is malformed. Please retry the export."
+msgstr "Kapasite dışa aktarım verisi bozuk. Lütfen dışa aktarımı yeniden deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/capacity_export.py:0
+msgid "Too many capacity rows (max 5000)."
+msgstr "Çok fazla kapasite satırı (en fazla 5000)."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/cost_export.py:0
+msgid "Cost export payload is malformed. Please retry the export."
+msgstr "Maliyet dışa aktarım verisi bozuk. Lütfen dışa aktarımı yeniden deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/cost_export.py:0
+msgid "Too many cost rows (max 5000)."
+msgstr "Çok fazla maliyet satırı (en fazla 5000)."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/capacity_sheet.py:0
+msgid "Report Date: %s | Filter: %s"
+msgstr "Rapor Tarihi: %s | Filtre: %s"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/capacity_sheet.py:0
+msgid "  %s (%s Parts)"
+msgstr "  %s (%s Parça)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Export payload is missing. Please retry the export."
+msgstr "Dışa aktarım verisi eksik. Lütfen dışa aktarımı yeniden deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Export payload is not valid JSON. Please retry the export."
+msgstr "Dışa aktarım verisi geçerli JSON değil. Lütfen dışa aktarımı yeniden deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Export payload is malformed. Please retry the export."
+msgstr "Dışa aktarım verisi bozuk. Lütfen dışa aktarımı yeniden deneyin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Unknown export mode."
+msgstr "Bilinmeyen dışa aktarım modu."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Too many plan rows (max 5000)."
+msgstr "Çok fazla plan satırı (en fazla 5000)."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Too many combined rows (max 5000)."
+msgstr "Çok fazla birleşik satır (en fazla 5000)."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_prices.py:0
+msgid "Only administrators can edit manual prices."
+msgstr "Manuel fiyatları yalnızca yöneticiler düzenleyebilir."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "Row %d: not a mapping."
+msgstr "Satır %d: eşleme değil."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "Row %d: no product code."
+msgstr "Satır %d: ürün kodu yok."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "Row %d: product not found (%s)."
+msgstr "Satır %d: ürün bulunamadı (%s)."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "Row %d [%s]: name mismatch, skipped (file \"%s\" vs database \"%s\")."
+msgstr "Satır %d [%s]: isim uyuşmazlığı, atlandı (dosya \"%s\" vs veritabanı \"%s\")."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "Row %d [%s]: invalid price."
+msgstr "Satır %d [%s]: geçersiz fiyat."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "Row %d [%s]: negative price."
+msgstr "Satır %d [%s]: negatif fiyat."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "Row %d [%s]: invalid location."
+msgstr "Satır %d [%s]: geçersiz konum."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "TekRMD Common Parts v2 (Base)"
+msgstr "TekRMD Ortak Parçalar v2 (Taban)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "TekRMD Outdoor Parts (Outdoor)"
+msgstr "TekRMD Dış Parçalar (Dış)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "TekRMD Seat Parts (Seat)"
+msgstr "TekRMD Koltuk Parçaları (Koltuk)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "TekRMD Common Screws"
+msgstr "TekRMD Ortak Vidalar"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Screws"
+msgstr "Vidalar"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Outdoor"
+msgstr "Dış"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/capacity.py:0
+msgid "Seat"
+msgstr "Koltuk"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/product_cost.py:0
+msgid "Base Parts"
+msgstr "Taban Parçalar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Part Code"
+msgstr "Parça Kodu"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Part Name"
+msgstr "Parça Adı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Usage Qty"
+msgstr "Kullanım Miktarı"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "On Hand (incl. reserved)"
+msgstr "Stok (rezerve dahil)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Reserved"
+msgstr "Rezerve"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "NCR Storage"
+msgstr "NCR Deposu"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "Producible Devices"
+msgstr "Üretilebilir Cihaz"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "20 Devices Needed"
+msgstr "20 Cihaz İçin Eksik"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "%s Devices Needed"
+msgstr "%s Cihaz İçin Eksik"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "TR (WHTR/Stock)"
+msgstr "TR (WHTR/Stok)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "USA (WHUS/Stock)"
+msgstr "ABD (WHUS/Stok)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
+msgid "[On Hand: incl. reserved | Reserved & NCR excluded in capacity]"
+msgstr "[Stok: rezerve dahil | Kapasitede rezerve ve NCR hariç]"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/plan.js:0
+msgid "Unsaved Needed/description changes are NOT included for other slots - Save first."
+msgstr "Kaydedilmemiş İhtiyaç/açıklama değişiklikleri diğer dilimlere dahil DEĞİL - Önce kaydedin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/cost.js:0
+msgid "No code/product_id column found."
+msgstr "kod/product_id sütunu bulunamadı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "Invalid plan reference."
+msgstr "Geçersiz plan referansı."

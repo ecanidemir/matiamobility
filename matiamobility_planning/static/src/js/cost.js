@@ -998,7 +998,7 @@ export class CostDashboard extends Component {
         const iPid = ci("product_id", "id");
         const iCorr = ci("corrected_usd_po", "corrected_usd", "corrected", "corrected_price_usd");
         const iLoc = ci("location", "loc");
-        if (iCode < 0 && iPid < 0) throw new Error("No code/product_id column found.");
+        if (iCode < 0 && iPid < 0) throw new Error(_t("No code/product_id column found."));
         const rows = [];
         for (let n = 1; n < lines.length; n++) {
             const cols = split(lines[n]);

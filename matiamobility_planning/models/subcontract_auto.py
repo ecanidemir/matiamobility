@@ -75,6 +75,8 @@ class PurchaseOrderSubcontractAuto(models.Model):
                     ('active', '=', True),
                     ('product_tmpl_id', 'in', tmpl_ids),
                     ('type', '=', 'subcontract'),
+                    ('company_id', 'in',
+                     [False, order.company_id.id]),
                 ])
                 for bom in boms:
                     try:

@@ -6,7 +6,6 @@
  * onExport(sel, withSup, withCost, withCap).
  */
 import { Component, useState } from "@odoo/owl";
-import { _t } from "@web/core/l10n/translation";
 
 export class ExportDialog extends Component {
     static template = "matiamobility_planning.ExportDialog";

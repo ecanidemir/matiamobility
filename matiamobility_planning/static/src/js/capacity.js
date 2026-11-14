@@ -95,10 +95,11 @@ export class CapacityDashboard extends Component {
         return map;
     }
 
-    subCacheKey(prodId, bomQty, parentReq20, parentDynKey) {
+    subCacheKey(prodId, bomQty, parentReq20, parentDynKey, includeTr, includeUsa) {
         const req = parentReq20 === undefined || parentReq20 === null ? "g" : String(Number(parentReq20) || 0);
         const dyn = parentDynKey === undefined || parentDynKey === null ? "g" : String(parentDynKey || "");
-        return prodId + "|" + (bomQty || 1) + "|" + req + "|" + dyn;
+        const scope = (includeTr === undefined ? this.state.include_tr : includeTr) + "/" + (includeUsa === undefined ? this.state.include_usa : includeUsa);
+        return prodId + "|" + (bomQty || 1) + "|" + req + "|" + dyn + "|" + scope;
     }
 
     isCacheValid(key) {
@@ -746,14 +747,14 @@ export class CapacityDashboard extends Component {
 
     buildCapacityPayload() {
         this.applySearchFilter();
-        const headers = ["Part Code", "Part Name"];
-        if (this.state.show_bom_qty) headers.push("Usage Qty");
-        headers.push("On Hand (incl. reserved)");
-        if (this.state.show_reserved) headers.push("Reserved");
-        if (this.state.show_ncr) headers.push("NCR Storage");
-        headers.push("Producible Devices");
-        headers.push("20 Devices Needed");
-        for (const t of this.state.dynamic_targets) headers.push(t + " Devices Needed");
+        const headers = [_t("Part Code"), _t("Part Name")];
+        if (this.state.show_bom_qty) headers.push(_t("Usage Qty"));
+        headers.push(_t("On Hand (incl. reserved)"));
+        if (this.state.show_reserved) headers.push(_t("Reserved"));
+        if (this.state.show_ncr) headers.push(_t("NCR Storage"));
+        headers.push(_t("Producible Devices"));
+        headers.push(_t("20 Devices Needed"));
+        for (const t of this.state.dynamic_targets) headers.push(_t("%s Devices Needed", t));
         const query = (this.state.search || "").toLowerCase().trim();
         let keep = null;
         if (query && this.state.searchDone) {
@@ -779,12 +780,12 @@ export class CapacityDashboard extends Component {
             exportGroups.push({ key: grp.key, title: grp.title, items: grpItems });
         }
         const filterInfo = [];
-        if (this.state.include_tr) filterInfo.push("TR (WHTR/Stock)");
-        if (this.state.include_usa) filterInfo.push("USA (WHUS/Stock)");
+        if (this.state.include_tr) filterInfo.push(_t("TR (WHTR/Stock)"));
+        if (this.state.include_usa) filterInfo.push(_t("USA (WHUS/Stock)"));
         return {
             headers,
             groups: exportGroups,
-            filter_info: filterInfo.join(" + ") + " [On Hand: incl. reserved | Reserved & NCR excluded in capacity]",
+            filter_info: filterInfo.join(" + ") + " " + _t("[On Hand: incl. reserved | Reserved & NCR excluded in capacity]"),
         };
     }
 

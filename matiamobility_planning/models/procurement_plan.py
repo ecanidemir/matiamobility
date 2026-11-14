@@ -19,8 +19,6 @@ from .procurement_helpers import (
     _PLANNING_SLOT_COUNT,
     _planning_can_create_docs,
     _planning_env_sudo,
-    _planning_find_kit_boms,
-    _planning_stock_split,
 )
 
 
