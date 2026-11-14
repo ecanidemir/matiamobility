@@ -5,9 +5,14 @@
 NCR managers can grant/revoke the NCR Reporter right (which also
 covers inspection checks and plans) on internal users — WITHOUT the
 standard Access Rights permission. The toggle runs with sudo and is
-narrowly guarded: the caller must be a manager, and the ONLY group
-ever touched is the reporter group. Manager assignment stays
-exclusively with the system administrator via Settings, Users.
+narrowly guarded: the caller must be a manager or a system
+administrator, and the ONLY group ever touched is the reporter group.
+
+The NCR Manager right is reserved for system administrators
+(``base.group_system``): they can grant/revoke it on the same screen,
+while a manager-only caller keeps the previous behaviour (reporter
+only). Manager assignment via the standard Settings, Users screen is
+unchanged.
 """
 
 from odoo import _, api, fields, models
@@ -15,6 +20,7 @@ from odoo.exceptions import UserError
 
 _REPORTER_XMLID = "matiamobility_qc.group_ncr_user"
 _MANAGER_XMLID = "matiamobility_qc.group_ncr_manager"
+_SYSADMIN_XMLID = "base.group_system"
 
 
 class ResUsersQc(models.Model):
@@ -34,8 +40,8 @@ class ResUsersQc(models.Model):
         string="NCR Manager",
         compute="_compute_x_ncr_flags",
         compute_sudo=True,
-        help="Read-only: managers are assigned only by the system "
-        "administrator in Settings, Users.",
+        help="Read-only: managers are assigned by the system "
+        "administrator, here or in Settings, Users.",
     )
 
     @api.depends_context("uid")
@@ -52,19 +58,43 @@ class ResUsersQc(models.Model):
             user.x_ncr_manager = manager in groups
 
     def _check_qc_user_guard(self):
-        """Enforce the manager-only, reporter-only guard.
+        """Enforce the manager-or-administrator guard for reporter toggles.
 
-        :raises UserError: when the caller is not a manager.
+        System administrators are accepted alongside managers; the toggle
+        itself still touches only the reporter group.
+
+        :raises UserError: when the caller is neither a manager nor a
+            system administrator.
         """
-        if not self.env.user.has_group(_MANAGER_XMLID):
+        user = self.env.user
+        if not (
+            user.has_group(_MANAGER_XMLID) or user.has_group(_SYSADMIN_XMLID)
+        ):
             raise UserError(
                 _(
-                    "Only the NCR Manager group can manage quality users."
+                    "Only the NCR Manager group or the system administrator "
+                    "can manage quality users."
+                )
+            )
+
+    def _check_qc_admin_guard(self):
+        """Enforce the system-administrator-only guard for manager toggles.
+
+        A manager-only caller keeps the previous behaviour (reporter
+        rights only) and is refused here.
+
+        :raises UserError: when the caller is not a system administrator.
+        """
+        if not self.env.user.has_group(_SYSADMIN_XMLID):
+            raise UserError(
+                _(
+                    "Only the system administrator can grant or revoke "
+                    "the NCR Manager right."
                 )
             )
 
     def action_grant_ncr_reporter(self):
-        """Grant the reporter right (manager only, sudo).
+        """Grant the reporter right (manager or administrator, sudo).
 
         Idempotent; managers already carry the right implicitly.
 
@@ -79,7 +109,7 @@ class ResUsersQc(models.Model):
         return True
 
     def action_revoke_ncr_reporter(self):
-        """Revoke the reporter right (manager only, sudo).
+        """Revoke the reporter right (manager or administrator, sudo).
 
         Never touches the manager group: managers keep the right
         through implication, and revoking it is refused explicitly.
@@ -101,4 +131,39 @@ class ResUsersQc(models.Model):
                     )
                 )
             user.sudo().write({"group_ids": [(3, reporter.id)]})
+        return True
+
+    def action_grant_ncr_manager(self):
+        """Grant the manager right (system administrator only, sudo).
+
+        Idempotent; the manager group implies the reporter group.
+
+        :return: True.
+        """
+        self._check_qc_admin_guard()
+        manager = self.env.ref(_MANAGER_XMLID).sudo()
+        for user in self:
+            if user.share:
+                raise UserError(_("Internal users only."))
+            user.sudo().write({"group_ids": [(4, manager.id)]})
+        return True
+
+    def action_revoke_ncr_manager(self):
+        """Revoke the manager right (system administrator only, sudo).
+
+        Steps the user down to reporter instead of removing access
+        entirely: the manager group is removed and the reporter group
+        is kept explicitly.
+
+        :return: True.
+        """
+        self._check_qc_admin_guard()
+        manager = self.env.ref(_MANAGER_XMLID).sudo()
+        reporter = self.env.ref(_REPORTER_XMLID).sudo()
+        for user in self:
+            if user.share:
+                raise UserError(_("Internal users only."))
+            user.sudo().write(
+                {"group_ids": [(3, manager.id), (4, reporter.id)]}
+            )
         return True
