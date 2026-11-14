@@ -10,8 +10,9 @@ change, after closing nothing can change — not even for managers.
 A correction needs a new NCR, so history stays intact. Each approval
 stamps who/when (submitted/decided/closed). Every transition and every
 required field is enforced server-side, so UI/view rules cannot be
-bypassed via RPC. Migrated history (context flag ``ncr_migration``)
-is exempt: the 15-imported closed records keep their history.
+bypassed via RPC. Migrated history is exempt only through the trusted
+migration token (``ncr_migration`` plus superuser or system admin);
+a bare context flag grants nothing.
 """
 
 import logging
@@ -22,7 +23,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare
 
 from ..ncr_location import resolve_ncr_location
-from ..ncr_stock import stocked_product_ids
+from ..ncr_stock import is_trusted_migration, stocked_product_ids
 
 _logger = logging.getLogger(__name__)
 
@@ -679,16 +680,17 @@ class Ncr(models.Model):
         """Re-derive the header source location from the current lines.
 
         Called after batch line changes in draft (plain context only;
-        button, split, removed-part, and migration flows set the header
-        explicitly and skip this). Closed phases never reach here:
+        button, split, removed-part, and trusted migration flows set the
+        header explicitly and skip this. Closed phases never reach here:
         lines are immutable outside draft.
 
         :return: None.
         """
+        if is_trusted_migration(self.env):
+            return
         if any(
             self.env.context.get(flag)
             for flag in (
-                "ncr_migration",
                 "ncr_split",
                 "ncr_part",
                 "ncr_from_button",
@@ -795,16 +797,19 @@ class Ncr(models.Model):
         """Assign the NCR sequence on creation; new records start as draft.
 
         The state machine lives in :meth:`write`; direct creation with a
-        non-draft state is only allowed for the legacy migration (context
-        flag ``ncr_migration``), which rebuilds history without stock moves.
+        non-draft state is only allowed for the trusted migration
+        (superuser or system admin plus the ``ncr_migration`` flag) and
+        for split children (manager split wizard), which rebuild history
+        without stock moves.
 
         :param vals_list: list of value dicts.
-        :raises UserError: when a non-draft state is set without the
-            migration flag.
+        :raises UserError: when a non-draft state is set without a
+            trusted path.
         :return: created recordset.
         """
+        trusted_migration = is_trusted_migration(self.env)
         for vals in vals_list:
-            if not self.env.context.get("ncr_migration"):
+            if not trusted_migration:
                 self._check_create_lines_single_product(
                     vals.get("line_ids")
                 )
@@ -849,7 +854,7 @@ class Ncr(models.Model):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     self._ncr_sequence_code(vals)
                 ) or _("New")
-            migration = self.env.context.get("ncr_migration")
+            migration = trusted_migration
             split_child = (
                 self.env.context.get("ncr_split") and vals.get("parent_id")
             )
@@ -861,6 +866,9 @@ class Ncr(models.Model):
                     not split_parent.exists()
                     or split_parent.state != "submitted"
                     or split_parent.parent_id
+                    or not self.env.user.has_group(
+                        "matiamobility_qc.group_ncr_manager"
+                    )
                 ):
                     split_child = False
             if vals.get("track_stock") is False and not (
@@ -887,6 +895,41 @@ class Ncr(models.Model):
                             "their parent."
                         )
                     )
+                if self.env.context.get("ncr_from_button"):
+                    # The button flow links the source document, so the
+                    # link must belong to the NCR company; otherwise a
+                    # forged context could attach a foreign transfer or
+                    # order to this NCR.
+                    if vals.get("picking_id"):
+                        picking = self.env["stock.picking"].browse(
+                            vals["picking_id"]
+                        )
+                        if (
+                            picking.exists()
+                            and picking.company_id
+                            and picking.company_id.id != company.id
+                        ):
+                            raise UserError(
+                                _(
+                                    "The source transfer belongs to another "
+                                    "company."
+                                )
+                            )
+                    if vals.get("production_id"):
+                        production = self.env["mrp.production"].browse(
+                            vals["production_id"]
+                        )
+                        if (
+                            production.exists()
+                            and production.company_id
+                            and production.company_id.id != company.id
+                        ):
+                            raise UserError(
+                                _(
+                                    "The source manufacturing order belongs "
+                                    "to another company."
+                                )
+                            )
                 if not any(
                     self.env.context.get(flag)
                     for flag in ("ncr_part", "ncr_from_button")
@@ -1010,8 +1053,8 @@ class Ncr(models.Model):
     # evaluation/decision lock at closing — except the rework verification
     # trio, which the closer fills while the record is decided. Closed and
     # cancelled records are fully immutable (archive flag excepted).
-    # Every rule below applies to managers too; only the ncr_migration
-    # context (history rebuild) bypasses them.
+    # Every rule below applies to managers too; only the trusted migration
+    # token (superuser or system admin plus ``ncr_migration``) bypasses them.
     _PHASE1_FIELDS = frozenset(
         {
             "spec_not_met",
@@ -1034,6 +1077,8 @@ class Ncr(models.Model):
             "qc_check_id",
             "vendor_id",
             "supplier_related",
+            "segregated",
+            "track_stock",
         }
     )
     _PHASE2_FIELDS = frozenset(
@@ -1070,6 +1115,7 @@ class Ncr(models.Model):
             "rework_instructions",
             "rework_adverse_effect",
             "linked_mo_id",
+            "rework_round",
         }
     )
     # Filled by the closer while decided; locked once closed.
@@ -1090,7 +1136,7 @@ class Ncr(models.Model):
     # -- Transition guard ---------------------------------------------------------
     _TRANSITIONS = {
         "draft": ("submitted", "cancelled"),
-        "submitted": ("decided",),
+        "submitted": ("decided", "cancelled"),
         "decided": ("closed",),
         "closed": (),
         "cancelled": (),
@@ -1135,6 +1181,23 @@ class Ncr(models.Model):
                         ncr=self.name,
                     )
                 )
+        # Rework-round reset runs on a decided rework NCR via its own
+        # button; it touches phase-3 fields by design, so it is exempt
+        # from the decided lock below (targeted guard in write() still
+        # verifies manager, state, decision, and failed verdict).
+        if (
+            self.env.context.get("ncr_rework_round")
+            and self.state == "decided"
+            and changed
+            <= {
+                "rework_round",
+                "rework_verification",
+                "rework_verified_by",
+                "rework_verify_date",
+                "rework_verdict",
+            }
+        ):
+            return
         if self.state == "draft":
             if changed & (self._PHASE2_FIELDS | self._PHASE3_FIELDS):
                 raise UserError(
@@ -1254,20 +1317,68 @@ class Ncr(models.Model):
     def write(self, vals):
         """Enforce the phased flow, required fields, and group rights.
 
-        Skipped entirely when the ``ncr_migration`` context flag is set
-        (data migrations run group-less, so the manager check would fail).
+        Only the trusted migration token (superuser or system admin plus
+        the ``ncr_migration`` flag) skips these guards; a bare context
+        flag from RPC grants nothing. Every internal flow (buttons,
+        split, removed-part follow-ups, source sync, execution stamps,
+        rework rounds) is re-verified here by group, state, and content,
+        so forging the context cannot skip a gate.
 
         :param vals: values to write.
         :raises UserError: on illegal transition, locked-phase edit,
             missing data, or insufficient rights.
         :return: True.
         """
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return super().write(vals)
-        if "track_stock" in vals and not self.env.context.get("ncr_part"):
+        if "track_stock" in vals:
             raise UserError(
                 _("Stock tracking cannot be changed by hand.")
             )
+        if "return_picking_id" in vals:
+            if not (
+                self.env.context.get("ncr_execution")
+                and self.env.user.has_group(
+                    "matiamobility_qc.group_ncr_manager"
+                )
+            ):
+                raise UserError(
+                    _(
+                        "The disposition transfer is created by the decision; "
+                        "it cannot be changed by hand."
+                    )
+                )
+        if "rework_round" in vals:
+            if not (
+                self.env.context.get("ncr_rework_round")
+                and self.env.user.has_group(
+                    "matiamobility_qc.group_ncr_manager"
+                )
+            ):
+                raise UserError(
+                    _(
+                        "Rework rounds can only be started by the rework "
+                        "round button."
+                    )
+                )
+        if "segregated" in vals:
+            for rec in self:
+                new_val = vals["segregated"]
+                if rec.segregated and not new_val:
+                    raise UserError(
+                        _(
+                            "Segregation of %(ncr)s cannot be unticked by "
+                            "hand; cancel the NCR to move the quantity back.",
+                            ncr=rec.name,
+                        )
+                    )
+                if not rec.segregated and new_val and rec.state != "draft":
+                    raise UserError(
+                        _(
+                            "Segregation of %(ncr)s can only be set on a draft.",
+                            ncr=rec.name,
+                        )
+                    )
         if set(vals) & {"source_type", "picking_id", "production_id"}:
             raise UserError(
                 _(
@@ -1276,18 +1387,39 @@ class Ncr(models.Model):
                     "set or changed by hand."
                 )
             )
-        if "source_location_id" in vals and not self.env.context.get(
-            "ncr_sync_source"
-        ):
-            raise UserError(
-                _(
-                    "The source location is derived from the affected "
-                    "batches; it cannot be changed by hand."
+        if "source_location_id" in vals:
+            if not self.env.context.get("ncr_sync_source"):
+                raise UserError(
+                    _(
+                        "The source location is derived from the affected "
+                        "batches; it cannot be changed by hand."
+                    )
                 )
-            )
-        if set(vals) & {"company_id", "warehouse_id"} and not self.env.context.get(
-            "ncr_migration"
-        ):
+            for rec in self:
+                if rec.state != "draft":
+                    raise UserError(
+                        _(
+                            "The source location is derived from the affected "
+                            "batches; it cannot be changed by hand."
+                        )
+                    )
+                allowed = set(
+                    rec.line_ids.mapped("origin_location_id").ids
+                )
+                if (
+                    rec.warehouse_id
+                    and rec.warehouse_id.exists()
+                    and rec.warehouse_id.lot_stock_id
+                ):
+                    allowed.add(rec.warehouse_id.lot_stock_id.id)
+                if vals["source_location_id"] not in allowed:
+                    raise UserError(
+                        _(
+                            "The source location is derived from the affected "
+                            "batches; it cannot be changed by hand."
+                        )
+                    )
+        if set(vals) & {"company_id", "warehouse_id"}:
             raise UserError(
                 _(
                     "Company and warehouse are set automatically from your "
@@ -1554,6 +1686,17 @@ class Ncr(models.Model):
                 need("external_party_note", _("External Party Notification Notes"))
             if val("regulatory_reporting"):
                 need("regulatory_ref", _("Regulatory Reference"))
+            if not self._has_m2m_value(
+                "containment_actions", vals
+            ) and not val("segregated"):
+                raise UserError(
+                    _(
+                        "Before deciding, record containment: add at least "
+                        "one containment action or confirm segregation."
+                    )
+                )
+            if val("track_stock"):
+                self._check_ncr_stock()
             # CAPA columns are dormant history (see field note); no gate.
             decision = val("decision")
             if self.child_ids and decision != "split":
@@ -1570,6 +1713,7 @@ class Ncr(models.Model):
                         _("A child NCR cannot be split again.")
                     )
                 need("decision_note", _("Disposition Rationale"))
+                self._check_split_ready()
                 if not val("child_ids"):
                     raise UserError(
                         _(
@@ -1592,6 +1736,14 @@ class Ncr(models.Model):
                     raise UserError(
                         _(
                             "Concession must be approved by an NCR Manager."
+                        )
+                    )
+                decider = val_id("decider_id") or self.env.user.id
+                if val_id("concession_approved_by") == decider:
+                    raise UserError(
+                        _(
+                            "The concession approver must differ from the "
+                            "decision maker (independence)."
                         )
                     )
                 if not val("customer_regulatory_ok"):
@@ -1620,11 +1772,38 @@ class Ncr(models.Model):
                     _("Vendor return requires a vendor to be set.")
                 )
         elif target == "closed":
+            need("decision", _("Disposition"))
+            decision = val("decision")
+            if decision == "split":
+                self._close_split()
+            elif val("track_stock"):
+                if decision in (
+                    "return_stock",
+                    "conditional_accept",
+                    "rework",
+                    "vendor_return",
+                ):
+                    self._check_close_execution()
+                elif decision == "scrap":
+                    self._check_close_scrap()
+                else:
+                    raise UserError(_("No disposition set; cannot close."))
             if val("decision") == "rework":
                 need("rework_verification", _("Re-Verification Findings"))
                 need("rework_verified_by", _("Re-Verified By"))
                 need("rework_verify_date", _("Re-Verification Date"))
                 need("rework_verdict", _("Re-Verification Verdict"))
+                verifier = self.env["res.users"].sudo().browse(
+                    val_id("rework_verified_by")
+                )
+                if not verifier.exists() or not verifier.has_group(
+                    "matiamobility_qc.group_ncr_manager"
+                ):
+                    raise UserError(
+                        _(
+                            "Re-verification must be done by an NCR Manager."
+                        )
+                    )
                 if val_id("rework_verified_by") and val_id(
                     "decider_id"
                 ) and val_id("rework_verified_by") == val_id("decider_id"):
@@ -1662,6 +1841,8 @@ class Ncr(models.Model):
                                 jobs=", ".join(round_jobs.mapped("name")),
                             )
                         )
+        elif target == "cancelled":
+            self._check_cancel_reversal()
 
     # -- Split NCRs ---------------------------------------------------------------
     @staticmethod
@@ -1732,6 +1913,8 @@ class Ncr(models.Model):
 
         Splitting copies them into the children, so they must be final
         (the same gates the decision would require, minus the decision).
+        Containment needs at least one tag or a confirmed segregation,
+        mirroring the decide gate.
 
         :raises UserError: listing the missing fields.
         """
@@ -1774,6 +1957,8 @@ class Ncr(models.Model):
                 missing.append(_("External Party Notification Notes"))
         if self.regulatory_reporting and not self.regulatory_ref:
             missing.append(_("Regulatory Reference"))
+        if not self.containment_actions and not self.segregated:
+            missing.append(_("Containment Actions"))
         if missing:
             raise UserError(
                 _("Before splitting, fill in: %(fields)s.",
@@ -2012,9 +2197,12 @@ class Ncr(models.Model):
         return True
 
     def action_cancel(self):
-        """Cancel a draft and move the quantity back to source.
+        """Cancel a draft or submitted NCR and move the quantity back.
 
         Stock-free follow-ups (removed part) have nothing to move back.
+        Submitted NCRs return to cancelled the same way as drafts; the
+        ``cancelled`` gate in :meth:`write` verifies the reversal, so a
+        forged cancel without the moves is rejected.
 
         :return: True.
         """
@@ -2076,6 +2264,99 @@ class Ncr(models.Model):
                         avail=available,
                         product=line.product_id.display_name,
                         ncr=self.name,
+                    )
+                )
+
+    def _check_close_execution(self):
+        """Require the disposition transfer to be completed before closing.
+
+        Runs in the ``closed`` gate (``write()``), so a forged close
+        without the button's completion step is rejected with the same
+        message as the button path.
+
+        :raises UserError: when the transfer is missing or not done.
+        """
+        self.ensure_one()
+        picking = self.return_picking_id
+        if not picking.exists():
+            raise UserError(
+                _(
+                    "No disposition transfer on %(ncr)s; record the decision "
+                    "again.",
+                    ncr=self.name,
+                )
+            )
+        if picking.state != "done":
+            raise UserError(
+                _(
+                    "Disposition transfer %(picking)s must be completed in "
+                    "Inventory before closing %(ncr)s.",
+                    picking=picking.name,
+                    ncr=self.name,
+                )
+            )
+
+    def _check_close_scrap(self):
+        """Require every batch scrap order to be done before closing.
+
+        Runs in the ``closed`` gate (``write()``), mirroring the button
+        path so a forged close cannot skip scrapping.
+
+        :raises UserError: when a scrap order is missing or not done.
+        """
+        self.ensure_one()
+        for line in self.line_ids:
+            scrap = line.scrap_id
+            if not scrap.exists():
+                raise UserError(
+                    _(
+                        "No scrap order for %(product)s on %(ncr)s; record "
+                        "the decision again.",
+                        product=line.product_id.display_name,
+                        ncr=self.name,
+                    )
+                )
+            if scrap.state != "done":
+                raise UserError(
+                    _(
+                        "Scrap %(scrap)s must be validated before closing "
+                        "%(ncr)s.",
+                        scrap=scrap.name,
+                        ncr=self.name,
+                    )
+                )
+
+    def _check_cancel_reversal(self):
+        """Require the segregated quantity to be moved back before cancel.
+
+        Runs in the ``cancelled`` gate (``write()``). The cancel button
+        moves every batch back first; a forged cancel without those moves
+        still finds stock in the NCR location and is rejected here.
+
+        :raises UserError: when NCR-location stock remains.
+        """
+        self.ensure_one()
+        if not self.track_stock or not self.segregated:
+            return
+        quant_model = self.env["stock.quant"]
+        for line in self.line_ids:
+            domain = [
+                ("product_id", "=", line.product_id.id),
+                ("location_id", "=", self.ncr_location_id.id),
+            ]
+            if line.lot_id:
+                domain.append(("lot_id", "=", line.lot_id.id))
+            remaining = sum(
+                quant.quantity - quant.reserved_quantity
+                for quant in quant_model.search(domain)
+            )
+            if remaining > 0:
+                raise UserError(
+                    _(
+                        "NCR location still holds %(qty)s of %(product)s; "
+                        "cancel through the button so the quantity moves back.",
+                        qty=remaining,
+                        product=line.product_id.display_name,
                     )
                 )
 
@@ -2323,7 +2604,7 @@ class Ncr(models.Model):
                     jobs=", ".join(open_jobs.mapped("name")),
                 )
             )
-        self.write(
+        self.with_context(ncr_rework_round=True).write(
             {
                 "rework_round": self.rework_round + 1,
                 "rework_verification": False,

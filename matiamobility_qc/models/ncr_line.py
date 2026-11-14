@@ -15,6 +15,7 @@ from odoo.exceptions import UserError, ValidationError
 
 from ..ncr_stock import (
     available_qty_at,
+    is_trusted_migration,
     stocked_location_ids,
     stocked_lot_ids,
 )
@@ -324,6 +325,10 @@ class NcrLine(models.Model):
 
         Children are born submitted with their description already locked,
         so the plain draft-only rule would block their creation.
+        Narrowly scoped: split context plus NCR Manager. Forged
+        contexts cannot add lines to a submitted parent: the
+        creation path below additionally requires a submitted child
+        NCR (``parent_id`` set).
 
         :return: True when a manager builds lines under the split context.
         """
@@ -346,12 +351,29 @@ class NcrLine(models.Model):
         :raises UserError: when the parent NCR is not a draft.
         :return: created recordset.
         """
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return super().create(vals_list)
         self._check_single_product_create(vals_list)
         if self._is_split_create():
             # Split children are born submitted with a locked description;
-            # the manager-only wizard verified everything already.
+            # the manager-only wizard verified everything already. A
+            # forged split context on a submitted parent is rejected:
+            # split lines belong to children (parent link set) only.
+            for vals in vals_list:
+                parent = self.env["matiamobility.ncr"].browse(
+                    vals.get("ncr_id")
+                )
+                if (
+                    not parent.exists()
+                    or parent.state != "submitted"
+                    or not parent.parent_id
+                ):
+                    raise UserError(
+                        _(
+                            "Split lines can only be created on a submitted "
+                            "child NCR."
+                        )
+                    )
             return super().create(vals_list)
         plain = not any(
             self.env.context.get(flag)
@@ -391,7 +413,7 @@ class NcrLine(models.Model):
         :raises UserError: when the parent NCR is not a draft.
         :return: True.
         """
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return super().write(vals)
         for line in self:
             if line.ncr_id.state == "draft":
@@ -400,6 +422,7 @@ class NcrLine(models.Model):
                 line.ncr_id.state in ("submitted", "decided")
                 and self._is_closing_docs_write(vals)
             ):
+                line._check_closing_docs_link(vals)
                 continue
             raise UserError(
                 _("Lines can only change while the NCR is a draft.")
@@ -407,16 +430,12 @@ class NcrLine(models.Model):
         if "product_id" in vals or "ncr_id" in vals:
             self._check_single_product_write(vals)
         res = super().write(vals)
-        if any(
-            self.env.context.get(flag)
-            for flag in (
-                "ncr_split",
-                "ncr_part",
-                "ncr_from_button",
-                "ncr_execution",
-            )
-        ):
-            return res
+        # Availability is always re-verified on draft edits, whatever
+        # the context claims: split children are submitted (never
+        # draft), execution writes touch closing documents only, and
+        # button/part flows carry their own checks. A forged context
+        # therefore cannot smuggle an over-quantity batch past this
+        # point (the decide gate re-checks NCR-location stock anyway).
         if all(line.ncr_id.state == "draft" for line in self):
             if set(vals) & {
                 "product_id",
@@ -523,6 +542,43 @@ class NcrLine(models.Model):
         parents._sync_source_location()
         return res
 
+    def _check_closing_docs_link(self, vals):
+        """Verify an execution write links this batch's own documents.
+
+        The manager execution context alone could otherwise stamp an
+        unrelated move or scrap order onto the batch. The linked
+        document must carry this batch's product out of this
+        NCR's location.
+
+        :param vals: values being written.
+        :raises UserError: when the linked document belongs elsewhere.
+        """
+        self.ensure_one()
+        if vals.get("closing_move_id"):
+            move = self.env["stock.move"].browse(vals["closing_move_id"])
+            if (
+                not move.exists()
+                or move.product_id != self.product_id
+                or move.location_id != self.ncr_id.ncr_location_id
+            ):
+                raise UserError(
+                    _(
+                        "The disposition move does not belong to this batch."
+                    )
+                )
+        if vals.get("scrap_id"):
+            scrap = self.env["stock.scrap"].browse(vals["scrap_id"])
+            if (
+                not scrap.exists()
+                or scrap.product_id != self.product_id
+                or scrap.location_id != self.ncr_id.ncr_location_id
+            ):
+                raise UserError(
+                    _(
+                        "The scrap order does not belong to this batch."
+                    )
+                )
+
     def _check_availability(self):
         """Verify the batch quantity exists at the origin location.
 
@@ -559,7 +615,7 @@ class NcrLine(models.Model):
 
         :raises UserError: when the parent NCR is not a draft.
         """
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return
         if any(line.ncr_id.state != "draft" for line in self):
             raise UserError(

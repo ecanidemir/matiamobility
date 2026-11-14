@@ -14,6 +14,8 @@ after its current-round jobs are done and the re-verification passes.
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from ..ncr_stock import is_trusted_migration
+
 
 class NcrRework(models.Model):
     """One rework execution for a single batch (and round)."""
@@ -170,7 +172,7 @@ class NcrRework(models.Model):
             a non-manager creates a job.
         :return: created recordset.
         """
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return super().create(vals_list)
         if not self.env.user.has_group(
             "matiamobility_qc.group_ncr_manager"
@@ -201,12 +203,19 @@ class NcrRework(models.Model):
     def write(self, vals):
         """Enforce job rights, state machine, and start-locks.
 
+        Only the trusted migration token (superuser or system admin
+        plus the ``ncr_migration`` flag) skips these guards; a bare
+        context flag grants nothing. Every button writes its own
+        exact flag (start/finish/cancel), and finishing re-verifies
+        manpower, consumption, stock, and follow-ups in :meth:`write`,
+        so a forged context cannot finish a half-ready job.
+
         :param vals: values to write.
         :raises UserError: on illegal transition, locked edit, or
             insufficient rights.
         :return: True.
         """
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return super().write(vals)
         manager = self.env.user.has_group(
             "matiamobility_qc.group_ncr_manager"
@@ -245,9 +254,14 @@ class NcrRework(models.Model):
                             job=job.name,
                         )
                     )
+                expected_button = {
+                    "in_progress": "start",
+                    "done": "finish",
+                    "cancelled": "cancel",
+                }.get(target)
                 if (
                     self.env.context.get("ncr_job_button")
-                    not in ("start", "finish", "cancel")
+                    != expected_button
                 ):
                     raise UserError(
                         _(
@@ -255,6 +269,8 @@ class NcrRework(models.Model):
                             job=job.name,
                         )
                     )
+                if target == "done":
+                    job._check_finish_ready(vals)
             elif job.state != "open" and set(vals) & self._LOCKED_AFTER_START:
                 raise UserError(
                     _(
@@ -264,6 +280,61 @@ class NcrRework(models.Model):
                     )
                 )
         return super().write(vals)
+
+    def _check_finish_ready(self, vals):
+        """Re-verify finish conditions inside the ``done`` write.
+
+        The finish button checks manpower, consumption, stock, and
+        follow-ups before writing ``done``; this gate repeats the same
+        checks on the stored record, so a forged ``finish`` context
+        over RPC cannot close a half-ready job. Execution itself
+        stays in :meth:`action_finish` (moves are already done when
+        this gate runs).
+
+        :param vals: values being written.
+        :raises UserError: on missing data, missing moves, or short stock.
+        """
+        self.ensure_one()
+        operator = vals.get("operator_id", self.operator_id.id or False)
+        if not operator:
+            raise UserError(
+                _("Set the technician of %s first.", self.name)
+            )
+        labor = vals.get("labor_hours", self.labor_hours or False)
+        if not labor:
+            raise UserError(
+                _("Enter the labor hours of %s first.", self.name)
+            )
+        note = vals.get("work_note", self.work_note or False)
+        if not note:
+            raise UserError(
+                _("Describe the work result of %s first.", self.name)
+            )
+        if not self.consumption_ids:
+            return
+        for line in self.consumption_ids:
+            line._check_complete()
+        self._check_consumption_stock()
+        for line in self.consumption_ids:
+            if not line.move_id.exists() or line.move_id.state != "done":
+                raise UserError(
+                    _(
+                        "Consumption of %(product)s is not executed yet; "
+                        "finish through the button of %(job)s.",
+                        product=line.product_id.display_name,
+                        job=self.name,
+                    )
+                )
+            if line.removed_mode == "ncr" and not line.child_ncr_id:
+                raise UserError(
+                    _(
+                        "The follow-up NCR for %(product)s is missing; "
+                        "finish through the button of %(job)s.",
+                        product=(line.removed_product_id.display_name
+                                 or line.product_id.display_name),
+                        job=self.name,
+                    )
+                )
 
     def _check_manpower(self):
         """Ensure technician, labor, and work result are recorded.
@@ -612,7 +683,7 @@ class NcrReworkLine(models.Model):
         :param vals_list: list of value dicts.
         :return: created recordset.
         """
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return super().create(vals_list)
         for vals in vals_list:
             job = self.env["matiamobility.ncr.rework"].browse(
@@ -634,7 +705,7 @@ class NcrReworkLine(models.Model):
         :param vals: values to write.
         :return: True.
         """
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return super().write(vals)
         self._check_job_open()
         return super().write(vals)
@@ -645,7 +716,7 @@ class NcrReworkLine(models.Model):
 
         :raises UserError: when the parent job is not open.
         """
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return
         if any(line.job_id.state not in ("open", "in_progress") for line in self):
             raise UserError(

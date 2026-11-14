@@ -9,6 +9,8 @@ history (chatter posts) is always kept.
 
 from odoo import _, api, models
 
+from ..ncr_stock import is_trusted_migration
+
 
 class NcrNotify(models.Model):
     """Notification helper mixed into the NCR."""
@@ -102,7 +104,7 @@ class NcrReworkNotify(models.Model):
         :return: created recordset.
         """
         jobs = super().create(vals_list)
-        if self.env.context.get("ncr_migration"):
+        if is_trusted_migration(self.env):
             return jobs
         for job in jobs:
             if job.operator_id and job.state in ("open", "in_progress"):
@@ -121,9 +123,7 @@ class NcrReworkNotify(models.Model):
         :return: True.
         """
         result = super().write(vals)
-        if "operator_id" in vals and not self.env.context.get(
-            "ncr_migration"
-        ):
+        if "operator_id" in vals and not is_trusted_migration(self.env):
             for job in self:
                 if job.operator_id and job.state in (
                     "open",

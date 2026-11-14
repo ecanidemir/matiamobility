@@ -26,6 +26,32 @@ SPARE_NAME_PART = "Spare"
 """Name part marking a spare-parts location inside a warehouse."""
 
 
+def is_trusted_migration(env):
+    """Check whether the migration bypass may apply (server-side token).
+
+    The ``ncr_migration`` context flag alone is client-controllable (any
+    RPC caller can set it), so it grants nothing by itself. Migration
+    history stays transportable through trusted channels only:
+    superuser mode (shell, post-migrate, sudo server actions) or a
+    system administrator (Settings access). Reporters and NCR managers
+    cannot forge it.
+
+    :param env: Odoo environment.
+    :return: True only with the flag plus a trusted user.
+    """
+    if not env.context.get("ncr_migration"):
+        return False
+    try:
+        if env.su:
+            return True
+    except Exception:
+        pass
+    try:
+        return bool(env.user.has_group("base.group_system"))
+    except Exception:
+        return False
+
+
 def _loc_cname(location):
     """Return the location path with fallback (planning count-sheet rule).
 

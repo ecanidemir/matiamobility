@@ -4540,3 +4540,93 @@ msgstr "Parti %(n)s: Kaynak lokasyon zorunlu, miktarın alındığı rafı seçi
 #: code:addons/matiamobility_qc/static/src/js/ncr_form.js:0
 msgid "Cannot save"
 msgstr "Kaydedilemez"
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The disposition transfer is created by the decision; it cannot be changed by hand."
+msgstr "Bertaraf transferi kararla oluşturulur; elle değiştirilemez."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Rework rounds can only be started by the rework round button."
+msgstr "Tamir turları yalnızca tamir turu düğmesiyle başlatılabilir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Segregation of %(ncr)s cannot be unticked by hand; cancel the NCR to move the quantity back."
+msgstr "Ayrım işareti %(ncr)s kaydında elle kaldırılamaz; miktarın geri alınması için NCR'yi iptal edin."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Segregation of %(ncr)s can only be set on a draft."
+msgstr "Ayrım yalnızca taslakta işaretlenebilir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The source transfer belongs to another company."
+msgstr "Kaynak transfer başka bir şirkete ait."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The source manufacturing order belongs to another company."
+msgstr "Kaynak üretim emri başka bir şirkete ait."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Before deciding, record containment: add at least one containment action or confirm segregation."
+msgstr "Karar vermeden önce muhafazayı kaydedin: en az bir muhafaza aksiyonu ekleyin veya ayrımı teyit edin."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The concession approver must differ from the decision maker (independence)."
+msgstr "Tavizi onaylayan, karar verenden farklı olmalıdır (bağımsızlık)."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Disposition transfer %(picking)s must be completed in Inventory before closing %(ncr)s."
+msgstr "Kapanıştan önce bertaraf transferi %(picking)s Envanter'de tamamlanmalıdır (%(ncr)s)."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No scrap order for %(product)s on %(ncr)s; record the decision again."
+msgstr "%(ncr)s kaydında %(product)s için hurda emri yok; kararı yeniden kaydedin."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Scrap %(scrap)s must be validated before closing %(ncr)s."
+msgstr "Kapanıştan önce hurda %(scrap)s onaylanmalıdır (%(ncr)s)."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR location still holds %(qty)s of %(product)s; cancel through the button so the quantity moves back."
+msgstr "NCR konumu hâlâ %(qty)s %(product)s tutuyor; miktarın geri alınması için düğmeyle iptal edin."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Re-verification must be done by an NCR Manager."
+msgstr "Yeniden doğrulama bir NCR Yöneticisi tarafından yapılmalıdır."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "Split lines can only be created on a submitted child NCR."
+msgstr "Bölme satırları yalnızca gönderilmiş alt NCR'de oluşturulabilir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "The disposition move does not belong to this batch."
+msgstr "Bertaraf hareketi bu partiye ait değil."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "The scrap order does not belong to this batch."
+msgstr "Hurda emri bu partiye ait değil."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Consumption of %(product)s is not executed yet; finish through the button of %(job)s."
+msgstr "%(product)s tüketimi henüz gerçekleşmedi; %(job)s düğmesiyle bitirin."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "The follow-up NCR for %(product)s is missing; finish through the button of %(job)s."
+msgstr "%(product)s için takip NCR'si eksik; %(job)s düğmesiyle bitirin."
