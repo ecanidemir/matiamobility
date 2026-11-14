@@ -59,7 +59,8 @@
         <field name="name">Users</field>
         <field name="res_model">res.users</field>
         <field name="view_mode">list,form</field>
-        <field name="view_ids" eval="[(5,), (0, 0, {'view_mode': 'list', 'view_id': ref('view_qc_user_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_qc_user_form')}), (0, 0, {'view_mode': 'search', 'view_id': ref('view_qc_user_search')})]"/>
+        <field name="view_ids" eval="[(5,), (0, 0, {'view_mode': 'list', 'view_id': ref('view_qc_user_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_qc_user_form')})]"/>
+        <field name="search_view_id" ref="view_qc_user_search"/>
         <field name="domain">[('share', '=', False)]</field>
     </record>
 
