@@ -4090,6 +4090,18 @@ msgid "The source location is derived from the affected batches; it cannot be ch
 msgstr "Kaynak lokasyon, etkilenen partilerden otomatik türetilir; elle değiştirilemez."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The NCR location could not be resolved for this warehouse; ask your administrator to check the warehouse locations."
+msgstr "Bu depo için NCR lokasyonu çözülemedi; depo lokasyonlarını kontrol etmesi için yöneticinize danışın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The source location could not be derived: add a batch line with a source location first, or ask your administrator to check the stock location of warehouse %(warehouse)s."
+msgstr "Kaynak lokasyon türetilemedi: önce kaynak lokasyonlu bir ürün satırı ekleyin veya %(warehouse)s deposunun stok lokasyonunu kontrol etmesi için yöneticinize danışın."
+
+#. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_notify_rule
 msgid "NCR Notification Rule"
 msgstr "NCR Bildirim Kuralı"

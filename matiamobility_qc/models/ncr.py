@@ -754,6 +754,18 @@ class Ncr(models.Model):
                 vals["ncr_location_id"] = resolve_ncr_location(
                     self.env, warehouse
                 ).id
+            if not vals.get("ncr_location_id"):
+                # The NCR location is system-resolved (never typed by the
+                # user and no longer shown on the form), so a missing value
+                # here means warehouse setup trouble, not user input: say
+                # exactly that instead of a generic database error.
+                raise UserError(
+                    _(
+                        "The NCR location could not be resolved for this "
+                        "warehouse; ask your administrator to check the "
+                        "warehouse locations.",
+                    )
+                )
             if vals.get("name", _("New")) == _("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     self._ncr_sequence_code(vals)
@@ -829,6 +841,23 @@ class Ncr(models.Model):
                     vals["source_location_id"] = self._derive_source_location_id(
                         warehouse, vals.get("line_ids")
                     )
+                    if not vals.get("source_location_id"):
+                        # Same rule as the NCR location above: name the exact
+                        # problem (no batch line to derive from and no
+                        # warehouse stock fallback) instead of a generic
+                        # database error.
+                        raise UserError(
+                            _(
+                                "The source location could not be derived: "
+                                "add a batch line with a source location "
+                                "first, or ask your administrator to check "
+                                "the stock location of warehouse "
+                                "%(warehouse)s.",
+                                warehouse=warehouse.display_name
+                                if warehouse.exists()
+                                else company.display_name,
+                            )
+                        )
                 if (
                     vals.get("vendor_id")
                     and "supplier_related" in vals

@@ -55,7 +55,6 @@
                             <field name="supplier_related"/>
                             <label for="vendor_id" class="matia-ncr-gate matia-ncr-gate-vendor" invisible="not supplier_related"/>
                             <field name="vendor_id" nolabel="1" invisible="not supplier_related" required="supplier_related"/>
-                            <field name="ncr_location_id"/>
                             <field name="available_product_ids" invisible="1"/>
                             <field name="parent_id" invisible="not parent_id"/>
                         </group>
