@@ -3,14 +3,21 @@ import { registry } from "@web/core/registry";
 import { FormController } from "@web/views/form/form_controller";
 import { formView } from "@web/views/form/form_view";
 
-// Submit-gate label marks for the NCR form.
+// Submit-gate marks for the NCR form, painted with the Inspection Plan
+// mechanism (standard required fields on the plan page need no custom code:
+// core field.js `fieldVisualFeedback` + form_label.js add the core
+// `o_field_invalid` class to BOTH the field widget and its label on a failed
+// Save, and core fields.scss paints the danger border + danger label text).
 //
-// The gate itself stays server-side (ncr.py _check_state_requirements raises
-// one UserError naming every missing item, and draft Save never blocks).
-// This controller only colors the picture: every submit-gate label carries
-// the gate color from the arch (matia-ncr-gate), and the labels that are
-// still empty additionally get matia-ncr-missing (ncr_form.scss), so filled
-// items fall back to the gate color on the next form update.
+// The NCR draft MUST stay saveable (the submit-time server gate enforces the
+// items with one message), so real `required=` cannot be used. This controller
+// mirrors the CORE VISUAL ONLY: for each still-empty gate item it adds the
+// core `o_field_invalid` class to the label (`.matia-ncr-gate-<key>`, which
+// always carries `o_form_label`) and to the field widget
+// (`div.o_field_widget[name=...]`), so empty items look exactly like an
+// invalid required field on the plan page. Filled items carry no extra class
+// (plain labels, like the plan page). Enforcement stays server-side
+// (ncr.py _check_state_requirements); draft Save never blocks.
 //
 // The check mirrors the server gate at header level only: lot tracking of
 // each batch line is NOT evaluated here (the product's tracking flag is not
@@ -18,19 +25,34 @@ import { formView } from "@web/views/form/form_view";
 // fails to read, the marks are skipped and the form keeps working: visuals
 // never block the record.
 const GATE_MARKS = [
-    { key: "severity", isMissing: (data) => !data.severity },
+    {
+        key: "severity",
+        field: "severity",
+        isMissing: (data) => !data.severity,
+    },
     {
         key: "spec",
+        field: "spec_not_met",
         isMissing: (data) => !(data.spec_not_met && data.spec_not_met.trim()),
     },
     {
         key: "categories",
+        field: "requirement_category_ids",
         isMissing: (data) => countX2many(data.requirement_category_ids) === 0,
     },
-    { key: "description", isMissing: (data) => isHtmlEmpty(data.defect_description) },
-    { key: "lines", isMissing: (data) => linesAreMissing(data.line_ids) },
+    {
+        key: "description",
+        field: "defect_description",
+        isMissing: (data) => isHtmlEmpty(data.defect_description),
+    },
+    {
+        key: "lines",
+        field: "line_ids",
+        isMissing: (data) => linesAreMissing(data.line_ids),
+    },
     {
         key: "vendor",
+        field: "vendor_id",
         isMissing: (data) => Boolean(data.supplier_related) && !data.vendor_id,
     },
 ];
@@ -115,11 +137,20 @@ export class MatiaNcrFormController extends FormController {
                 return;
             }
             for (const mark of GATE_MARKS) {
+                const missing = mark.isMissing(data);
+                // Same class the core web client puts on invalid required
+                // fields (plan page): paints the label (o_form_label) and
+                // the field widget with the danger style from fields.scss.
                 const label = formEl.querySelector(`.matia-ncr-gate-${mark.key}`);
-                if (!label || !label.classList) {
-                    continue;
+                if (label && label.classList) {
+                    label.classList.toggle("o_field_invalid", missing);
                 }
-                label.classList.toggle("matia-ncr-missing", mark.isMissing(data));
+                const widget = formEl.querySelector(
+                    `.o_field_widget[name="${mark.field}"]`
+                );
+                if (widget && widget.classList) {
+                    widget.classList.toggle("o_field_invalid", missing);
+                }
             }
         } catch {
             // Visual aid only: never break the form when the record

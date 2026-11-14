@@ -44,7 +44,7 @@
                             <field name="submitted_by"/>
                             <field name="submit_date"/>
                             <field name="detected_at_location"/>
-                            <label for="severity" class="matia-ncr-gate matia-ncr-gate-severity"/>
+                            <label for="severity" class="matia-ncr-gate-severity"/>
                             <field name="severity" nolabel="1" class="o_required_modifier"/>
                         </group>
                         <group string="Source" readonly="state != 'draft'">
@@ -53,7 +53,7 @@
                             <field name="production_id"/>
                             <field name="qc_check_id"/>
                             <field name="supplier_related"/>
-                            <label for="vendor_id" class="matia-ncr-gate matia-ncr-gate-vendor" invisible="not supplier_related"/>
+                            <label for="vendor_id" class="matia-ncr-gate-vendor" invisible="not supplier_related"/>
                             <field name="vendor_id" nolabel="1" invisible="not supplier_related" required="supplier_related"/>
                             <field name="available_product_ids" invisible="1"/>
                             <field name="parent_id" invisible="not parent_id"/>
@@ -61,30 +61,34 @@
                     </group>
                     <notebook>
                         <page string="Description &amp; Evidence">
-                            <!-- Submit-gate labels carry the gate color (ncr_form.scss);
-                                 the matia_ncr_form controller adds matia-ncr-missing to the
-                                 labels that are still empty, so filled items fall back to
-                                 the gate color. Enforcement stays server-side: one message
+                            <!-- Submit-gate marks follow the Inspection Plan pattern:
+                                 the matia_ncr_form controller adds the CORE
+                                 o_field_invalid class to the label and the field
+                                 widget of each still-empty gate item, so core
+                                 fields.scss paints them like an invalid required
+                                 field (the separator needs one extra rule in
+                                 ncr_form.scss, it is no o_form_label).
+                                 Enforcement stays server-side: one message
                                  naming every missing item. Draft Save never blocks. -->
                             <group readonly="state != 'draft'">
                                 <div colspan="2">
-                                    <label for="spec_not_met" class="matia-ncr-gate matia-ncr-gate-spec"/>
+                                    <label for="spec_not_met" class="matia-ncr-gate-spec"/>
                                     <field name="spec_not_met" nolabel="1" class="o_required_modifier"/>
                                 </div>
                             </group>
                             <group readonly="state != 'draft'">
-                                <label for="requirement_category_ids" class="matia-ncr-gate matia-ncr-gate-categories"/>
+                                <label for="requirement_category_ids" class="matia-ncr-gate-categories"/>
                                 <field name="requirement_category_ids" nolabel="1" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" class="o_required_modifier"/>
                                 <field name="plan_id"/>
                                 <field name="available_plan_ids" invisible="1"/>
                             </group>
                             <group readonly="state != 'draft'">
-                                <label for="defect_description" class="matia-ncr-gate matia-ncr-gate-description"/>
+                                <label for="defect_description" class="matia-ncr-gate-description"/>
                                 <field name="defect_description" nolabel="1" class="o_required_modifier"/>
                                 <label for="corrective_proposal"/>
                                 <field name="corrective_proposal" nolabel="1"/>
                             </group>
-                            <separator string="Affected Batches" class="matia-ncr-gate matia-ncr-gate-lines"/>
+                            <separator string="Affected Batches" class="matia-ncr-gate-lines"/>
                             <field name="line_ids" readonly="state != 'draft'" class="o_required_modifier">
                                 <list string="Batches" editable="bottom">
                                     <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
