@@ -196,6 +196,18 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         if not company or not company.exists():
             company = env_sudo['res.company'].search(
                 [], limit=1, order='id')
+        # FX must be evaluated in the books of the company that owns
+        # the amount (its rates live there). env_sudo.company follows
+        # allowed_company_ids order and may be a company without any
+        # rates (then Odoo silently falls back to 1.0 and every
+        # foreign price is taken at face value). The TR company owns
+        # the TCMB rates, so it is the fallback when the buy's own
+        # company is unknown.
+        _tr_only = _planning_company_ids(env_sudo)[0]
+        fx_fallback = env_sudo['res.company'].browse(_tr_only) \
+            if _tr_only else company
+        if not fx_fallback.exists():
+            fx_fallback = company
         routes = _planning_product_routes(env_sudo, list(pids or []))
         Product = env_sudo['product.product']
         stock_uoms = {}
@@ -230,8 +242,13 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                         'USD currency not found. Create/activate the USD '
                         'currency before opening the Cost page.'))
                 if cur_id != usd.id:
+                    _buy_co_id = lb.get('company_id') or False
+                    _fx_company = env_sudo['res.company'].browse(
+                        _buy_co_id) if _buy_co_id else fx_fallback
+                    if not _fx_company.exists():
+                        _fx_company = fx_fallback
                     last_usd = price * _planning_fx_rate(
-                        env_sudo, cur_id, usd.id, company, buy_date,
+                        env_sudo, cur_id, usd.id, _fx_company, buy_date,
                         _fx_cache)
                 else:
                     last_usd = price

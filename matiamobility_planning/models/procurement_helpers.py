@@ -317,7 +317,10 @@ def _planning_fx_rate(env_sudo, cur_id, to_id, company, day, cache):
     """Historical FX rate with a per-call cache.
 
     ``_convert`` is linear in the amount (with round=False), so one
-    rate lookup per (currency, day) serves the whole loop exactly.
+    rate lookup per (currency, day, company) serves the whole loop
+    exactly. The company is part of the key: rates are stored
+    per-company and a rate computed for one company must never be
+    reused for another.
 
     @param env_sudo: sudo environment.
     @param cur_id: source currency id.
@@ -327,7 +330,8 @@ def _planning_fx_rate(env_sudo, cur_id, to_id, company, day, cache):
     @param cache: dict reused across the loop.
     @return: float rate (fail-safe 0.0).
     """
-    key = (cur_id, to_id, str(day))
+    _co_id = getattr(company, 'id', company) or False
+    key = (cur_id, to_id, _co_id, str(day))
     rate = cache.get(key)
     if rate is None:
         try:
