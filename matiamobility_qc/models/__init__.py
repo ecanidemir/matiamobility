@@ -6,6 +6,7 @@ from . import qc_plan
 from . import qc_check
 from . import ncr
 from . import ncr_containment
+from . import ncr_requirement
 from . import ncr_line
 from . import ncr_rework
 from . import ncr_notify_rule

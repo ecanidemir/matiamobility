@@ -31,7 +31,7 @@
                     <button name="action_rework_round" string="Start Next Rework Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'" confirm="Start a new rework round? This opens fresh jobs and clears the verification."/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'" confirm="Close this NCR? This completes the execution documents and locks the record."/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" options="{'clickable': '0'}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -51,7 +51,8 @@
                             <field name="picking_id"/>
                             <field name="production_id"/>
                             <field name="qc_check_id"/>
-                            <field name="vendor_id"/>
+                            <field name="supplier_related"/>
+                            <field name="vendor_id" invisible="not supplier_related" required="supplier_related"/>
                             <field name="ncr_location_id"/>
                             <field name="available_product_ids" invisible="1"/>
                             <field name="parent_id" invisible="not parent_id"/>
@@ -59,9 +60,15 @@
                     </group>
                     <notebook>
                         <page string="Description &amp; Evidence">
-                            <p class="text-muted">Describe what is wrong and add every affected batch. After submitting, this phase locks and cannot change. Attach evidence photos below — they stay visible here.</p>
+                            <p class="text-muted">Describe what is wrong and add every affected batch. Before submitting you will need: at least one batch, the unmet requirement with its categories, the description, the severity, and the vendor when the fault is supplier-related. After submitting, this phase locks and cannot change. Attach evidence photos below — they stay visible here.</p>
                             <group readonly="state != 'draft'">
                                 <field name="spec_not_met" colspan="2"/>
+                            </group>
+                            <group readonly="state != 'draft'">
+                                <label for="requirement_category_ids"/>
+                                <field name="requirement_category_ids" nolabel="1" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}"/>
+                                <field name="plan_id"/>
+                                <field name="available_plan_ids" invisible="1"/>
                             </group>
                             <group readonly="state != 'draft'">
                                 <label for="defect_description"/>
@@ -232,6 +239,8 @@
                 <field name="state"/>
                 <field name="decision"/>
                 <field name="severity"/>
+                <field name="requirement_category_ids"/>
+                <field name="plan_id"/>
                 <field name="detected_at_location"/>
                 <filter string="Open" name="open" domain="[('state', 'in', ('draft', 'submitted', 'decided'))]"/>
                 <filter string="Awaiting Decision" name="awaiting" domain="[('state', '=', 'submitted')]"/>
@@ -250,9 +259,11 @@
                     <filter string="Status" name="state" context="{'group_by': 'state'}"/>
                     <filter string="Disposition" name="decision" context="{'group_by': 'decision'}"/>
                     <filter string="Severity" name="severity" context="{'group_by': 'severity'}"/>
-                                        <filter string="Detection Stage" name="gb_stage" context="{'group_by': 'detected_at_location'}"/>
+                    <filter string="Detection Stage" name="gb_stage" context="{'group_by': 'detected_at_location'}"/>
                     <filter string="Source" name="gb_source" context="{'group_by': 'source_type'}"/>
-<filter string="Warehouse" name="warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter string="Vendor" name="gb_vendor" context="{'group_by': 'vendor_id'}"/>
+                    <filter string="Requirement Categories" name="gb_category" context="{'group_by': 'requirement_category_ids'}"/>
+                    <filter string="Warehouse" name="warehouse" context="{'group_by': 'warehouse_id'}"/>
                     <filter string="Company" name="gb_company" context="{'group_by': 'company_id'}"/>
                     <filter string="Report Month" name="gb_month" context="{'group_by': 'report_date:month'}"/>
                 </group>

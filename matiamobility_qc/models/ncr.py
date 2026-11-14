@@ -21,6 +21,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare
 
+from ..ncr_location import resolve_ncr_location
 from ..ncr_stock import stocked_product_ids
 
 _logger = logging.getLogger(__name__)
@@ -123,8 +124,16 @@ class Ncr(models.Model):
     vendor_id = fields.Many2one(
         string="Vendor",
         comodel_name="res.partner",
-        domain="[('supplier_rank', '>', 0)]",
+        domain="[('is_company', '=', True)]",
         help="Responsible vendor (incoming source or vendor-return target).",
+    )
+    supplier_related = fields.Boolean(
+        string="Supplier Related",
+        default=False,
+        help="Tick when the fault comes from a supplier; the vendor below "
+        "becomes mandatory and the NCR counts toward the vendor scorecard. "
+        "Leave unticked for internal, warehouse, or unknown causes; the "
+        "vendor must stay empty.",
     )
     qc_check_id = fields.Many2one(
         string="Source QC Check",
@@ -170,6 +179,31 @@ class Ncr(models.Model):
     spec_not_met = fields.Char(
         string="Requirement Not Met",
         help="Drawing, paragraph, or specification that was not met.",
+    )
+    requirement_category_ids = fields.Many2many(
+        string="Requirement Categories",
+        comodel_name="matiamobility.ncr.requirement.category",
+        relation="matiamobility_ncr_requirement_rel",
+        column1="ncr_id",
+        column2="category_id",
+        domain="[('active', '=', True)]",
+        help="What kind of requirement was not met (one or more). Stays "
+        "with the drawing/paragraph reference above.",
+    )
+    plan_id = fields.Many2one(
+        string="Inspection Plan",
+        comodel_name="matiamobility.qc.plan",
+        domain="[('id', 'in', available_plan_ids)]",
+        help="Inspection plan covering the failed requirement, if the "
+        "product has one. Pins the plan revision for traceability.",
+    )
+    available_plan_ids = fields.Many2many(
+        string="Available Plans",
+        comodel_name="matiamobility.qc.plan",
+        compute="_compute_available_plans",
+        store=False,
+        help="Active inspection plans of the batch products; the current "
+        "plan stays selectable.",
     )
     defect_description = fields.Html(
         string="Nonconformity Description",
@@ -601,6 +635,24 @@ class Ncr(models.Model):
                 .browse(stocked_product_ids(self.env, warehouse))
             )
 
+    @api.depends("line_ids.product_id")
+    def _compute_available_plans(self):
+        """List active inspection plans of the batch products.
+
+        The plan link is a traceability reference (it pins the revision);
+        it never filters the batches. With no batches yet every active
+        plan is offered, so the link can be picked in any order.
+
+        :return: None (writes computed fields).
+        """
+        plan_model = self.env["matiamobility.qc.plan"]
+        for rec in self:
+            domain = [("active", "=", True)]
+            templates = rec.line_ids.product_id.product_tmpl_id
+            if templates:
+                domain.append(("product_tmpl_id", "in", templates.ids))
+            rec.available_plan_ids = plan_model.search(domain)
+
     @api.model
     def _derive_source_location_id(self, warehouse, line_cmds):
         """Derive the header source location from the batch lines.
@@ -698,6 +750,10 @@ class Ncr(models.Model):
                 warehouse = self.env["stock.warehouse"].browse(
                     vals.get("warehouse_id")
                 )
+            if not vals.get("ncr_location_id") and warehouse.exists():
+                vals["ncr_location_id"] = resolve_ncr_location(
+                    self.env, warehouse
+                ).id
             if vals.get("name", _("New")) == _("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     self._ncr_sequence_code(vals)
@@ -773,6 +829,17 @@ class Ncr(models.Model):
                     vals["source_location_id"] = self._derive_source_location_id(
                         warehouse, vals.get("line_ids")
                     )
+                if (
+                    vals.get("vendor_id")
+                    and "supplier_related" in vals
+                    and not vals["supplier_related"]
+                ):
+                    raise UserError(
+                        _(
+                            "The vendor can only be set for supplier-related "
+                            "faults; tick Supplier Related first."
+                        )
+                    )
                 late = set(vals) & (
                     self._PHASE2_FIELDS
                     | self._PHASE3_FIELDS
@@ -831,6 +898,8 @@ class Ncr(models.Model):
     _PHASE1_FIELDS = frozenset(
         {
             "spec_not_met",
+            "requirement_category_ids",
+            "plan_id",
             "defect_description",
             "corrective_proposal",
             "line_ids",
@@ -847,6 +916,7 @@ class Ncr(models.Model):
             "production_id",
             "qc_check_id",
             "vendor_id",
+            "supplier_related",
         }
     )
     _PHASE2_FIELDS = frozenset(
@@ -994,6 +1064,76 @@ class Ncr(models.Model):
                     )
                 )
 
+    def _check_supplier_vendor(self, vals):
+        """Keep the vendor consistent with the supplier question.
+
+        The vendor may only be set on supplier-related faults, and the
+        question may not be unticked while a vendor is set. Runs on
+        every write (draft and submitted alike); the phase lock decides
+        separately who may touch description fields at all.
+
+        :param vals: values being written.
+        :raises UserError: on a vendor without a supplier cause, or on
+            unticking while a vendor is set.
+        """
+        self.ensure_one()
+        if vals.get("vendor_id"):
+            related = vals.get("supplier_related", self.supplier_related)
+            if not related:
+                raise UserError(
+                    _(
+                        "The vendor can only be set for supplier-related "
+                        "faults; tick Supplier Related first."
+                    )
+                )
+        if "supplier_related" in vals and not vals["supplier_related"]:
+            if vals.get("vendor_id", self.vendor_id.id):
+                raise UserError(
+                    _(
+                        "Clear the vendor before unticking Supplier Related."
+                    )
+                )
+
+    def _check_transition_stamps(self, target, vals):
+        """Verify status stamps are the actor's own (buttons only).
+
+        Each button writes its own user and today's date together with
+        the state; a hand-written state (e.g. a forged button context
+        over RPC) can neither credit someone else nor backdate.
+
+        :param target: destination state key.
+        :param vals: values being written.
+        :raises UserError: when a stamp names another user or another day.
+        """
+        self.ensure_one()
+        stamp_user = {
+            "submitted": "submitted_by",
+            "decided": "decider_id",
+            "closed": "closed_by",
+        }[target]
+        stamp_date = {
+            "submitted": "submit_date",
+            "decided": "decide_date",
+            "closed": "close_date",
+        }[target]
+        if vals.get(stamp_user, self[stamp_user].id) != self.env.user.id:
+            raise UserError(
+                _(
+                    "Status %(target)s can only be set by its button on %(ncr)s.",
+                    target=self._state_label(target),
+                    ncr=self.name,
+                )
+            )
+        today = fields.Date.context_today(self)
+        if str(vals.get(stamp_date, self[stamp_date] or today)) != str(today):
+            raise UserError(
+                _(
+                    "Status %(target)s can only be set by its button on %(ncr)s.",
+                    target=self._state_label(target),
+                    ncr=self.name,
+                )
+            )
+
     def write(self, vals):
         """Enforce the phased flow, required fields, and group rights.
 
@@ -1051,8 +1191,24 @@ class Ncr(models.Model):
                         ncr=rec.name,
                     )
                 )
+            rec._check_supplier_vendor(vals)
             rec._check_phase_lock(vals, target)
             if target:
+                stamps = {
+                    "submitted": self._SUBMIT_STAMP,
+                    "decided": self._DECIDE_STAMP,
+                    "closed": self._CLOSE_STAMP,
+                }.get(target)
+                if stamps and not (stamps <= set(vals)):
+                    raise UserError(
+                        _(
+                            "Status %(target)s can only be set by its button on %(ncr)s.",
+                            target=rec._state_label(target),
+                            ncr=rec.name,
+                        )
+                    )
+                if stamps:
+                    rec._check_transition_stamps(target, vals)
                 allowed = rec._TRANSITIONS.get(rec.state, ())
                 if target not in allowed:
                     raise UserError(
@@ -1159,7 +1315,24 @@ class Ncr(models.Model):
                 )
             need("defect_description", _("Nonconformity Description"))
             need("spec_not_met", _("Requirement Not Met"))
+            if not val("requirement_category_ids"):
+                raise UserError(
+                    _(
+                        "Before submitting, add at least one requirement "
+                        "category."
+                    )
+                )
             need("severity", _("Severity"))
+            if val("supplier_related"):
+                need("vendor_id", _("Vendor"))
+            elif val("vendor_id"):
+                raise UserError(
+                    _(
+                        "A vendor is set but the fault is not marked "
+                        "supplier-related; clear the vendor or tick Supplier "
+                        "Related."
+                    )
+                )
         elif target == "decided":
             need("decision", _("Disposition"))
             need("decision_note", _("Disposition Rationale"))
@@ -1375,6 +1548,7 @@ class Ncr(models.Model):
         for fname, label in [
             ("defect_description", _("Nonconformity Description")),
             ("spec_not_met", _("Requirement Not Met")),
+            ("requirement_category_ids", _("Requirement Categories")),
             ("severity", _("Severity")),
             ("risk_assessment", _("Risk Assessment")),
             ("risk_level", _("Risk Level")),

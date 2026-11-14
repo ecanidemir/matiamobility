@@ -109,7 +109,7 @@
                 <header>
                     <button name="action_finish" string="Finish Check" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_open_ncr" string="Open NCR" type="object" class="oe_highlight" invisible="verdict != 'fail'"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done" readonly="1"/>
                 </header>
                 <sheet>
                     <div class="oe_title">

@@ -156,7 +156,7 @@ class NcrCreateWizard(models.TransientModel):
     vendor_id = fields.Many2one(
         string="Vendor",
         comodel_name="res.partner",
-        domain="[('supplier_rank', '>', 0)]",
+        domain="[('is_company', '=', True)]",
     )
     qc_check_id = fields.Many2one(
         string="Source QC Check",

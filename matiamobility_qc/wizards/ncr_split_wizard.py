@@ -266,6 +266,11 @@ class NcrSplitWizard(models.TransientModel):
                     "production_id": parent.production_id.id or False,
                     "qc_check_id": parent.qc_check_id.id or False,
                     "vendor_id": parent.vendor_id.id or False,
+                    "supplier_related": parent.supplier_related,
+                    "requirement_category_ids": [
+                        (6, 0, parent.requirement_category_ids.ids)
+                    ],
+                    "plan_id": parent.plan_id.id or False,
                     "reporter_id": parent.reporter_id.id,
                     "report_date": parent.report_date,
                     "detected_at_location": parent.detected_at_location,

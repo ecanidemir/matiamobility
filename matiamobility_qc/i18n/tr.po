@@ -880,9 +880,11 @@ msgid "Inspection Checks"
 msgstr "Kontrol Kayıtları"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__plan_id
 #: model:ir.actions.report,name:matiamobility_qc.action_report_qc_plan
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Inspection Plan"
 msgstr "Kontrol Planı"
 
@@ -2163,6 +2165,7 @@ msgstr "%(uom)s birimi %(product)s ürünüyle uyumsuz."
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__vendor_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__vendor_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 msgid "Vendor"
 msgstr "Tedarikçi"
 
@@ -3271,8 +3274,8 @@ msgstr "Değerlendirme & Karar"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Describe what is wrong and add every affected batch. After submitting, this phase locks and cannot change. Attach evidence photos below — they stay visible here."
-msgstr "Neyin yanlış olduğunu yazın ve her etkilenen partiyi ekleyin. Gönderimden sonra bu aşama kilitlenir ve değişemez. Kanıt fotoğraflarını aşağıya ekleyin — burada görünür kalırlar."
+msgid "Describe what is wrong and add every affected batch. Before submitting you will need: at least one batch, the unmet requirement with its categories, the description, the severity, and the vendor when the fault is supplier-related. After submitting, this phase locks and cannot change. Attach evidence photos below — they stay visible here."
+msgstr "Neyin yanlış olduğunu yazın ve her etkilenen partiyi ekleyin. Göndermeden önce şunlar gerekir: en az bir parti, kategorileriyle birlikte karşılanmayan şart, tanım, şiddet ve hata tedarikçi bağlantılıysa tedarikçi. Gönderimden sonra bu aşama kilitlenir ve değişemez. Kanıt fotoğraflarını aşağıya ekleyin — burada görünür kalırlar."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -4006,6 +4009,50 @@ msgid "Company and warehouse are set automatically from your active company; the
 msgstr "Şirket ve depo aktif şirketinizden otomatik atanır; elle değiştirilemez."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__available_product_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__available_product_ids
+msgid "Available Products"
+msgstr "Mevcut Ürünler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__available_product_ids
+msgid "Products with on-hand stock in this warehouse's Stock and Spare locations."
+msgstr "Bu deponun Stok ve Yedek Parça lokasyonlarında elinde stok bulunan ürünler."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__available_product_ids
+msgid "Products with on-hand stock in this warehouse's Stock and Spare locations. Batches can only be picked from here."
+msgstr "Bu deponun Stok ve Yedek Parça lokasyonlarında elinde stok bulunan ürünler. Partiler yalnızca buradan seçilebilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__available_lot_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_lot_ids
+msgid "Available Lots"
+msgstr "Mevcut Lotlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__available_lot_ids
+msgid "Lots of this product with on-hand stock in the warehouse's Stock and Spare locations; the current lot stays selectable."
+msgstr "Deponun Stok ve Yedek Parça lokasyonlarında elinde stoku bulunan bu ürüne ait lotlar; mevcut lot seçili kalır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_lot_ids
+msgid "Lots of this product with on-hand stock in the wizard warehouse's Stock and Spare locations; the current lot stays selectable."
+msgstr "Sihirbaz deposunun Stok ve Yedek Parça lokasyonlarında elinde stoku bulunan bu ürüne ait lotlar; mevcut lot seçili kalır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The source is set automatically when the NCR is opened from a transfer or manufacturing order; it cannot be set or changed by hand."
+msgstr "Kaynak, NCR bir transfer veya üretim emrinden açıldığında otomatik atanır; elle girilemez veya değiştirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The source location is derived from the affected batches; it cannot be changed by hand."
+msgstr "Kaynak lokasyon, etkilenen partilerden otomatik türetilir; elle değiştirilemez."
+
+#. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_notify_rule
 msgid "NCR Notification Rule"
 msgstr "NCR Bildirim Kuralı"
@@ -4212,46 +4259,124 @@ msgstr "Kullanıcı Ara"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_notify_rule_form
 msgid "Notification Rule"
 msgstr "Bildirim Kuralı"
-#. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__available_product_ids
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__available_product_ids
-msgid "Available Products"
-msgstr "Mevcut Ürünler"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__available_product_ids
-msgid "Products with on-hand stock in this warehouse's Stock and Spare locations."
-msgstr "Bu deponun Stok ve Yedek Parça lokasyonlarında elinde stok bulunan ürünler."
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__supplier_related
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Supplier Related"
+msgstr "Tedarikçi Bağlantılı"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__available_product_ids
-msgid "Products with on-hand stock in this warehouse's Stock and Spare locations. Batches can only be picked from here."
-msgstr "Bu deponun Stok ve Yedek Parça lokasyonlarında elinde stok bulunan ürünler. Partiler yalnızca buradan seçilebilir."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__available_lot_ids
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_lot_ids
-msgid "Available Lots"
-msgstr "Mevcut Lotlar"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__available_lot_ids
-msgid "Lots of this product with on-hand stock in the warehouse's Stock and Spare locations; the current lot stays selectable."
-msgstr "Deponun Stok ve Yedek Parça lokasyonlarında elinde stoku bulunan bu ürüne ait lotlar; mevcut lot seçili kalır."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_lot_ids
-msgid "Lots of this product with on-hand stock in the wizard warehouse's Stock and Spare locations; the current lot stays selectable."
-msgstr "Sihirbaz deposunun Stok ve Yedek Parça lokasyonlarında elinde stoku bulunan bu ürüne ait lotlar; mevcut lot seçili kalır."
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__supplier_related
+msgid "Tick when the fault comes from a supplier; the vendor below becomes mandatory and the NCR counts toward the vendor scorecard. Leave unticked for internal, warehouse, or unknown causes; the vendor must stay empty."
+msgstr "Hata tedarikçiden geliyorsa işaretleyin; aşağıdaki tedarikçi zorunlu olur ve NCR tedarikçi karnesine girer. İç üretim, depo veya bilinmeyen nedenlerde boş bırakın; tedarikçi boş kalmalıdır."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "The source is set automatically when the NCR is opened from a transfer or manufacturing order; it cannot be set or changed by hand."
-msgstr "Kaynak, NCR bir transfer veya üretim emrinden açıldığında otomatik atanır; elle girilemez veya değiştirilemez."
+msgid "The vendor can only be set for supplier-related faults; tick Supplier Related first."
+msgstr "Tedarikçi yalnızca tedarikçi bağlantılı hatalarda seçilebilir; önce Tedarikçi Bağlantılıyı işaretleyin."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "The source location is derived from the affected batches; it cannot be changed by hand."
-msgstr "Kaynak lokasyon, etkilenen partilerden otomatik türetilir; elle değiştirilemez."
+msgid "Clear the vendor before unticking Supplier Related."
+msgstr "Tedarikçi Bağlantılı işaretini kaldırmadan önce tedarikçiyi temizleyin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "A vendor is set but the fault is not marked supplier-related; clear the vendor or tick Supplier Related."
+msgstr "Tedarikçi seçili ama hata tedarikçi bağlantılı işaretli değil; tedarikçiyi temizleyin veya Tedarikçi Bağlantılıyı işaretleyin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__requirement_category_ids
+#: model:ir.actions.act_window,name:matiamobility_qc.action_ncr_requirement_category
+#: model:ir.ui.menu,name:matiamobility_qc.menu_ncr_requirement_categories
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_requirement_category_list
+msgid "Requirement Categories"
+msgstr "Şart Kategorileri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__requirement_category_ids
+msgid "What kind of requirement was not met (one or more). Stays with the drawing/paragraph reference above."
+msgstr "Karşılanmayan şartın türü (bir veya daha fazla). Yukarıdaki çizim/paragraf referansıyla birlikte durur."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_requirement_category__name
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_requirement_category_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_requirement_category_list
+msgid "Requirement Category"
+msgstr "Şart Kategorisi"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_requirement_category
+msgid "NCR Requirement Category"
+msgstr "NCR Şart Kategorisi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_requirement_category__name
+msgid "Category label shown on the NCR form and reports."
+msgstr "NCR formu ve raporlarda görünen kategori etiketi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_requirement.py:0
+#: model:ir.model.constraint,message:matiamobility_qc.constraint_matiamobility_ncr_requirement_category_code_unique
+msgid "Requirement category code must be unique."
+msgstr "Şart kategori kodu benzersiz olmalı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Before submitting, add at least one requirement category."
+msgstr "Göndermeden önce en az bir şart kategorisi ekleyin."
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.requirement.category,name:matiamobility_qc.reqcat_visual
+msgid "Visual"
+msgstr "Görsel"
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.requirement.category,name:matiamobility_qc.reqcat_dimensional
+msgid "Dimensional"
+msgstr "Ölçüsel"
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.requirement.category,name:matiamobility_qc.reqcat_functional
+msgid "Functional"
+msgstr "Fonksiyonel"
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.requirement.category,name:matiamobility_qc.reqcat_documentation
+msgid "Documentation"
+msgstr "Dokümantasyon"
+
+#. module: matiamobility_qc
+#: model:matiamobility.ncr.requirement.category,name:matiamobility_qc.reqcat_off_drawing
+msgid "Off-Drawing"
+msgstr "Çizim Dışı"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_requirement_category_search
+msgid "Search Requirement Categories"
+msgstr "Şart Kategorisi Ara"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__available_plan_ids
+msgid "Available Plans"
+msgstr "Mevcut Planlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__available_plan_ids
+msgid "Active inspection plans of the batch products; the current plan stays selectable."
+msgstr "Parti ürünlerinin aktif kontrol planları; seçili plan listede kalır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__plan_id
+msgid "Inspection plan covering the failed requirement, if the product has one. Pins the plan revision for traceability."
+msgstr "Başarısız şartı kapsayan kontrol planı (ürünün planı varsa). İzlenebilirlik için plan revizyonunu sabitler."

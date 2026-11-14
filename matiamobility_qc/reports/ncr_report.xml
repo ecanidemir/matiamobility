@@ -20,6 +20,7 @@
                             <tr><td>Submitted By</td><td><span t-field="doc.submitted_by"/></td><td>Submission Date</td><td><span t-field="doc.submit_date"/></td></tr>
                             <tr><td>Warehouse</td><td><span t-field="doc.warehouse_id"/></td><td>Detection Stage</td><td><span t-field="doc.detected_at_location"/></td></tr>
                             <tr><td>Source</td><td><span t-field="doc.source_type"/></td><td>Vendor</td><td><span t-field="doc.vendor_id"/></td></tr>
+                            <tr><td>Requirement Categories</td><td><t t-esc="', '.join(doc.requirement_category_ids.mapped('display_name'))"/></td><td>Inspection Plan</td><td><span t-field="doc.plan_id"/></td></tr>
                         </table>
                         <t t-if="doc.parent_id">
                             <table class="table table-sm">
