@@ -1,0 +1,18 @@
+// Submit-gate label colors for the NCR form.
+//
+// Every submit-gate label (Severity, Requirement Not Met, Requirement
+// Categories, Nonconformity Description, Affected Batches, conditional
+// Vendor) carries .matia-ncr-gate from the arch. The matia_ncr_form
+// controller adds .matia-ncr-missing to the labels that are still empty,
+// so filled items fall back to the gate color on the next form update.
+// Enforcement stays server-side (one message naming every missing item).
+.o_form_view {
+    .matia-ncr-gate {
+        color: #9c2b2e;
+        font-weight: 600;
+    }
+    .matia-ncr-gate.matia-ncr-missing {
+        color: #dc3545;
+        font-weight: 700;
+    }
+}

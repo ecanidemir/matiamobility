@@ -23,7 +23,7 @@
         <field name="name">matiamobility.ncr.form</field>
         <field name="model">matiamobility.ncr</field>
         <field name="arch" type="xml">
-            <form string="Nonconforming Product (NCR)">
+            <form string="Nonconforming Product (NCR)" js_class="matia_ncr_form">
                 <header>
                     <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'" confirm="Submit for review? After submitting, the Description phase locks and cannot change."/>
                     <button name="action_open_split" string="Split by Disposition" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids"/>
@@ -44,7 +44,8 @@
                             <field name="submitted_by"/>
                             <field name="submit_date"/>
                             <field name="detected_at_location"/>
-                            <field name="severity" class="o_required_modifier"/>
+                            <label for="severity" class="matia-ncr-gate matia-ncr-gate-severity"/>
+                            <field name="severity" nolabel="1" class="o_required_modifier"/>
                         </group>
                         <group string="Source" readonly="state != 'draft'">
                             <field name="source_type" readonly="1"/>
@@ -52,7 +53,8 @@
                             <field name="production_id"/>
                             <field name="qc_check_id"/>
                             <field name="supplier_related"/>
-                            <field name="vendor_id" invisible="not supplier_related" required="supplier_related"/>
+                            <label for="vendor_id" class="matia-ncr-gate matia-ncr-gate-vendor" invisible="not supplier_related"/>
+                            <field name="vendor_id" nolabel="1" invisible="not supplier_related" required="supplier_related"/>
                             <field name="ncr_location_id"/>
                             <field name="available_product_ids" invisible="1"/>
                             <field name="parent_id" invisible="not parent_id"/>
@@ -60,24 +62,30 @@
                     </group>
                     <notebook>
                         <page string="Description &amp; Evidence">
-                            <div class="alert alert-warning" role="alert">Before submitting, fill in: Affected Batches (at least one line with Product, Quantity, Source Location, plus Lot/Serial for tracked products), Requirement Not Met, Requirement Categories, Nonconformity Description, Severity (top of the form), and Vendor (top, when Supplier Related is ticked). Submit lists any missing items by name. Saving a draft never blocks; submitting does. After submitting, this phase locks.</div>
-                            <!-- Submit-gate visual marks: class="o_required_modifier" reuses the core required input styling (no custom CSS) without the required modifier, so draft Save stays open. Real enforcement is server-side (ncr.py _check_state_requirements, all missing items listed at once). -->
+                            <!-- Submit-gate labels carry the gate color (ncr_form.scss);
+                                 the matia_ncr_form controller adds matia-ncr-missing to the
+                                 labels that are still empty, so filled items fall back to
+                                 the gate color. Enforcement stays server-side: one message
+                                 naming every missing item. Draft Save never blocks. -->
                             <group readonly="state != 'draft'">
-                                <field name="spec_not_met" colspan="2" class="o_required_modifier"/>
+                                <div colspan="2">
+                                    <label for="spec_not_met" class="matia-ncr-gate matia-ncr-gate-spec"/>
+                                    <field name="spec_not_met" nolabel="1" class="o_required_modifier"/>
+                                </div>
                             </group>
                             <group readonly="state != 'draft'">
-                                <label for="requirement_category_ids"/>
+                                <label for="requirement_category_ids" class="matia-ncr-gate matia-ncr-gate-categories"/>
                                 <field name="requirement_category_ids" nolabel="1" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" class="o_required_modifier"/>
                                 <field name="plan_id"/>
                                 <field name="available_plan_ids" invisible="1"/>
                             </group>
                             <group readonly="state != 'draft'">
-                                <label for="defect_description"/>
+                                <label for="defect_description" class="matia-ncr-gate matia-ncr-gate-description"/>
                                 <field name="defect_description" nolabel="1" class="o_required_modifier"/>
                                 <label for="corrective_proposal"/>
                                 <field name="corrective_proposal" nolabel="1"/>
                             </group>
-                            <separator string="Affected Batches"/>
+                            <separator string="Affected Batches" class="matia-ncr-gate matia-ncr-gate-lines"/>
                             <field name="line_ids" readonly="state != 'draft'" class="o_required_modifier">
                                 <list string="Batches" editable="bottom">
                                     <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>

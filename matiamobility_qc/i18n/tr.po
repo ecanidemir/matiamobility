@@ -3314,11 +3314,6 @@ msgstr "Değerlendirme & Karar"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Before submitting, fill in: Affected Batches (at least one line with Product, Quantity, Source Location, plus Lot/Serial for tracked products), Requirement Not Met, Requirement Categories, Nonconformity Description, Severity (top of the form), and Vendor (top, when Supplier Related is ticked). Submit lists any missing items by name. Saving a draft never blocks; submitting does. After submitting, this phase locks."
-msgstr "Göndermeden önce şunları doldurun: Etkilenen Partiler (Ürün, Miktar, Kaynak Lokasyon ve takipli ürünlerde Lot/Seri içeren en az bir satır), Karşılanmayan Şart, Şart Kategorileri, Uygunsuzluk Tanımı, Şiddet (formun üstü) ve Tedarikçi Bağlantılı işaretliyken Tedarikçi (formun üstü). Gönder düğmesi eksikleri adıyla söyler. Taslak kaydetme hiç engellenmez; gönderim engeller. Gönderimden sonra bu aşama kilitlenir."
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Record how the suspect quantity is isolated and whether delivered product is affected. After the decision, this phase locks."
 msgstr "Şüpheli miktarın nasıl ayrıldığını ve teslim edilmiş ürünün etkilenip etkilenmediğini yazın. Karardan sonra bu aşama kilitlenir."
 
