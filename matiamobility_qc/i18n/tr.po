@@ -524,6 +524,11 @@ msgid "Done"
 msgstr "Tamamlandı"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Download"
+msgstr "İndir"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__state__draft
 msgid "Draft"
 msgstr "Taslak"
@@ -557,8 +562,9 @@ msgstr "Her kriterde geçti/kaldı sonucu olmalı."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Evidence"
-msgstr "Kanıtlar"
+msgstr "Kanıt"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__external_party_note
@@ -1347,6 +1353,11 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_search
 msgid "Open"
 msgstr "Açık"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Open File"
+msgstr "Dosyayı Aç"
 
 #. module: matiamobility_qc
 #. odoo-python

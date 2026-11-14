@@ -94,9 +94,13 @@
                                         <t t-name="card">
                                             <div class="oe_kanban_card">
                                                 <t t-if="record.mimetype.value and record.mimetype.value.indexOf('image/') === 0">
-                                                    <div><img t-att-src="'/web/content/ir.attachment/' + record.id.raw_value + '/datas?download=false'" class="img-fluid" alt="Evidence"/></div>
+                                                    <div><a t-att-href="'/web/content/ir.attachment/' + record.id.raw_value + '/datas?download=false'" target="_blank"><img t-att-src="'/web/content/ir.attachment/' + record.id.raw_value + '/datas?download=false'" class="img-fluid" alt="Evidence"/></a></div>
+                                                </t>
+                                                <t t-elif="record.mimetype.value == 'application/pdf'">
+                                                    <div><iframe t-att-src="'/web/content/ir.attachment/' + record.id.raw_value + '/datas?download=false'" style="width: 100%; height: 200px; border: 1px solid #ccc;"/></div>
                                                 </t>
                                                 <div><t t-esc="record.name.value"/></div>
+                                                <div><a t-att-href="'/web/content/ir.attachment/' + record.id.raw_value + '/datas?download=false'" target="_blank">Open File</a><span> | </span><a t-att-href="'/web/content/ir.attachment/' + record.id.raw_value + '/datas?download=true'" target="_blank">Download</a></div>
                                             </div>
                                         </t>
                                     </templates>
