@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_qc_check" model="ir.actions.report">
+        <field name="name">Check Form</field>
+        <field name="model">matiamobility.qc.check</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">matiamobility_qc.report_qc_check</field>
+        <field name="print_report_name">'Check-%s' % object.name</field>
+    </record>
+
+    <template id="report_qc_check">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Inspection Check <t t-out="doc.name"/></h2>
+                        <table class="table table-sm">
+                            <tr><td>Status</td><td><span t-field="doc.state"/></td><td>Verdict</td><td><span t-field="doc.verdict"/></td></tr>
+                            <tr><td>Inspector</td><td><span t-field="doc.inspector_id"/></td><td>Check Date</td><td><span t-field="doc.check_date"/></td></tr>
+                            <tr><td>Finished By</td><td><span t-field="doc.finished_by"/></td><td>Finish Date</td><td><span t-field="doc.finish_date"/></td></tr>
+                            <tr><td>Product</td><td><span t-field="doc.product_id"/></td><td>Lot/Serial</td><td><span t-field="doc.lot_id"/></td></tr>
+                            <tr><td>Checked Quantity</td><td><span t-field="doc.product_uom_qty"/></td><td>Unit</td><td><span t-field="doc.uom_id"/></td></tr>
+                            <tr><td>Source</td><td><span t-field="doc.source_type"/></td><td>Plan Revision</td><td><span t-field="doc.plan_version"/></td></tr>
+                            <tr t-if="doc.picking_id"><td>Source Transfer</td><td><span t-field="doc.picking_id"/></td><td>Plan</td><td><span t-field="doc.plan_id"/></td></tr>
+                            <tr t-if="doc.production_id"><td>Source Manufacturing Order</td><td><span t-field="doc.production_id"/></td><td>Plan</td><td><span t-field="doc.plan_id"/></td></tr>
+                            <tr t-if="not doc.picking_id and not doc.production_id"><td>Plan</td><td colspan="3"><span t-field="doc.plan_id"/></td></tr>
+                        </table>
+                        <h4>Instruction</h4>
+                        <div><span t-field="doc.plan_html"/></div>
+                        <h4>Criteria Results</h4>
+                        <table class="table table-sm">
+                            <thead><tr><th>Sequence</th><th>Criterion</th><th>Target Value</th><th>Tolerance</th><th>Result</th><th>Measured Value</th><th>Note</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="doc.line_ids" t-as="line">
+                                    <tr>
+                                        <td><span t-field="line.sequence"/></td>
+                                        <td><span t-field="line.criterion"/></td>
+                                        <td><span t-field="line.target_value"/></td>
+                                        <td><span t-field="line.tolerance"/></td>
+                                        <td><span t-field="line.result"/></td>
+                                        <td><span t-field="line.measured_value"/></td>
+                                        <td><span t-field="line.note"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <t t-if="doc.ncr_ids">
+                            <h4>Related NCRs</h4>
+                            <table class="table table-sm">
+                                <thead><tr><th>NCR Number</th><th>Disposition</th><th>Status</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="doc.ncr_ids" t-as="ncr">
+                                        <tr>
+                                            <td><span t-field="ncr.name"/></td>
+                                            <td><span t-field="ncr.decision"/></td>
+                                            <td><span t-field="ncr.state"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <h4>Evidence</h4>
+                        <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.qc.check'), ('res_id', '=', doc.id)], limit=100)"/>
+                        <ul>
+                            <t t-foreach="attachments" t-as="att">
+                                <li><t t-out="att.name"/> (<span t-field="att.create_date"/>)</li>
+                            </t>
+                        </ul>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_qc_plan_drawings" inherit_id="matiamobility_qc.report_qc_plan">
+        <xpath expr="//div[@class='page']/table[last()]" position="after">
+            <h4>Drawings</h4>
+            <t t-set="drawings" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.qc.plan'), ('res_id', '=', doc.id), ('mimetype', '=', 'application/pdf')], limit=20)"/>
+            <table t-if="drawings" class="table table-sm">
+                <thead><tr><th>Drawing</th><th>Uploaded On</th></tr></thead>
+                <tbody>
+                    <t t-foreach="drawings" t-as="drawing">
+                        <tr>
+                            <td><t t-out="drawing.name"/></td>
+                            <td><span t-field="drawing.create_date"/></td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+            <p t-if="not drawings" class="text-muted">No drawing attached to this revision.</p>
+        </xpath>
+    </template>
+</odoo>

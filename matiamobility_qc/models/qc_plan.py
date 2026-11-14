@@ -17,18 +17,21 @@ class QcPlan(models.Model):
     name = fields.Char(
         string="Plan Name",
         required=True,
-        help="E.g. template code + revision.",
+        help="Format: <TEMPLATE CODE> Rev <N> (e.g. M3T2MN15 Rev 2). "
+        "Imports set this automatically; keep the format when creating manually.",
     )
     product_tmpl_id = fields.Many2one(
         string="Product Template",
         comodel_name="product.template",
         required=True,
         ondelete="cascade",
+        help="Product template this plan inspects.",
     )
     version = fields.Integer(
         string="Revision",
         required=True,
         default=1,
+        help="Revision number; every change opens a new revision.",
     )
     active = fields.Boolean(
         string="Active",
@@ -45,16 +48,31 @@ class QcPlan(models.Model):
         comodel_name="res.users",
         default=lambda self: self.env.user,
         readonly=True,
+        help="User who prepared this revision. Set automatically.",
     )
     prepare_date = fields.Date(
         string="Preparation Date",
         default=fields.Date.context_today,
         readonly=True,
+        help="Date the revision was prepared. Set automatically.",
+    )
+    reviewed_by = fields.Many2one(
+        string="Reviewed By",
+        comodel_name="res.users",
+        readonly=True,
+        help="Reviewer who approved this revision. "
+        "Must differ from the preparer. Set automatically.",
+    )
+    review_date = fields.Date(
+        string="Review Date",
+        readonly=True,
+        help="Date the revision was approved. Set automatically.",
     )
     line_ids = fields.One2many(
         string="Criteria",
         comodel_name="matiamobility.qc.plan.line",
         inverse_name="plan_id",
+        help="Inspection criteria of this revision.",
     )
 
     _name_version_unique = models.Constraint(
@@ -97,6 +115,41 @@ class QcPlan(models.Model):
                     )
                 )
 
+    def write(self, vals):
+        """Clear the approval when the revision content changes.
+
+        A new instruction or new criteria means a new review is needed;
+        the stamp drops so the revision cannot be used as approved.
+
+        :param vals: values to write.
+        :return: True.
+        """
+        if "html_instruction" in vals or "line_ids" in vals:
+            vals["reviewed_by"] = False
+            vals["review_date"] = False
+        return super().write(vals)
+
+    def action_approve(self):
+        """Approve this revision (reviewer must differ from the preparer).
+
+        :return: True.
+        :raises UserError: when already approved or reviewer is the preparer.
+        """
+        self.ensure_one()
+        if self.reviewed_by:
+            raise UserError(_("This revision is already approved."))
+        if self.prepared_by == self.env.user:
+            raise UserError(
+                _("The reviewer must differ from the preparer.")
+            )
+        self.write(
+            {
+                "reviewed_by": self.env.user.id,
+                "review_date": fields.Date.context_today(self),
+            }
+        )
+        return True
+
 
 class QcPlanLine(models.Model):
     """One free-text inspection criterion of a plan."""
@@ -110,17 +163,51 @@ class QcPlanLine(models.Model):
         comodel_name="matiamobility.qc.plan",
         required=True,
         ondelete="cascade",
+        help="Parent inspection plan.",
     )
-    sequence = fields.Integer(string="Sequence", default=10)
+    sequence = fields.Integer(
+        string="Sequence",
+        default=10,
+        help="Line order in the plan.",
+    )
     name = fields.Char(
         string="Criterion",
         required=True,
         help="E.g. burr check, label content, drawing dimension.",
     )
+    target_value = fields.Char(
+        string="Target Value",
+        help="Nominal value for numeric criteria "
+        "(e.g. 42.0 mm). Leave empty for attribute checks.",
+    )
+    tolerance = fields.Char(
+        string="Tolerance",
+        help="Allowed deviation around the target (e.g. +-0.1 mm).",
+    )
+    equipment = fields.Char(
+        string="Measuring Equipment",
+        help="Tool used for this criterion (e.g. caliper M-042).",
+    )
+    sample_size = fields.Char(
+        string="Sample Size",
+        help="How many pieces to inspect (e.g. 5 per lot, 100%).",
+    )
     note = fields.Char(
         string="Guidance",
         help="How to check this criterion.",
     )
+
+    def _clear_parent_approval(self):
+        """Drop the approval stamp of approved parent plans.
+
+        Criteria edits mean a new review is needed; the stamp drops so
+        the revision cannot be used as approved.
+
+        :return: None.
+        """
+        approved = self.mapped("plan_id").filtered("reviewed_by")
+        if approved:
+            approved.write({"reviewed_by": False, "review_date": False})
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -142,7 +229,9 @@ class QcPlanLine(models.Model):
                 raise UserError(
                     _("Criteria of an inactive plan cannot change.")
                 )
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        records._clear_parent_approval()
+        return records
 
     def write(self, vals):
         """Block criteria changes on inactive plans.
@@ -155,7 +244,9 @@ class QcPlanLine(models.Model):
             raise UserError(
                 _("Criteria of an inactive plan cannot change.")
             )
-        return super().write(vals)
+        res = super().write(vals)
+        self._clear_parent_approval()
+        return res
 
     @api.ondelete(at_uninstall=False)
     def _unlink_if_plan_inactive(self):
@@ -167,3 +258,4 @@ class QcPlanLine(models.Model):
             raise UserError(
                 _("Criteria of an inactive plan cannot be deleted.")
             )
+        self._clear_parent_approval()

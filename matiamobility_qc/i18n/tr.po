@@ -539,11 +539,6 @@ msgid "E.g. burr check, label content, drawing dimension."
 msgstr "Örn. çapak kontrolü, etiket bilgisi, resim ölçüsü."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__name
-msgid "E.g. template code + revision."
-msgstr "Örn. şablon kodu + revizyon."
-
-#. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Evaluate the nonconformity and record a disposition."
@@ -2211,27 +2206,22 @@ msgid "Date the rework was verified."
 msgstr "Tamirin doğrulandığı tarih."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_type
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__rework_type
 msgid "Rework Type"
 msgstr "Tamir Tipi"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_type
-msgid "Without material: polish, repaint, re-weld, drilling — no stock movement. With material: replace defective components with new ones from stock (tracked on the rework job)."
-msgstr "Malzemesiz: polisaj, yeniden boyama, kaynak yenileme, delme — stok hareketi yok. Malzemeli: arızalı parçaları stoktan yenileriyle değiştirme (tamir işinde izlenir)."
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__rework_type
+msgid "Derived automatically from the consumed parts below: with material when at least one consumed part is recorded, without material otherwise."
+msgstr "Aşağıdaki harcanan parçalardan otomatik türetilir: en az bir harcanan parça varsa malzemeli, yoksa malzemesiz."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_type__no_material
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_rework__rework_type__no_material
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_search
 msgid "Without Material (No Stock Move)"
 msgstr "Malzemesiz (Stok Hareketi Yok)"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_type__material
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_rework__rework_type__material
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_search
 msgid "With Material (Consumes Stock)"
 msgstr "Malzemeli (Stoktan Tüketir)"
 
@@ -2422,12 +2412,6 @@ msgstr "Yeniden doğrulama geçmedi: yeni tamir turu başlatın ya da hurda/iade
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Finish the rework jobs of round %(round)d first: %(jobs)s."
 msgstr "Önce %(round)d. turun tamir işlerini bitirin: %(jobs)s."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Part rework of %(product)s is not finished."
-msgstr "%(product)s parça tamiri bitmedi."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2642,12 +2626,6 @@ msgstr "%s işini bitirmeden önce başlatın."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Material rework %s needs at least one consumed part (or change the type)."
-msgstr "Malzemeli tamir %s en az bir harcanan parça ister (veya tipi değiştirin)."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Complete every consumed part of %s first."
 msgstr "Önce %s tüm harcanan parçalarını tamamlayın."
 
@@ -2656,12 +2634,6 @@ msgstr "Önce %s tüm harcanan parçalarını tamamlayın."
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Set the source location of every consumed part of %s."
 msgstr "%s harcanan parçalarının kaynak konumunu belirleyin."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Without-material job %s cannot consume parts (change the type or remove them)."
-msgstr "Malzemesiz %s işi parça harcayamaz (tipi değiştirin veya kaldırın)."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2680,18 +2652,6 @@ msgstr "Tamir satırları yalnızca açık işe eklenebilir."
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Lines of a finished job cannot be deleted."
 msgstr "Bitmiş işin satırları silinemez."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Complete every removed part of %s first."
-msgstr "Önce %s tüm çıkan parçalarını tamamlayın."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Set the disposition of every removed part of %s (scrap or part rework)."
-msgstr "%s çıkan parçalarının bertarafını belirleyin (hurda veya parça tamiri)."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2718,8 +2678,8 @@ msgstr "Bu işin tamir ettiği NCR."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__product_id
-msgid "Reworked product (or removed part for sub-jobs)."
-msgstr "Tamir edilen ürün (alt işlerde çıkarılan parça)."
+msgid "Reworked product (or removed part)."
+msgstr "Tamir edilen ürün (veya çıkarılan parça)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__product_uom_qty
@@ -2751,7 +2711,6 @@ msgstr "NCR Tamir İşi"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__job_id
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_removed__job_id
 msgid "Rework Job"
 msgstr "Tamir İşi"
 
@@ -2761,50 +2720,14 @@ msgid "NCR Rework Consumed Part"
 msgstr "NCR Tamir Harcanan Parçası"
 
 #. module: matiamobility_qc
-#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_removed
-msgid "NCR Rework Removed Part"
-msgstr "NCR Tamir Çıkan Parçası"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__ncr_line_id
 msgid "Source NCR Batch"
 msgstr "Kaynak NCR Partisi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__ncr_line_id
-msgid "Reworked batch (empty for part-level sub-jobs)."
-msgstr "Tamir edilen parti (parça seviyesi alt işlerde boş)."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__parent_job_id
-msgid "Parent Job"
-msgstr "Üst İş"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__parent_job_id
-msgid "Job this part was removed in (part-level sub-jobs)."
-msgstr "Parçanın çıkarıldığı iş (parça seviyesi alt işler)."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__child_job_ids
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "Sub-Jobs"
-msgstr "Alt İşler"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__child_job_ids
-msgid "Part-level rework jobs opened from removed parts."
-msgstr "Çıkarılan parçalardan açılan parça düzeyinde tamir işleri."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__removed_id
-msgid "Removed Part"
-msgstr "Çıkan Parça"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__removed_id
-msgid "Removed-part line this sub-job repairs."
-msgstr "Bu alt işin tamir ettiği çıkan-parça satırı."
+msgid "Reworked batch."
+msgstr "Tamir edilen parti."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__round
@@ -2818,8 +2741,8 @@ msgstr "İşin ait olduğu tamir turu."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__rework_type
-msgid "Without material: polish, repaint, re-weld, drilling — no stock movement. With material: replace defective components with new ones from stock."
-msgstr "Malzemesiz: polisaj, yeniden boyama, kaynak yenileme, delme — stok hareketi yok. Malzemeli: arızalı parçaları stoktan yenileriyle değiştirme."
+msgid "Derived automatically from the consumed parts below: with material when at least one consumed part is recorded, without material otherwise."
+msgstr "Aşağıdaki harcanan parçalardan otomatik türetilir: en az bir harcanan parça varsa malzemeli, yoksa malzemesiz."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__operator_id
@@ -2866,18 +2789,6 @@ msgid "New components taken from stock (material rework)."
 msgstr "Stoktan alınan yeni bileşenler (malzemeli tamir)."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__removed_ids
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Removed Parts"
-msgstr "Çıkan Parçalar"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__removed_ids
-msgid "Defective parts taken out: disposed or re-reworked."
-msgstr "Çıkarılan arızalı parçalar: atılır veya yeniden tamir edilir."
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__product_uom_qty
 msgid "Consumed quantity in the line unit."
 msgstr "Satır biriminde harcanan miktar."
@@ -2901,52 +2812,6 @@ msgstr "Tüketim Hareketi"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__move_id
 msgid "Stock move executed when the job finished."
 msgstr "İş bitince yürütülen stok hareketi."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_removed__product_id
-msgid "Defective part taken out of the reworked unit."
-msgstr "Tamir edilen üniteden çıkan arızalı parça."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_removed__product_uom_qty
-msgid "Removed quantity in the line unit."
-msgstr "Satır biriminde çıkan miktar."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_removed__lot_id
-msgid "Lot or serial of the removed part, if known."
-msgstr "Çıkan parçanın lot veya serisi (biliniyorsa)."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_removed__disposition
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Part Disposition"
-msgstr "Parça Bertarafı"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_removed__disposition
-msgid "Scrap: dispose physically (documentary, no stock move — the part was never separate stock). Part Rework: open a sub-job under the same NCR."
-msgstr "Hurda: fiziken atın (kayıt amaçlı, stok hareketi yok — parça hiç ayrı stok olmadı). Parça Tamiri: aynı NCR altında alt iş açın."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_rework_removed__disposition__part_rework
-msgid "Part Rework"
-msgstr "Parça Tamiri"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_removed__note
-msgid "Where the removed part is stored, or why it was removed."
-msgstr "Çıkarılan parçanın nerede saklandığı veya neden çıkarıldığı."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_removed__sub_job_id
-msgid "Sub-Job"
-msgstr "Alt İş"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_removed__sub_job_id
-msgid "Part-level rework job opened from this line."
-msgstr "Bu satırdan açılan parça seviyesi tamir işi."
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_split_wizard
@@ -3339,11 +3204,6 @@ msgstr "Böl ve Kararlaştır"
 
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_removed__note
-msgid "Part Note"
-msgstr "Parça Notu"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__ncr_names
 msgid "Covering NCRs"
 msgstr "Kapsayan NCR'ler"
@@ -3352,3 +3212,540 @@ msgstr "Kapsayan NCR'ler"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
 msgid "Parent Batches"
 msgstr "Üst Partiler"
+
+#. module: matiamobility_qc
+#: model:ir.actions.report,print_report_name:matiamobility_qc.action_report_qc_check
+msgid "'Check-%s' % object.name"
+msgstr ""
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__tolerance
+msgid "Allowed deviation around the target (e.g. +-0.1 mm)."
+msgstr "Hedef çevresinde izin verilen sapma (örn. +-0,1 mm)."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Approve"
+msgstr "Onayla"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Approve this revision? The reviewer must differ from the preparer."
+msgstr "Bu revizyon onaylansın mı? Gözden geçiren, hazırlayandan farklı olmalı."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
+msgid "Approved"
+msgstr "Onaylı"
+
+#. module: matiamobility_qc
+#: model:ir.actions.report,name:matiamobility_qc.action_report_qc_check
+msgid "Check Form"
+msgstr "Kontrol Formu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__company_id
+msgid "Company that owns the inspected quantity."
+msgstr "Kontrol edilen miktarın sahibi şirket."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__finish_date
+msgid "Date the check was finished. Set automatically."
+msgstr "Kontrolün bitirildiği tarih. Otomatik atanır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__review_date
+msgid "Date the revision was approved. Set automatically."
+msgstr "Revizyonun onaylandığı tarih. Otomatik atanır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__prepare_date
+msgid "Date the revision was prepared. Set automatically."
+msgstr "Revizyonun hazırlandığı tarih. Otomatik atanır."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan_drawings
+msgid "Drawing"
+msgstr "Çizim"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan_drawings
+msgid "Drawings"
+msgstr "Çizimler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_line__note
+msgid "Finding or remark for this criterion."
+msgstr "Bu kritere ait bulgu veya açıklama."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__finish_date
+msgid "Finish Date"
+msgstr "Bitirme Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__finished_by
+msgid "Finished By"
+msgstr "Bitiren"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__name
+msgid "Format: <TEMPLATE CODE> Rev <N> (e.g. M3T2MN15 Rev 2). Imports set this automatically; keep the format when creating manually."
+msgstr "Biçim: <ŞABLON KODU> Rev <N> (örn. M3T2MN15 Rev 2). İçe aktarma otomatik yazar; elle açarken biçimi koruyun."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__sample_size
+msgid "How many pieces to inspect (e.g. 5 per lot, 100%)."
+msgstr "Kontrol edilecek parça sayısı (örn. lot başına 5, %100)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__inspector_id
+msgid "Inspector performing this check."
+msgstr "Bu kontrolü yapan denetçi."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__finished_by
+msgid "Inspector who finished the check. Set automatically."
+msgstr "Kontrolü bitiren denetçi. Otomatik atanır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__product_uom_qty
+msgid "Inspected quantity in the unit below."
+msgstr "Aşağıdaki birimle kontrol edilen miktar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__line_ids
+msgid "Inspection criteria of this revision."
+msgstr "Bu revizyonun kontrol kriterleri."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__state
+msgid "Lifecycle stage: in progress or done."
+msgstr "Yaşam döngüsü aşaması: sürüyor veya bitti."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_line__sequence
+msgid "Line order in the check."
+msgstr "Kontrol içindeki satır sırası."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__sequence
+msgid "Line order in the plan."
+msgstr "Plandaki satır sırası."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__lot_id
+msgid "Lot or serial inspected. Mandatory for tracked products."
+msgstr "Kontrol edilen lot veya seri. Takipli ürünlerde zorunlu."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__measured_value
+msgid "Measured Value"
+msgstr "Ölçülen Değer"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_line__measured_value
+msgid "Measured reading written by the inspector (e.g. 42.03 mm)."
+msgstr "Denetçinin yazdığı ölçülen değer (örn. 42,03 mm)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__equipment
+msgid "Measuring Equipment"
+msgstr "Ölçüm Ekipmanı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__production_id
+msgid "Manufacturing order the checked quantity comes from, if any."
+msgstr "Kontrol edilen miktarın geldiği üretim emri (varsa)."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan_drawings
+msgid "No drawing attached to this revision."
+msgstr "Bu revizyona çizim eklenmedi."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__target_value
+msgid "Nominal value for numeric criteria (e.g. 42.0 mm). Leave empty for attribute checks."
+msgstr "Sayısal kriterler için nominal değer (örn. 42,0 mm). Özellik kontrollerinde boş bırakın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__ncr_ids
+msgid "Nonconforming product records opened from this check."
+msgstr "Bu kontrolden açılan uygunsuz ürün kayıtları."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__source_type
+msgid "Origin of the inspected quantity: receipt or manufacturing order."
+msgstr "Kontrol edilen miktarın kaynağı: giriş veya üretim emri."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_line__check_id
+msgid "Parent inspection check."
+msgstr "Ait olduğu kontrol."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__plan_id
+msgid "Parent inspection plan."
+msgstr "Ait olduğu kontrol planı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_line__result
+msgid "Pass or fail for this criterion."
+msgstr "Bu kriter için geçti veya kaldı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__line_ids
+msgid "Per-criterion results of this check."
+msgstr "Bu kontrolün kriter bazında sonuçları."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__product_id
+msgid "Product inspected in this check."
+msgstr "Bu kontrolde incelenen ürün."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__product_tmpl_id
+msgid "Product template this plan inspects."
+msgstr "Bu planın kontrol ettiği ürün şablonu."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__review_date
+msgid "Review Date"
+msgstr "Gözden Geçirme Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__reviewed_by
+msgid "Reviewed By"
+msgstr "Gözden Geçiren"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__reviewed_by
+msgid "Reviewer who approved this revision. Must differ from the preparer. Set automatically."
+msgstr "Bu revizyonu onaylayan gözden geçiren. Hazırlayandan farklı olmalı. Otomatik atanır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__version
+msgid "Revision number; every change opens a new revision."
+msgstr "Revizyon numarası; her değişiklik yeni revizyon açar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__sample_size
+msgid "Sample Size"
+msgstr "Örneklem"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__target_value
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__target_value
+msgid "Target Value"
+msgstr "Hedef Değer"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_line__target_value
+msgid "Target value frozen from the plan revision."
+msgstr "Plan revizyonundan dondurulan hedef değer."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "The reviewer must differ from the preparer."
+msgstr "Gözden geçiren, hazırlayandan farklı olmalı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "This revision is already approved."
+msgstr "Bu revizyon zaten onaylı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__tolerance
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__tolerance
+msgid "Tolerance"
+msgstr "Tolerans"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_line__tolerance
+msgid "Tolerance frozen from the plan revision."
+msgstr "Plan revizyonundan dondurulan tolerans."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__equipment
+msgid "Tool used for this criterion (e.g. caliper M-042)."
+msgstr "Bu kriterde kullanılan alet (örn. kumpas M-042)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__picking_id
+msgid "Transfer the checked quantity comes from, if any."
+msgstr "Kontrol edilen miktarın geldiği transfer (varsa)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__name
+msgid "Unique check number, assigned automatically."
+msgstr "Benzersiz kontrol numarası, otomatik atanır."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan_drawings
+msgid "Uploaded On"
+msgstr "Yüklenme Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__prepared_by
+msgid "User who prepared this revision. Set automatically."
+msgstr "Bu revizyonu hazırlayan kullanıcı. Otomatik atanır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__uom_id
+msgid "Unit of the inspected quantity."
+msgstr "Kontrol edilen miktarın birimi."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__check_date
+msgid "Date the check was performed."
+msgstr "Kontrolün yapıldığı tarih."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__verdict
+msgid "Overall verdict, derived from the criterion results."
+msgstr "Kriter sonuçlarından türetilen genel hüküm."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__track_stock
+msgid "Track Stock"
+msgstr "Stoku İzle"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__track_stock
+msgid "Untick only for removed-part follow-ups: the part has no separate stock (tracked inside the parent unit), so decision and closing skip stock moves. Set only automatically."
+msgstr "Yalnızca çıkan-parça takipleri için işareti kaldırın: parçanın ayrı stoğu yoktur (üst ürün içinde izlenir), bu yüzden karar ve kapanış stok hareketlerini atlar. Yalnızca otomatik atanır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Stock-free NCRs can only be created from a removed part."
+msgstr "Stoksuz NCR'ler yalnızca çıkan bir parçadan oluşturulabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Stock tracking cannot be changed by hand."
+msgstr "Stok izleme elle değiştirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Stock-free NCRs (removed part) can only be scrapped or reworked; no stock moves exist."
+msgstr "Stoksuz NCR'ler (çıkan parça) yalnızca hurdaya ayrılabilir veya tamir edilebilir; stok hareketi yoktur."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Enter the labor hours of %s first."
+msgstr "Önce %s işçilik saatini girin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Consumed parts can only be added to an open job."
+msgstr "Harcanan parçalar yalnızca açık bir işe eklenebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Add Consumed Part"
+msgstr "Harcanan Parça Ekle"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_mode
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
+msgid "Removed Part"
+msgstr "Çıkan Parça"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_mode
+msgid "What happens to the defective part this component replaces: scrap it (documentary, no stock move), or open a follow-up NCR for it (no separate stock; tracked inside the parent unit)."
+msgstr "Bu bileşenin yerini aldığı arızalı parçaya ne olur: hurdaya ayırın (kayıt amaçlı, stok hareketi yok) veya onun için takip NCR'ı açın (ayrı stok yok; üst ürün içinde izlenir)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_rework_line__removed_mode__scrap
+msgid "Scrap Removed Part"
+msgstr "Çıkan Parçayı Hurdaya Ayır"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_rework_line__removed_mode__ncr
+msgid "Open Follow-up NCR"
+msgstr "Takip NCR'ı Aç"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_product_id
+msgid "Removed Product"
+msgstr "Çıkan Ürün"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_product_id
+msgid "Defective part taken out of the reworked unit."
+msgstr "Tamir edilen üniteden çıkarılan arızalı parça."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_product_uom_qty
+msgid "Removed Quantity"
+msgstr "Çıkan Miktar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_product_uom_qty
+msgid "Removed quantity in the removed unit."
+msgstr "Çıkan birimle çıkarılan miktar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_uom_id
+msgid "Removed Unit"
+msgstr "Çıkan Birim"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_uom_id
+msgid "Unit of the removed quantity."
+msgstr "Çıkan miktarın birimi."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_lot_id
+msgid "Removed Lot/Serial"
+msgstr "Çıkan Lot/Seri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_lot_id
+msgid "Lot or serial of the removed part, if known."
+msgstr "Çıkan parçanın lot veya serisi (biliniyorsa)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__child_ncr_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Follow-up NCR"
+msgstr "Takip NCR'ı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__child_ncr_id
+msgid "Follow-up NCR opened for the removed part at job finish."
+msgstr "İş bitiminde çıkan parça için açılan takip NCR'ı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Set how the removed part of %s is handled (scrap or follow-up NCR)."
+msgstr "%s çıkan parçasının nasıl ele alınacağını belirleyin (hurda veya takip NCR'ı)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Complete the removed part of %s first."
+msgstr "Önce %s çıkan parçasını tamamlayın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Set the removed product of %s first."
+msgstr "Önce %s çıkan ürününü belirleyin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Defective %(part)s removed during rework job %(job)s of %(ncr)s (replaced with %(replacement)s)."
+msgstr "%(ncr)s NCR'sinin %(job)s tamir işi sırasında çıkarılan arızalı %(part)s (%(replacement)s ile değiştirildi)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__job_id
+msgid "Rework Job"
+msgstr "Tamir İşi"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_consume_wizard
+msgid "NCR Rework Consume Part"
+msgstr "NCR Tamir Parça Tüketimi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_id
+msgid "Product"
+msgstr "Ürün"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_id
+msgid "New component taken from stock."
+msgstr "Stoktan alınan yeni bileşen."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_uom_qty
+msgid "Quantity"
+msgstr "Miktar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_uom_qty
+msgid "Consumed quantity in the line unit."
+msgstr "Satır biriminde harcanan miktar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__uom_id
+msgid "Unit"
+msgstr "Birim"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__lot_id
+msgid "Lot/Serial"
+msgstr "Lot/Seri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__lot_id
+msgid "Required for lot/serial tracked components."
+msgstr "Lot/seri takipli bileşenler için zorunlu."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__source_location_id
+msgid "Source Location"
+msgstr "Kaynak Konum"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__source_location_id
+msgid "Stock is taken from here into production."
+msgstr "Stok buradan üretime alınır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__removed_mode
+msgid "What happens to the defective part this component replaces: leave empty when there is none, scrap it (documentary), or open a follow-up NCR for it."
+msgstr "Bu bileşenin yerini aldığı arızalı parçaya ne olur: yoksa boş bırakın, hurdaya ayırın (kayıt amaçlı) veya onun için takip NCR'ı açın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_rework_consume_wizard.py:0
+msgid "Enter a positive quantity for %s."
+msgstr "%s için pozitif miktar girin."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "Add Consumed Part"
+msgstr "Harcanan Parça Ekle"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
+msgid "Add Consumed Part"
+msgstr "Harcanan Parça Ekle"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
+msgid "Record the consumed component and what happens to the defective part it replaces."
+msgstr "Tüketilen bileşeni ve yerini aldığı arızalı parçaya ne olacağını kaydedin."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
+msgid "Add Part"
+msgstr "Parça Ekle"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Stock Movement"
+msgstr "Stok Hareketi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "None — part tracked inside parent NCR"
+msgstr "Yok — parça üst NCR içinde izlenir"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "New components taken from stock; executed when the job finishes. Use Add Consumed Part to record what happens to the replaced part."
+msgstr "Stoktan alınan yeni bileşenler; iş bitince yürütülür. Değiştirilen parçaya ne olduğunu kaydetmek için Harcanan Parça Ekle'yi kullanın."

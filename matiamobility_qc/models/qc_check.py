@@ -21,6 +21,7 @@ class QcCheck(models.Model):
         readonly=True,
         required=True,
         tracking=True,
+        help="Unique check number, assigned automatically.",
     )
     state = fields.Selection(
         string="Status",
@@ -28,6 +29,7 @@ class QcCheck(models.Model):
         default="draft",
         required=True,
         tracking=True,
+        help="Lifecycle stage: in progress or done.",
     )
     source_type = fields.Selection(
         string="Source",
@@ -36,36 +38,43 @@ class QcCheck(models.Model):
             ("production", "Manufacturing Order"),
         ],
         required=True,
+        help="Origin of the inspected quantity: receipt or manufacturing order.",
     )
     picking_id = fields.Many2one(
         string="Source Transfer",
         comodel_name="stock.picking",
         readonly=True,
+        help="Transfer the checked quantity comes from, if any.",
     )
     production_id = fields.Many2one(
         string="Source Manufacturing Order",
         comodel_name="mrp.production",
         readonly=True,
+        help="Manufacturing order the checked quantity comes from, if any.",
     )
     product_id = fields.Many2one(
         string="Product",
         comodel_name="product.product",
         required=True,
+        help="Product inspected in this check.",
     )
     lot_id = fields.Many2one(
         string="Lot/Serial",
         comodel_name="stock.lot",
         domain="[('product_id', '=', product_id)]",
+        help="Lot or serial inspected. Mandatory for tracked products.",
     )
     product_uom_qty = fields.Float(
         string="Checked Quantity",
         required=True,
         digits="Product Unit",
+        help="Inspected quantity in the unit below.",
     )
     uom_id = fields.Many2one(
         string="Unit",
         comodel_name="uom.uom",
         required=True,
+        help="Unit of the inspected quantity.",
     )
     plan_id = fields.Many2one(
         string="Plan",
@@ -89,11 +98,13 @@ class QcCheck(models.Model):
         comodel_name="res.users",
         default=lambda self: self.env.user,
         required=True,
+        help="Inspector performing this check.",
     )
     check_date = fields.Date(
         string="Check Date",
         default=fields.Date.context_today,
         required=True,
+        help="Date the check was performed.",
     )
     verdict = fields.Selection(
         string="Verdict",
@@ -105,23 +116,38 @@ class QcCheck(models.Model):
         compute="_compute_verdict",
         store=True,
         tracking=True,
+        help="Overall verdict, derived from the criterion results.",
+    )
+    finished_by = fields.Many2one(
+        string="Finished By",
+        comodel_name="res.users",
+        readonly=True,
+        help="Inspector who finished the check. Set automatically.",
+    )
+    finish_date = fields.Date(
+        string="Finish Date",
+        readonly=True,
+        help="Date the check was finished. Set automatically.",
     )
     line_ids = fields.One2many(
         string="Criteria Results",
         comodel_name="matiamobility.qc.check.line",
         inverse_name="check_id",
+        help="Per-criterion results of this check.",
     )
     ncr_ids = fields.One2many(
         string="Related NCRs",
         comodel_name="matiamobility.ncr",
         inverse_name="qc_check_id",
         readonly=True,
+        help="Nonconforming product records opened from this check.",
     )
     company_id = fields.Many2one(
         string="Company",
         comodel_name="res.company",
         required=True,
         default=lambda self: self.env.company,
+        help="Company that owns the inspected quantity.",
     )
 
     _name_unique = models.Constraint(
@@ -182,7 +208,13 @@ class QcCheck(models.Model):
             (
                 0,
                 0,
-                {"criterion": line.name, "guidance": line.note},
+                {
+                    "sequence": line.sequence,
+                    "criterion": line.name,
+                    "guidance": line.note,
+                    "target_value": line.target_value,
+                    "tolerance": line.tolerance,
+                },
             )
             for line in plan.line_ids
         ]
@@ -216,6 +248,24 @@ class QcCheck(models.Model):
             raise UserError(
                 _("Finished checks or checks with NCRs cannot be deleted.")
             )
+
+    @api.constrains("product_id", "lot_id")
+    def _check_lot_required(self):
+        """Require a lot/serial on checks of tracked products.
+
+        Mirrors the NCR line tracking rule: a tracked quantity cannot be
+        inspected without naming the lot.
+
+        :raises ValidationError: when a tracked product lacks a lot.
+        """
+        for check in self:
+            if check.product_id.tracking in ("lot", "serial") and not check.lot_id:
+                raise ValidationError(
+                    _(
+                        "Lot/serial is required for tracked product %(product)s.",
+                        product=check.product_id.display_name,
+                    )
+                )
 
     @api.constrains("production_id", "picking_id", "product_id", "lot_id")
     def _check_single_check(self):
@@ -266,7 +316,13 @@ class QcCheck(models.Model):
             raise UserError(
                 _("Every criterion needs a pass/fail result.")
             )
-        self.write({"state": "done"})
+        self.write(
+            {
+                "state": "done",
+                "finished_by": self.env.user.id,
+                "finish_date": fields.Date.context_today(self),
+            }
+        )
         return True
 
     def action_open_ncr(self):
@@ -311,13 +367,19 @@ class QcCheckLine(models.Model):
 
     _name = "matiamobility.qc.check.line"
     _description = "QC Check Criterion Result"
-    _order = "id"
+    _order = "sequence, id"
 
     check_id = fields.Many2one(
         string="Check",
         comodel_name="matiamobility.qc.check",
         required=True,
         ondelete="cascade",
+        help="Parent inspection check.",
+    )
+    sequence = fields.Integer(
+        string="Sequence",
+        default=10,
+        help="Line order in the check.",
     )
     criterion = fields.Char(
         string="Criterion",
@@ -325,7 +387,21 @@ class QcCheckLine(models.Model):
         readonly=True,
         help="Frozen from the plan revision.",
     )
-    guidance = fields.Char(string="Guidance", readonly=True)
+    guidance = fields.Char(
+        string="Guidance",
+        readonly=True,
+        help="How to check this criterion.",
+    )
+    target_value = fields.Char(
+        string="Target Value",
+        readonly=True,
+        help="Target value frozen from the plan revision.",
+    )
+    tolerance = fields.Char(
+        string="Tolerance",
+        readonly=True,
+        help="Tolerance frozen from the plan revision.",
+    )
     result = fields.Selection(
         string="Result",
         selection=[
@@ -335,8 +411,16 @@ class QcCheckLine(models.Model):
         ],
         default="unset",
         required=True,
+        help="Pass or fail for this criterion.",
     )
-    note = fields.Char(string="Note")
+    measured_value = fields.Char(
+        string="Measured Value",
+        help="Measured reading written by the inspector (e.g. 42.03 mm).",
+    )
+    note = fields.Char(
+        string="Note",
+        help="Finding or remark for this criterion.",
+    )
 
     @api.model_create_multi
     def create(self, vals_list):

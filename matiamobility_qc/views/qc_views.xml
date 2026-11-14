@@ -11,6 +11,8 @@
                 <field name="version"/>
                 <field name="active"/>
                 <field name="prepared_by"/>
+                <field name="reviewed_by"/>
+                <field name="review_date"/>
             </list>
         </field>
     </record>
@@ -20,6 +22,9 @@
         <field name="model">matiamobility.qc.plan</field>
         <field name="arch" type="xml">
             <form string="Inspection Plan">
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
+                </header>
                 <sheet>
                     <group>
                         <group>
@@ -31,6 +36,8 @@
                         <group>
                             <field name="prepared_by"/>
                             <field name="prepare_date"/>
+                            <field name="reviewed_by"/>
+                            <field name="review_date"/>
                         </group>
                     </group>
                     <label for="html_instruction"/>
@@ -40,6 +47,10 @@
                         <list string="Criteria" editable="bottom">
                             <field name="sequence" optional="hide"/>
                             <field name="name"/>
+                            <field name="target_value" optional="show"/>
+                            <field name="tolerance" optional="show"/>
+                            <field name="equipment" optional="hide"/>
+                            <field name="sample_size" optional="hide"/>
                             <field name="note"/>
                         </list>
                     </field>
@@ -57,7 +68,9 @@
             <search string="Search Plans">
                 <field name="name"/>
                 <field name="product_tmpl_id"/>
+                <field name="reviewed_by"/>
                 <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Approved" name="approved" domain="[('reviewed_by', '!=', False)]"/>
             </search>
         </field>
     </record>
@@ -77,6 +90,7 @@
                 <field name="name"/>
                 <field name="product_id"/>
                 <field name="lot_id"/>
+                <field name="plan_id" optional="show"/>
                 <field name="verdict" decoration-success="verdict == 'pass'" decoration-danger="verdict == 'fail'"/>
                 <field name="state" decoration-success="state == 'done'"/>
                 <field name="inspector_id"/>
@@ -113,6 +127,8 @@
                             <field name="verdict"/>
                             <field name="inspector_id"/>
                             <field name="check_date"/>
+                            <field name="finished_by"/>
+                            <field name="finish_date"/>
                             <field name="plan_id"/>
                             <field name="plan_version"/>
                             <field name="company_id" groups="base.group_multi_company"/>
@@ -125,8 +141,12 @@
                             <separator string="Criteria Results"/>
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list string="Results" editable="bottom">
+                                    <field name="sequence" optional="hide"/>
                                     <field name="criterion"/>
+                                    <field name="target_value" optional="show"/>
+                                    <field name="tolerance" optional="show"/>
                                     <field name="result"/>
+                                    <field name="measured_value"/>
                                     <field name="note"/>
                                 </list>
                             </field>
@@ -154,11 +174,17 @@
             <search string="Search Checks">
                 <field name="name"/>
                 <field name="product_id"/>
+                <field name="lot_id"/>
+                <field name="plan_id"/>
+                <field name="source_type"/>
                 <filter string="Failed" name="failed" domain="[('verdict', '=', 'fail')]"/>
                 <filter string="Open" name="open" domain="[('state', '=', 'draft')]"/>
+                <filter string="Done" name="done" domain="[('state', '=', 'done')]"/>
                 <separator/>
                 <group>
                     <filter string="Verdict" name="verdict" context="{'group_by': 'verdict'}"/>
+                    <filter string="Plan" name="plan" context="{'group_by': 'plan_id'}"/>
+                    <filter string="Source" name="source" context="{'group_by': 'source_type'}"/>
                 </group>
             </search>
         </field>
