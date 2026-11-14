@@ -11,10 +11,11 @@
                 <group>
                     <field name="source_type"/>
                     <field name="warehouse_id"/>
-                    <field name="source_location_id"/>
+                    <field name="source_location_id" domain="[('id', 'in', available_source_location_ids)]"/>
                     <field name="vendor_id"/>
                     <field name="mo_scope" invisible="source_type != 'production'"/>
                     <field name="available_product_ids" invisible="1"/>
+                    <field name="available_source_location_ids" invisible="1"/>
                 </group>
                 <group invisible="source_type != 'production'">
                     <button name="action_load_finished" string="Load Finished Product" type="object"/>

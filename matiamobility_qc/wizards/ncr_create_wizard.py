@@ -11,7 +11,11 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 from ..ncr_location import resolve_ncr_location
-from ..ncr_stock import stocked_lot_ids, stocked_product_ids
+from ..ncr_stock import (
+    stock_spare_location_ids,
+    stocked_lot_ids,
+    stocked_product_ids,
+)
 
 
 class NcrCreateWizardLine(models.TransientModel):
@@ -51,25 +55,34 @@ class NcrCreateWizardLine(models.TransientModel):
         comodel_name="stock.lot",
         compute="_compute_available_lots",
         store=False,
-        help="Lots of this product with on-hand stock in the wizard "
-        "warehouse's Stock and Spare locations; the current lot stays "
-        "selectable.",
+        help="Lots of this product stocked at the wizard source location "
+        "(Stock/Spare scope); the current lot stays selectable.",
     )
 
-    @api.depends("product_id", "wizard_id.warehouse_id", "lot_id")
+    @api.depends(
+        "product_id", "wizard_id.warehouse_id",
+        "wizard_id.source_location_id", "lot_id",
+    )
     def _compute_available_lots(self):
-        """List lots selectable for this batch (Stock/Spare on-hand).
+        """List lots selectable for this batch (wizard source first).
 
         Same rule as the NCR batch rows, so manual wizard rows and form
-        rows always agree. The field must stay in the view arch (even
-        invisible): the web client only computes fields present in the
-        arch spec, otherwise the dropdown sees an empty list.
+        rows always agree. Batches prefilled from a transfer or MO keep
+        their lot even when it is not on free stock. The field must stay
+        in the view arch (even invisible): the web client only computes
+        fields present in the arch spec, otherwise the dropdown sees an
+        empty list.
 
         :return: None (writes computed fields).
         """
         for line in self:
             warehouse = line.wizard_id.warehouse_id
-            avail = stocked_lot_ids(self.env, warehouse, line.product_id)
+            avail = stocked_lot_ids(
+                self.env,
+                warehouse,
+                line.product_id,
+                line.wizard_id.source_location_id,
+            )
             own = line.lot_id.id if line.lot_id else False
             ids = set(avail)
             if own:
@@ -97,13 +110,17 @@ class NcrCreateWizardLine(models.TransientModel):
 
     @api.onchange("product_id")
     def _onchange_product_id(self):
-        """Default the unit from the product.
+        """Default the unit from the product; drop the previous lot.
+
+        The lot belonged to the previous product, so keeping it would
+        fail at confirm ("lot does not belong to product").
 
         :return: None (updates the transient line only).
         """
         for line in self:
             if line.product_id:
                 line.uom_id = line.product_id.uom_id
+                line.lot_id = False
 
 
 class NcrCreateWizard(models.TransientModel):
@@ -151,7 +168,18 @@ class NcrCreateWizard(models.TransientModel):
         string="Source Location",
         comodel_name="stock.location",
         required=True,
-        help="Stock is taken from here into the NCR location.",
+        domain="[('id', 'in', available_source_location_ids)]",
+        help="Stock is taken from here into the NCR location. Only Stock "
+        "and Spare locations of this warehouse are listed; pick the "
+        "shelf the batches come from.",
+    )
+    available_source_location_ids = fields.Many2many(
+        string="Available Source Locations",
+        comodel_name="stock.location",
+        compute="_compute_available_source_locations",
+        store=False,
+        help="Stock and Spare locations of this warehouse; the current "
+        "source stays selectable.",
     )
     vendor_id = fields.Many2one(
         string="Vendor",
@@ -191,6 +219,34 @@ class NcrCreateWizard(models.TransientModel):
                 self.env["product.product"]
                 .browse(stocked_product_ids(self.env, wizard.warehouse_id))
             )
+
+    @api.depends("warehouse_id", "source_location_id")
+    def _compute_available_source_locations(self):
+        """List locations selectable as the wizard source.
+
+        Only the warehouse Stock subtree (shelves included) and Spare
+        locations; NCR, scrap, and transit locations never appear. The
+        current source is always kept, so prefilled transfers and MOs
+        keep their stock location. The field must stay in the view arch
+        (even invisible), same rule as the lot list.
+
+        :return: None (writes computed fields).
+        """
+        for wizard in self:
+            avail = stock_spare_location_ids(
+                self.env, wizard.warehouse_id
+            )
+            own = (
+                wizard.source_location_id.id
+                if wizard.source_location_id
+                else False
+            )
+            ids = set(avail)
+            if own:
+                ids.add(own)
+            wizard.available_source_location_ids = self.env[
+                "stock.location"
+            ].browse(sorted(ids))
 
     # -- Prefill ----------------------------------------------------------------------
     @api.model

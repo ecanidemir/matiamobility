@@ -81,11 +81,13 @@
                             <field name="line_ids" readonly="state != 'draft'" class="o_required_modifier">
                                 <list string="Batches" editable="bottom">
                                     <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
-                                    <field name="product_uom_qty"/>
-                                    <field name="uom_id" readonly="1"/>
+                                    <field name="origin_location_id" domain="[('id', 'in', available_location_ids)]" options="{'no_create': True}" optional="show"/>
                                     <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="available_qty" readonly="1"/>
+                                    <field name="uom_id" readonly="1"/>
                                     <field name="available_lot_ids" column_invisible="1"/>
-                                    <field name="origin_location_id" optional="show"/>
+                                    <field name="available_location_ids" column_invisible="1"/>
                                     <field name="segregate_move_id" optional="hide" readonly="1"/>
                                     <field name="closing_move_id" optional="hide" readonly="1"/>
                                     <field name="scrap_id" optional="hide" readonly="1"/>

@@ -109,13 +109,45 @@ def stocked_product_ids(env, warehouse):
     return sorted(set(quants.mapped("product_id").ids))
 
 
-def stocked_lot_ids(env, warehouse, product):
+def stocked_lot_ids(env, warehouse, product, location=None):
     """Lot ids of one product with on-hand stock in the Stock/Spare scope.
 
     :param env: Odoo environment.
     :param warehouse: ``stock.warehouse`` record (single, may be empty).
     :param product: ``product.product`` record (single, may be empty).
+    :param location: optional ``stock.location`` to narrow the scope to;
+        when set, only lots stocked at that location are listed (the
+        NCR batch flow uses this after the source location is picked).
     :return: sorted list of lot ids (may be empty).
+    """
+    if not product or not product.exists():
+        return []
+    location_ids = stock_spare_location_ids(env, warehouse)
+    if not location_ids:
+        return []
+    domain = [
+        ("product_id", "=", product.id),
+        ("lot_id", "!=", False),
+        ("location_id", "child_of", location_ids),
+        ("quantity", ">", 0),
+    ]
+    if location and location.exists():
+        domain.append(("location_id", "=", location.id))
+    quants = env["stock.quant"].sudo().search(domain)
+    return sorted(set(quants.mapped("lot_id").ids))
+
+
+def stocked_location_ids(env, warehouse, product):
+    """Location ids holding on-hand stock of one product (Stock/Spare scope).
+
+    This is the location picker behind the NCR batch flow: after the
+    product is picked, only these locations are offered as the batch
+    source, so the source can never point at an empty (or NCR) shelf.
+
+    :param env: Odoo environment.
+    :param warehouse: ``stock.warehouse`` record (single, may be empty).
+    :param product: ``product.product`` record (single, may be empty).
+    :return: sorted list of location ids (may be empty).
     """
     if not product or not product.exists():
         return []
@@ -128,10 +160,38 @@ def stocked_lot_ids(env, warehouse, product):
         .search(
             [
                 ("product_id", "=", product.id),
-                ("lot_id", "!=", False),
                 ("location_id", "child_of", location_ids),
                 ("quantity", ">", 0),
             ]
         )
     )
-    return sorted(set(quants.mapped("lot_id").ids))
+    return sorted(set(quants.mapped("location_id").ids))
+
+
+def available_qty_at(env, product, location, lot=None):
+    """Free quantity of a product at one location (on-hand minus reserved).
+
+    Lot-aware when a lot is given. This is the single rule behind the
+    batch quantity guard, the on-hand display, and the over-quantity
+    warning, so all three always agree.
+
+    :param env: Odoo environment.
+    :param product: ``product.product`` record (single).
+    :param location: ``stock.location`` record (single).
+    :param lot: optional ``stock.lot`` record (single).
+    :return: available quantity as float (0.0 when product/location missing).
+    """
+    if not product or not product.exists():
+        return 0.0
+    if not location or not location.exists():
+        return 0.0
+    domain = [
+        ("product_id", "=", product.id),
+        ("location_id", "=", location.id),
+    ]
+    if lot and lot.exists():
+        domain.append(("lot_id", "=", lot.id))
+    return sum(
+        quant.quantity - quant.reserved_quantity
+        for quant in env["stock.quant"].sudo().search(domain)
+    )

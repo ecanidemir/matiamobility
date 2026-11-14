@@ -1065,9 +1065,45 @@ msgstr "Mamulü Yükle"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__source_location_id
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__origin_location_id
 msgid "Location the quantity was segregated from."
 msgstr "Miktarın alındığı lokasyon."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__origin_location_id
+msgid "Source location, picked from the locations holding this product in Stock or Spare. Only stocked locations are listed."
+msgstr "Bu ürünü Stok veya Yedek Parça'da bulunduran lokasyonlar arasından seçilen kaynak lokasyon. Yalnızca stoklu lokasyonlar listelenir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__available_location_ids
+msgid "Available Locations"
+msgstr "Mevcut Lokasyonlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__available_location_ids
+msgid "Stock and Spare locations holding on-hand stock of this product; the source location can only be picked from here. The current source stays selectable."
+msgstr "Bu üründen elinde stok bulunduran Stok ve Yedek Parça lokasyonları; kaynak lokasyon yalnızca buradan seçilebilir. Mevcut kaynak seçili kalır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__available_qty
+msgid "On Hand"
+msgstr "Eldeki"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__available_qty
+msgid "Free quantity of this product at the source location (lot-aware when a lot is set). The batch quantity cannot exceed it."
+msgstr "Bu ürünün kaynak lokasyondaki serbest miktarı (lot seçiliyse lota göre). Parti miktarı bunu aşamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "Insufficient stock"
+msgstr "Yetersiz stok"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "Only %(avail)s of %(product)s is on hand in %(loc)s; lower the quantity or pick another source."
+msgstr "%(loc)s konumunda %(product)s ürününden yalnızca %(avail)s adet var; miktarı düşürün veya başka kaynak seçin."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2090,8 +2126,18 @@ msgstr ""
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__source_location_id
-msgid "Stock is taken from here into the NCR location."
-msgstr "Stok buradan NCR alanına alınır."
+msgid "Stock is taken from here into the NCR location. Only Stock and Spare locations of this warehouse are listed; pick the shelf the batches come from."
+msgstr "Stok buradan NCR alanına alınır. Bu deponun yalnızca Stok ve Yedek Parça lokasyonları listelenir; partilerin geldiği rafı seçin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__available_source_location_ids
+msgid "Available Source Locations"
+msgstr "Mevcut Kaynak Lokasyonlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__available_source_location_ids
+msgid "Stock and Spare locations of this warehouse; the current source stays selectable."
+msgstr "Bu deponun Stok ve Yedek Parça lokasyonları; mevcut kaynak seçili kalır."
 
 #. module: matiamobility_qc
 #: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_stop_shipment
@@ -4032,13 +4078,13 @@ msgstr "Mevcut Lotlar"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__available_lot_ids
-msgid "Lots of this product with on-hand stock in the warehouse's Stock and Spare locations; the current lot stays selectable."
-msgstr "Deponun Stok ve Yedek Parça lokasyonlarında elinde stoku bulunan bu ürüne ait lotlar; mevcut lot seçili kalır."
+msgid "Lots of this product stocked at the picked source location (Stock/Spare scope); with no source picked yet, lots from every stocked location are listed. The current lot stays selectable."
+msgstr "Seçili kaynak lokasyonda stoku bulunan bu ürüne ait lotlar (Stok/Yedek Parça kapsamı); kaynak henüz seçilmediyse tüm stoklu lokasyonların lotları listelenir. Mevcut lot seçili kalır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_lot_ids
-msgid "Lots of this product with on-hand stock in the wizard warehouse's Stock and Spare locations; the current lot stays selectable."
-msgstr "Sihirbaz deposunun Stok ve Yedek Parça lokasyonlarında elinde stoku bulunan bu ürüne ait lotlar; mevcut lot seçili kalır."
+msgid "Lots of this product stocked at the wizard source location (Stock/Spare scope); the current lot stays selectable."
+msgstr "Sihirbaz kaynak lokasyonunda stoku bulunan bu ürüne ait lotlar (Stok/Yedek Parça kapsamı); mevcut lot seçili kalır."
 
 #. module: matiamobility_qc
 #. odoo-python

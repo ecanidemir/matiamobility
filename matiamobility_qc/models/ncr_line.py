@@ -10,7 +10,11 @@ quantity and closing documents, so dispositions stay independent.
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..ncr_stock import stocked_lot_ids
+from ..ncr_stock import (
+    available_qty_at,
+    stocked_location_ids,
+    stocked_lot_ids,
+)
 
 
 class NcrLine(models.Model):
@@ -62,14 +66,35 @@ class NcrLine(models.Model):
         comodel_name="stock.lot",
         compute="_compute_available_lots",
         store=False,
-        help="Lots of this product with on-hand stock in the warehouse's "
-        "Stock and Spare locations; the current lot stays selectable.",
+        help="Lots of this product stocked at the picked source location "
+        "(Stock/Spare scope); with no source picked yet, lots from every "
+        "stocked location are listed. The current lot stays selectable.",
+    )
+    available_location_ids = fields.Many2many(
+        string="Available Locations",
+        comodel_name="stock.location",
+        compute="_compute_available_locations",
+        store=False,
+        help="Stock and Spare locations holding on-hand stock of this "
+        "product; the source location can only be picked from here. "
+        "The current source stays selectable.",
+    )
+    available_qty = fields.Float(
+        string="On Hand",
+        compute="_compute_available_qty",
+        store=False,
+        digits="Product Unit",
+        help="Free quantity of this product at the source location "
+        "(lot-aware when a lot is set). The batch quantity cannot "
+        "exceed it.",
     )
     origin_location_id = fields.Many2one(
         string="Source Location",
         comodel_name="stock.location",
         required=True,
-        help="Location the quantity was segregated from.",
+        domain="[('id', 'in', available_location_ids)]",
+        help="Source location, picked from the locations holding this "
+        "product in Stock or Spare. Only stocked locations are listed.",
     )
     segregate_move_id = fields.Many2one(
         string="Segregation Move",
@@ -95,15 +120,19 @@ class NcrLine(models.Model):
         _("Line quantity must be positive."),
     )
 
-    @api.depends("product_id", "ncr_id.warehouse_id", "lot_id")
+    @api.depends(
+        "product_id", "ncr_id.warehouse_id", "origin_location_id", "lot_id"
+    )
     def _compute_available_lots(self):
-        """List lots selectable for this batch (Stock/Spare on-hand).
+        """List lots selectable for this batch (source location first).
 
-        One indexed quant read per batch; batches on one form are few.
-        The current lot is always kept, so reviewing older records never
-        loses the stored value. The field must stay in the view arch
-        (even invisible): the web client only computes fields present in
-        the arch spec, otherwise the dropdown sees an empty list.
+        Once the source location is picked, only lots stocked there are
+        offered; before that, lots from every stocked location are
+        listed. The current lot is always kept, so reviewing older
+        records never loses the stored value. The field must stay in
+        the view arch (even invisible): the web client only computes
+        fields present in the arch spec, otherwise the dropdown sees an
+        empty list.
 
         :return: None (writes computed fields).
         """
@@ -114,22 +143,156 @@ class NcrLine(models.Model):
                     self.env["matiamobility.ncr"]
                     ._default_warehouse_for_company(self.env.company)
                 )
-            avail = stocked_lot_ids(self.env, warehouse, line.product_id)
+            avail = stocked_lot_ids(
+                self.env, warehouse, line.product_id, line.origin_location_id
+            )
             own = line.lot_id.id if line.lot_id else False
             ids = set(avail)
             if own:
                 ids.add(own)
             line.available_lot_ids = self.env["stock.lot"].browse(sorted(ids))
 
+    @api.depends("product_id", "ncr_id.warehouse_id", "origin_location_id")
+    def _compute_available_locations(self):
+        """List source locations selectable for this batch.
+
+        Only Stock/Spare locations holding on-hand stock of the picked
+        product are offered. The current source is always kept, so
+        reviewing older records never loses the stored value. The field
+        must stay in the view arch (even invisible), same rule as the
+        lot list above.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            warehouse = line.ncr_id.warehouse_id
+            if not warehouse.exists():
+                warehouse = (
+                    self.env["matiamobility.ncr"]
+                    ._default_warehouse_for_company(self.env.company)
+                )
+            avail = stocked_location_ids(self.env, warehouse, line.product_id)
+            own = (
+                line.origin_location_id.id
+                if line.origin_location_id
+                else False
+            )
+            ids = set(avail)
+            if own:
+                ids.add(own)
+            line.available_location_ids = self.env["stock.location"].browse(
+                sorted(ids)
+            )
+
+    @api.depends("product_id", "origin_location_id", "lot_id")
+    def _compute_available_qty(self):
+        """Show the free quantity at the picked source (lot-aware).
+
+        Read-only guide next to the batch quantity; the hard guard that
+        rejects over-quantity batches (:meth:`_check_availability`)
+        uses the same rule, so the number shown is the number enforced.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            line.available_qty = available_qty_at(
+                self.env, line.product_id, line.origin_location_id, line.lot_id
+            )
+
     @api.onchange("product_id")
     def _onchange_product_id(self):
-        """Default the unit from the product (the user cannot pick one).
+        """Default the unit, then narrow source and lot to the product.
+
+        The unit follows the product (the user cannot pick one). The
+        lot is cleared (it belonged to the previous product). The
+        source is auto-filled when exactly one stocked location holds
+        the product, cleared when the current source holds none of it,
+        and left alone otherwise.
 
         :return: None (updates the form values).
         """
         for line in self:
             if line.product_id:
                 line.uom_id = line.product_id.uom_id
+                line.lot_id = False
+                warehouse = line.ncr_id.warehouse_id
+                if not warehouse.exists():
+                    warehouse = (
+                        self.env["matiamobility.ncr"]
+                        ._default_warehouse_for_company(self.env.company)
+                    )
+                in_scope = stocked_location_ids(
+                    self.env, warehouse, line.product_id
+                )
+                if len(in_scope) == 1:
+                    line.origin_location_id = in_scope[0]
+                elif line.origin_location_id.id not in in_scope:
+                    line.origin_location_id = False
+
+    @api.onchange("origin_location_id")
+    def _onchange_origin_location_id(self):
+        """Drop the lot when the new source does not stock it.
+
+        Switching the source while keeping a lot from the previous
+        shelf would fail at confirm; clearing it keeps the form honest.
+
+        :return: None (updates the form values).
+        """
+        for line in self:
+            if line.lot_id and line.origin_location_id and line.product_id:
+                warehouse = line.ncr_id.warehouse_id
+                if not warehouse.exists():
+                    warehouse = (
+                        self.env["matiamobility.ncr"]
+                        ._default_warehouse_for_company(self.env.company)
+                    )
+                stocked = stocked_lot_ids(
+                    self.env,
+                    warehouse,
+                    line.product_id,
+                    line.origin_location_id,
+                )
+                if line.lot_id.id not in stocked:
+                    line.lot_id = False
+
+    @api.onchange("product_uom_qty", "origin_location_id", "lot_id")
+    def _onchange_qty_warn(self):
+        """Warn while typing when the quantity exceeds the source stock.
+
+        Non-blocking: the draft still saves, and the server guard
+        (:meth:`_check_availability`) rejects the excess at submit.
+
+        :return: warning dict, or None when the quantity fits.
+        """
+        for line in self:
+            if (
+                not line.product_id
+                or not line.origin_location_id
+                or not line.product_uom_qty
+            ):
+                continue
+            available = available_qty_at(
+                self.env, line.product_id, line.origin_location_id, line.lot_id
+            )
+            unit = line.uom_id or line.product_id.uom_id
+            needed = unit._compute_quantity(
+                line.product_uom_qty, line.product_id.uom_id
+            )
+            if available < needed:
+                return {
+                    "warning": {
+                        "title": _("Insufficient stock"),
+                        "message": _(
+                            "Only %(avail)s of %(product)s is on hand in "
+                            "%(loc)s; lower the quantity or pick another "
+                            "source.",
+                            avail=available,
+                            product=line.product_id.display_name,
+                            loc=line.origin_location_id.display_name,
+                        ),
+                    }
+                }
+        return None
 
     # Closing writes only these (manager, during the close action).
     _CLOSING_DOC_FIELDS = frozenset({"closing_move_id", "scrap_id"})
@@ -288,15 +451,8 @@ class NcrLine(models.Model):
         self.ensure_one()
         if not self.origin_location_id or not self.product_id:
             return
-        domain = [
-            ("product_id", "=", self.product_id.id),
-            ("location_id", "=", self.origin_location_id.id),
-        ]
-        if self.lot_id:
-            domain.append(("lot_id", "=", self.lot_id.id))
-        available = sum(
-            quant.quantity - quant.reserved_quantity
-            for quant in self.env["stock.quant"].sudo().search(domain)
+        available = available_qty_at(
+            self.env, self.product_id, self.origin_location_id, self.lot_id
         )
         unit = self.uom_id or self.product_id.uom_id
         needed = unit._compute_quantity(
