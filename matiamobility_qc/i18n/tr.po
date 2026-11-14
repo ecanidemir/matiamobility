@@ -2934,6 +2934,7 @@ msgstr "NCR Tamir İşi"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__job_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__job_id
 msgid "Rework Job"
 msgstr "Tamir İşi"
 
@@ -2961,11 +2962,6 @@ msgstr "Tur"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__round
 msgid "Rework round this job belongs to."
 msgstr "İşin ait olduğu tamir turu."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__rework_type
-msgid "Derived automatically from the consumed parts below: with material when at least one consumed part is recorded, without material otherwise."
-msgstr "Aşağıdaki harcanan parçalardan otomatik türetilir: en az bir harcanan parça varsa malzemeli, yoksa malzemesiz."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__operator_id
@@ -3652,6 +3648,11 @@ msgid "Revision number; every change opens a new revision."
 msgstr "Revizyon numarası; her değişiklik yeni revizyon açar."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__sample_size
+msgid "How many pieces to inspect (e.g. 5 per lot, 100%)."
+msgstr "Kontrol edilecek parça sayısı (örn. lot başına 5, %100)."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__sample_size
 msgid "Sample Size"
 msgstr "Örneklem"
@@ -3789,8 +3790,16 @@ msgstr "Harcanan parçalar yalnızca açık bir işe eklenebilir."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
 msgid "Add Consumed Part"
 msgstr "Harcanan Parça Ekle"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_rework_consume_wizard.py:0
+msgid "Enter a positive quantity for %s."
+msgstr "%s için pozitif miktar girin."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_mode
@@ -3889,11 +3898,6 @@ msgid "Defective %(part)s removed during rework job %(job)s of %(ncr)s (replaced
 msgstr "%(ncr)s NCR'sinin %(job)s tamir işi sırasında çıkarılan arızalı %(part)s (%(replacement)s ile değiştirildi)."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__job_id
-msgid "Rework Job"
-msgstr "Tamir İşi"
-
-#. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_consume_wizard
 msgid "NCR Rework Consume Part"
 msgstr "NCR Tamir Parça Tüketimi"
@@ -3934,11 +3938,6 @@ msgid "Required for lot/serial tracked components."
 msgstr "Lot/seri takipli bileşenler için zorunlu."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__source_location_id
-msgid "Source Location"
-msgstr "Kaynak Konum"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__source_location_id
 msgid "Stock is taken from here into production."
 msgstr "Stok buradan üretime alınır."
@@ -3947,22 +3946,6 @@ msgstr "Stok buradan üretime alınır."
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__removed_mode
 msgid "What happens to the defective part this component replaces: leave empty when there is none, scrap it (documentary), or open a follow-up NCR for it."
 msgstr "Bu bileşenin yerini aldığı arızalı parçaya ne olur: yoksa boş bırakın, hurdaya ayırın (kayıt amaçlı) veya onun için takip NCR'ı açın."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/wizards/ncr_rework_consume_wizard.py:0
-msgid "Enter a positive quantity for %s."
-msgstr "%s için pozitif miktar girin."
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "Add Consumed Part"
-msgstr "Harcanan Parça Ekle"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
-msgid "Add Consumed Part"
-msgstr "Harcanan Parça Ekle"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
@@ -3988,3 +3971,26 @@ msgstr "Yok — parça üst NCR içinde izlenir"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 msgid "New components taken from stock; executed when the job finishes. Use Add Consumed Part to record what happens to the replaced part."
 msgstr "Stoktan alınan yeni bileşenler; iş bitince yürütülür. Değiştirilen parçaya ne olduğunu kaydetmek için Harcanan Parça Ekle'yi kullanın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Removed quantity must be positive."
+msgstr "Çıkan miktar pozitif olmalı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__job_id
+msgid "Open job receiving this consumed part."
+msgstr "Bu harcanan parçayı alan açık iş."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No warehouse found for company %(company)s; create one before opening an NCR."
+msgstr "%(company)s şirketi için depo bulunamadı; NCR açmadan önce bir depo oluşturun."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Company and warehouse are set automatically from your active company; they cannot be changed by hand."
+msgstr "Şirket ve depo aktif şirketinizden otomatik atanır; elle değiştirilemez."

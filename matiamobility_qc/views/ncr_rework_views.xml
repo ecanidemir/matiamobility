@@ -9,7 +9,6 @@
                 <field name="ncr_id"/>
                 <field name="product_id"/>
                 <field name="product_uom_qty"/>
-                <field name="rework_type"/>
                 <field name="state" decoration-info="state == 'in_progress'" decoration-success="state == 'done'" decoration-muted="state == 'cancelled'"/>
                 <field name="operator_id"/>
                 <field name="round"/>
@@ -26,7 +25,7 @@
                     <button name="action_start" string="Start" type="object" class="btn-primary" invisible="state != 'open'"/>
                     <button name="action_finish" string="Finish" type="object" class="btn-primary" invisible="state != 'in_progress'" confirm="Finish this job? This executes the part consumption and cannot be undone."/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('open', 'in_progress')" confirm="Cancel this job? No stock moves exist yet."/>
-                    <field name="state" widget="statusbar" statusbar_visible="open,in_progress,done,cancelled"/>
+                    <field name="state" widget="statusbar" statusbar_visible="open,in_progress,done,cancelled" options="{'clickable': '0'}"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -36,12 +35,9 @@
                         <group>
                             <field name="ncr_id"/>
                             <field name="ncr_line_id"/>
-                            <field name="parent_job_id" invisible="not parent_job_id"/>
-                            <field name="removed_id" invisible="not removed_id"/>
-                            <field name="rework_type" readonly="ncr_line_id"/>
                             <field name="round"/>
                         </group>
-                        <group>
+                        <group readonly="state not in ('open', 'in_progress')">
                             <field name="product_id"/>
                             <field name="product_uom_qty"/>
                             <field name="uom_id"/>
@@ -51,9 +47,10 @@
                         </group>
                     </group>
                     <label for="work_note"/>
-                    <field name="work_note" nolabel="1"/>
+                    <field name="work_note" nolabel="1" readonly="state not in ('open', 'in_progress')"/>
                     <separator string="Consumed Parts"/>
-                    <p class="text-muted">New components taken from stock. Only for material rework; executed when the job finishes.</p>
+                    <p class="text-muted">New components taken from stock; executed when the job finishes. Use Add Consumed Part to record what happens to the replaced part.</p>
+                    <button name="action_open_consume" string="Add Consumed Part" type="object" invisible="state not in ('open', 'in_progress')"/>
                     <field name="consumption_ids" readonly="state not in ('open', 'in_progress')">
                         <list string="Consumed Parts" editable="bottom">
                             <field name="product_id"/>
@@ -61,28 +58,9 @@
                             <field name="uom_id"/>
                             <field name="lot_id"/>
                             <field name="source_location_id"/>
+                            <field name="removed_product_id" optional="show"/>
+                            <field name="child_ncr_id" readonly="1" optional="show"/>
                             <field name="move_id" readonly="1" optional="hide"/>
-                        </list>
-                    </field>
-                    <separator string="Removed Parts"/>
-                    <p class="text-muted">Defective parts taken out. Scrap is documentary (the part was never separate stock); part rework opens a sub-job under the same NCR.</p>
-                    <field name="removed_ids" readonly="state not in ('open', 'in_progress')">
-                        <list string="Removed Parts" editable="bottom">
-                            <field name="product_id"/>
-                            <field name="product_uom_qty"/>
-                            <field name="uom_id"/>
-                            <field name="lot_id"/>
-                            <field name="disposition"/>
-                            <field name="note" optional="show"/>
-                            <field name="sub_job_id" readonly="1" optional="show"/>
-                        </list>
-                    </field>
-                    <separator string="Sub-Jobs" invisible="not child_job_ids"/>
-                    <field name="child_job_ids" readonly="1" invisible="not child_job_ids">
-                        <list string="Sub-Jobs">
-                            <field name="name"/>
-                            <field name="product_id"/>
-                            <field name="state"/>
                         </list>
                     </field>
                 </sheet>
@@ -99,8 +77,6 @@
                 <field name="ncr_id"/>
                 <field name="operator_id"/>
                 <filter string="Open" name="open" domain="[('state', 'in', ('open', 'in_progress'))]"/>
-                <filter string="With Material (Consumes Stock)" name="material" domain="[('rework_type', '=', 'material')]"/>
-                <filter string="Without Material (No Stock Move)" name="no_material" domain="[('rework_type', '=', 'no_material')]"/>
                 <separator/>
                 <group>
                     <filter string="Status" name="state" context="{'group_by': 'state'}"/>

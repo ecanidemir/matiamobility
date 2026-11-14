@@ -73,11 +73,11 @@
                         <h4>Disposition</h4>
                         <table class="table table-sm">
                             <tr><td>Disposition</td><td><span t-field="doc.decision"/></td></tr>
+                            <tr t-if="not doc.track_stock"><td>Stock Movement</td><td>None — part tracked inside parent NCR</td></tr>
                             <tr><td>Disposition Rationale</td><td><span t-field="doc.decision_note"/></td></tr>
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock')"><td>Concession Justification</td><td><span t-field="doc.concession_justification"/></td></tr>
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock')"><td>Concession Approved By</td><td><span t-field="doc.concession_approved_by"/></td></tr>
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock') and doc.customer_regulatory_ok"><td>Customer / Regulatory Approval Confirmed</td><td>Confirmed</td></tr>
-                            <tr t-if="doc.decision == 'rework'"><td>Rework Type</td><td><span t-field="doc.rework_type"/></td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Rework Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Rework Adverse Effects</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Linked Manufacturing Order</td><td><span t-field="doc.linked_mo_id"/></td></tr>
@@ -109,7 +109,7 @@
                         <t t-if="doc.rework_job_ids.mapped('consumption_ids')">
                             <h4>Consumed Parts</h4>
                             <table class="table table-sm">
-                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Lot/Serial</th></tr></thead>
+                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Lot/Serial</th><th>Removed Part</th><th>Follow-up NCR</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.rework_job_ids" t-as="job">
                                         <t t-foreach="job.consumption_ids" t-as="cline">
@@ -118,25 +118,8 @@
                                                 <td><span t-field="cline.product_id"/></td>
                                                 <td><span t-field="cline.product_uom_qty"/></td>
                                                 <td><span t-field="cline.lot_id"/></td>
-                                            </tr>
-                                        </t>
-                                    </t>
-                                </tbody>
-                            </table>
-                        </t>
-                        <t t-if="doc.rework_job_ids.mapped('removed_ids')">
-                            <h4>Removed Parts</h4>
-                            <table class="table table-sm">
-                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Part Disposition</th><th>Part Note</th></tr></thead>
-                                <tbody>
-                                    <t t-foreach="doc.rework_job_ids" t-as="job">
-                                        <t t-foreach="job.removed_ids" t-as="rline">
-                                            <tr>
-                                                <td><span t-field="job.name"/></td>
-                                                <td><span t-field="rline.product_id"/></td>
-                                                <td><span t-field="rline.product_uom_qty"/></td>
-                                                <td><span t-field="rline.disposition"/></td>
-                                                <td><span t-field="rline.note"/></td>
+                                                <td><span t-field="cline.removed_product_id"/></td>
+                                                <td><span t-field="cline.child_ncr_id"/></td>
                                             </tr>
                                         </t>
                                     </t>

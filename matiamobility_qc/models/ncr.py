@@ -191,6 +191,13 @@ class Ncr(models.Model):
         readonly=True,
         help="Quantity moved to the NCR location (system set).",
     )
+    track_stock = fields.Boolean(
+        string="Track Stock",
+        default=True,
+        help="Untick only for removed-part follow-ups: the part has no "
+        "separate stock (tracked inside the parent unit), so decision "
+        "and closing skip stock moves. Set only automatically.",
+    )
     containment_actions = fields.Many2many(
         string="Containment Actions",
         comodel_name="matiamobility.ncr.containment.action",
@@ -383,16 +390,6 @@ class Ncr(models.Model):
         string="Re-Verification Findings",
         help="Acceptance criteria and result after rework (mandatory at closing).",
     )
-    rework_type = fields.Selection(
-        string="Rework Type",
-        selection=[
-            ("no_material", "Without Material (No Stock Move)"),
-            ("material", "With Material (Consumes Stock)"),
-        ],
-        help="Without material: polish, repaint, re-weld, drilling — no "
-        "stock movement. With material: replace defective components "
-        "with new ones from stock (tracked on the rework job).",
-    )
     rework_verdict = fields.Selection(
         string="Re-Verification Verdict",
         selection=[
@@ -515,7 +512,34 @@ class Ncr(models.Model):
     _NCR_SEQ_TR = "matiamobility.ncr.tr"
     _NCR_SEQ_US = "matiamobility.ncr.us"
     _NCR_US_WAREHOUSE_CODE = "WHUS"
+    _NCR_TR_WAREHOUSE_CODE = "WHTR"
     _NCR_US_COUNTRY_CODE = "US"
+
+    @api.model
+    def _default_warehouse_for_company(self, company):
+        """Resolve the NCR warehouse for a company (TR to WHTR, US to WHUS).
+
+        The form no longer asks for company/warehouse; they are derived
+        from the user's active company. Single-warehouse companies resolve
+        directly; multi-warehouse ones match the country code.
+
+        :param company: res.company record.
+        :return: stock.warehouse record (may be empty).
+        """
+        warehouses = self.env["stock.warehouse"].search(
+            [("company_id", "=", company.id)]
+        )
+        if len(warehouses) <= 1:
+            return warehouses
+        code = {
+            "TR": self._NCR_TR_WAREHOUSE_CODE,
+            "US": self._NCR_US_WAREHOUSE_CODE,
+        }.get((company.partner_id.country_id.code or "").upper())
+        if code:
+            match = warehouses.filtered(lambda w: w.code == code)
+            if match:
+                return match[:1]
+        return warehouses[:1]
 
     @api.model
     def _ncr_sequence_code(self, vals):
@@ -561,6 +585,23 @@ class Ncr(models.Model):
         :return: created recordset.
         """
         for vals in vals_list:
+            company = self.env["res.company"].browse(
+                vals.get("company_id") or 0
+            )
+            if not company.exists():
+                company = self.env.company
+                vals["company_id"] = company.id
+            if not vals.get("warehouse_id"):
+                warehouse = self._default_warehouse_for_company(company)
+                if not warehouse.exists():
+                    raise UserError(
+                        _(
+                            "No warehouse found for company %(company)s; "
+                            "create one before opening an NCR.",
+                            company=company.display_name,
+                        )
+                    )
+                vals["warehouse_id"] = warehouse.id
             if vals.get("name", _("New")) == _("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     self._ncr_sequence_code(vals)
@@ -579,6 +620,14 @@ class Ncr(models.Model):
                     or split_parent.parent_id
                 ):
                     split_child = False
+            if vals.get("track_stock") is False and not (
+                migration or self.env.context.get("ncr_part")
+            ):
+                raise UserError(
+                    _(
+                        "Stock-free NCRs can only be created from a removed part."
+                    )
+                )
             if vals.get("state", "draft") != "draft" and not (
                 migration or split_child
             ):
@@ -827,6 +876,19 @@ class Ncr(models.Model):
         """
         if self.env.context.get("ncr_migration"):
             return super().write(vals)
+        if "track_stock" in vals and not self.env.context.get("ncr_part"):
+            raise UserError(
+                _("Stock tracking cannot be changed by hand.")
+            )
+        if set(vals) & {"company_id", "warehouse_id"} and not self.env.context.get(
+            "ncr_migration"
+        ):
+            raise UserError(
+                _(
+                    "Company and warehouse are set automatically from your "
+                    "active company; they cannot be changed by hand."
+                )
+            )
         manager_group = "matiamobility_qc.group_ncr_manager"
         is_manager = self.env.user.has_group(manager_group)
         target = vals.get("state")
@@ -1031,7 +1093,15 @@ class Ncr(models.Model):
                     "rework_adverse_effect",
                     _("Rework Adverse Effects"),
                 )
-                need("rework_type", _("Rework Type"))
+            if decision in ("return_stock", "vendor_return") and not val(
+                "track_stock"
+            ):
+                raise UserError(
+                    _(
+                        "Stock-free NCRs (removed part) can only be scrapped "
+                        "or reworked; no stock moves exist.",
+                    )
+                )
             if decision == "vendor_return" and not val("vendor_id"):
                 raise UserError(
                     _("Vendor return requires a vendor to be set.")
@@ -1079,22 +1149,6 @@ class Ncr(models.Model):
                                 jobs=", ".join(round_jobs.mapped("name")),
                             )
                         )
-                open_subs = self.env[
-                    "matiamobility.ncr.rework"
-                ].search([("ncr_id", "=", self.id)])
-                for job in open_subs:
-                    for removed in job.removed_ids:
-                        if removed.disposition == "part_rework" and (
-                            not removed.sub_job_id
-                            or removed.sub_job_id.state != "done"
-                        ):
-                            raise UserError(
-                                _(
-                                    "Part rework of %(product)s is not "
-                                    "finished.",
-                                    product=removed.product_id.display_name,
-                                )
-                            )
 
     # -- Split NCRs ---------------------------------------------------------------
     @staticmethod
@@ -1457,28 +1511,31 @@ class Ncr(models.Model):
     def action_cancel(self):
         """Cancel a draft and move the quantity back to source.
 
+        Stock-free follow-ups (removed part) have nothing to move back.
+
         :return: True.
         """
         self.ensure_one()
         self._check_ncr_stock()
-        try:
-            for line in self.line_ids:
-                self._make_internal_move(
-                    line.product_id,
-                    line.product_uom_qty,
-                    line.uom_id,
-                    line.lot_id,
-                    self.ncr_location_id,
-                    line.origin_location_id,
-                    _("Cancel %s", self.name),
+        if self.track_stock:
+            try:
+                for line in self.line_ids:
+                    self._make_internal_move(
+                        line.product_id,
+                        line.product_uom_qty,
+                        line.uom_id,
+                        line.lot_id,
+                        self.ncr_location_id,
+                        line.origin_location_id,
+                        _("Cancel %s", self.name),
+                    )
+            except AccessError:
+                raise UserError(
+                    _(
+                        "Inventory access is required to cancel %(ncr)s.",
+                        ncr=self.name,
+                    )
                 )
-        except AccessError:
-            raise UserError(
-                _(
-                    "Inventory access is required to cancel %(ncr)s.",
-                    ncr=self.name,
-                )
-            )
         self.with_context(ncr_button="cancel").write({"state": "cancelled"})
         self.message_post(body=_("Cancelled; quantity moved back to source."))
         return True
@@ -1491,6 +1548,8 @@ class Ncr(models.Model):
 
         :raises UserError: listing the first short line in plain language.
         """
+        if not self.track_stock:
+            return
         quant_model = self.env["stock.quant"]
         for line in self.line_ids:
             domain = [
@@ -1519,15 +1578,15 @@ class Ncr(models.Model):
 
     # -- Decision-time execution (no unexecuted decision) --------------------------
     # Recording the decision immediately creates the execution documents
-    # as DRAFTS: the disposition transfer (internal or vendor return),
-    # draft scrap orders, and — for rework — one confirmed rework MO per
-    # batch. Drafts stay visible in Inventory until closing completes
-    # them, so a decision can never silently stay unexecuted (the 15-era
-    # "marked return, never executed" cases). Closing only verifies and
-    # completes these drafts. Rework follows ISO 13485 §8.3.4: documented
-    # instructions, adverse-effect assessment, and re-verification
-    # before release; the dedicated rework MO per batch is the work
-    # record (no-BOM labor rework, traceable via origin).
+    # as DRAFTS: the disposition transfer (internal or vendor return) and
+    # draft scrap orders (rework jobs are created too, with no stock moves
+    # of their own yet). Drafts stay visible in Inventory until closing
+    # completes them, so a decision can never silently stay unexecuted
+    # (the 15-era "marked return, never executed" cases). Closing only
+    # verifies and completes these drafts. Rework follows ISO 13485 §8.3.4:
+    # documented instructions, adverse-effect assessment, and
+    # re-verification before release; one rework job per batch is the
+    # work record (no-BOM labor rework, traceable via origin).
     def _prepare_decision_moves(self):
         """Create draft execution documents for the recorded decision.
 
@@ -1538,6 +1597,10 @@ class Ncr(models.Model):
         """
         self.ensure_one()
         if self.decision == "split":
+            return
+        if not self.track_stock:
+            if self.decision == "rework":
+                self._prepare_rework_jobs()
             return
         if self.decision == "scrap":
             self._prepare_scrap()
@@ -1698,7 +1761,6 @@ class Ncr(models.Model):
                     "ncr_id": self.id,
                     "ncr_line_id": line.id,
                     "round": self.rework_round,
-                    "rework_type": self.rework_type,
                     "product_id": line.product_id.id,
                     "product_uom_qty": line.product_uom_qty,
                     "uom_id": line.uom_id.id,
@@ -1782,6 +1844,8 @@ class Ncr(models.Model):
         :raises UserError: when the transfer needs manual completion.
         """
         self.ensure_one()
+        if not self.track_stock:
+            return
         picking = self.return_picking_id
         if not picking:
             raise UserError(
@@ -1824,6 +1888,8 @@ class Ncr(models.Model):
         :raises UserError: when Odoo asks for manual completion.
         """
         self.ensure_one()
+        if not self.track_stock:
+            return
         scrap_model = self.env["stock.scrap"]
         for line in self.line_ids:
             scrap = line.scrap_id

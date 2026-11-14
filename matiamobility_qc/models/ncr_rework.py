@@ -2,14 +2,13 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Rework jobs: the work record of a rework disposition (ISO 13485 §8.3.4).
 
-One job per reworked batch (and per round). Without-material rework
-(polish, repaint, re-weld, drilling) moves no stock; with-material
-rework consumes replacement components from stock (executed when the
-job finishes). Removed defective parts are recorded per job: disposed
-(scrap, documentary — the part was never separate stock) or re-reworked
-(a sub-job under the same NCR, fully traceable). The Quality Rework
-list shows every job; the NCR closes only after all its jobs are done
-and the re-verification passes.
+One job per reworked batch (and per round). The job type is derived
+from the consumed parts (material when parts are consumed, otherwise
+without material). Consumed parts execute at job finish (stock to
+production); removed defective parts are recorded per consumption
+line — scrapped (documentary) or followed up with a stock-free child
+NCR. The Quality Rework list shows every job; the NCR closes only
+after its current-round jobs are done and the re-verification passes.
 """
 
 from odoo import _, api, fields, models
@@ -43,27 +42,7 @@ class NcrRework(models.Model):
         comodel_name="matiamobility.ncr.line",
         readonly=True,
         ondelete="restrict",
-        help="Reworked batch (empty for part-level sub-jobs).",
-    )
-    parent_job_id = fields.Many2one(
-        string="Parent Job",
-        comodel_name="matiamobility.ncr.rework",
-        readonly=True,
-        ondelete="restrict",
-        help="Job this part was removed in (part-level sub-jobs).",
-    )
-    child_job_ids = fields.One2many(
-        string="Sub-Jobs",
-        comodel_name="matiamobility.ncr.rework",
-        inverse_name="parent_job_id",
-        help="Part-level rework jobs opened from removed parts.",
-    )
-    removed_id = fields.Many2one(
-        string="Removed Part",
-        comodel_name="matiamobility.ncr.rework.removed",
-        readonly=True,
-        ondelete="restrict",
-        help="Removed-part line this sub-job repairs.",
+        help="Reworked batch.",
     )
     round = fields.Integer(
         string="Round",
@@ -84,17 +63,19 @@ class NcrRework(models.Model):
             ("no_material", "Without Material (No Stock Move)"),
             ("material", "With Material (Consumes Stock)"),
         ],
-        required=True,
-        help="Without material: polish, repaint, re-weld, drilling — no "
-        "stock movement. With material: replace defective components "
-        "with new ones from stock.",
+        compute="_compute_rework_type",
+        store=True,
+        readonly=True,
+        help="Derived automatically from the consumed parts below: with "
+        "material when at least one consumed part is recorded, without "
+        "material otherwise.",
     )
     product_id = fields.Many2one(
         string="Product",
         comodel_name="product.product",
         required=True,
         readonly=True,
-        help="Reworked product (or removed part for sub-jobs).",
+        help="Reworked product (or removed part).",
     )
     product_uom_qty = fields.Float(
         string="Quantity",
@@ -147,12 +128,6 @@ class NcrRework(models.Model):
         inverse_name="job_id",
         help="New components taken from stock (material rework).",
     )
-    removed_ids = fields.One2many(
-        string="Removed Parts",
-        comodel_name="matiamobility.ncr.rework.removed",
-        inverse_name="job_id",
-        help="Defective parts taken out: disposed or re-reworked.",
-    )
 
     _name_unique = models.Constraint(
         "UNIQUE(name)",
@@ -166,27 +141,46 @@ class NcrRework(models.Model):
             "uom_id",
             "lot_id",
             "ncr_line_id",
-            "removed_id",
             "round",
         }
     )
 
+    @api.depends("consumption_ids")
+    def _compute_rework_type(self):
+        """Derive the type from the consumed parts (no manual selection).
+
+        A job is material rework as soon as at least one consumed part
+        is recorded, without material otherwise.
+
+        :return: None (writes computed field).
+        """
+        for job in self:
+            job.rework_type = (
+                "material" if job.consumption_ids else "no_material"
+            )
+
     @api.model_create_multi
     def create(self, vals_list):
-        """Create jobs only for decided rework NCRs (or their sub-jobs).
+        """Create jobs only for decided rework NCRs.
 
-        Jobs are born from the decision, the round button, or a removed
-        part — never by hand.
+        Jobs are born from the decision or the round button — never by hand.
 
         :param vals_list: list of value dicts.
-        :raises UserError: when the parent NCR is not a decided rework.
+        :raises UserError: when the parent NCR is not a decided rework, or
+            a non-manager creates a job.
         :return: created recordset.
         """
         if self.env.context.get("ncr_migration"):
             return super().create(vals_list)
-        manager = self.env.user.has_group(
+        if not self.env.user.has_group(
             "matiamobility_qc.group_ncr_manager"
-        )
+        ):
+            raise UserError(
+                _(
+                    "Only the NCR Manager group can create rework jobs "
+                    "(they are created by the decision)."
+                )
+            )
         for vals in vals_list:
             parent = self.env["matiamobility.ncr"].browse(
                 vals.get("ncr_id")
@@ -202,20 +196,6 @@ class NcrRework(models.Model):
                         "rework NCR."
                     )
                 )
-            if not manager:
-                parent_job = self.env[
-                    "matiamobility.ncr.rework"
-                ].browse(vals.get("parent_job_id"))
-                if (
-                    not parent_job.exists()
-                    or parent_job.operator_id != self.env.user
-                ):
-                    raise UserError(
-                        _(
-                            "Only the NCR Manager group can create rework jobs "
-                            "(they are created by the decision)."
-                        )
-                    )
         return super().create(vals_list)
 
     def write(self, vals):
@@ -275,13 +255,7 @@ class NcrRework(models.Model):
                             job=job.name,
                         )
                     )
-            elif job.state != "open" and (
-                set(vals) & self._LOCKED_AFTER_START
-                or (
-                    "rework_type" in vals
-                    and not job.parent_job_id
-                )
-            ):
+            elif job.state != "open" and set(vals) & self._LOCKED_AFTER_START:
                 raise UserError(
                     _(
                         "Scope of %(job)s is locked after starting; only "
@@ -292,14 +266,18 @@ class NcrRework(models.Model):
         return super().write(vals)
 
     def _check_manpower(self):
-        """Ensure technician and work result are recorded.
+        """Ensure technician, labor, and work result are recorded.
 
-        :raises UserError: when either is missing.
+        :raises UserError: when any of them is missing.
         """
         self.ensure_one()
         if not self.operator_id:
             raise UserError(
                 _("Set the technician of %s first.", self.name)
+            )
+        if not self.labor_hours:
+            raise UserError(
+                _("Enter the labor hours of %s first.", self.name)
             )
         if not self.work_note:
             raise UserError(
@@ -326,7 +304,7 @@ class NcrRework(models.Model):
         return True
 
     def action_finish(self):
-        """Validate, execute consumption, spawn part sub-jobs, and finish.
+        """Validate, execute consumption, open follow-up NCRs, and finish.
 
         :return: True.
         :raises UserError: on missing data or insufficient stock.
@@ -337,32 +315,11 @@ class NcrRework(models.Model):
                 _("Start %s before finishing it.", self.name)
             )
         self._check_manpower()
-        if self.rework_type == "material":
-            if not self.consumption_ids:
-                raise UserError(
-                    _(
-                        "Material rework %s needs at least one consumed "
-                        "part (or change the type).",
-                        self.name,
-                    )
-                )
-            for line in self.consumption_ids:
-                line._check_complete()
-            self._check_consumption_stock()
-        elif self.consumption_ids:
-            raise UserError(
-                _(
-                    "Without-material job %s cannot consume parts "
-                    "(change the type or remove them).",
-                    self.name,
-                )
-            )
-        for removed in self.removed_ids:
-            removed._check_complete()
+        for line in self.consumption_ids:
+            line._check_complete()
+        self._check_consumption_stock()
         for line in self.consumption_ids:
             line._execute()
-        for removed in self.removed_ids:
-            removed._execute()
         self.with_context(ncr_job_button="finish").write({"state": "done"})
         return True
 
@@ -376,6 +333,40 @@ class NcrRework(models.Model):
             {"state": "cancelled"}
         )
         return True
+
+    def action_open_consume(self):
+        """Open the guided consumed-part entry wizard.
+
+        Only open jobs accept new lines; only the technician or a
+        manager may add them (same rule as the inline list).
+
+        :return: wizard window action.
+        :raises UserError: when the job is finished or the user may not
+            add lines to it.
+        """
+        self.ensure_one()
+        if self.state not in ("open", "in_progress"):
+            raise UserError(
+                _("Consumed parts can only be added to an open job.")
+            )
+        if not self.env.user.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        ) and self.operator_id != self.env.user:
+            raise UserError(
+                _(
+                    "Only the technician or a manager can change lines "
+                    "of %s.",
+                    self.name,
+                )
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Add Consumed Part"),
+            "res_model": "matiamobility.ncr.rework.consume.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_job_id": self.id},
+        }
 
     def _check_consumption_stock(self):
         """Verify every consumed part is available in its source.
@@ -432,6 +423,52 @@ class NcrRework(models.Model):
             )
         return location
 
+    def _open_part_ncr(self, line):
+        """Open a stock-free follow-up NCR for a removed part.
+
+        The part has no separate stock (it lived inside the reworked
+        unit), so the child tracks no stock: decision and closing skip
+        stock moves. The chain stays visible through ``parent_id``.
+
+        :param line: the consumption line holding the removed part.
+        :return: created ``matiamobility.ncr`` record.
+        """
+        self.ensure_one()
+        parent = self.ncr_id
+        return self.env["matiamobility.ncr"].with_context(ncr_part=True).create(
+            {
+                "parent_id": parent.id,
+                "company_id": parent.company_id.id,
+                "warehouse_id": parent.warehouse_id.id,
+                "ncr_location_id": parent.ncr_location_id.id,
+                "source_location_id": parent.source_location_id.id,
+                "source_type": "standalone",
+                "reporter_id": self.env.user.id,
+                "defect_description": _(
+                    "Defective %(part)s removed during rework job %(job)s "
+                    "of %(ncr)s (replaced with %(replacement)s).",
+                    part=line.removed_product_id.display_name,
+                    job=self.name,
+                    ncr=parent.name,
+                    replacement=line.product_id.display_name,
+                ),
+                "track_stock": False,
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": line.removed_product_id.id,
+                            "product_uom_qty": line.removed_product_uom_qty,
+                            "uom_id": line.removed_uom_id.id,
+                            "lot_id": line.removed_lot_id.id or False,
+                            "origin_location_id": parent.source_location_id.id,
+                        },
+                    )
+                ],
+            }
+        )
+
 
 class NcrReworkLine(models.Model):
     """One component consumed from stock by a material rework."""
@@ -482,7 +519,6 @@ class NcrReworkLine(models.Model):
         string="Source Location",
         comodel_name="stock.location",
         required=True,
-        default=lambda self: self._default_source_location(),
         help="Stock is taken from here into production.",
     )
     move_id = fields.Many2one(
@@ -491,22 +527,55 @@ class NcrReworkLine(models.Model):
         readonly=True,
         help="Stock move executed when the job finished.",
     )
+    removed_mode = fields.Selection(
+        string="Removed Part",
+        selection=[
+            ("scrap", "Scrap"),
+            ("ncr", "Open Follow-up NCR"),
+        ],
+        help="What happens to the defective part this component replaces: "
+        "scrap it (documentary, no stock move), or open a follow-up NCR "
+        "for it (no separate stock; tracked inside the parent unit).",
+    )
+    removed_product_id = fields.Many2one(
+        string="Removed Product",
+        comodel_name="product.product",
+        check_company=True,
+        help="Defective part taken out of the reworked unit.",
+    )
+    removed_product_uom_qty = fields.Float(
+        string="Removed Quantity",
+        digits="Product Unit",
+        help="Removed quantity in the removed unit.",
+    )
+    removed_uom_id = fields.Many2one(
+        string="Removed Unit",
+        comodel_name="uom.uom",
+        help="Unit of the removed quantity.",
+    )
+    removed_lot_id = fields.Many2one(
+        string="Removed Lot/Serial",
+        comodel_name="stock.lot",
+        domain="[('product_id', '=', removed_product_id)]",
+        check_company=True,
+        help="Lot or serial of the removed part, if known.",
+    )
+    child_ncr_id = fields.Many2one(
+        string="Follow-up NCR",
+        comodel_name="matiamobility.ncr",
+        readonly=True,
+        help="Follow-up NCR opened for the removed part at job finish.",
+    )
 
     _qty_positive = models.Constraint(
         "CHECK(product_uom_qty > 0)",
         _("Line quantity must be positive."),
     )
-
-    @api.model
-    def _default_source_location(self):
-        """Default to the company's main stock location.
-
-        :return: stock.location record (may be empty).
-        """
-        warehouse = self.env["stock.warehouse"].search(
-            [("company_id", "=", self.env.company.id)], limit=1
-        )
-        return warehouse.lot_stock_id if warehouse else False
+    _removed_qty_positive = models.Constraint(
+        "CHECK(removed_product_id IS NULL "
+        "OR COALESCE(removed_product_uom_qty, 0) > 0)",
+        _("Removed quantity must be positive."),
+    )
 
     def _check_job_open(self):
         """Ensure the parent job is still editable by this user.
@@ -648,9 +717,38 @@ class NcrReworkLine(models.Model):
                     self.job_id.name,
                 )
             )
+        if self.removed_product_id:
+            if not self.removed_mode:
+                raise UserError(
+                    _(
+                        "Set how the removed part of %s is handled (scrap "
+                        "or follow-up NCR).",
+                        self.job_id.name,
+                    )
+                )
+            if not self.removed_uom_id or not (
+                self.removed_product_uom_qty > 0
+            ):
+                raise UserError(
+                    _(
+                        "Complete the removed part of %s first.",
+                        self.job_id.name,
+                    )
+                )
+        elif self.removed_mode:
+            raise UserError(
+                _(
+                    "Set the removed product of %s first.",
+                    self.job_id.name,
+                )
+            )
 
     def _execute(self):
         """Create and complete the consumption move (stock to production).
+
+        If the line carries a removed part with a follow-up NCR decision,
+        the child NCR is opened as well (stock-free, tracked inside the
+        parent unit).
 
         :return: created stock.move.
         """
@@ -685,209 +783,6 @@ class NcrReworkLine(models.Model):
         )
         move._action_done()
         self.move_id = move.id
+        if self.removed_mode == "ncr" and not self.child_ncr_id:
+            self.child_ncr_id = self.job_id._open_part_ncr(self).id
         return move
-
-
-class NcrReworkRemoved(models.Model):
-    """One defective part taken out during a rework.
-
-    Scrap is documentary (the part was never separate stock — its value
-    sat inside the reworked unit). Part rework opens a sub-job under the
-    same NCR, keeping the whole chain traceable.
-    """
-
-    _name = "matiamobility.ncr.rework.removed"
-    _description = "NCR Rework Removed Part"
-    _order = "id"
-
-    job_id = fields.Many2one(
-        string="Rework Job",
-        comodel_name="matiamobility.ncr.rework",
-        required=True,
-        ondelete="cascade",
-    )
-    company_id = fields.Many2one(
-        string="Company",
-        comodel_name="res.company",
-        related="job_id.company_id",
-        store=True,
-        readonly=True,
-    )
-    product_id = fields.Many2one(
-        string="Product",
-        comodel_name="product.product",
-        required=True,
-        check_company=True,
-        help="Defective part taken out of the reworked unit.",
-    )
-    product_uom_qty = fields.Float(
-        string="Quantity",
-        required=True,
-        digits="Product Unit",
-        help="Removed quantity in the line unit.",
-    )
-    uom_id = fields.Many2one(
-        string="Unit",
-        comodel_name="uom.uom",
-        required=True,
-    )
-    lot_id = fields.Many2one(
-        string="Lot/Serial",
-        comodel_name="stock.lot",
-        domain="[('product_id', '=', product_id)]",
-        check_company=True,
-        help="Lot or serial of the removed part, if known.",
-    )
-    disposition = fields.Selection(
-        string="Part Disposition",
-        selection=[
-            ("scrap", "Scrap"),
-            ("part_rework", "Part Rework"),
-        ],
-        help="Scrap: dispose physically (documentary, no stock move — "
-        "the part was never separate stock). Part Rework: open a "
-        "sub-job under the same NCR.",
-    )
-    note = fields.Char(
-        string="Part Note",
-        help="Where the removed part is stored, or why it was removed.",
-    )
-    sub_job_id = fields.Many2one(
-        string="Sub-Job",
-        comodel_name="matiamobility.ncr.rework",
-        readonly=True,
-        help="Part-level rework job opened from this line.",
-    )
-
-    _qty_positive = models.Constraint(
-        "CHECK(product_uom_qty > 0)",
-        _("Line quantity must be positive."),
-    )
-
-    def _check_job_open(self):
-        """Ensure the parent job is still editable by this user.
-
-        :raises UserError: when the job is finished or foreign.
-        """
-        manager = self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        )
-        for line in self:
-            if line.job_id.state not in ("open", "in_progress"):
-                raise UserError(
-                    _(
-                        "Lines of finished %s cannot change.",
-                        line.job_id.name,
-                    )
-                )
-            if (
-                not manager
-                and line.job_id.operator_id != self.env.user
-            ):
-                raise UserError(
-                    _(
-                        "Only the technician or a manager can change lines "
-                        "of %s.",
-                        line.job_id.name,
-                    )
-                )
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        """Block lines on finished jobs.
-
-        :param vals_list: list of value dicts.
-        :return: created recordset.
-        """
-        if self.env.context.get("ncr_migration"):
-            return super().create(vals_list)
-        records = super().create(vals_list)
-        records._check_job_open()
-        return records
-
-    def write(self, vals):
-        """Block edits on finished jobs.
-
-        :param vals: values to write.
-        :return: True.
-        """
-        if self.env.context.get("ncr_migration"):
-            return super().write(vals)
-        self._check_job_open()
-        return super().write(vals)
-
-    @api.ondelete(at_uninstall=False)
-    def _unlink_if_job_live(self):
-        """Block deletion from finished jobs.
-
-        :raises UserError: when the parent job is not open.
-        """
-        if self.env.context.get("ncr_migration"):
-            return
-        if any(line.job_id.state not in ("open", "in_progress") for line in self):
-            raise UserError(
-                _("Lines of a finished job cannot be deleted.")
-            )
-
-    def _check_complete(self):
-        """Ensure product, quantity, and disposition are set.
-
-        :raises UserError: on the first gap.
-        """
-        self.ensure_one()
-        if not self.product_id or not self.uom_id or not (
-            self.product_uom_qty > 0
-        ):
-            raise UserError(
-                _(
-                    "Complete every removed part of %s first.",
-                    self.job_id.name,
-                )
-            )
-        if not self.disposition:
-            raise UserError(
-                _(
-                    "Set the disposition of every removed part of %s "
-                    "(scrap or part rework).",
-                    self.job_id.name,
-                )
-            )
-
-    def _execute(self):
-        """Execute the part disposition at job finish.
-
-        Scrap is documentary only; part rework opens a sub-job.
-
-        :return: sub-job record or empty recordset.
-        """
-        self.ensure_one()
-        if self.disposition == "part_rework" and (
-            not self.sub_job_id or self.sub_job_id.state == "cancelled"
-        ):
-            job = self.job_id
-            base = "%s-P" % job.name
-            index = len(job.child_job_ids) + 1
-            name = "%s%d" % (base, index)
-            while self.env["matiamobility.ncr.rework"].search(
-                [("name", "=", name)], limit=1
-            ):
-                index += 1
-                name = "%s%d" % (base, index)
-            self.sub_job_id = self.env[
-                "matiamobility.ncr.rework"
-            ].create(
-                {
-                    "name": name,
-                    "ncr_id": job.ncr_id.id,
-                    "parent_job_id": job.id,
-                    "removed_id": self.id,
-                    "round": job.round,
-                    "rework_type": "no_material",
-                    "product_id": self.product_id.id,
-                    "product_uom_qty": self.product_uom_qty,
-                    "uom_id": self.uom_id.id,
-                    "lot_id": self.lot_id.id or False,
-                }
-            ).id
-            return self.sub_job_id
-        return self.env["matiamobility.ncr.rework"]

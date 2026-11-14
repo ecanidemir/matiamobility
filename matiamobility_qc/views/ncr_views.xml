@@ -31,7 +31,7 @@
                     <button name="action_rework_round" string="Start Next Rework Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'" confirm="Start a new rework round? This opens fresh jobs and clears the verification."/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'" confirm="Close this NCR? This completes the execution documents and locks the record."/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" options="{'clickable': '0'}"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -45,8 +45,6 @@
                             <field name="submit_date"/>
                             <field name="detected_at_location"/>
                             <field name="severity"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
-                            <field name="warehouse_id"/>
                         </group>
                         <group string="Source" readonly="state != 'draft'">
                             <field name="source_type"/>
@@ -160,7 +158,6 @@
                                 <field name="concession_approved_by" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
                                 <field name="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
                                 <field name="linked_mo_id" invisible="decision != 'rework'"/>
-                                <field name="rework_type" invisible="decision != 'rework'"/>
                             </group>
                             <group readonly="state != 'submitted'">
                                 <label for="decision_note"/>
