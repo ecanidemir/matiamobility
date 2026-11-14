@@ -11,7 +11,9 @@ record ``legacy_note_parsed``. The full legacy note stays verbatim in
 
 Idempotent: only unparsed records whose value still matches the legacy
 shape are touched; empty or unrecognized values are skipped and logged.
-Runs as superuser, so the closed/cancelled write guards do not block it.
+Runs with the ``ncr_migration`` context flag, which the NCR/line write
+guards honor (superuser alone is not enough: the guards check group
+membership, and the migration environment carries no groups).
 No stock moves, no other field changes.
 """
 
@@ -31,7 +33,7 @@ def migrate(cr, version):
     :param version: module version being migrated to (unused).
     """
     env = api.Environment(cr, SUPERUSER_ID, {})
-    ncr_model = env["matiamobility.ncr"]
+    ncr_model = env["matiamobility.ncr"].with_context(ncr_migration=True)
     records = ncr_model.search(
         [("legacy_note_parsed", "=", False), ("defect_description", "!=", False)]
     )

@@ -452,11 +452,16 @@ class Ncr(models.Model):
     def write(self, vals):
         """Enforce the state machine, required fields, and group rights.
 
+        Skipped entirely when the ``ncr_migration`` context flag is set
+        (data migrations run group-less, so the manager check would fail).
+
         :param vals: values to write.
         :raises UserError: on illegal transition, missing data, or
             insufficient rights.
         :return: True.
         """
+        if self.env.context.get("ncr_migration"):
+            return super().write(vals)
         manager_group = "matiamobility_qc.group_ncr_manager"
         is_manager = self.env.user.has_group(manager_group)
         target = vals.get("state")

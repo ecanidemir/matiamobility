@@ -93,6 +93,8 @@ class NcrLine(models.Model):
         :raises UserError: when the parent NCR is not a draft.
         :return: created recordset.
         """
+        if self.env.context.get("ncr_migration"):
+            return super().create(vals_list)
         for vals in vals_list:
             parent = self.env["matiamobility.ncr"].browse(
                 vals.get("ncr_id")
@@ -113,6 +115,8 @@ class NcrLine(models.Model):
         :raises UserError: when the parent NCR is not a draft.
         :return: True.
         """
+        if self.env.context.get("ncr_migration"):
+            return super().write(vals)
         if any(line.ncr_id.state != "draft" for line in self):
             raise UserError(
                 _("Lines can only change while the NCR is a draft.")
@@ -125,6 +129,8 @@ class NcrLine(models.Model):
 
         :raises UserError: when the parent NCR is not a draft.
         """
+        if self.env.context.get("ncr_migration"):
+            return
         if any(line.ncr_id.state != "draft" for line in self):
             raise UserError(
                 _("Lines can only be deleted while the NCR is a draft.")
