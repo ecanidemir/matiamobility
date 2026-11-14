@@ -1460,6 +1460,7 @@ msgstr "Odoo 15 transfer id (yalnızca taşınan kayıtlar)."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "Only %(avail)s available for %(product)s in %(loc)s."
 msgstr "%(loc)s konumunda %(product)s için yalnızca %(avail)s mevcut."
 
@@ -4216,3 +4217,46 @@ msgstr "Kullanıcı Ara"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_notify_rule_form
 msgid "Notification Rule"
 msgstr "Bildirim Kuralı"
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__available_product_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__available_product_ids
+msgid "Available Products"
+msgstr "Mevcut Ürünler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__available_product_ids
+msgid "Products with on-hand stock in this warehouse's Stock and Spare locations."
+msgstr "Bu deponun Stok ve Yedek Parça lokasyonlarında elinde stok bulunan ürünler."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__available_product_ids
+msgid "Products with on-hand stock in this warehouse's Stock and Spare locations. Batches can only be picked from here."
+msgstr "Bu deponun Stok ve Yedek Parça lokasyonlarında elinde stok bulunan ürünler. Partiler yalnızca buradan seçilebilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__available_lot_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_lot_ids
+msgid "Available Lots"
+msgstr "Mevcut Lotlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__available_lot_ids
+msgid "Lots of this product with on-hand stock in the warehouse's Stock and Spare locations; the current lot stays selectable."
+msgstr "Deponun Stok ve Yedek Parça lokasyonlarında elinde stoku bulunan bu ürüne ait lotlar; mevcut lot seçili kalır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_lot_ids
+msgid "Lots of this product with on-hand stock in the wizard warehouse's Stock and Spare locations; the current lot stays selectable."
+msgstr "Sihirbaz deposunun Stok ve Yedek Parça lokasyonlarında elinde stoku bulunan bu ürüne ait lotlar; mevcut lot seçili kalır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The source is set automatically when the NCR is opened from a transfer or manufacturing order; it cannot be set or changed by hand."
+msgstr "Kaynak, NCR bir transfer veya üretim emrinden açıldığında otomatik atanır; elle girilemez veya değiştirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The source location is derived from the affected batches; it cannot be changed by hand."
+msgstr "Kaynak lokasyon, etkilenen partilerden otomatik türetilir; elle değiştirilemez."

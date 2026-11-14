@@ -11,6 +11,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 from ..ncr_location import resolve_ncr_location
+from ..ncr_stock import stocked_lot_ids, stocked_product_ids
 
 
 class NcrCreateWizardLine(models.TransientModel):
@@ -45,6 +46,54 @@ class NcrCreateWizardLine(models.TransientModel):
         comodel_name="stock.lot",
         domain="[('product_id', '=', product_id)]",
     )
+    available_lot_ids = fields.Many2many(
+        string="Available Lots",
+        comodel_name="stock.lot",
+        compute="_compute_available_lots",
+        store=False,
+        help="Lots of this product with on-hand stock in the wizard "
+        "warehouse's Stock and Spare locations; the current lot stays "
+        "selectable.",
+    )
+
+    @api.depends("product_id", "wizard_id.warehouse_id", "lot_id")
+    def _compute_available_lots(self):
+        """List lots selectable for this batch (Stock/Spare on-hand).
+
+        Same rule as the NCR batch rows, so manual wizard rows and form
+        rows always agree. The field must stay in the view arch (even
+        invisible): the web client only computes fields present in the
+        arch spec, otherwise the dropdown sees an empty list.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            warehouse = line.wizard_id.warehouse_id
+            avail = stocked_lot_ids(self.env, warehouse, line.product_id)
+            own = line.lot_id.id if line.lot_id else False
+            ids = set(avail)
+            if own:
+                ids.add(own)
+            line.available_lot_ids = self.env["stock.lot"].browse(sorted(ids))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Fill the unit from the product when the caller did not.
+
+        Prefill code passes the move unit explicitly; manual rows rely
+        on the onchange, and this covers the RPC remainder.
+
+        :param vals_list: list of value dicts.
+        :return: created recordset.
+        """
+        for vals in vals_list:
+            if not vals.get("uom_id") and vals.get("product_id"):
+                product = self.env["product.product"].browse(
+                    vals.get("product_id")
+                )
+                if product.exists():
+                    vals["uom_id"] = product.uom_id.id
+        return super().create(vals_list)
 
     @api.onchange("product_id")
     def _onchange_product_id(self):
@@ -119,6 +168,29 @@ class NcrCreateWizard(models.TransientModel):
         comodel_name="matiamobility.ncr.wizard.line",
         inverse_name="wizard_id",
     )
+    available_product_ids = fields.Many2many(
+        string="Available Products",
+        comodel_name="product.product",
+        compute="_compute_available_products",
+        store=False,
+        help="Products with on-hand stock in this warehouse's Stock and "
+        "Spare locations. Batches can only be picked from here.",
+    )
+
+    @api.depends("warehouse_id")
+    def _compute_available_products(self):
+        """List products selectable for new batches (Stock/Spare on-hand).
+
+        One quant read per wizard open (never per row), shared
+        rule with the NCR form rows.
+
+        :return: None (writes computed fields).
+        """
+        for wizard in self:
+            wizard.available_product_ids = (
+                self.env["product.product"]
+                .browse(stocked_product_ids(self.env, wizard.warehouse_id))
+            )
 
     # -- Prefill ----------------------------------------------------------------------
     @api.model
@@ -287,7 +359,11 @@ class NcrCreateWizard(models.TransientModel):
                 )
             )
         ncr_location = None
-        ncr_model = self.env["matiamobility.ncr"]
+        # Button flow: the wizard — opened from a transfer, MO, or check —
+        # is the only path allowed to set a linked source (see NCR create).
+        ncr_model = self.env["matiamobility.ncr"].with_context(
+            ncr_from_button=True
+        )
         try:
             ncr_location = self._resolve_ncr_location()
             self._check_lines(company)

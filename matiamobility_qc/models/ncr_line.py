@@ -10,6 +10,8 @@ quantity and closing documents, so dispositions stay independent.
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from ..ncr_stock import stocked_lot_ids
+
 
 class NcrLine(models.Model):
     """One segregated product batch inside an NCR."""
@@ -55,6 +57,14 @@ class NcrLine(models.Model):
         check_company=True,
         help="Required for lot/serial tracked products.",
     )
+    available_lot_ids = fields.Many2many(
+        string="Available Lots",
+        comodel_name="stock.lot",
+        compute="_compute_available_lots",
+        store=False,
+        help="Lots of this product with on-hand stock in the warehouse's "
+        "Stock and Spare locations; the current lot stays selectable.",
+    )
     origin_location_id = fields.Many2one(
         string="Source Location",
         comodel_name="stock.location",
@@ -84,6 +94,42 @@ class NcrLine(models.Model):
         "CHECK(product_uom_qty > 0)",
         _("Line quantity must be positive."),
     )
+
+    @api.depends("product_id", "ncr_id.warehouse_id", "lot_id")
+    def _compute_available_lots(self):
+        """List lots selectable for this batch (Stock/Spare on-hand).
+
+        One indexed quant read per batch; batches on one form are few.
+        The current lot is always kept, so reviewing older records never
+        loses the stored value. The field must stay in the view arch
+        (even invisible): the web client only computes fields present in
+        the arch spec, otherwise the dropdown sees an empty list.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            warehouse = line.ncr_id.warehouse_id
+            if not warehouse.exists():
+                warehouse = (
+                    self.env["matiamobility.ncr"]
+                    ._default_warehouse_for_company(self.env.company)
+                )
+            avail = stocked_lot_ids(self.env, warehouse, line.product_id)
+            own = line.lot_id.id if line.lot_id else False
+            ids = set(avail)
+            if own:
+                ids.add(own)
+            line.available_lot_ids = self.env["stock.lot"].browse(sorted(ids))
+
+    @api.onchange("product_id")
+    def _onchange_product_id(self):
+        """Default the unit from the product (the user cannot pick one).
+
+        :return: None (updates the form values).
+        """
+        for line in self:
+            if line.product_id:
+                line.uom_id = line.product_id.uom_id
 
     # Closing writes only these (manager, during the close action).
     _CLOSING_DOC_FIELDS = frozenset({"closing_move_id", "scrap_id"})
@@ -126,6 +172,10 @@ class NcrLine(models.Model):
     def create(self, vals_list):
         """Block line creation on non-draft NCRs (RPC bypass guard).
 
+        Plain manual entries also fill the unit from the product and
+        verify on-hand availability; button, split, removed-part, and
+        migration flows carry their own checks and skip both.
+
         :param vals_list: list of value dicts.
         :raises UserError: when the parent NCR is not a draft.
         :return: created recordset.
@@ -133,18 +183,13 @@ class NcrLine(models.Model):
         if self.env.context.get("ncr_migration"):
             return super().create(vals_list)
         if self._is_split_create():
-            for vals in vals_list:
-                parent = self.env["matiamobility.ncr"].browse(
-                    vals.get("ncr_id")
-                )
-                if (
-                    not parent.exists()
-                    or not parent.parent_id
-                    or parent.state != "submitted"
-                ):
-                    break
-            else:
-                return super().create(vals_list)
+            # Split children are born submitted with a locked description;
+            # the manager-only wizard verified everything already.
+            return super().create(vals_list)
+        plain = not any(
+            self.env.context.get(flag)
+            for flag in ("ncr_part", "ncr_from_button")
+        )
         for vals in vals_list:
             parent = self.env["matiamobility.ncr"].browse(
                 vals.get("ncr_id")
@@ -156,10 +201,24 @@ class NcrLine(models.Model):
                         ncr=parent.display_name,
                     )
                 )
-        return super().create(vals_list)
+            if plain and not vals.get("uom_id") and vals.get("product_id"):
+                product = self.env["product.product"].browse(
+                    vals.get("product_id")
+                )
+                if product.exists():
+                    vals["uom_id"] = product.uom_id.id
+        created = super().create(vals_list)
+        if plain:
+            for line in created:
+                line._check_availability()
+            created.mapped("ncr_id")._sync_source_location()
+        return created
 
     def write(self, vals):
         """Block line edits on non-draft NCRs.
+
+        Plain draft edits re-verify availability and re-derive the
+        header source; execution writes (closing documents) skip both.
 
         :param vals: values to write.
         :raises UserError: when the parent NCR is not a draft.
@@ -178,7 +237,80 @@ class NcrLine(models.Model):
             raise UserError(
                 _("Lines can only change while the NCR is a draft.")
             )
-        return super().write(vals)
+        res = super().write(vals)
+        if any(
+            self.env.context.get(flag)
+            for flag in (
+                "ncr_split",
+                "ncr_part",
+                "ncr_from_button",
+                "ncr_execution",
+            )
+        ):
+            return res
+        if all(line.ncr_id.state == "draft" for line in self):
+            if set(vals) & {
+                "product_id",
+                "product_uom_qty",
+                "uom_id",
+                "lot_id",
+                "origin_location_id",
+            }:
+                for line in self:
+                    line._check_availability()
+            self.mapped("ncr_id")._sync_source_location()
+        return res
+
+    def unlink(self):
+        """Re-derive the header source after batch removal.
+
+        Delete protection itself lives in :meth:`_unlink_if_parent_live`
+        (draft or cancelled only); the sync only runs for draft parents
+        in a plain context.
+
+        :return: True.
+        """
+        parents = self.mapped("ncr_id")
+        res = super().unlink()
+        parents._sync_source_location()
+        return res
+
+    def _check_availability(self):
+        """Verify the batch quantity exists at the origin location.
+
+        Same rule as the creation wizard: on-hand minus quantities
+        reserved by others, lot-aware when a lot is set. Sudo-read:
+        availability is already visible through the product/lot
+        dropdowns, so this adds no new data exposure.
+
+        :raises UserError: when the origin cannot cover the quantity.
+        """
+        self.ensure_one()
+        if not self.origin_location_id or not self.product_id:
+            return
+        domain = [
+            ("product_id", "=", self.product_id.id),
+            ("location_id", "=", self.origin_location_id.id),
+        ]
+        if self.lot_id:
+            domain.append(("lot_id", "=", self.lot_id.id))
+        available = sum(
+            quant.quantity - quant.reserved_quantity
+            for quant in self.env["stock.quant"].sudo().search(domain)
+        )
+        unit = self.uom_id or self.product_id.uom_id
+        needed = unit._compute_quantity(
+            self.product_uom_qty, self.product_id.uom_id
+        )
+        if available < needed:
+            raise UserError(
+                _(
+                    "Only %(avail)s available for %(product)s in %(loc)s.",
+                    avail=available,
+                    product=self.product_id.display_name,
+                    loc=self.origin_location_id.display_name,
+                )
+            )
 
     @api.ondelete(at_uninstall=False)
     def _unlink_if_parent_live(self):

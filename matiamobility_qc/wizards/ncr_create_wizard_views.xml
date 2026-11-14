@@ -14,6 +14,7 @@
                     <field name="source_location_id"/>
                     <field name="vendor_id"/>
                     <field name="mo_scope" invisible="source_type != 'production'"/>
+                    <field name="available_product_ids" invisible="1"/>
                 </group>
                 <group invisible="source_type != 'production'">
                     <button name="action_load_finished" string="Load Finished Product" type="object"/>
@@ -22,10 +23,11 @@
                 <separator string="Batches to Segregate"/>
                 <field name="line_ids">
                     <list string="Batches to Segregate" editable="bottom">
-                        <field name="product_id"/>
+                        <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
                         <field name="product_uom_qty"/>
-                        <field name="uom_id"/>
-                        <field name="lot_id"/>
+                        <field name="uom_id" readonly="1"/>
+                        <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
+                        <field name="available_lot_ids" column_invisible="1"/>
                     </list>
                 </field>
                 <footer>

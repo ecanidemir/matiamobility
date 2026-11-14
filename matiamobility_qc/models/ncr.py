@@ -21,6 +21,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare
 
+from ..ncr_stock import stocked_product_ids
+
 _logger = logging.getLogger(__name__)
 
 
@@ -129,6 +131,14 @@ class Ncr(models.Model):
         comodel_name="matiamobility.qc.check",
         readonly=True,
         help="Inspection check this NCR was opened from, if any.",
+    )
+    available_product_ids = fields.Many2many(
+        string="Available Products",
+        comodel_name="product.product",
+        compute="_compute_available_products",
+        store=False,
+        help="Products with on-hand stock in this warehouse's Stock and "
+        "Spare locations. The batch product can only be picked from here.",
     )
     reporter_id = fields.Many2one(
         string="Reported By",
@@ -570,6 +580,88 @@ class Ncr(models.Model):
             return self._NCR_SEQ_US
         return self._NCR_SEQ_TR
 
+    @api.depends("warehouse_id", "company_id")
+    def _compute_available_products(self):
+        """List products selectable for new batches (Stock/Spare on-hand).
+
+        One quant read per form (never per row). A new unsaved
+        form has no warehouse yet, so it falls back to the active
+        company's default warehouse, exactly like creation does.
+
+        :return: None (writes computed fields).
+        """
+        for rec in self:
+            warehouse = rec.warehouse_id
+            if not warehouse.exists():
+                warehouse = self._default_warehouse_for_company(
+                    rec.company_id or self.env.company
+                )
+            rec.available_product_ids = (
+                self.env["product.product"]
+                .browse(stocked_product_ids(self.env, warehouse))
+            )
+
+    @api.model
+    def _derive_source_location_id(self, warehouse, line_cmds):
+        """Derive the header source location from the batch lines.
+
+        First batch line's origin wins; with no lines yet it falls back
+        to the warehouse stock location (same default the standalone
+        wizard uses). The header is only the transfer header default and
+        the legacy fallback — every move carries its own line origin.
+
+        :param warehouse: ``stock.warehouse`` record (single).
+        :param line_cmds: ``line_ids`` x2many commands (may be empty).
+        :return: location id (or False when nothing resolves).
+        """
+        for cmd in line_cmds or []:
+            if cmd[0] in (0, 1) and isinstance(cmd[2], dict):
+                origin = cmd[2].get("origin_location_id")
+                if origin:
+                    return origin
+        if warehouse and warehouse.exists() and warehouse.lot_stock_id:
+            return warehouse.lot_stock_id.id
+        return False
+
+    def _sync_source_location(self):
+        """Re-derive the header source location from the current lines.
+
+        Called after batch line changes in draft (plain context only;
+        button, split, removed-part, and migration flows set the header
+        explicitly and skip this). Closed phases never reach here:
+        lines are immutable outside draft.
+
+        :return: None.
+        """
+        if any(
+            self.env.context.get(flag)
+            for flag in (
+                "ncr_migration",
+                "ncr_split",
+                "ncr_part",
+                "ncr_from_button",
+            )
+        ):
+            return
+        for rec in self:
+            if rec.state != "draft":
+                continue
+            origins = rec.line_ids.mapped("origin_location_id")
+            if origins:
+                target = origins[:1].id
+            elif (
+                rec.warehouse_id
+                and rec.warehouse_id.exists()
+                and rec.warehouse_id.lot_stock_id
+            ):
+                target = rec.warehouse_id.lot_stock_id.id
+            else:
+                continue
+            if rec.source_location_id.id != target:
+                rec.with_context(ncr_sync_source=True).write(
+                    {"source_location_id": target}
+                )
+
     # -- Create / sequence ----------------------------------------------------
     @api.model_create_multi
     def create(self, vals_list):
@@ -602,6 +694,10 @@ class Ncr(models.Model):
                         )
                     )
                 vals["warehouse_id"] = warehouse.id
+            else:
+                warehouse = self.env["stock.warehouse"].browse(
+                    vals.get("warehouse_id")
+                )
             if vals.get("name", _("New")) == _("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     self._ncr_sequence_code(vals)
@@ -634,13 +730,48 @@ class Ncr(models.Model):
                 raise UserError(
                     _("New NCRs always start as draft; use the buttons.")
                 )
-            if not (migration or split_child):
+            if not (
+                migration or split_child or self.env.context.get("ncr_part")
+            ):
                 if vals.get("parent_id"):
                     raise UserError(
                         _(
                             "Child NCRs can only be created by splitting "
                             "their parent."
                         )
+                    )
+                if not any(
+                    self.env.context.get(flag)
+                    for flag in ("ncr_part", "ncr_from_button")
+                ):
+                    # Manual NCR: the source (transfer/MO) is the origin
+                    # of the segregated stock move, so a hand-picked link
+                    # risks attaching the NCR to the wrong document.
+                    # Only the wizard opened from a transfer, MO, or check
+                    # button may set a linked source; the form keeps the
+                    # field read-only for the same reason.
+                    if vals.get("source_type", "standalone") != "standalone":
+                        raise UserError(
+                            _(
+                                "The source is set automatically when the "
+                                "NCR is opened from a transfer or "
+                                "manufacturing order; it cannot be set or "
+                                "changed by hand."
+                            )
+                        )
+                    if vals.get("picking_id") or vals.get("production_id"):
+                        raise UserError(
+                            _(
+                                "The source is set automatically when the "
+                                "NCR is opened from a transfer or "
+                                "manufacturing order; it cannot be set or "
+                                "changed by hand."
+                            )
+                        )
+                    # The header location is derived, never chosen: first
+                    # batch line's origin, warehouse stock when empty.
+                    vals["source_location_id"] = self._derive_source_location_id(
+                        warehouse, vals.get("line_ids")
                     )
                 late = set(vals) & (
                     self._PHASE2_FIELDS
@@ -879,6 +1010,23 @@ class Ncr(models.Model):
         if "track_stock" in vals and not self.env.context.get("ncr_part"):
             raise UserError(
                 _("Stock tracking cannot be changed by hand.")
+            )
+        if set(vals) & {"source_type", "picking_id", "production_id"}:
+            raise UserError(
+                _(
+                    "The source is set automatically when the NCR is opened "
+                    "from a transfer or manufacturing order; it cannot be "
+                    "set or changed by hand."
+                )
+            )
+        if "source_location_id" in vals and not self.env.context.get(
+            "ncr_sync_source"
+        ):
+            raise UserError(
+                _(
+                    "The source location is derived from the affected "
+                    "batches; it cannot be changed by hand."
+                )
             )
         if set(vals) & {"company_id", "warehouse_id"} and not self.env.context.get(
             "ncr_migration"
