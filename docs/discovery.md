@@ -1495,3 +1495,29 @@
 - Kapi: `lint_i18n --strict` 0/0 (8 modul), py_compile OK, XML 23/23 OK. Stored alan YOK (pencere riski yok) ama view/kod icin `-u matiamobility_qc` yine SART. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Surum notu: paralel 1.3.31 isi (lot-filtre + wizard Eldeki) once `e632fe9` ile commitlenmisti; bu commit manifest'i 1.3.32'ye cekti. Commit SADECE bu isin hunks'lari (ncr_views.xml + tr.po + manifest tam dosya; ncr.py + discovery hunk-filtreli `--cached`).
 - Siradaki (kullanicida): panel Update now + staging `odoo-bin -d test-matia -u matiamobility_qc` (manuel `-u` SART) -> bos taslak Kaydet'in ACTIGI + NCR Location'in formda GORUNMEDIGI + satir ekleyince kaynagin doldugu teyidi (TR/EN), sonra prod Upgrade (ayri onayli).
+
+## NCR submit-gate required-alanlara donustu (2026-11-14, kodlandi/pushlandi - Upgrade bekliyor)
+
+- Karar (kullanici, onayli): "Gondermeden once sunlari doldurun" toplu mesaji KALKTI; alanlar
+  zorunlu isaretlendi, eksikse Odoo cekirdegi bloklayip kirmiziyla gosteriyor (Inspection Plan
+  sayfasi deseni birebir). Taslak Kaydet de isterse bloklar (onceki "asla bloklanmasin" kurali
+  bu kararla degisti). Faz kilitleri + server guard'lar aynen korundu (sadece mesaj mekanizmasi
+  degisti).
+- Kapsam (`matiamobility_qc` 19.0.1.3.39 -> 1.3.40): (1) `line_ids` model `required=True`
+  (uc create akisi da satirla aciyor: wizard/split/part — teyitli); (2) severity/spec_not_met/
+  requirement_category_ids/defect_description formda view `required="1"` (MODEL-required DEGIL:
+  create-wizard + `_open_part_ncr` taslagi aciklamasiz aciyor, model-required o akislari patlatirdi;
+  view-required Kaydet/Gonder'i cekirdek kirmizisiyla bloklar, RPC yedegi server'da); vendor'da
+  mevcut `required="supplier_related"` aynen. (3) Server `_check_state_requirements` submitted
+  dali: toplu liste yerine ilk eksikte tekil `Before <hedef>, fill in: <alan>` (decide/close ile
+  ayni msgid, sifir yeni msgid); bos-HTML `_is_empty_html`, M2M `[(6,0,[])]`, satir-ici lot ve
+  tek-urun kurali aynen (kapsam kaybi yok). (4) `ncr_form.js` + `ncr_form.scss` + `js_class` +
+  `matia-ncr-gate-*`/`o_required_modifier` kaldirildi (custom controller'a gerek yok; plan
+  sayfasinda da yok). (5) `tr.po`'dan 7 stale kayit dustu (toplu submit + 6 JS mesaji).
+- Kapi: `lint_i18n --strict` 0/0 (8 modul), py_compile + XML 23/23 temiz; yeni kullanici metni
+  YOK (mevcut msgid'ler yeniden kullanildi). Stored alan YOK (pencere riski yok) ama view/registry
+  icin `-u matiamobility_qc` yine SART. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki (kullanicida): panel Update now + staging/prod `odoo-bin -d <db> -u matiamobility_qc`
+  (manuel `-u` SART; assets blogu kalktigi icin bundle yenilenir) -> bos taslak NCR'de Kaydet/
+  Gonder'in cekirdek kirmizisiyla blokladigi + doldurdukca actigi teyidi (TR/EN), sonra prod
+  Upgrade (ayri onayli).

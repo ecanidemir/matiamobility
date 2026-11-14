@@ -219,6 +219,7 @@ class Ncr(models.Model):
         string="Affected Batches",
         comodel_name="matiamobility.ncr.line",
         inverse_name="ncr_id",
+        required=True,
         help="One line per affected product, quantity, and lot.",
     )
     attachment_ids = fields.Many2many(
@@ -1572,12 +1573,15 @@ class Ncr(models.Model):
         """Validate required data for the target state.
 
         Unspecified fields fall back to the record's current values, so
-        partial writes are checked against the full picture.
+        partial writes are checked against the full picture. Every item
+        below is also view/model required, so the form blocks Save with
+        the core red marks first (Inspection Plan pattern); these guards
+        are the RPC fallback and name one missing item each — there is
+        no bulk list message.
 
         :param target: destination state key.
         :param vals: new values being written.
-        :raises UserError: listing all missing submit items by name
-            (split/decide/close keep their own single-item messages).
+        :raises UserError: naming the first missing item.
         """
         self.ensure_one()
 
@@ -1607,43 +1611,77 @@ class Ncr(models.Model):
                 )
 
         if target == "submitted":
-            missing = []
             if not val("line_ids"):
-                missing.append(_("Affected Batches"))
-            else:
-                for idx, line in enumerate(self.line_ids, start=1):
-                    if not line.product_id:
-                        missing.append(
-                            _("Batch %(n)d: Product", n=idx)
-                        )
-                    if not line.product_uom_qty:
-                        missing.append(
-                            _("Batch %(n)d: Quantity", n=idx)
-                        )
-                    if not line.origin_location_id:
-                        missing.append(
-                            _("Batch %(n)d: Source Location", n=idx)
-                        )
-                    tracking = line.product_id.tracking
-                    if tracking in ("lot", "serial") and not line.lot_id:
-                        missing.append(
-                            _("Batch %(n)d: Lot/Serial", n=idx)
-                        )
-                if len(self.line_ids.mapped("product_id")) > 1:
-                    missing.append(_("Single product per NCR"))
+                raise UserError(
+                    _("Before %(target)s, fill in: %(label)s.",
+                      target=self._state_label(target),
+                      label=_("Affected Batches"))
+                )
+            for idx, line in enumerate(self.line_ids, start=1):
+                if not line.product_id:
+                    raise UserError(
+                        _("Before %(target)s, fill in: %(label)s.",
+                          target=self._state_label(target),
+                          label=_("Batch %(n)d: Product", n=idx))
+                    )
+                if not line.product_uom_qty:
+                    raise UserError(
+                        _("Before %(target)s, fill in: %(label)s.",
+                          target=self._state_label(target),
+                          label=_("Batch %(n)d: Quantity", n=idx))
+                    )
+                if not line.origin_location_id:
+                    raise UserError(
+                        _("Before %(target)s, fill in: %(label)s.",
+                          target=self._state_label(target),
+                          label=_("Batch %(n)d: Source Location", n=idx))
+                    )
+                tracking = line.product_id.tracking
+                if tracking in ("lot", "serial") and not line.lot_id:
+                    raise UserError(
+                        _("Before %(target)s, fill in: %(label)s.",
+                          target=self._state_label(target),
+                          label=_("Batch %(n)d: Lot/Serial", n=idx))
+                    )
+            if len(self.line_ids.mapped("product_id")) > 1:
+                raise UserError(
+                    _("Before %(target)s, fill in: %(label)s.",
+                      target=self._state_label(target),
+                      label=_("Single product per NCR"))
+                )
             if self._is_empty_html(val("defect_description")):
-                missing.append(_("Nonconformity Description"))
+                raise UserError(
+                    _("Before %(target)s, fill in: %(label)s.",
+                      target=self._state_label(target),
+                      label=_("Nonconformity Description"))
+                )
             if not val("spec_not_met"):
-                missing.append(_("Requirement Not Met"))
+                raise UserError(
+                    _("Before %(target)s, fill in: %(label)s.",
+                      target=self._state_label(target),
+                      label=_("Requirement Not Met"))
+                )
             if not self._has_m2m_value(
                 "requirement_category_ids", vals
             ):
-                missing.append(_("Requirement Categories"))
+                raise UserError(
+                    _("Before %(target)s, fill in: %(label)s.",
+                      target=self._state_label(target),
+                      label=_("Requirement Categories"))
+                )
             if not val("severity"):
-                missing.append(_("Severity"))
+                raise UserError(
+                    _("Before %(target)s, fill in: %(label)s.",
+                      target=self._state_label(target),
+                      label=_("Severity"))
+                )
             if val("supplier_related"):
                 if not val_id("vendor_id"):
-                    missing.append(_("Vendor"))
+                    raise UserError(
+                        _("Before %(target)s, fill in: %(label)s.",
+                          target=self._state_label(target),
+                          label=_("Vendor"))
+                    )
             elif val("vendor_id"):
                 raise UserError(
                     _(
@@ -1651,11 +1689,6 @@ class Ncr(models.Model):
                         "supplier-related; clear the vendor or tick Supplier "
                         "Related."
                     )
-                )
-            if missing:
-                raise UserError(
-                    _("Before submitting, fill in: %(fields)s.",
-                      fields=", ".join(missing))
                 )
         elif target == "decided":
             need("decision", _("Disposition"))
