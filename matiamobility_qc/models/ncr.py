@@ -15,6 +15,7 @@ is exempt: the 15-imported closed records keep their history.
 """
 
 import logging
+import re
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -1345,7 +1346,7 @@ class Ncr(models.Model):
         )
         managers = self.env.ref(
             "matiamobility_qc.group_ncr_manager"
-        ).users
+        ).user_ids
         for user in managers:
             try:
                 self.activity_schedule(
@@ -1877,21 +1878,61 @@ class Ncr(models.Model):
 
 # Migration-year (2026) sequence seeds: TR starts at 1 (no WHTR/26-*
 # migrated), US continues after the 14 migrated WHUS/26-00001..00014.
+# Seeds are FLOORS, not targets: the hook below bumps ``number_next``
+# forward to ``max(existing numbers) + 1`` so a missing range (or a
+# stale ``next=1`` left behind by a restore) can never collide with an
+# existing NCR name (``duplicate key``). Counters are never rewound.
 _NCR_SEQ_SEEDS_2026 = {
     "matiamobility.ncr.tr": 1,
     "matiamobility.ncr.us": 15,
 }
 _NCR_SEED_YEAR = 2026
+_NCR_SEQ_PREFIX = {
+    "matiamobility.ncr.tr": "WHTR/NCR/",
+    "matiamobility.ncr.us": "WHUS/NCR/",
+}
+_NCR_NAME_RE = re.compile(r"^(WHTR|WHUS)/NCR/(\d{2})-(\d+)$")
+
+
+def _ncr_max_existing(env, prefix, year_two_digits):
+    """Return the highest consumed NCR number for a prefix/year.
+
+    :param env: Odoo environment.
+    :param prefix: e.g. ``"WHTR/NCR/"``.
+    :param year_two_digits: e.g. ``"26"`` for 2026.
+    :return: max number or 0 when no record matches.
+    """
+    names = env["matiamobility.ncr"].search(
+        [("name", "=like", prefix + year_two_digits + "-%")]
+    ).mapped("name")
+    top = 0
+    for name in names:
+        match = _NCR_NAME_RE.match(name or "")
+        if not match:
+            continue
+        if match.group(2) != year_two_digits:
+            continue
+        if prefix == "WHTR/NCR/" and match.group(1) != "WHTR":
+            continue
+        if prefix == "WHUS/NCR/" and match.group(1) != "WHUS":
+            continue
+        try:
+            top = max(top, int(match.group(3)))
+        except ValueError:
+            continue
+    return top
 
 
 def ensure_ncr_sequence_ranges(env):
-    """Create the migration-year date ranges for the warehouse NCR sequences.
+    """Create missing year ranges and heal stale ``number_next`` counters.
 
-    Runs on install and upgrade (post-init hook); creation-only, so later
-    upgrades never rewind a consumed counter (rewriting ``number_next``
-    via ``noupdate="0"`` data would restart the underlying postgres
-    sequence and recycle consumed numbers). Later years are auto-created
-    by Odoo starting at 1, which is correct for yearly series.
+    Runs on install and upgrade (post-init hook). For each warehouse
+    sequence: when the migration-year range is missing it is created
+    with ``number_next = max(seed, max(existing) + 1)``; when it exists
+    but ``number_next`` lags behind the consumed names it is bumped
+    forward (never rewound, so consumed numbers are never recycled).
+    Later years are auto-created by Odoo starting at 1, which is
+    correct for yearly series.
 
     :param env: migration environment.
     """
@@ -1899,12 +1940,17 @@ def ensure_ncr_sequence_ranges(env):
     range_model = env["ir.sequence.date_range"]
     year_start = "%d-01-01" % _NCR_SEED_YEAR
     year_end = "%d-12-31" % _NCR_SEED_YEAR
+    year_two = "%02d" % (_NCR_SEED_YEAR % 100)
     for code, seed in _NCR_SEQ_SEEDS_2026.items():
         seq = seq_model.search([("code", "=", code)], limit=1)
         if not seq:
             _logger.error("NCR sequence %s missing; skipping range seed.", code)
             continue
-        exists = range_model.search(
+        prefix = _NCR_SEQ_PREFIX.get(code, "")
+        desired = seed
+        if prefix:
+            desired = max(seed, _ncr_max_existing(env, prefix, year_two) + 1)
+        existing = range_model.search(
             [
                 ("sequence_id", "=", seq.id),
                 ("date_from", "=", year_start),
@@ -1912,13 +1958,33 @@ def ensure_ncr_sequence_ranges(env):
             ],
             limit=1,
         )
-        if exists:
+        if not existing:
+            # NOTE (Odoo 19 quirk, staging-proven 2026-11-14): create()
+            # SILENTLY drops ``number_next`` (row lands on 1 even when 99 is
+            # passed, correct list-format RPC teyitli); the counter sticks
+            # only via write() (house pattern: kdd_fix_seq create-then-write).
+            rng = range_model.create(
+                {
+                    "sequence_id": seq.id,
+                    "date_from": year_start,
+                    "date_to": year_end,
+                }
+            )
+            _logger.warning(
+                "NCR sequence %s: 2026 range created (id=%d), setting "
+                "number_next=%d.",
+                code,
+                rng.id,
+                desired,
+            )
+            rng.write({"number_next": desired})
             continue
-        range_model.create(
-            {
-                "sequence_id": seq.id,
-                "date_from": year_start,
-                "date_to": year_end,
-                "number_next": seed,
-            }
-        )
+        if existing.number_next < desired:
+            _logger.warning(
+                "NCR sequence %s: number_next %d lags behind consumed "
+                "names, bumping to %d.",
+                code,
+                existing.number_next,
+                desired,
+            )
+            existing.write({"number_next": desired})
