@@ -147,13 +147,13 @@
                             <group>
                                 <field name="segregated"/>
                                 <button name="action_segregate" string="Segregate" type="object" class="btn-primary" invisible="not track_stock or segregated or state != 'submitted'" confirm="Move the batch quantities to the NCR location now?"/>
-                                <field name="distributed_affected" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <group>
                                 <label for="containment_actions"/>
                                 <field name="containment_actions" nolabel="1" widget="many2many_tags" options="{'no_create': True}" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="containment_actions_note"/>
                                 <field name="containment_actions_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="distributed_affected" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="distributed_impact" invisible="not distributed_affected"/>
                                 <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <field name="customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
