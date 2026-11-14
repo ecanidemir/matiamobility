@@ -60,8 +60,10 @@
                             <group>
                                 <field name="spec_not_met" colspan="2"/>
                             </group>
-                            <field name="defect_description"/>
-                            <field name="corrective_proposal"/>
+                            <label for="defect_description"/>
+                            <field name="defect_description" nolabel="1"/>
+                            <label for="corrective_proposal"/>
+                            <field name="corrective_proposal" nolabel="1"/>
                             <separator string="Affected Batches"/>
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list string="Batches" editable="bottom">
@@ -99,11 +101,16 @@
                                 <field name="regulatory_reporting"/>
                                 <field name="regulatory_ref" invisible="not regulatory_reporting"/>
                             </group>
-                            <field name="risk_assessment"/>
-                            <field name="scope_note"/>
-                            <field name="investigation_note" invisible="not investigation_required"/>
-                            <field name="external_party_note"/>
-                            <field name="capa_rationale" invisible="not capa_required"/>
+                            <label for="risk_assessment"/>
+                            <field name="risk_assessment" nolabel="1"/>
+                            <label for="scope_note"/>
+                            <field name="scope_note" nolabel="1"/>
+                            <label for="investigation_note" invisible="not investigation_required"/>
+                            <field name="investigation_note" nolabel="1" invisible="not investigation_required"/>
+                            <label for="external_party_note"/>
+                            <field name="external_party_note" nolabel="1"/>
+                            <label for="capa_rationale" invisible="not capa_required"/>
+                            <field name="capa_rationale" nolabel="1" invisible="not capa_required"/>
                         </page>
                         <page string="Decision">
                             <group>
@@ -116,11 +123,16 @@
                                 <field name="rework_verify_date" invisible="decision != 'rework'"/>
                                 <field name="linked_mo_id" invisible="decision != 'rework'"/>
                             </group>
-                            <field name="decision_note"/>
-                            <field name="concession_justification" invisible="decision != 'conditional_accept'"/>
-                            <field name="rework_instructions" invisible="decision != 'rework'"/>
-                            <field name="rework_adverse_effect" invisible="decision != 'rework'"/>
-                            <field name="rework_verification" invisible="decision != 'rework'"/>
+                            <label for="decision_note"/>
+                            <field name="decision_note" nolabel="1"/>
+                            <label for="concession_justification" invisible="decision != 'conditional_accept'"/>
+                            <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept'"/>
+                            <label for="rework_instructions" invisible="decision != 'rework'"/>
+                            <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'"/>
+                            <label for="rework_adverse_effect" invisible="decision != 'rework'"/>
+                            <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'"/>
+                            <label for="rework_verification" invisible="decision != 'rework'"/>
+                            <field name="rework_verification" nolabel="1" invisible="decision != 'rework'"/>
                         </page>
                         <page string="Closure &amp; Trace">
                             <group>
@@ -132,7 +144,8 @@
                                 <field name="legacy_id"/>
                                 <field name="legacy_note_parsed"/>
                             </group>
-                            <field name="legacy_html" invisible="not legacy_html"/>
+                            <label for="legacy_html" invisible="not legacy_html"/>
+                            <field name="legacy_html" nolabel="1" invisible="not legacy_html"/>
                         </page>
                     </notebook>
                 </sheet>

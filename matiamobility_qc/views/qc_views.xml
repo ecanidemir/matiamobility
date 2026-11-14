@@ -120,7 +120,8 @@
                     </group>
                     <notebook>
                         <page string="Instruction &amp; Results">
-                            <field name="plan_html" readonly="1"/>
+                            <label for="plan_html"/>
+                            <field name="plan_html" nolabel="1" readonly="1"/>
                             <separator string="Criteria Results"/>
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list string="Results" editable="bottom">
