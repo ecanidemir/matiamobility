@@ -1,0 +1,333 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Split wizard: distribute a submitted parent NCR into child NCRs.
+
+One child per disposition (return to stock, concession, scrap, vendor
+return, rework). Every parent line must be distributed exactly — no
+short, no excess. Children inherit description, containment, and
+evaluation from the parent and start submitted; each closes with its
+own single disposition. The parent records decision "split" and closes
+only after all children are closed.
+"""
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+from odoo.tools import float_compare
+
+_SPLIT_ORDER = (
+    "return_stock",
+    "conditional_accept",
+    "scrap",
+    "vendor_return",
+    "rework",
+)
+
+
+class NcrSplitWizardLine(models.TransientModel):
+    """One parent batch with per-disposition split quantities."""
+
+    _name = "matiamobility.ncr.split.wizard.line"
+    _description = "NCR Split Wizard Line"
+
+    wizard_id = fields.Many2one(
+        string="Split Wizard",
+        comodel_name="matiamobility.ncr.split.wizard",
+        required=True,
+        ondelete="cascade",
+    )
+    source_line_id = fields.Many2one(
+        string="Source Batch",
+        comodel_name="matiamobility.ncr.line",
+        readonly=True,
+        help="Parent batch this row distributes.",
+    )
+    product_id = fields.Many2one(
+        string="Product",
+        comodel_name="product.product",
+        related="source_line_id.product_id",
+        readonly=True,
+    )
+    lot_id = fields.Many2one(
+        string="Lot/Serial",
+        comodel_name="stock.lot",
+        related="source_line_id.lot_id",
+        readonly=True,
+    )
+    uom_id = fields.Many2one(
+        string="Unit",
+        comodel_name="uom.uom",
+        related="source_line_id.uom_id",
+        readonly=True,
+    )
+    line_qty = fields.Float(
+        string="Batch Quantity",
+        related="source_line_id.product_uom_qty",
+        readonly=True,
+    )
+    qty_return_stock = fields.Float(
+        string="To Stock",
+        default=0.0,
+        help="Quantity of this batch going back to stock.",
+    )
+    qty_conditional_accept = fields.Float(
+        string="Concession",
+        default=0.0,
+        help="Quantity of this batch accepted under concession.",
+    )
+    qty_scrap = fields.Float(
+        string="Scrap",
+        default=0.0,
+        help="Quantity of this batch going to scrap.",
+    )
+    qty_vendor_return = fields.Float(
+        string="To Vendor",
+        default=0.0,
+        help="Quantity of this batch returning to the vendor.",
+    )
+    qty_rework = fields.Float(
+        string="Rework",
+        default=0.0,
+        help="Quantity of this batch going to rework.",
+    )
+
+
+class NcrSplitWizard(models.TransientModel):
+    """Distribute every parent batch across dispositions."""
+
+    _name = "matiamobility.ncr.split.wizard"
+    _description = "NCR Split by Disposition"
+
+    ncr_id = fields.Many2one(
+        string="NCR",
+        comodel_name="matiamobility.ncr",
+        required=True,
+        readonly=True,
+        help="Submitted parent NCR being split.",
+    )
+    line_ids = fields.One2many(
+        string="Batch Split",
+        comodel_name="matiamobility.ncr.split.wizard.line",
+        inverse_name="wizard_id",
+        help="One row per parent batch; each row must add up exactly.",
+    )
+    decision_note = fields.Text(
+        string="Split Note",
+        help="Optional note recorded as the split rationale.",
+    )
+
+    @api.model
+    def default_get(self, fields_list):
+        """Prefill one zeroed row per parent batch.
+
+        :param fields_list: fields to compute defaults for.
+        :return: defaults dict.
+        """
+        defaults = super().default_get(fields_list)
+        parent = self.env["matiamobility.ncr"].browse(
+            defaults.get("ncr_id")
+            or self.env.context.get("default_ncr_id")
+        )
+        if parent.exists():
+            defaults["ncr_id"] = parent.id
+            defaults["line_ids"] = [
+                (0, 0, {"source_line_id": line.id})
+                for line in parent.line_ids
+            ]
+        return defaults
+
+    def _split_quantities(self, wizard_line):
+        """Return the five disposition quantities of a wizard row.
+
+        :param wizard_line: split wizard line.
+        :return: dict disposition -> quantity.
+        """
+        return {
+            "return_stock": wizard_line.qty_return_stock,
+            "conditional_accept": wizard_line.qty_conditional_accept,
+            "scrap": wizard_line.qty_scrap,
+            "vendor_return": wizard_line.qty_vendor_return,
+            "rework": wizard_line.qty_rework,
+        }
+
+    def action_confirm_split(self):
+        """Create one child per used disposition and decide the parent.
+
+        :return: action opening the decided parent.
+        :raises UserError: on missing rights, wrong state, or any
+            quantity mismatch.
+        """
+        self.ensure_one()
+        if not self.env.user.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        ):
+            raise UserError(
+                _("Only the NCR Manager group can split an NCR.")
+            )
+        parent = self.ncr_id
+        if parent.parent_id:
+            raise UserError(_("A child NCR cannot be split again."))
+        if parent.child_ids:
+            raise UserError(
+                _("NCR %(ncr)s is already split.", ncr=parent.name)
+            )
+        if parent.state != "submitted":
+            raise UserError(
+                _(
+                    "Only a submitted NCR can be split (current: %(state)s).",
+                    state=dict(
+                        parent._fields["state"]._description_selection(
+                            self.env
+                        )
+                    ).get(parent.state, parent.state),
+                )
+            )
+        parent._check_split_ready()
+        if not parent.line_ids:
+            raise UserError(
+                _("Before splitting, add at least one affected batch.")
+            )
+        if not self.line_ids:
+            raise UserError(
+                _("Before splitting, add at least one affected batch.")
+            )
+        distribution = {code: [] for code in _SPLIT_ORDER}
+        for wizard_line in self.line_ids:
+            source = wizard_line.source_line_id
+            if not source.exists() or source.ncr_id != parent:
+                raise UserError(
+                    _(
+                        "Split rows must come from %(ncr)s.",
+                        ncr=parent.name,
+                    )
+                )
+            quantities = self._split_quantities(wizard_line)
+            if any(qty < 0 for qty in quantities.values()):
+                raise UserError(
+                    _(
+                        "Split quantities of %(product)s cannot be negative.",
+                        product=source.product_id.display_name,
+                    )
+                )
+            rounding = source.uom_id.rounding or 0.01
+            if (
+                float_compare(
+                    sum(quantities.values()),
+                    source.product_uom_qty,
+                    precision_rounding=rounding,
+                )
+                != 0
+            ):
+                raise UserError(
+                    _(
+                        "Split of %(product)s adds up to %(total)s but the "
+                        "batch has %(qty)s.",
+                        product=source.product_id.display_name,
+                        total=sum(quantities.values()),
+                        qty=source.product_uom_qty,
+                    )
+                )
+            for code, qty in quantities.items():
+                if qty:
+                    distribution[code].append((source, qty))
+        vendor_total = sum(
+            qty for _source, qty in distribution["vendor_return"]
+        )
+        if vendor_total and not parent.vendor_id:
+            raise UserError(
+                _(
+                    "Vendor return needs a vendor to be set on %(ncr)s.",
+                    ncr=parent.name,
+                )
+            )
+        splitter = self.env.user
+        today = fields.Date.context_today(self)
+        child_names = []
+        index = parent._next_split_index()
+        ncr_model = self.env["matiamobility.ncr"].with_context(
+            ncr_split=True
+        )
+        for code in _SPLIT_ORDER:
+            rows = distribution[code]
+            if not rows:
+                continue
+            child_name = "%s-%d" % (parent.name, index)
+            index += 1
+            child = ncr_model.create(
+                {
+                    "name": child_name,
+                    "parent_id": parent.id,
+                    "state": "submitted",
+                    "company_id": parent.company_id.id,
+                    "warehouse_id": parent.warehouse_id.id,
+                    "ncr_location_id": parent.ncr_location_id.id,
+                    "source_location_id": parent.source_location_id.id,
+                    "source_type": parent.source_type,
+                    "picking_id": parent.picking_id.id or False,
+                    "production_id": parent.production_id.id or False,
+                    "qc_check_id": parent.qc_check_id.id or False,
+                    "vendor_id": parent.vendor_id.id or False,
+                    "reporter_id": parent.reporter_id.id,
+                    "report_date": parent.report_date,
+                    "detected_at_location": parent.detected_at_location,
+                    "spec_not_met": parent.spec_not_met,
+                    "defect_description": parent.defect_description,
+                    "corrective_proposal": parent.corrective_proposal,
+                    "severity": parent.severity,
+                    "segregated": True,
+                    "containment_actions": parent.containment_actions,
+                    "distributed_affected": parent.distributed_affected,
+                    "distributed_impact": parent.distributed_impact,
+                    "customer_notification_required": parent.customer_notification_required,
+                    "customer_notify_date": parent.customer_notify_date,
+                    "advisory_required": parent.advisory_required,
+                    "advisory_ref": parent.advisory_ref,
+                    "risk_assessment": parent.risk_assessment,
+                    "risk_level": parent.risk_level,
+                    "scope_note": parent.scope_note,
+                    "investigation_required": parent.investigation_required,
+                    "investigation_note": parent.investigation_note,
+                    "supplier_notified": parent.supplier_notified,
+                    "supplier_notify_date": parent.supplier_notify_date,
+                    "external_party_note": parent.external_party_note,
+                    "regulatory_reporting": parent.regulatory_reporting,
+                    "regulatory_ref": parent.regulatory_ref,
+                    "decision": code,
+                    "submitted_by": splitter.id,
+                    "submit_date": today,
+                    "line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": source.product_id.id,
+                                "product_uom_qty": qty,
+                                "uom_id": source.uom_id.id,
+                                "lot_id": source.lot_id.id or False,
+                                "origin_location_id": source.origin_location_id.id,
+                            },
+                        )
+                        for source, qty in rows
+                    ],
+                }
+            )
+            child_names.append(child.name)
+        note = _("Split into %(count)d child NCR(s): %(names)s.",
+                 count=len(child_names), names=", ".join(child_names))
+        if self.decision_note:
+            note = "%s\n%s" % (note, self.decision_note)
+        parent.with_context(ncr_button="decide").write(
+            {
+                "state": "decided",
+                "decision": "split",
+                "decision_note": note,
+                "decider_id": splitter.id,
+                "decide_date": today,
+            }
+        )
+        return {
+            "type": "ir.actions.act_window",
+            "name": parent.name,
+            "res_model": "matiamobility.ncr",
+            "res_id": parent.id,
+            "view_mode": "form",
+        }

@@ -2,16 +2,23 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """NCR header: lifecycle, ISO 13485 evaluation, disposition, closing moves.
 
-Flow: draft → submitted → decided → closed (plus draft → cancelled).
-Reporters file and submit; only the NCR Manager group evaluates, decides,
-and closes. Every transition and every required field is enforced
-server-side, so UI/view rules cannot be bypassed via RPC.
+Phased flow with no return: draft (Description, reporter) → submitted
+(Containment, manager) → decided (Evaluation & Decision, manager) →
+closed (manager). Approving a phase LOCKS it: after submit the
+description cannot change, after the decision containment cannot
+change, after closing nothing can change — not even for managers.
+A correction needs a new NCR, so history stays intact. Each approval
+stamps who/when (submitted/decided/closed). Every transition and every
+required field is enforced server-side, so UI/view rules cannot be
+bypassed via RPC. Migrated history (context flag ``ncr_migration``)
+is exempt: the 15-imported closed records keep their history.
 """
 
 import logging
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import float_compare
 
 _logger = logging.getLogger(__name__)
 
@@ -24,7 +31,7 @@ class Ncr(models.Model):
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "id desc"
 
-    # -- Identification (Tab A) -------------------------------------------
+    # -- Identification (Phase 1: Description) ------------------------------------
     name = fields.Char(
         string="NCR Number",
         default=lambda self: _("New"),
@@ -32,6 +39,7 @@ class Ncr(models.Model):
         readonly=True,
         required=True,
         tracking=True,
+        help="Unique NCR number, assigned automatically from the warehouse series.",
     )
     state = fields.Selection(
         string="Status",
@@ -45,15 +53,17 @@ class Ncr(models.Model):
         default="draft",
         required=True,
         tracking=True,
+        help="Lifecycle stage: draft, under review, decided, closed, or cancelled.",
     )
     decision = fields.Selection(
         string="Disposition",
         selection=[
-            ("return_stock", "Return to Stock"),
+            ("return_stock", "Return to Stock (Concessionary)"),
             ("conditional_accept", "Conditional Acceptance"),
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
             ("rework", "Rework"),
+            ("split", "Split (Child NCRs)"),
         ],
         tracking=True,
         help="Manager's disposition. Set during evaluation.",
@@ -63,6 +73,7 @@ class Ncr(models.Model):
         comodel_name="res.company",
         required=True,
         default=lambda self: self.env.company,
+        help="Company that owns the nonconforming quantity.",
     )
     warehouse_id = fields.Many2one(
         string="Warehouse",
@@ -92,6 +103,7 @@ class Ncr(models.Model):
         ],
         required=True,
         default="standalone",
+        help="Where the nonconforming quantity came from.",
     )
     picking_id = fields.Many2one(
         string="Source Transfer",
@@ -123,11 +135,13 @@ class Ncr(models.Model):
         required=True,
         readonly=True,
         default=lambda self: self.env.user,
+        help="User who opened this NCR. Only the reporter or a manager can edit the draft.",
     )
     report_date = fields.Date(
         string="Report Date",
         required=True,
         default=fields.Date.context_today,
+        help="Date the nonconformity was reported.",
     )
     detected_at_location = fields.Selection(
         string="Detected At",
@@ -159,9 +173,17 @@ class Ncr(models.Model):
         string="Affected Batches",
         comodel_name="matiamobility.ncr.line",
         inverse_name="ncr_id",
+        help="One line per affected product, quantity, and lot.",
+    )
+    attachment_ids = fields.Many2many(
+        string="Evidence Files",
+        comodel_name="ir.attachment",
+        compute="_compute_attachments",
+        help="Photos and files on this NCR, newest first. Add with the "
+        "Add Photo button or the chatter attachment button.",
     )
 
-    # -- Containment (Tab B) ----------------------------------------------
+    # -- Containment (Phase 2) ----------------------------------------------------
     segregated = fields.Boolean(
         string="Segregated",
         default=False,
@@ -182,7 +204,7 @@ class Ncr(models.Model):
         help="Affected customers, batches, and quantities (mandatory when distributed).",
     )
 
-    # -- Evaluation (Tab C, manager, mandatory before decision) -----------
+    # -- Evaluation (Phase 3, manager, mandatory before decision) ----------------
     severity = fields.Selection(
         string="Severity",
         selection=[
@@ -191,6 +213,7 @@ class Ncr(models.Model):
             ("minor", "Minor"),
         ],
         tracking=True,
+        help="How serious the nonconformity is: critical, major, or minor.",
     )
     risk_assessment = fields.Text(
         string="Risk Assessment",
@@ -203,6 +226,7 @@ class Ncr(models.Model):
             ("medium", "Medium"),
             ("high", "High"),
         ],
+        help="Overall risk after assessment: low, medium, or high.",
     )
     scope_note = fields.Text(
         string="Scope",
@@ -211,17 +235,31 @@ class Ncr(models.Model):
     investigation_required = fields.Boolean(
         string="Investigation Required",
         default=False,
+        help="Tick when a formal investigation is needed. "
+        "The findings note below becomes mandatory.",
     )
-    investigation_note = fields.Text(string="Investigation Notes")
+    investigation_note = fields.Text(
+        string="Investigation Notes",
+        help="Findings and root cause of the investigation.",
+    )
     supplier_notified = fields.Boolean(
         string="External Party Notified",
         default=False,
+        help="Tick when the vendor or another external party is told. "
+        "The notification date and note below become mandatory.",
     )
-    supplier_notify_date = fields.Date(string="Notification Date")
+    supplier_notify_date = fields.Date(
+        string="Notification Date",
+        help="Date the external party was notified.",
+    )
     external_party_note = fields.Text(
         string="External Party Notes",
-        help="Responsible supplier/person and notification record.",
+        help="Who was notified, when, and how (email, phone, or visit).",
     )
+    # NOTE (design, user decision pending): the CAPA_* columns below are
+    # kept only for history. They are hidden from the form and play no
+    # role in any gate or report (CAPA lives outside this module, v2).
+    # ASK: drop the columns with a migration, or keep them dormant?
     capa_required = fields.Boolean(
         string="CAPA Candidate",
         default=False,
@@ -235,14 +273,49 @@ class Ncr(models.Model):
     customer_notification_required = fields.Boolean(
         string="Customer Notification Required",
         default=False,
+        help="Tick when the customer must be told about this nonconformity. "
+        "The notification date below becomes mandatory.",
+    )
+    customer_notify_date = fields.Date(
+        string="Customer Notification Date",
+        help="Date the customer was notified. "
+        "Mandatory when customer notification is required.",
+    )
+    advisory_required = fields.Boolean(
+        string="Advisory Notice Required",
+        default=False,
+        help="Tick when an advisory notice is needed because delivered "
+        "product may be affected. The reference below becomes mandatory.",
+    )
+    advisory_ref = fields.Text(
+        string="Advisory Notice Reference",
+        help="Notice number, date, and owner of the advisory notice "
+        "(Part 806 evaluation).",
+    )
+    submitted_by = fields.Many2one(
+        string="Submitted By",
+        comodel_name="res.users",
+        readonly=True,
+        help="User who submitted the description for review. Set automatically.",
+    )
+    submit_date = fields.Date(
+        string="Submission Date",
+        readonly=True,
+        help="Date the description was submitted. "
+        "Submitting locks the description phase.",
     )
     regulatory_reporting = fields.Boolean(
         string="Regulatory Reporting",
         default=False,
+        help="Tick when regulators must be told about this case. "
+        "The reference below becomes mandatory.",
     )
-    regulatory_ref = fields.Char(string="Regulatory Reference")
+    regulatory_ref = fields.Char(
+        string="Regulatory Reference",
+        help="Regulatory filing or notification reference.",
+    )
 
-    # -- Decision (Tab D, manager) ------------------------------------------
+    # -- Decision (Phase 3, manager) ------------------------------------------------
     decision_note = fields.Text(
         string="Disposition Rationale",
         help="Justification of the disposition (mandatory).",
@@ -251,19 +324,32 @@ class Ncr(models.Model):
         string="Decided By",
         comodel_name="res.users",
         readonly=True,
+        help="Manager who recorded the disposition. Set automatically.",
     )
-    decide_date = fields.Date(string="Decision Date", readonly=True)
-    concession_justification = fields.Text(string="Concession Justification")
+    decide_date = fields.Date(
+        string="Decision Date",
+        readonly=True,
+        help="Date the disposition was recorded. Set automatically.",
+    )
+    concession_justification = fields.Text(
+        string="Concession Justification",
+        help="Why the nonconforming product may still be used "
+        "without rework (concession).",
+    )
     concession_approved_by = fields.Many2one(
         string="Concession Approved By",
         comodel_name="res.users",
+        help="Manager approving the concession. Must be an NCR Manager.",
     )
     customer_regulatory_ok = fields.Boolean(
         string="No Customer/Regulatory Objection",
         default=False,
         help="Confirmed that no customer or regulatory rule forbids concession.",
     )
-    rework_instructions = fields.Text(string="Rework Instructions")
+    rework_instructions = fields.Text(
+        string="Rework Instructions",
+        help="Step-by-step rework instructions for the shop floor.",
+    )
     rework_adverse_effect = fields.Text(
         string="Rework Adverse-Effect Assessment",
         help="Potential adverse effect of the rework on the product.",
@@ -272,28 +358,92 @@ class Ncr(models.Model):
         string="Re-Verification",
         help="Acceptance criteria and result after rework (mandatory at closing).",
     )
+    rework_type = fields.Selection(
+        string="Rework Type",
+        selection=[
+            ("no_material", "Without Material"),
+            ("material", "With Material"),
+        ],
+        help="Without material: polish, repaint, re-weld, drilling — no "
+        "stock movement. With material: replace defective components "
+        "with new ones from stock (tracked on the rework job).",
+    )
+    rework_verdict = fields.Selection(
+        string="Re-Verification Verdict",
+        selection=[
+            ("pass", "Pass"),
+            ("fail", "Fail"),
+        ],
+        help="Outcome of the re-verification. Pass returns the quantity "
+        "to stock; fail requires a new rework round or a new NCR.",
+    )
+    rework_round = fields.Integer(
+        string="Rework Round",
+        default=1,
+        readonly=True,
+        help="How many rework rounds ran on this NCR. Increments with "
+        "every new round after a failed verification.",
+    )
     rework_verified_by = fields.Many2one(
         string="Re-Verified By",
         comodel_name="res.users",
+        help="Person who verified the rework. "
+        "Must differ from the decision maker.",
     )
-    rework_verify_date = fields.Date(string="Re-Verification Date")
+    rework_verify_date = fields.Date(
+        string="Re-Verification Date",
+        help="Date the rework was verified.",
+    )
     linked_mo_id = fields.Many2one(
         string="Linked Manufacturing Order",
         comodel_name="mrp.production",
-        help="Optional traceability link when rework runs through a new MO.",
+        help="Manufacturing order, if the rework runs through one. "
+        "Optional traceability link; the rework job is the work record.",
     )
 
-    # -- Closure + trace (Tab E) --------------------------------------------
+    # -- Split NCRs (one child per disposition) ---------------------------------
+    # A parent split at decision time keeps evaluation history; each child
+    # carries a slice of the quantity with its own single disposition and
+    # closes independently (same phased locks). The parent closes only
+    # after all children are closed and quantities reconcile exactly.
+    parent_id = fields.Many2one(
+        string="Parent NCR",
+        comodel_name="matiamobility.ncr",
+        readonly=True,
+        ondelete="restrict",
+        help="Parent NCR this record was split from (one disposition each).",
+    )
+    child_ids = fields.One2many(
+        string="Child NCRs",
+        comodel_name="matiamobility.ncr",
+        inverse_name="parent_id",
+        help="Disposition splits of this NCR, one child per disposition.",
+    )
+    rework_job_ids = fields.One2many(
+        string="Rework Jobs",
+        comodel_name="matiamobility.ncr.rework",
+        inverse_name="ncr_id",
+        help="Rework jobs of this NCR, one per batch and round.",
+    )
+
+    # -- Closure + trace (Phase 4) --------------------------------------------------
     return_picking_id = fields.Many2one(
-        string="Vendor Return Transfer",
+        string="Execution Transfer",
         comodel_name="stock.picking",
         readonly=True,
+        help="Draft transfer created at decision, completed at closing. "
+        "Stays visible in Inventory until executed.",
     )
-    close_date = fields.Date(string="Closing Date", readonly=True)
+    close_date = fields.Date(
+        string="Closing Date",
+        readonly=True,
+        help="Date the NCR was closed. Set automatically.",
+    )
     closed_by = fields.Many2one(
         string="Closed By",
         comodel_name="res.users",
         readonly=True,
+        help="Manager who closed the NCR. Set automatically.",
     )
     days_open = fields.Integer(
         string="Days Open",
@@ -323,6 +473,7 @@ class Ncr(models.Model):
         string="Legacy Parsed",
         readonly=True,
         default=False,
+        help="Legacy note table was cleaned into the description field.",
     )
 
     active = fields.Boolean(string="Active", default=True)
@@ -389,12 +540,46 @@ class Ncr(models.Model):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     self._ncr_sequence_code(vals)
                 ) or _("New")
-            if vals.get("state", "draft") != "draft" and not self.env.context.get(
-                "ncr_migration"
+            migration = self.env.context.get("ncr_migration")
+            split_child = (
+                self.env.context.get("ncr_split") and vals.get("parent_id")
+            )
+            if split_child:
+                split_parent = self.env["matiamobility.ncr"].browse(
+                    vals.get("parent_id")
+                )
+                if (
+                    not split_parent.exists()
+                    or split_parent.state != "submitted"
+                    or split_parent.parent_id
+                ):
+                    split_child = False
+            if vals.get("state", "draft") != "draft" and not (
+                migration or split_child
             ):
                 raise UserError(
                     _("New NCRs always start as draft; use the buttons.")
                 )
+            if not (migration or split_child):
+                if vals.get("parent_id"):
+                    raise UserError(
+                        _(
+                            "Child NCRs can only be created by splitting "
+                            "their parent."
+                        )
+                    )
+                late = set(vals) & (
+                    self._PHASE2_FIELDS
+                    | self._PHASE3_FIELDS
+                    | self._STAMP_FIELDS
+                )
+                if late:
+                    raise UserError(
+                        _(
+                            "Description is still open: containment and "
+                            "evaluation can only be recorded after submitting."
+                        )
+                    )
         return super().create(vals_list)
 
     def copy(self, default=None):
@@ -431,13 +616,95 @@ class Ncr(models.Model):
                 _("Cancel the draft first so the quantity moves back.")
             )
 
+    # -- Phased locks (no return) -------------------------------------------------
+    # Description locks at submit; containment locks at decision;
+    # evaluation/decision lock at closing — except the rework verification
+    # trio, which the closer fills while the record is decided. Closed and
+    # cancelled records are fully immutable (archive flag excepted).
+    # Every rule below applies to managers too; only the ncr_migration
+    # context (history rebuild) bypasses them.
+    _PHASE1_FIELDS = frozenset(
+        {
+            "spec_not_met",
+            "defect_description",
+            "corrective_proposal",
+            "line_ids",
+            "severity",
+            "detected_at_location",
+            "report_date",
+            "reporter_id",
+            "company_id",
+            "warehouse_id",
+            "source_location_id",
+            "ncr_location_id",
+            "source_type",
+            "picking_id",
+            "production_id",
+            "qc_check_id",
+            "vendor_id",
+        }
+    )
+    _PHASE2_FIELDS = frozenset(
+        {
+            "containment_actions",
+            "distributed_affected",
+            "distributed_impact",
+            "customer_notification_required",
+            "customer_notify_date",
+            "advisory_required",
+            "advisory_ref",
+            "supplier_notified",
+            "supplier_notify_date",
+            "external_party_note",
+        }
+    )
+    _PHASE3_FIELDS = frozenset(
+        {
+            "risk_assessment",
+            "risk_level",
+            "scope_note",
+            "investigation_required",
+            "investigation_note",
+            "regulatory_reporting",
+            "regulatory_ref",
+            "decision",
+            "decision_note",
+            "concession_justification",
+            "concession_approved_by",
+            "customer_regulatory_ok",
+            "rework_instructions",
+            "rework_adverse_effect",
+            "linked_mo_id",
+        }
+    )
+    # Filled by the closer while decided; locked once closed.
+    _VERIFY_FIELDS = frozenset(
+        {
+            "rework_verification",
+            "rework_verified_by",
+            "rework_verify_date",
+            "rework_verdict",
+        }
+    )
+    # Status stamps: set only by their own button, never by hand.
+    _SUBMIT_STAMP = frozenset({"submitted_by", "submit_date"})
+    _DECIDE_STAMP = frozenset({"decider_id", "decide_date"})
+    _CLOSE_STAMP = frozenset({"closed_by", "close_date"})
+    _STAMP_FIELDS = _SUBMIT_STAMP | _DECIDE_STAMP | _CLOSE_STAMP
+
     # -- Transition guard ---------------------------------------------------------
     _TRANSITIONS = {
         "draft": ("submitted", "cancelled"),
-        "submitted": ("decided", "draft"),
+        "submitted": ("decided",),
         "decided": ("closed",),
         "closed": (),
         "cancelled": (),
+    }
+    _BUTTON_FOR = {
+        "submitted": "submit",
+        "decided": "decide",
+        "closed": "close",
+        "cancelled": "cancel",
     }
 
     def _state_label(self, state_key):
@@ -449,15 +716,85 @@ class Ncr(models.Model):
         labels = dict(self._fields["state"]._description_selection(self.env))
         return labels.get(state_key, state_key)
 
+    def _check_phase_lock(self, vals, target):
+        """Block edits to already-approved phases (managers included).
+
+        :param vals: values being written.
+        :param target: destination state key, or None for a plain edit.
+        :raises UserError: when a locked phase (or a not-yet-open phase,
+            or a hand-set status stamp) is touched.
+        """
+        self.ensure_one()
+        changed = set(vals)
+        if self._STAMP_FIELDS & changed:
+            allowed = {
+                "submitted": self._SUBMIT_STAMP,
+                "decided": self._DECIDE_STAMP,
+                "closed": self._CLOSE_STAMP,
+            }.get(target, frozenset())
+            if not (set(vals) & self._STAMP_FIELDS) <= allowed:
+                raise UserError(
+                    _(
+                        "Status stamps of %(ncr)s are set by the buttons, "
+                        "not by hand.",
+                        ncr=self.name,
+                    )
+                )
+        if self.state == "draft":
+            if changed & (self._PHASE2_FIELDS | self._PHASE3_FIELDS):
+                raise UserError(
+                    _(
+                        "Description is still open: containment and "
+                        "evaluation can only be recorded after submitting."
+                    )
+                )
+        elif self.state == "submitted":
+            if changed & self._PHASE1_FIELDS:
+                raise UserError(
+                    _(
+                        "Description of %(ncr)s is locked after submitting; "
+                        "it cannot change. Open a new NCR if a correction "
+                        "is needed.",
+                        ncr=self.name,
+                    )
+                )
+        elif self.state == "decided":
+            if changed & self._PHASE1_FIELDS:
+                raise UserError(
+                    _(
+                        "Description of %(ncr)s is locked after submitting; "
+                        "it cannot change. Open a new NCR if a correction "
+                        "is needed.",
+                        ncr=self.name,
+                    )
+                )
+            if changed & self._PHASE2_FIELDS:
+                raise UserError(
+                    _(
+                        "Containment of %(ncr)s is locked after the decision; "
+                        "it cannot change. Open a new NCR if a correction "
+                        "is needed.",
+                        ncr=self.name,
+                    )
+                )
+            if changed & self._PHASE3_FIELDS:
+                raise UserError(
+                    _(
+                        "Decision of %(ncr)s is locked; it cannot change. "
+                        "Open a new NCR if a correction is needed.",
+                        ncr=self.name,
+                    )
+                )
+
     def write(self, vals):
-        """Enforce the state machine, required fields, and group rights.
+        """Enforce the phased flow, required fields, and group rights.
 
         Skipped entirely when the ``ncr_migration`` context flag is set
         (data migrations run group-less, so the manager check would fail).
 
         :param vals: values to write.
-        :raises UserError: on illegal transition, missing data, or
-            insufficient rights.
+        :raises UserError: on illegal transition, locked-phase edit,
+            missing data, or insufficient rights.
         :return: True.
         """
         if self.env.context.get("ncr_migration"):
@@ -465,8 +802,19 @@ class Ncr(models.Model):
         manager_group = "matiamobility_qc.group_ncr_manager"
         is_manager = self.env.user.has_group(manager_group)
         target = vals.get("state")
-        if target:
-            for rec in self:
+        for rec in self:
+            if rec.state in ("closed", "cancelled"):
+                if set(vals) == {"active"} and is_manager:
+                    continue
+                raise UserError(
+                    _(
+                        "Closed %(ncr)s cannot change. Open a new NCR if a "
+                        "correction is needed.",
+                        ncr=rec.name,
+                    )
+                )
+            rec._check_phase_lock(vals, target)
+            if target:
                 allowed = rec._TRANSITIONS.get(rec.state, ())
                 if target not in allowed:
                     raise UserError(
@@ -477,9 +825,10 @@ class Ncr(models.Model):
                             ncr=rec.name,
                         )
                     )
-                if target in ("decided", "closed", "cancelled") and self.env.context.get(
-                    "ncr_button"
-                ) not in ("decide", "close", "cancel"):
+                if (
+                    self.env.context.get("ncr_button")
+                    != rec._BUTTON_FOR[target]
+                ):
                     raise UserError(
                         _(
                             "Status %(target)s can only be set by its button on %(ncr)s.",
@@ -487,36 +836,31 @@ class Ncr(models.Model):
                             ncr=rec.name,
                         )
                     )
-                if target in ("decided", "closed", "draft") and rec.state in (
-                    "submitted",
-                    "decided",
-                ):
-                    if not is_manager:
-                        raise UserError(
-                            _(
-                                "Only the NCR Manager group can move %(ncr)s forward.",
-                                ncr=rec.name,
-                            )
+                if target in ("decided", "closed") and not is_manager:
+                    raise UserError(
+                        _(
+                            "Only the NCR Manager group can move %(ncr)s forward.",
+                            ncr=rec.name,
                         )
+                    )
                 if not is_manager:
-                    if target != "cancelled" and rec.state != "draft":
+                    if rec.state != "draft":
                         raise UserError(
                             _(
                                 "Only the NCR Manager group can change %(ncr)s now.",
                                 ncr=rec.name,
                             )
                         )
-                    if target == "cancelled" and rec.reporter_id != self.env.user:
+                    if rec.reporter_id != self.env.user:
                         raise UserError(
                             _(
-                                "Only the reporter or a manager can cancel %(ncr)s.",
+                                "Only the reporter or a manager can change draft %(ncr)s.",
                                 ncr=rec.name,
                             )
                         )
                 rec._check_state_requirements(target, vals)
-        else:
-            for rec in self:
-                if not is_manager and rec.state != "draft":
+            elif not is_manager:
+                if rec.state != "draft":
                     raise UserError(
                         _(
                             "Only the NCR Manager group can edit %(ncr)s in status %(state)s.",
@@ -524,11 +868,7 @@ class Ncr(models.Model):
                             state=rec._state_label(rec.state),
                         )
                     )
-                if (
-                    not is_manager
-                    and rec.state == "draft"
-                    and rec.reporter_id != self.env.user
-                ):
+                if rec.reporter_id != self.env.user:
                     raise UserError(
                         _(
                             "Only the reporter or a manager can edit draft %(ncr)s.",
@@ -560,6 +900,13 @@ class Ncr(models.Model):
                 return current.id or False
             return current
 
+        def val_id(field):
+            """Resolve a Many2one field to its id (new value or stored)."""
+            value = val(field)
+            if isinstance(value, models.Model):
+                return value.id or False
+            return value
+
         def need(field, label):
             if not val(field):
                 raise UserError(
@@ -583,6 +930,15 @@ class Ncr(models.Model):
             need("scope_note", _("Scope"))
             if val("distributed_affected"):
                 need("distributed_impact", _("Distribution Impact"))
+                if not val("advisory_required"):
+                    raise UserError(
+                        _(
+                            "Distributed product needs an advisory notice "
+                            "decision: tick Advisory Notice Required and "
+                            "fill the reference."
+                        )
+                    )
+                need("advisory_ref", _("Advisory Notice Reference"))
             if val("customer_notification_required") and not val(
                 "distributed_affected"
             ):
@@ -591,16 +947,55 @@ class Ncr(models.Model):
                         "Customer notification requires distributed product to be flagged."
                     )
                 )
+            if val("customer_notification_required"):
+                need("customer_notify_date", _("Customer Notification Date"))
             if val("investigation_required"):
                 need("investigation_note", _("Investigation Notes"))
+            if val("supplier_notified"):
+                need("supplier_notify_date", _("Notification Date"))
+                need("external_party_note", _("External Party Notes"))
             if val("regulatory_reporting"):
                 need("regulatory_ref", _("Regulatory Reference"))
-            if val("capa_required"):
-                need("capa_rationale", _("CAPA Rationale"))
+            # CAPA columns are dormant history (see field note); no gate.
             decision = val("decision")
-            if decision == "conditional_accept":
+            if self.child_ids and decision != "split":
+                raise UserError(
+                    _(
+                        "NCR %(ncr)s already has child NCRs; its disposition "
+                        "must stay Split.",
+                        ncr=self.name,
+                    )
+                )
+            if decision == "split":
+                if self.parent_id:
+                    raise UserError(
+                        _("A child NCR cannot be split again.")
+                    )
+                need("decision_note", _("Disposition Rationale"))
+                if not val("child_ids"):
+                    raise UserError(
+                        _(
+                            "Split %(ncr)s has no child NCRs; split it first.",
+                            ncr=self.name,
+                        )
+                    )
+                self._check_split_quantities()
+            elif decision in ("conditional_accept", "return_stock"):
                 need("concession_justification", _("Concession Justification"))
                 need("concession_approved_by", _("Concession Approved By"))
+                approver = (
+                    self.env["res.users"].sudo().browse(
+                        val_id("concession_approved_by")
+                    )
+                )
+                if not approver.exists() or not approver.has_group(
+                    "matiamobility_qc.group_ncr_manager"
+                ):
+                    raise UserError(
+                        _(
+                            "Concession must be approved by an NCR Manager."
+                        )
+                    )
                 if not val("customer_regulatory_ok"):
                     raise UserError(
                         _(
@@ -613,6 +1008,7 @@ class Ncr(models.Model):
                     "rework_adverse_effect",
                     _("Rework Adverse-Effect Assessment"),
                 )
+                need("rework_type", _("Rework Type"))
             if decision == "vendor_return" and not val("vendor_id"):
                 raise UserError(
                     _("Vendor return requires a vendor to be set.")
@@ -622,8 +1018,293 @@ class Ncr(models.Model):
                 need("rework_verification", _("Re-Verification"))
                 need("rework_verified_by", _("Re-Verified By"))
                 need("rework_verify_date", _("Re-Verification Date"))
+                need("rework_verdict", _("Re-Verification Verdict"))
+                if val_id("rework_verified_by") and val_id(
+                    "decider_id"
+                ) and val_id("rework_verified_by") == val_id("decider_id"):
+                    raise UserError(
+                        _(
+                            "The person verifying rework must differ from "
+                            "the decision maker (independence)."
+                        )
+                    )
+                if val("rework_verdict") != "pass":
+                    raise UserError(
+                        _(
+                            "Re-verification did not pass: start a new "
+                            "rework round, or open a new NCR for scrap "
+                            "or return."
+                        )
+                    )
+                for line in self.line_ids:
+                    round_jobs = self.env[
+                        "matiamobility.ncr.rework"
+                    ].search(
+                        [
+                            ("ncr_id", "=", self.id),
+                            ("ncr_line_id", "=", line.id),
+                            ("round", "=", self.rework_round),
+                            ("state", "!=", "done"),
+                        ]
+                    )
+                    if round_jobs:
+                        raise UserError(
+                            _(
+                                "Finish the rework jobs of round %(round)d "
+                                "first: %(jobs)s.",
+                                round=self.rework_round,
+                                jobs=", ".join(round_jobs.mapped("name")),
+                            )
+                        )
+                open_subs = self.env[
+                    "matiamobility.ncr.rework"
+                ].search([("ncr_id", "=", self.id)])
+                for job in open_subs:
+                    for removed in job.removed_ids:
+                        if removed.disposition == "part_rework" and (
+                            not removed.sub_job_id
+                            or removed.sub_job_id.state != "done"
+                        ):
+                            raise UserError(
+                                _(
+                                    "Part rework of %(product)s is not "
+                                    "finished.",
+                                    product=removed.product_id.display_name,
+                                )
+                            )
+
+    # -- Split NCRs ---------------------------------------------------------------
+    @staticmethod
+    def _split_key(product_id, uom_id, lot_id):
+        """Group split lines by product/unit/lot for reconciliation."""
+        return (product_id, uom_id, lot_id or False)
+
+    def _check_split_quantities(self):
+        """Verify children cover every parent line exactly (no more, no less).
+
+        :raises UserError: on the first quantity or coverage mismatch.
+        """
+        self.ensure_one()
+        parent_totals = {}
+        parent_uom = {}
+        for line in self.line_ids:
+            key = self._split_key(
+                line.product_id.id, line.uom_id.id, line.lot_id.id
+            )
+            parent_totals[key] = parent_totals.get(key, 0.0) + line.product_uom_qty
+            parent_uom[key] = line.uom_id
+        child_totals = {}
+        for child in self.child_ids:
+            for line in child.line_ids:
+                key = self._split_key(
+                    line.product_id.id, line.uom_id.id, line.lot_id.id
+                )
+                child_totals[key] = child_totals.get(key, 0.0) + line.product_uom_qty
+        for key, parent_qty in parent_totals.items():
+            rounding = parent_uom[key].rounding or 0.01
+            if float_compare(
+                child_totals.get(key, 0.0), parent_qty,
+                precision_rounding=rounding,
+            ) != 0:
+                sample = self.line_ids.filtered(
+                    lambda ln, k=key: self._split_key(
+                        ln.product_id.id, ln.uom_id.id, ln.lot_id.id
+                    ) == k
+                )[:1]
+                raise UserError(
+                    _(
+                        "Split of %(ncr)s does not add up for %(product)s: "
+                        "parent %(parent_qty)s, children %(child_qty)s.",
+                        ncr=self.name,
+                        product=sample.product_id.display_name,
+                        parent_qty=parent_qty,
+                        child_qty=child_totals.get(key, 0.0),
+                    )
+                )
+        for key in child_totals:
+            if key not in parent_totals:
+                sample = self.child_ids.line_ids.filtered(
+                    lambda ln, k=key: self._split_key(
+                        ln.product_id.id, ln.uom_id.id, ln.lot_id.id
+                    ) == k
+                )[:1]
+                raise UserError(
+                    _(
+                        "Child NCRs of %(ncr)s hold %(product)s, which is "
+                        "not in the parent.",
+                        ncr=self.name,
+                        product=sample.product_id.display_name,
+                    )
+                )
+
+    def _check_split_ready(self):
+        """Ensure description, containment, and evaluation are complete.
+
+        Splitting copies them into the children, so they must be final
+        (the same gates the decision would require, minus the decision).
+
+        :raises UserError: listing the missing fields.
+        """
+        self.ensure_one()
+        missing = []
+        for fname, label in [
+            ("defect_description", _("Nonconformity Description")),
+            ("spec_not_met", _("Requirement Not Met")),
+            ("severity", _("Severity")),
+            ("risk_assessment", _("Risk Assessment")),
+            ("risk_level", _("Risk Level")),
+            ("scope_note", _("Scope")),
+        ]:
+            if not self[fname]:
+                missing.append(label)
+        if self.distributed_affected:
+            if not self.distributed_impact:
+                missing.append(_("Distribution Impact"))
+            if not self.advisory_required:
+                raise UserError(
+                    _(
+                        "Distributed product needs an advisory notice "
+                        "decision: tick Advisory Notice Required and "
+                        "fill the reference."
+                    )
+                )
+            if not self.advisory_ref:
+                missing.append(_("Advisory Notice Reference"))
+        if self.customer_notification_required:
+            if not self.distributed_affected:
+                raise UserError(
+                    _(
+                        "Customer notification requires distributed product to be flagged."
+                    )
+                )
+            if not self.customer_notify_date:
+                missing.append(_("Customer Notification Date"))
+        if self.investigation_required and not self.investigation_note:
+            missing.append(_("Investigation Notes"))
+        if self.supplier_notified:
+            if not self.supplier_notify_date:
+                missing.append(_("Notification Date"))
+            if not self.external_party_note:
+                missing.append(_("External Party Notes"))
+        if self.regulatory_reporting and not self.regulatory_ref:
+            missing.append(_("Regulatory Reference"))
+        if missing:
+            raise UserError(
+                _("Before splitting, fill in: %(fields)s.",
+                  fields=", ".join(missing))
+            )
+
+    def _next_split_index(self):
+        """Return the next child number (parent name + ``-N``).
+
+        :return: one plus the highest used child suffix.
+        """
+        self.ensure_one()
+        prefix = "%s-" % self.name
+        top = 0
+        for child in self.child_ids:
+            if child.name.startswith(prefix):
+                try:
+                    top = max(top, int(child.name[len(prefix):]))
+                except ValueError:
+                    continue
+        return top + 1
+
+    def action_open_evidence(self):
+        """Open the one-click evidence upload wizard.
+
+        Allowed in every open phase (evidence supports, not changes, the
+        record); closed and cancelled records stay immutable.
+
+        :return: wizard window action.
+        """
+        self.ensure_one()
+        if self.state in ("closed", "cancelled"):
+            raise UserError(
+                _(
+                    "Evidence cannot be added to a %(state)s NCR.",
+                    state=self._state_label(self.state),
+                )
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Add Photo to %s", self.name),
+            "res_model": "matiamobility.ncr.evidence.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_ncr_id": self.id},
+        }
+
+    def action_open_split(self):
+        """Open the split wizard (manager, submitted parent without children).
+
+        :return: wizard window action.
+        """
+        self.ensure_one()
+        if self.parent_id:
+            raise UserError(_("A child NCR cannot be split again."))
+        if self.child_ids:
+            raise UserError(
+                _("NCR %(ncr)s is already split.", ncr=self.name)
+            )
+        if self.state != "submitted":
+            raise UserError(
+                _(
+                    "Only a submitted NCR can be split (current: %(state)s).",
+                    state=self._state_label(self.state),
+                )
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Split %s by Disposition", self.name),
+            "res_model": "matiamobility.ncr.split.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_ncr_id": self.id},
+        }
+
+    def _close_split(self):
+        """Close a split parent: verify children, move no stock.
+
+        The children already moved their own quantities at their closings.
+
+        :raises UserError: when a child is still open or quantities drifted.
+        """
+        self.ensure_one()
+        open_children = self.child_ids.filtered(
+            lambda child: child.state != "closed"
+        )
+        if open_children:
+            raise UserError(
+                _(
+                    "Close all child NCRs first: %(children)s.",
+                    children=", ".join(open_children.mapped("name")),
+                )
+            )
+        self._check_split_quantities()
 
     # -- Metrics --------------------------------------------------------------------
+    def _compute_attachments(self):
+        """List every file attached to this NCR (chatter uploads included).
+
+        Non-stored: recomputed on each read, so the inline gallery is
+        always current. New (unsaved) records show nothing.
+
+        :return: None (writes computed fields).
+        """
+        attach_model = self.env["ir.attachment"]
+        for rec in self:
+            if not rec.id or isinstance(rec.id, models.NewId):
+                rec.attachment_ids = False
+                continue
+            rec.attachment_ids = attach_model.search(
+                [
+                    ("res_model", "=", "matiamobility.ncr"),
+                    ("res_id", "=", rec.id),
+                ],
+                order="create_date desc, id desc",
+            )
+
     @api.depends("report_date", "decide_date")
     def _compute_days(self):
         """Compute open/decision lead times (non-stored, no deploy risk).
@@ -641,10 +1322,19 @@ class Ncr(models.Model):
     def action_submit(self):
         """Submit the draft for manager evaluation + notify managers.
 
+        Submitting stamps who/when and LOCKS the description phase:
+        it cannot change afterwards, not even by a manager.
+
         :return: True.
         """
         self.ensure_one()
-        self.write({"state": "submitted"})
+        self.with_context(ncr_button="submit").write(
+            {
+                "state": "submitted",
+                "submitted_by": self.env.user.id,
+                "submit_date": fields.Date.context_today(self),
+            }
+        )
         managers = self.env.ref(
             "matiamobility_qc.group_ncr_manager"
         ).users
@@ -662,22 +1352,17 @@ class Ncr(models.Model):
                 continue
         return True
 
-    def action_back_to_draft(self):
-        """Send the report back to the reporter (manager only).
-
-        :return: True.
-        """
-        self.ensure_one()
-        self.write({"state": "draft"})
-        self.message_post(body=_("Sent back to draft for correction."))
-        return True
-
     def action_decide(self):
         """Record the disposition and move to decided (manager only).
 
+        Locks containment and evaluation, and creates the draft
+        execution documents (transfer, scraps, rework jobs) so no
+        decision stays unexecuted.
+
         :return: True.
         """
         self.ensure_one()
+        self._check_ncr_stock()
         self.with_context(ncr_button="decide").write(
             {
                 "state": "decided",
@@ -685,6 +1370,7 @@ class Ncr(models.Model):
                 "decide_date": fields.Date.context_today(self),
             }
         )
+        self.with_context(ncr_execution=True)._prepare_decision_moves()
         try:
             self.activity_feedback(["mail.mail_activity_data_todo"])
         except Exception:
@@ -692,24 +1378,26 @@ class Ncr(models.Model):
         return True
 
     def action_close(self):
-        """Execute the disposition stock move(s) and close the NCR.
+        """Complete the draft execution documents and close the NCR.
 
         :return: True.
         :raises UserError: when any stock operation fails.
         """
         self.ensure_one()
         self._check_ncr_stock()
+        closable = self.with_context(ncr_execution=True)
         try:
-            if self.decision in (
+            if closable.decision in (
                 "return_stock",
                 "conditional_accept",
                 "rework",
+                "vendor_return",
             ):
-                self._close_return_to_stock()
-            elif self.decision == "scrap":
-                self._close_scrap()
-            elif self.decision == "vendor_return":
-                self._close_vendor_return()
+                closable._close_execution_picking()
+            elif closable.decision == "scrap":
+                closable._close_scrap()
+            elif closable.decision == "split":
+                closable._close_split()
             else:
                 raise UserError(_("No disposition set; cannot close."))
         except (UserError, ValidationError):
@@ -799,30 +1487,43 @@ class Ncr(models.Model):
                     )
                 )
 
-    def _close_return_to_stock(self):
-        """Move every line from the NCR location back to its source."""
-        self.ensure_one()
-        for line in self.line_ids:
-            move = self._make_internal_move(
-                line.product_id,
-                line.product_uom_qty,
-                line.uom_id,
-                line.lot_id,
-                self.ncr_location_id,
-                line.origin_location_id,
-                self.name,
-            )
-            line.closing_move_id = move.id
+    # -- Decision-time execution (no unexecuted decision) --------------------------
+    # Recording the decision immediately creates the execution documents
+    # as DRAFTS: the execution transfer (internal or vendor return),
+    # draft scrap orders, and — for rework — one confirmed rework MO per
+    # batch. Drafts stay visible in Inventory until closing completes
+    # them, so a decision can never silently stay unexecuted (the 15-era
+    # "marked return, never executed" cases). Closing only verifies and
+    # completes these drafts. Rework follows ISO 13485 §8.3.4: documented
+    # instructions, adverse-effect assessment, and re-verification
+    # before release; the dedicated rework MO per batch is the work
+    # record (no-BOM labor rework, traceable via origin).
+    def _prepare_decision_moves(self):
+        """Create draft execution documents for the recorded decision.
 
-    def _close_scrap(self):
-        """Scrap every line from the NCR location.
+        Called by :meth:`action_decide` right after the decided write, in
+        the same transaction, so a failure rolls everything back atomically.
 
-        :raises UserError: when Odoo asks for manual completion.
+        :raises UserError: when operation types or locations are missing.
         """
+        self.ensure_one()
+        if self.decision == "split":
+            return
+        if self.decision == "scrap":
+            self._prepare_scrap()
+            return
+        self._prepare_execution_picking()
+        if self.decision == "rework":
+            self._prepare_rework_jobs()
+
+    def _prepare_scrap(self):
+        """Create one draft scrap order per line (validated at closing)."""
         self.ensure_one()
         scrap_model = self.env["stock.scrap"]
         for line in self.line_ids:
-            scrap = scrap_model.create(
+            if line.scrap_id:
+                continue
+            line.scrap_id = scrap_model.create(
                 {
                     "product_id": line.product_id.id,
                     "product_uom_id": line.uom_id.id,
@@ -832,7 +1533,285 @@ class Ncr(models.Model):
                     "origin": self.name,
                     "company_id": self.company_id.id,
                 }
+            ).id
+
+    def _prepare_execution_picking(self):
+        """Create the draft execution transfer (internal or vendor return).
+
+        Return, concession, and rework share one internal transfer
+        (NCR location to each line's origin); vendor return uses one
+        outgoing transfer to the vendor location.
+
+        :raises UserError: when the operation type or vendor location
+            is missing.
+        """
+        self.ensure_one()
+        if self.return_picking_id:
+            return
+        vendor_return = self.decision == "vendor_return"
+        picking_type = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "outgoing" if vendor_return else "internal"),
+                ("warehouse_id", "=", self.warehouse_id.id),
+            ],
+            limit=1,
+        )
+        if not picking_type:
+            raise UserError(
+                _(
+                    "No %(kind)s operation type in warehouse %(wh)s.",
+                    kind=_("outgoing") if vendor_return else _("internal"),
+                    wh=self.warehouse_id.display_name,
+                )
             )
+        if vendor_return:
+            vendor = self.vendor_id
+            dest = vendor.property_stock_supplier if vendor else False
+            if not dest:
+                dest = self.env["stock.location"].search(
+                    [
+                        ("usage", "=", "supplier"),
+                        "|",
+                        ("company_id", "=", False),
+                        ("company_id", "=", self.company_id.id),
+                    ],
+                    limit=1,
+                )
+            if not dest:
+                raise UserError(
+                    _(
+                        "No vendor location found; set a vendor with a "
+                        "vendor location first."
+                    )
+                )
+            partner = vendor.id if vendor else False
+            default_dest = dest
+        else:
+            partner = False
+            default_dest = False
+        moves = []
+        for line in self.line_ids:
+            line_dest = (
+                default_dest
+                if vendor_return
+                else (line.origin_location_id or self.source_location_id)
+            )
+            move_vals = {
+                "product_id": line.product_id.id,
+                "product_uom_qty": line.product_uom_qty,
+                "product_uom": line.uom_id.id,
+                "location_id": self.ncr_location_id.id,
+                "location_dest_id": line_dest.id,
+                "company_id": self.company_id.id,
+                "origin": self.name,
+                "move_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": line.product_id.id,
+                            "product_uom_id": line.uom_id.id,
+                            "quantity": line.product_uom_qty,
+                            "location_id": self.ncr_location_id.id,
+                            "location_dest_id": line_dest.id,
+                            "lot_id": line.lot_id.id or False,
+                        },
+                    )
+                ],
+            }
+            moves.append((0, 0, move_vals))
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": picking_type.id,
+                "partner_id": partner,
+                "location_id": self.ncr_location_id.id,
+                "location_dest_id": (
+                    default_dest.id
+                    if vendor_return
+                    else self.source_location_id.id
+                ),
+                "origin": self.name,
+                "company_id": self.company_id.id,
+                "move_ids": moves,
+            }
+        )
+        self.return_picking_id = picking.id
+        for line, move in zip(self.line_ids, picking.move_ids):
+            line.closing_move_id = move.id
+
+    def _prepare_rework_jobs(self):
+        """Create one open rework job per batch (ISO 13485 §8.3.4).
+
+        The job is the work record: type, consumed parts, labor, removed
+        parts, and result all live on the job, which the Quality Rework
+        list shows. No stock moves here — consumption executes when each
+        job finishes, and the verified units return through the execution
+        transfer at NCR closing.
+
+        :return: created job recordset.
+        """
+        self.ensure_one()
+        jobs = self.env["matiamobility.ncr.rework"]
+        index = 0
+        for line in self.line_ids:
+            index += 1
+            base = "%s-R%d" % (self.name, self.rework_round)
+            name = base if index == 1 else "%s-%d" % (base, index)
+            while self.env["matiamobility.ncr.rework"].search(
+                [("name", "=", name)], limit=1
+            ):
+                index += 1
+                name = "%s-%d" % (base, index)
+            jobs += self.env["matiamobility.ncr.rework"].create(
+                {
+                    "name": name,
+                    "ncr_id": self.id,
+                    "ncr_line_id": line.id,
+                    "round": self.rework_round,
+                    "rework_type": self.rework_type,
+                    "product_id": line.product_id.id,
+                    "product_uom_qty": line.product_uom_qty,
+                    "uom_id": line.uom_id.id,
+                    "lot_id": line.lot_id.id or False,
+                }
+            )
+        self.message_post(
+            body=_("Rework jobs created: %s", ", ".join(jobs.mapped("name")))
+        )
+        return jobs
+
+    def action_rework_round(self):
+        """Start a new rework round after a failed verification (manager).
+
+        Opens fresh jobs for every batch, clears the verification, and
+        bumps the round counter. Finished jobs stay as history. If the
+        quantity is beyond rework, open a new NCR (for scrap or return)
+        instead.
+
+        :return: True.
+        :raises UserError: when the state, decision, rights, or job
+            situation forbids a new round.
+        """
+        self.ensure_one()
+        if not self.env.user.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        ):
+            raise UserError(
+                _(
+                    "Only the NCR Manager group can start a rework round on %(ncr)s.",
+                    ncr=self.name,
+                )
+            )
+        if self.state != "decided" or self.decision != "rework":
+            raise UserError(
+                _(
+                    "A new round needs a decided rework NCR (current: %(state)s).",
+                    state=self._state_label(self.state),
+                )
+            )
+        if self.rework_verdict != "fail":
+            raise UserError(
+                _(
+                    "A new rework round needs a failed verification first."
+                )
+            )
+        open_jobs = self.env["matiamobility.ncr.rework"].search(
+            [
+                ("ncr_id", "=", self.id),
+                ("state", "in", ("open", "in_progress")),
+            ]
+        )
+        if open_jobs:
+            raise UserError(
+                _(
+                    "Finish or cancel the open rework jobs first: %(jobs)s.",
+                    jobs=", ".join(open_jobs.mapped("name")),
+                )
+            )
+        self.write(
+            {
+                "rework_round": self.rework_round + 1,
+                "rework_verification": False,
+                "rework_verified_by": False,
+                "rework_verify_date": False,
+                "rework_verdict": False,
+            }
+        )
+        self._prepare_rework_jobs()
+        self.message_post(
+            body=_(
+                "Rework round %(round)d started after failed verification.",
+                round=self.rework_round,
+            )
+        )
+        return True
+
+    def _close_execution_picking(self):
+        """Confirm, assign, and validate the draft execution transfer.
+
+        :raises UserError: when the transfer needs manual completion.
+        """
+        self.ensure_one()
+        picking = self.return_picking_id
+        if not picking:
+            raise UserError(
+                _(
+                    "No execution transfer on %(ncr)s; record the decision "
+                        "again.",
+                    ncr=self.name,
+                )
+            )
+        if picking.state == "done":
+            return
+        if picking.state == "cancel":
+            raise UserError(
+                _(
+                    "Execution transfer %(picking)s is cancelled; redo it "
+                    "manually in Inventory.",
+                    picking=picking.name,
+                )
+            )
+        picking.action_confirm()
+        picking.action_assign()
+        for move in picking.move_ids:
+            for move_line in move.move_line_ids:
+                move_line.quantity = move.product_uom_qty
+        result = picking.button_validate()
+        if isinstance(result, dict):
+            raise UserError(
+                _(
+                    "Execution transfer %(picking)s needs manual completion in Inventory.",
+                    picking=picking.name,
+                )
+            )
+
+    def _close_scrap(self):
+        """Validate the draft scrap orders created at decision.
+
+        Falls back to immediate scrapping when a draft is missing
+        (records decided before this flow existed).
+
+        :raises UserError: when Odoo asks for manual completion.
+        """
+        self.ensure_one()
+        scrap_model = self.env["stock.scrap"]
+        for line in self.line_ids:
+            scrap = line.scrap_id
+            if not scrap:
+                scrap = scrap_model.create(
+                    {
+                        "product_id": line.product_id.id,
+                        "product_uom_id": line.uom_id.id,
+                        "scrap_qty": line.product_uom_qty,
+                        "lot_id": line.lot_id.id or False,
+                        "location_id": self.ncr_location_id.id,
+                        "origin": self.name,
+                        "company_id": self.company_id.id,
+                    }
+                )
+                line.scrap_id = scrap.id
+            if scrap.state == "done":
+                continue
             result = scrap.action_validate()
             if isinstance(result, dict):
                 raise UserError(
@@ -843,105 +1822,6 @@ class Ncr(models.Model):
                         product=line.product_id.display_name,
                     )
                 )
-            line.scrap_id = scrap.id
-
-    def _close_vendor_return(self):
-        """Create and validate the vendor return transfer (outgoing).
-
-        :raises UserError: when no outgoing operation type exists or the
-            transfer needs manual completion.
-        """
-        self.ensure_one()
-        picking_type = self.env["stock.picking.type"].search(
-            [
-                ("code", "=", "outgoing"),
-                ("warehouse_id", "=", self.warehouse_id.id),
-            ],
-            limit=1,
-        )
-        if not picking_type:
-            raise UserError(
-                _(
-                    "No outgoing operation type in warehouse %(wh)s.",
-                    wh=self.warehouse_id.display_name,
-                )
-            )
-        vendor = self.vendor_id
-        dest = vendor.property_stock_supplier if vendor else False
-        if not dest:
-            dest = self.env["stock.location"].search(
-                [
-                    ("usage", "=", "supplier"),
-                    "|",
-                    ("company_id", "=", False),
-                    ("company_id", "=", self.company_id.id),
-                ],
-                limit=1,
-            )
-        if not dest:
-            raise UserError(
-                _(
-                    "No vendor location found; set a vendor with a "
-                    "vendor location first."
-                )
-            )
-        moves = []
-        for line in self.line_ids:
-            moves.append(
-                (
-                    0,
-                    0,
-                    {
-                        "product_id": line.product_id.id,
-                        "product_uom_qty": line.product_uom_qty,
-                        "product_uom": line.uom_id.id,
-                        "location_id": self.ncr_location_id.id,
-                        "location_dest_id": dest.id,
-                        "company_id": self.company_id.id,
-                        "origin": self.name,
-                        "move_line_ids": [
-                            (
-                                0,
-                                0,
-                                {
-                                    "product_id": line.product_id.id,
-                                    "product_uom_id": line.uom_id.id,
-                                    "quantity": line.product_uom_qty,
-                                    "location_id": self.ncr_location_id.id,
-                                    "location_dest_id": dest.id,
-                                    "lot_id": line.lot_id.id or False,
-                                },
-                            )
-                        ],
-                    },
-                )
-            )
-        picking = self.env["stock.picking"].create(
-            {
-                "picking_type_id": picking_type.id,
-                "partner_id": vendor.id if vendor else False,
-                "location_id": self.ncr_location_id.id,
-                "location_dest_id": dest.id,
-                "origin": self.name,
-                "company_id": self.company_id.id,
-                "move_ids": moves,
-            }
-        )
-        picking.action_confirm()
-        picking.action_assign()
-        for move in picking.move_ids:
-            for move_line in move.move_line_ids:
-                move_line.quantity = move.product_uom_qty
-        result = picking.button_validate()
-        if isinstance(result, dict):
-            raise UserError(
-                _(
-                    "Return transfer %(picking)s needs manual completion in Inventory.",
-                    picking=picking.name,
-                )
-            )
-        self.return_picking_id = picking.id
-
     def _make_internal_move(
         self, product, qty, uom, lot, source, dest, origin
     ):

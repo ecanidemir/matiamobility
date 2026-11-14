@@ -16,17 +16,27 @@
                         <h2>NCR <t t-out="doc.name"/></h2>
                         <table class="table table-sm">
                             <tr><td>Status</td><td><t t-field="doc.state"/></td><td>Severity</td><td><t t-field="doc.severity"/></td></tr>
-                            <tr><td>Reported by</td><td><t t-field="doc.reporter_id"/></td><td>Date</td><td><t t-field="doc.report_date"/></td></tr>
-                            <tr><td>Warehouse</td><td><t t-field="doc.warehouse_id"/></td><td>Detected at</td><td><t t-field="doc.detected_at_location"/></td></tr>
+                            <tr><td>Reported By</td><td><t t-field="doc.reporter_id"/></td><td>Report Date</td><td><t t-field="doc.report_date"/></td></tr>
+                            <tr><td>Submitted By</td><td><t t-field="doc.submitted_by"/></td><td>Submission Date</td><td><t t-field="doc.submit_date"/></td></tr>
+                            <tr><td>Warehouse</td><td><t t-field="doc.warehouse_id"/></td><td>Detected At</td><td><t t-field="doc.detected_at_location"/></td></tr>
                             <tr><td>Source</td><td><t t-field="doc.source_type"/></td><td>Vendor</td><td><t t-field="doc.vendor_id"/></td></tr>
                         </table>
+                        <t t-if="doc.parent_id">
+                            <table class="table table-sm">
+                                <tr><td>Parent NCR</td><td><t t-field="doc.parent_id"/></td></tr>
+                            </table>
+                        </t>
                         <h4>Requirement Not Met</h4>
                         <p><t t-field="doc.spec_not_met"/></p>
                         <h4>Nonconformity Description</h4>
                         <div><t t-field="doc.defect_description"/></div>
+                        <t t-if="doc.corrective_proposal">
+                            <h4>Reporter Proposal</h4>
+                            <p><t t-field="doc.corrective_proposal"/></p>
+                        </t>
                         <h4>Affected Batches</h4>
                         <table class="table table-sm">
-                            <thead><tr><th>Product</th><th>Qty</th><th>Unit</th><th>Lot/Serial</th></tr></thead>
+                            <thead><tr><th>Product</th><th>Quantity</th><th>Unit</th><th>Lot/Serial</th><th>Source Location</th></tr></thead>
                             <tbody>
                                 <t t-foreach="doc.line_ids" t-as="line">
                                     <tr>
@@ -34,19 +44,125 @@
                                         <td><t t-field="line.product_uom_qty"/></td>
                                         <td><t t-field="line.uom_id"/></td>
                                         <td><t t-field="line.lot_id"/></td>
+                                        <td><t t-field="line.origin_location_id"/></td>
                                     </tr>
                                 </t>
                             </tbody>
                         </table>
-                        <h4>Containment</h4>
-                        <p><t t-field="doc.containment_actions"/></p>
-                        <h4>Evaluation</h4>
-                        <p>Risk: <t t-field="doc.risk_level"/></p>
-                        <p><t t-field="doc.risk_assessment"/></p>
-                        <p><t t-field="doc.scope_note"/></p>
+                        <h4>Containment &amp; Segregation</h4>
+                        <table class="table table-sm">
+                            <tr><td>NCR Location</td><td><t t-field="doc.ncr_location_id"/></td></tr>
+                            <tr><td>Containment Actions</td><td><t t-field="doc.containment_actions"/></td></tr>
+                            <tr t-if="doc.distributed_affected"><td>Distribution Impact</td><td><t t-field="doc.distributed_impact"/></td></tr>
+                            <tr t-if="doc.customer_notification_required"><td>Customer Notification Date</td><td><t t-field="doc.customer_notify_date"/></td></tr>
+                            <tr t-if="doc.advisory_required"><td>Advisory Notice Reference</td><td><t t-field="doc.advisory_ref"/></td></tr>
+                            <tr t-if="doc.supplier_notified"><td>Notification Date</td><td><t t-field="doc.supplier_notify_date"/></td></tr>
+                            <tr t-if="doc.supplier_notified"><td>External Party Notes</td><td><t t-field="doc.external_party_note"/></td></tr>
+                        </table>
+                        <h4>Evaluation &amp; Decision</h4>
+                        <table class="table table-sm">
+                            <tr><td>Risk Level</td><td><t t-field="doc.risk_level"/></td></tr>
+                            <tr><td>Risk Assessment</td><td><t t-field="doc.risk_assessment"/></td></tr>
+                            <tr><td>Scope</td><td><t t-field="doc.scope_note"/></td></tr>
+                            <tr t-if="doc.investigation_required"><td>Investigation Notes</td><td><t t-field="doc.investigation_note"/></td></tr>
+                            <tr t-if="doc.regulatory_reporting"><td>Regulatory Reference</td><td><t t-field="doc.regulatory_ref"/></td></tr>
+                        </table>
                         <h4>Disposition</h4>
-                        <p><t t-field="doc.decision"/> — <t t-field="doc.decision_note"/></p>
-                        <p>Decided by <t t-field="doc.decider_id"/> — <t t-field="doc.decide_date"/></p>
+                        <table class="table table-sm">
+                            <tr><td>Disposition</td><td><t t-field="doc.decision"/></td></tr>
+                            <tr><td>Disposition Rationale</td><td><t t-field="doc.decision_note"/></td></tr>
+                            <tr t-if="doc.decision in ('conditional_accept', 'return_stock')"><td>Concession Justification</td><td><t t-field="doc.concession_justification"/></td></tr>
+                            <tr t-if="doc.decision in ('conditional_accept', 'return_stock')"><td>Concession Approved By</td><td><t t-field="doc.concession_approved_by"/></td></tr>
+                            <tr t-if="doc.decision in ('conditional_accept', 'return_stock') and doc.customer_regulatory_ok"><td>No Customer/Regulatory Objection</td><td>Confirmed</td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Rework Type</td><td><t t-field="doc.rework_type"/></td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Rework Instructions</td><td><t t-field="doc.rework_instructions"/></td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Rework Adverse-Effect Assessment</td><td><t t-field="doc.rework_adverse_effect"/></td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Linked Manufacturing Order</td><td><t t-field="doc.linked_mo_id"/></td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Re-Verification</td><td><t t-field="doc.rework_verification"/></td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Re-Verification Verdict</td><td><t t-field="doc.rework_verdict"/></td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Re-Verified By</td><td><t t-field="doc.rework_verified_by"/></td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Re-Verification Date</td><td><t t-field="doc.rework_verify_date"/></td></tr>
+                            <tr><td>Decided By</td><td><t t-field="doc.decider_id"/></td></tr>
+                            <tr><td>Decision Date</td><td><t t-field="doc.decide_date"/></td></tr>
+                        </table>
+                        <t t-if="doc.rework_job_ids">
+                            <h4>Rework Jobs</h4>
+                            <table class="table table-sm">
+                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Status</th><th>Technician</th><th>Work Result</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="doc.rework_job_ids" t-as="job">
+                                        <tr>
+                                            <td><t t-field="job.name"/></td>
+                                            <td><t t-field="job.product_id"/></td>
+                                            <td><t t-field="job.product_uom_qty"/></td>
+                                            <td><t t-field="job.state"/></td>
+                                            <td><t t-field="job.operator_id"/></td>
+                                            <td><t t-field="job.work_note"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-if="doc.rework_job_ids.mapped('consumption_ids')">
+                            <h4>Consumed Parts</h4>
+                            <table class="table table-sm">
+                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Lot/Serial</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="doc.rework_job_ids" t-as="job">
+                                        <t t-foreach="job.consumption_ids" t-as="cline">
+                                            <tr>
+                                                <td><t t-field="job.name"/></td>
+                                                <td><t t-field="cline.product_id"/></td>
+                                                <td><t t-field="cline.product_uom_qty"/></td>
+                                                <td><t t-field="cline.lot_id"/></td>
+                                            </tr>
+                                        </t>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-if="doc.rework_job_ids.mapped('removed_ids')">
+                            <h4>Removed Parts</h4>
+                            <table class="table table-sm">
+                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Part Disposition</th><th>Note</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="doc.rework_job_ids" t-as="job">
+                                        <t t-foreach="job.removed_ids" t-as="rline">
+                                            <tr>
+                                                <td><t t-field="job.name"/></td>
+                                                <td><t t-field="rline.product_id"/></td>
+                                                <td><t t-field="rline.product_uom_qty"/></td>
+                                                <td><t t-field="rline.disposition"/></td>
+                                                <td><t t-field="rline.note"/></td>
+                                            </tr>
+                                        </t>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-if="doc.child_ids">
+                            <h4>Child NCRs</h4>
+                            <table class="table table-sm">
+                                <thead><tr><th>NCR Number</th><th>Disposition</th><th>Status</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="doc.child_ids" t-as="child">
+                                        <tr>
+                                            <td><t t-field="child.name"/></td>
+                                            <td><t t-field="child.decision"/></td>
+                                            <td><t t-field="child.state"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <h4>Closure &amp; Trace</h4>
+                        <table class="table table-sm">
+                            <tr><td>Execution Transfer</td><td><t t-field="doc.return_picking_id"/></td></tr>
+                            <tr><td>Closing Date</td><td><t t-field="doc.close_date"/></td></tr>
+                            <tr><td>Closed By</td><td><t t-field="doc.closed_by"/></td></tr>
+                            <tr><td>Days Open</td><td><t t-field="doc.days_open"/></td></tr>
+                            <tr><td>Days to Decide</td><td><t t-field="doc.days_to_decide"/></td></tr>
+                        </table>
                         <h4>Evidence</h4>
                         <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id)], limit=100)"/>
                         <ul>

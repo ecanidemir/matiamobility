@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ncr_rework_list" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.rework.list</field>
+        <field name="model">matiamobility.ncr.rework</field>
+        <field name="arch" type="xml">
+            <list string="Rework Jobs" default_order="id desc">
+                <field name="name"/>
+                <field name="ncr_id"/>
+                <field name="product_id"/>
+                <field name="product_uom_qty"/>
+                <field name="rework_type"/>
+                <field name="state" decoration-info="state == 'in_progress'" decoration-success="state == 'done'" decoration-muted="state == 'cancelled'"/>
+                <field name="operator_id"/>
+                <field name="round"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ncr_rework_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.rework.form</field>
+        <field name="model">matiamobility.ncr.rework</field>
+        <field name="arch" type="xml">
+            <form string="Rework Job">
+                <header>
+                    <button name="action_start" string="Start" type="object" class="btn-primary" invisible="state != 'open'"/>
+                    <button name="action_finish" string="Finish" type="object" class="btn-primary" invisible="state != 'in_progress'" confirm="Finish this job? This executes the part consumption and cannot be undone."/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('open', 'in_progress')" confirm="Cancel this job? No stock moves exist yet."/>
+                    <field name="state" widget="statusbar" statusbar_visible="open,in_progress,done,cancelled"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="ncr_id"/>
+                            <field name="ncr_line_id"/>
+                            <field name="parent_job_id" invisible="not parent_job_id"/>
+                            <field name="removed_id" invisible="not removed_id"/>
+                            <field name="rework_type" readonly="ncr_line_id"/>
+                            <field name="round"/>
+                        </group>
+                        <group>
+                            <field name="product_id"/>
+                            <field name="product_uom_qty"/>
+                            <field name="uom_id"/>
+                            <field name="lot_id"/>
+                            <field name="operator_id"/>
+                            <field name="labor_hours"/>
+                        </group>
+                    </group>
+                    <label for="work_note"/>
+                    <field name="work_note" nolabel="1"/>
+                    <separator string="Consumed Parts"/>
+                    <p class="text-muted">New components taken from stock. Only for material rework; executed when the job finishes.</p>
+                    <field name="consumption_ids" readonly="state not in ('open', 'in_progress')">
+                        <list string="Consumed Parts" editable="bottom">
+                            <field name="product_id"/>
+                            <field name="product_uom_qty"/>
+                            <field name="uom_id"/>
+                            <field name="lot_id"/>
+                            <field name="source_location_id"/>
+                            <field name="move_id" readonly="1" optional="hide"/>
+                        </list>
+                    </field>
+                    <separator string="Removed Parts"/>
+                    <p class="text-muted">Defective parts taken out. Scrap is documentary (the part was never separate stock); part rework opens a sub-job under the same NCR.</p>
+                    <field name="removed_ids" readonly="state not in ('open', 'in_progress')">
+                        <list string="Removed Parts" editable="bottom">
+                            <field name="product_id"/>
+                            <field name="product_uom_qty"/>
+                            <field name="uom_id"/>
+                            <field name="lot_id"/>
+                            <field name="disposition"/>
+                            <field name="note" optional="show"/>
+                            <field name="sub_job_id" readonly="1" optional="show"/>
+                        </list>
+                    </field>
+                    <separator string="Sub-Jobs" invisible="not child_job_ids"/>
+                    <field name="child_job_ids" readonly="1" invisible="not child_job_ids">
+                        <list string="Sub-Jobs">
+                            <field name="name"/>
+                            <field name="product_id"/>
+                            <field name="state"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ncr_rework_search" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.rework.search</field>
+        <field name="model">matiamobility.ncr.rework</field>
+        <field name="arch" type="xml">
+            <search string="Search Rework Jobs">
+                <field name="name"/>
+                <field name="ncr_id"/>
+                <field name="operator_id"/>
+                <filter string="Open" name="open" domain="[('state', 'in', ('open', 'in_progress'))]"/>
+                <filter string="With Material" name="material" domain="[('rework_type', '=', 'material')]"/>
+                <filter string="Without Material" name="no_material" domain="[('rework_type', '=', 'no_material')]"/>
+                <separator/>
+                <group>
+                    <filter string="Status" name="state" context="{'group_by': 'state'}"/>
+                    <filter string="NCR" name="ncr" context="{'group_by': 'ncr_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ncr_rework" model="ir.actions.act_window">
+        <field name="name">Rework Jobs</field>
+        <field name="res_model">matiamobility.ncr.rework</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

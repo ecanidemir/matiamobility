@@ -7,6 +7,20 @@ access_ncr_wizard_user,NCR Wizard (reporter),model_matiamobility_ncr_wizard,mati
 access_ncr_wizard_manager,NCR Wizard (manager),model_matiamobility_ncr_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_wizard_line_user,NCR Wizard Line (reporter),model_matiamobility_ncr_wizard_line,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_wizard_line_manager,NCR Wizard Line (manager),model_matiamobility_ncr_wizard_line,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_split_wizard_manager,NCR Split Wizard (manager),model_matiamobility_ncr_split_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_split_wizard_line_manager,NCR Split Wizard Line (manager),model_matiamobility_ncr_split_wizard_line,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_evidence_wizard_user,NCR Evidence (reporter),model_matiamobility_ncr_evidence_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_evidence_wizard_manager,NCR Evidence (manager),model_matiamobility_ncr_evidence_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_audit_wizard_user,NCR Audit (reporter),model_matiamobility_ncr_audit_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_audit_wizard_manager,NCR Audit (manager),model_matiamobility_ncr_audit_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_audit_line_user,NCR Audit Line (reporter),model_matiamobility_ncr_audit_line,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_audit_line_manager,NCR Audit Line (manager),model_matiamobility_ncr_audit_line,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_rework_user,Rework Job (reporter),model_matiamobility_ncr_rework,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_rework_manager,Rework Job (manager),model_matiamobility_ncr_rework,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_ncr_rework_line_user,Consumed Part (reporter),model_matiamobility_ncr_rework_line,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_rework_line_manager,Consumed Part (manager),model_matiamobility_ncr_rework_line,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_ncr_rework_removed_user,Removed Part (reporter),model_matiamobility_ncr_rework_removed,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_rework_removed_manager,Removed Part (manager),model_matiamobility_ncr_rework_removed,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_qc_plan_user,QC Plan (reporter),model_matiamobility_qc_plan,matiamobility_qc.group_ncr_user,1,1,1,0
 access_qc_plan_manager,QC Plan (manager),model_matiamobility_qc_plan,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_qc_plan_line_user,QC Plan Line (reporter),model_matiamobility_qc_plan_line,matiamobility_qc.group_ncr_user,1,1,1,0

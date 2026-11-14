@@ -4,4 +4,6 @@
     <menuitem id="menu_qc_check_list" name="Inspection Checks" parent="menu_qc_root" action="action_qc_check" sequence="10" groups="matiamobility_qc.group_ncr_user"/>
     <menuitem id="menu_qc_plan_list" name="Inspection Plans" parent="menu_qc_root" action="action_qc_plan" sequence="20" groups="matiamobility_qc.group_ncr_user"/>
     <menuitem id="menu_ncr_list" name="Nonconformances" parent="menu_qc_root" action="action_ncr" sequence="30" groups="matiamobility_qc.group_ncr_user"/>
+    <menuitem id="menu_ncr_rework_list" name="Rework Jobs" parent="menu_qc_root" action="action_ncr_rework" sequence="35" groups="matiamobility_qc.group_ncr_user"/>
+    <menuitem id="menu_ncr_audit" name="Location Audit" parent="menu_qc_root" action="action_ncr_audit" sequence="40" groups="matiamobility_qc.group_ncr_user"/>
 </odoo>

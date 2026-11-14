@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ncr_split_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.split.wizard.form</field>
+        <field name="model">matiamobility.ncr.split.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Split by Disposition">
+                <div class="alert alert-warning" role="alert">
+                    Distribute every batch across dispositions. Each row must add up exactly to its batch quantity; leftover or excess is blocked. Splitting decides the parent — Description and Containment lock afterwards.
+                </div>
+                <group>
+                    <field name="ncr_id"/>
+                </group>
+                <separator string="Batches"/>
+                <field name="line_ids">
+                    <list string="Batch Split" editable="bottom">
+                        <field name="product_id" readonly="1"/>
+                        <field name="lot_id" readonly="1"/>
+                        <field name="line_qty" readonly="1"/>
+                        <field name="qty_return_stock"/>
+                        <field name="qty_conditional_accept"/>
+                        <field name="qty_scrap"/>
+                        <field name="qty_vendor_return"/>
+                        <field name="qty_rework"/>
+                    </list>
+                </field>
+                <label for="decision_note"/>
+                <field name="decision_note" nolabel="1"/>
+                <footer>
+                    <button name="action_confirm_split" string="Split &amp; Decide" type="object" class="btn-primary" confirm="Create the child NCRs and lock the parent phases? This cannot be undone."/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

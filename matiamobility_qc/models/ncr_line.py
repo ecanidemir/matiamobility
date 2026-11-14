@@ -71,19 +71,56 @@ class NcrLine(models.Model):
         string="Closing Move",
         comodel_name="stock.move",
         readonly=True,
-        help="Internal move executed at closing (return/concession/rework).",
+        help="Disposition move created at decision and completed at closing.",
     )
     scrap_id = fields.Many2one(
         string="Scrap Order",
         comodel_name="stock.scrap",
         readonly=True,
-        help="Scrap order executed at closing (scrap decision).",
+        help="Scrap order created at decision and validated at closing.",
     )
 
     _qty_positive = models.Constraint(
         "CHECK(product_uom_qty > 0)",
         _("Line quantity must be positive."),
     )
+
+    # Closing writes only these (manager, during the close action).
+    _CLOSING_DOC_FIELDS = frozenset({"closing_move_id", "scrap_id"})
+
+    def _is_closing_docs_write(self, vals):
+        """Allow execution documents on lines during decide/close.
+
+        Draft execution docs are stamped at decision (submitted) and
+        completed at closing (decided), so the plain draft-only rule
+        would block them. Narrowly scoped: execution context + closing
+        document fields only + NCR Manager.
+
+        :param vals: values being written.
+        :return: True when this is the manager's execution stamp.
+        """
+        return (
+            self.env.context.get("ncr_execution")
+            and set(vals) <= self._CLOSING_DOC_FIELDS
+            and self.env.user.has_group(
+                "matiamobility_qc.group_ncr_manager"
+            )
+        )
+
+    def _is_split_create(self):
+        """Allow the split wizard (manager) to build child lines.
+
+        Children are born submitted with their description already locked,
+        so the plain draft-only rule would block their creation.
+
+        :return: True when a manager builds lines under the split context.
+        """
+        return (
+            self.env.context.get("ncr_split")
+            and self.env.user.has_group(
+                "matiamobility_qc.group_ncr_manager"
+            )
+        )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -95,6 +132,19 @@ class NcrLine(models.Model):
         """
         if self.env.context.get("ncr_migration"):
             return super().create(vals_list)
+        if self._is_split_create():
+            for vals in vals_list:
+                parent = self.env["matiamobility.ncr"].browse(
+                    vals.get("ncr_id")
+                )
+                if (
+                    not parent.exists()
+                    or not parent.parent_id
+                    or parent.state != "submitted"
+                ):
+                    break
+            else:
+                return super().create(vals_list)
         for vals in vals_list:
             parent = self.env["matiamobility.ncr"].browse(
                 vals.get("ncr_id")
@@ -117,7 +167,14 @@ class NcrLine(models.Model):
         """
         if self.env.context.get("ncr_migration"):
             return super().write(vals)
-        if any(line.ncr_id.state != "draft" for line in self):
+        for line in self:
+            if line.ncr_id.state == "draft":
+                continue
+            if (
+                line.ncr_id.state in ("submitted", "decided")
+                and self._is_closing_docs_write(vals)
+            ):
+                continue
             raise UserError(
                 _("Lines can only change while the NCR is a draft.")
             )

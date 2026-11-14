@@ -25,11 +25,12 @@
         <field name="arch" type="xml">
             <form string="Nonconformance">
                 <header>
-                    <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
-                    <button name="action_back_to_draft" string="Send Back" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
-                    <button name="action_decide" string="Record Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
-                    <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'"/>
-                    <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'"/>
+                    <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'" confirm="Submit for review? After submitting, the Description phase locks and cannot change."/>
+                    <button name="action_open_split" string="Split by Disposition" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids"/>
+                    <button name="action_decide" string="Record Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'" confirm="Record this disposition? This creates the draft execution documents and locks the Containment and Evaluation phases."/>
+                    <button name="action_rework_round" string="Start Next Rework Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'" confirm="Start a new rework round? This opens fresh jobs and clears the verification."/>
+                    <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'" confirm="Close this NCR? This completes the execution documents and locks the record."/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed"/>
                 </header>
                 <sheet>
@@ -37,15 +38,17 @@
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
                     <group>
-                        <group string="Report">
+                        <group string="Report" readonly="state != 'draft'">
                             <field name="reporter_id"/>
                             <field name="report_date"/>
+                            <field name="submitted_by"/>
+                            <field name="submit_date"/>
                             <field name="detected_at_location"/>
                             <field name="severity"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="warehouse_id"/>
                         </group>
-                        <group string="Origin">
+                        <group string="Origin" readonly="state != 'draft'">
                             <field name="source_type"/>
                             <field name="picking_id"/>
                             <field name="production_id"/>
@@ -53,17 +56,21 @@
                             <field name="vendor_id"/>
                             <field name="source_location_id"/>
                             <field name="ncr_location_id"/>
+                            <field name="parent_id" invisible="not parent_id"/>
                         </group>
                     </group>
                     <notebook>
-                        <page string="Identification &amp; Evidence">
-                            <group>
+                        <page string="Description &amp; Evidence">
+                            <p class="text-muted">Describe what is wrong and add every affected batch. After submitting, this phase locks and cannot change. Attach evidence photos below — they stay visible here.</p>
+                            <group readonly="state != 'draft'">
                                 <field name="spec_not_met" colspan="2"/>
                             </group>
-                            <label for="defect_description"/>
-                            <field name="defect_description" nolabel="1"/>
-                            <label for="corrective_proposal"/>
-                            <field name="corrective_proposal" nolabel="1"/>
+                            <group readonly="state != 'draft'">
+                                <label for="defect_description"/>
+                                <field name="defect_description" nolabel="1"/>
+                                <label for="corrective_proposal"/>
+                                <field name="corrective_proposal" nolabel="1"/>
+                            </group>
                             <separator string="Affected Batches"/>
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list string="Batches" editable="bottom">
@@ -77,62 +84,110 @@
                                     <field name="scrap_id" optional="hide" readonly="1"/>
                                 </list>
                             </field>
-                            <p class="text-muted">Attach photos, measurements, and test files here: the decision maker reviews the text above together with every attachment on this record (chatter).</p>
+                            <separator string="Evidence"/>
+                            <button name="action_open_evidence" string="Add Photo" type="object" invisible="state == 'closed' or state == 'cancelled'"/>
+                            <field name="attachment_ids" readonly="1">
+                                <kanban>
+                                    <field name="name"/>
+                                    <field name="mimetype"/>
+                                    <templates>
+                                        <t t-name="kanban-box">
+                                            <div class="oe_kanban_card">
+                                                <t t-if="record.mimetype.value and record.mimetype.value.indexOf('image/') === 0">
+                                                    <div><img t-att-src="'/web/content/ir.attachment/' + record.id.raw_value + '/datas?download=false'" class="img-fluid" alt="Evidence"/></div>
+                                                </t>
+                                                <div><t t-esc="record.name.value"/></div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
                         </page>
-                        <page string="Containment">
-                            <group>
+                        <page string="Containment &amp; Segregation">
+                            <p class="text-muted">Record how the suspect quantity is isolated and whether delivered product is affected. After the decision, this phase locks.</p>
+                            <group readonly="state != 'submitted'">
                                 <field name="segregated"/>
                                 <field name="distributed_affected"/>
                             </group>
-                            <label for="containment_actions"/>
-                            <field name="containment_actions" nolabel="1"/>
-                            <label for="distributed_impact" invisible="not distributed_affected"/>
-                            <field name="distributed_impact" nolabel="1" invisible="not distributed_affected"/>
-                        </page>
-                        <page string="Evaluation">
-                            <group>
-                                <field name="risk_level"/>
-                                <field name="investigation_required"/>
+                            <group readonly="state != 'submitted'">
+                                <label for="containment_actions"/>
+                                <field name="containment_actions" nolabel="1"/>
+                                <label for="distributed_impact" invisible="not distributed_affected"/>
+                                <field name="distributed_impact" nolabel="1" invisible="not distributed_affected"/>
+                                <field name="customer_notification_required"/>
+                                <label for="customer_notify_date" invisible="not customer_notification_required"/>
+                                <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required"/>
+                                <field name="advisory_required"/>
+                                <label for="advisory_ref" invisible="not advisory_required"/>
+                                <field name="advisory_ref" nolabel="1" invisible="not advisory_required"/>
                                 <field name="supplier_notified"/>
                                 <field name="supplier_notify_date" invisible="not supplier_notified"/>
+                                <label for="external_party_note" invisible="not supplier_notified"/>
+                                <field name="external_party_note" nolabel="1" invisible="not supplier_notified"/>
+                            </group>
+                        </page>
+                        <page string="Evaluation &amp; Decision">
+                            <p class="text-muted">Evaluate the risk, then record one disposition. Draft execution documents are created at decision; closing completes them.</p>
+                            <group readonly="state != 'submitted'">
+                                <field name="risk_level"/>
+                                <field name="investigation_required"/>
                                 <field name="capa_required"/>
-                                <field name="capa_ref" invisible="not capa_required"/>
-                                <field name="customer_notification_required"/>
                                 <field name="regulatory_reporting"/>
                                 <field name="regulatory_ref" invisible="not regulatory_reporting"/>
                             </group>
-                            <label for="risk_assessment"/>
-                            <field name="risk_assessment" nolabel="1"/>
-                            <label for="scope_note"/>
-                            <field name="scope_note" nolabel="1"/>
-                            <label for="investigation_note" invisible="not investigation_required"/>
-                            <field name="investigation_note" nolabel="1" invisible="not investigation_required"/>
-                            <label for="external_party_note"/>
-                            <field name="external_party_note" nolabel="1"/>
-                            <label for="capa_rationale" invisible="not capa_required"/>
-                            <field name="capa_rationale" nolabel="1" invisible="not capa_required"/>
-                        </page>
-                        <page string="Decision">
-                            <group>
+                            <group readonly="state != 'submitted'">
+                                <label for="risk_assessment"/>
+                                <field name="risk_assessment" nolabel="1"/>
+                                <label for="scope_note"/>
+                                <field name="scope_note" nolabel="1"/>
+                                <label for="investigation_note" invisible="not investigation_required"/>
+                                <field name="investigation_note" nolabel="1" invisible="not investigation_required"/>
+                            </group>
+                            <group readonly="state != 'submitted'">
                                 <field name="decision"/>
                                 <field name="decider_id"/>
                                 <field name="decide_date"/>
-                                <field name="concession_approved_by" invisible="decision != 'conditional_accept'"/>
-                                <field name="customer_regulatory_ok" invisible="decision != 'conditional_accept'"/>
-                                <field name="rework_verified_by" invisible="decision != 'rework'"/>
-                                <field name="rework_verify_date" invisible="decision != 'rework'"/>
+                                <field name="concession_approved_by" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
+                                <field name="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
                                 <field name="linked_mo_id" invisible="decision != 'rework'"/>
+                                <field name="rework_type" invisible="decision != 'rework'"/>
                             </group>
-                            <label for="decision_note"/>
-                            <field name="decision_note" nolabel="1"/>
-                            <label for="concession_justification" invisible="decision != 'conditional_accept'"/>
-                            <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept'"/>
-                            <label for="rework_instructions" invisible="decision != 'rework'"/>
-                            <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'"/>
-                            <label for="rework_adverse_effect" invisible="decision != 'rework'"/>
-                            <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'"/>
-                            <label for="rework_verification" invisible="decision != 'rework'"/>
-                            <field name="rework_verification" nolabel="1" invisible="decision != 'rework'"/>
+                            <group readonly="state != 'submitted'">
+                                <label for="decision_note"/>
+                                <field name="decision_note" nolabel="1"/>
+                                <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
+                                <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
+                                <label for="rework_instructions" invisible="decision != 'rework'"/>
+                                <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'"/>
+                                <label for="rework_adverse_effect" invisible="decision != 'rework'"/>
+                                <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'"/>
+                            </group>
+                            <separator string="Rework Jobs" invisible="decision != 'rework'"/>
+                            <field name="rework_job_ids" readonly="1" invisible="decision != 'rework'">
+                                <list string="Rework Jobs">
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="state"/>
+                                    <field name="operator_id"/>
+                                </list>
+                            </field>
+                            <separator string="Child NCRs" invisible="not child_ids"/>
+                            <field name="child_ids" readonly="1" invisible="not child_ids">
+                                <list string="Child NCRs">
+                                    <field name="name"/>
+                                    <field name="decision"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                            <group readonly="state not in ('submitted', 'decided')" invisible="decision != 'rework'">
+                                <label for="rework_verification"/>
+                                <field name="rework_verification" nolabel="1"/>
+                                <field name="rework_verdict"/>
+                                <field name="rework_round"/>
+                                <field name="rework_verified_by"/>
+                                <field name="rework_verify_date"/>
+                            </group>
                         </page>
                         <page string="Closure &amp; Trace">
                             <group>

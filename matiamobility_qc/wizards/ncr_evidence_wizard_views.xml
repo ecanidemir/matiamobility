@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ncr_evidence_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.evidence.wizard.form</field>
+        <field name="model">matiamobility.ncr.evidence.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add Photo">
+                <group>
+                    <field name="ncr_id"/>
+                    <field name="datas" filename="datas_fname"/>
+                    <field name="datas_fname" invisible="1"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Add Photo" type="object" class="btn-primary"/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

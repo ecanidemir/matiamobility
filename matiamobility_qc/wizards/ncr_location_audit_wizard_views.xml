@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ncr_audit_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.audit.wizard.form</field>
+        <field name="model">matiamobility.ncr.audit.wizard</field>
+        <field name="arch" type="xml">
+            <form string="NCR Location Audit">
+                <div class="alert alert-info" role="alert">
+                    NCR locations versus open NCR lines. Only mismatches are listed: fix the stock in Inventory, then reopen this audit.
+                </div>
+                <field name="line_ids" readonly="1">
+                    <list string="Findings">
+                        <field name="location_id"/>
+                        <field name="product_id"/>
+                        <field name="lot_id"/>
+                        <field name="expected_qty"/>
+                        <field name="onhand_qty"/>
+                        <field name="diff_qty"/>
+                        <field name="status" decoration-danger="status == 'short'" decoration-warning="status == 'unexpected'"/>
+                        <field name="ncr_names"/>
+                    </list>
+                </field>
+                <footer>
+                    <button string="Close" class="btn-primary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ncr_audit" model="ir.actions.act_window">
+        <field name="name">Location Audit</field>
+        <field name="res_model">matiamobility.ncr.audit.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -1,6 +1,6 @@
 {
     "name": "Matia QC (Quality Control & NCR)",
-    "version": "19.0.1.3.3",
+    "version": "19.0.1.3.4",
     "category": "Matia",
     "summary": "ISO 13485 quality control: inspection plans, checks, NCR lifecycle.",
     "description": """
@@ -14,7 +14,7 @@ ISO 13485 quality control for medical devices (no OCA/standard Quality app).
 * Inspection checks from receipts / manufacturing orders (one per MO):
   plan shown on screen, pass/fail + note per criterion, one-click NCR.
 * Nonconforming product control: NCR lifecycle, segregation to the
-  per-warehouse NCR location, five dispositions with stock effect.
+  per-warehouse NCR location, five dispositions executed via draft documents, split-by-disposition child NCRs, rework jobs with part traceability, and inline evidence gallery.
 * Bilingual UI: source strings English, full Turkish translation.
 """,
     "author": "Matia Robotics",
@@ -25,7 +25,12 @@ ISO 13485 quality control for medical devices (no OCA/standard Quality app).
         "security/ncr_groups.xml",
         "security/ir.model.access.csv",
         "security/ncr_rules.xml",
+        "wizards/ncr_create_wizard_views.xml",
+        "wizards/ncr_split_wizard_views.xml",
+        "wizards/ncr_evidence_wizard_views.xml",
+        "wizards/ncr_location_audit_wizard_views.xml",
         "views/ncr_views.xml",
+        "views/ncr_rework_views.xml",
         "views/qc_views.xml",
         "views/picking_views.xml",
         "views/production_views.xml",
@@ -33,7 +38,6 @@ ISO 13485 quality control for medical devices (no OCA/standard Quality app).
         "data/ncr_sequence.xml",
         "data/qc_sequence.xml",
         "reports/ncr_report.xml",
-        "wizards/ncr_create_wizard_views.xml",
     ],
     "post_init_hook": "ensure_ncr_setup",
     "installable": True,
