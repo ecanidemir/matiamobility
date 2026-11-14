@@ -92,7 +92,7 @@
                 <field name="name"/>
                 <field name="product_id"/>
                 <field name="lot_id"/>
-                <field name="plan_id" optional="show"/>
+                <field name="plan_id" optional="show" options="{'no_open': True}"/>
                 <field name="verdict" decoration-success="verdict == 'pass'" decoration-danger="verdict == 'fail'"/>
                 <field name="state" decoration-success="state == 'done'"/>
                 <field name="inspector_id"/>
@@ -131,7 +131,7 @@
                             <field name="check_date"/>
                             <field name="finished_by"/>
                             <field name="finish_date"/>
-                            <field name="plan_id" readonly="1" options="{'no_create': True}"/>
+                            <field name="plan_id" readonly="1" options="{'no_open': True, 'no_create': True}"/>
                             <field name="plan_version"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
