@@ -82,8 +82,10 @@
                                 <field name="segregated"/>
                                 <field name="distributed_affected"/>
                             </group>
-                            <field name="containment_actions"/>
-                            <field name="distributed_impact" invisible="not distributed_affected"/>
+                            <label for="containment_actions"/>
+                            <field name="containment_actions" nolabel="1"/>
+                            <label for="distributed_impact" invisible="not distributed_affected"/>
+                            <field name="distributed_impact" nolabel="1" invisible="not distributed_affected"/>
                         </page>
                         <page string="Evaluation">
                             <group>
