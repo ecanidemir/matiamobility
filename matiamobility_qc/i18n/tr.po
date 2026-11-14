@@ -2917,8 +2917,20 @@ msgstr "%s işini bitirmeden önce başlatın."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Complete every consumed part of %s first."
-msgstr "Önce %s tüm harcanan parçalarını tamamlayın."
+msgid "Product is required for every consumed part of %(job)s: pick the consumed component."
+msgstr "%(job)s işinin her harcanan parçası için Ürün zorunlu: harcanan bileşeni seçin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Unit is required for every consumed part of %(job)s: it follows the product automatically."
+msgstr "%(job)s işinin her harcanan parçası için Birim zorunlu: ürünle otomatik gelir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Quantity must be positive for every consumed part of %(job)s: enter the consumed amount."
+msgstr "%(job)s işinin her harcanan parçası için Miktar pozitif olmalı: harcanan miktarı girin."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -3951,8 +3963,8 @@ msgstr "%s çıkan parçasının nasıl ele alınacağını belirleyin (hurda ve
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Complete the removed part of %s first."
-msgstr "Önce %s çıkan parçasını tamamlayın."
+msgid "Removed quantity and unit are required for the removed part of %(job)s: enter how much was taken out."
+msgstr "%(job)s işinin çıkan parçası için çıkarılan miktar ve birim zorunlu: ne kadar çıkarıldığını girin."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -4492,3 +4504,39 @@ msgstr "Kapanış, bertaraf kaydedildikten sonra açılır."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Containment, Evaluation and Closure open as the NCR moves forward."
 msgstr "Muhafaza, Değerlendirme ve Kapanış, NCR ilerledikçe açılır."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_form.js:0
+msgid "Report date is required: pick the day the nonconformity was reported."
+msgstr "Rapor tarihi zorunlu: uygunsuzluğun bildirildiği günü seçin."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_form.js:0
+msgid "Detection stage is required: pick where the nonconformity was found."
+msgstr "Tespit aşaması zorunlu: uygunsuzluğun nerede bulunduğunu seçin."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_form.js:0
+msgid "Batch %(n)s: Product is required, pick the nonconforming product for this batch."
+msgstr "Parti %(n)s: Ürün zorunlu, bu parti için uygunsuz ürünü seçin."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_form.js:0
+msgid "Batch %(n)s: Quantity is required, enter a positive segregated quantity."
+msgstr "Parti %(n)s: Miktar zorunlu, pozitif bir ayrılan miktar girin."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_form.js:0
+msgid "Batch %(n)s: Source location is required, pick the shelf the quantity was taken from."
+msgstr "Parti %(n)s: Kaynak lokasyon zorunlu, miktarın alındığı rafı seçin."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_form.js:0
+msgid "Cannot save"
+msgstr "Kaydedilemez"

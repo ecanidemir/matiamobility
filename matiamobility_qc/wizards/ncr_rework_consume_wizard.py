@@ -164,8 +164,9 @@ class NcrReworkConsumeWizard(models.TransientModel):
             ):
                 raise UserError(
                     _(
-                        "Complete the removed part of %s first.",
-                        job.name,
+                        "Removed quantity and unit are required for the "
+                        "removed part of %(job)s: enter how much was taken out.",
+                        job=job.name,
                     )
                 )
         self.env["matiamobility.ncr.rework.line"].create(

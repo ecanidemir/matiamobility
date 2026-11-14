@@ -1,5 +1,7 @@
 import { onMounted, onPatched } from "@odoo/owl";
+import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
 import { FormController } from "@web/views/form/form_controller";
 import { formView } from "@web/views/form/form_view";
 
@@ -121,11 +123,103 @@ function linesAreMissing(lineIds) {
     return records.some((record) => lineIsIncomplete(record.data));
 }
 
+// Save-path blockers: when Save (or a button that saves first) is stopped,
+// the message MUST name the missing field in one sentence (no generic
+// "missing fields"). Draft Save stays open for the submit-gate items above
+// (severity, requirement, description, vendor): those block only Submit via
+// the server bulk list. Only the rows below block Save, exactly the cells
+// the core client would otherwise stop with its generic invalid-fields
+// dialog: this specific message replaces it by aborting first.
+function findFirstSaveBlocker(data) {
+    if (!data) {
+        return null;
+    }
+    if (!data.report_date) {
+        return _t(
+            "Report date is required: pick the day the nonconformity was reported."
+        );
+    }
+    if (!data.detected_at_location) {
+        return _t(
+            "Detection stage is required: pick where the nonconformity was found."
+        );
+    }
+    const records = x2manyRecords(data.line_ids);
+    for (let idx = 0; idx < records.length; idx++) {
+        const line = (records[idx] && records[idx].data) || {};
+        const n = idx + 1;
+        if (!line.product_id) {
+            return _t(
+                "Batch %(n)s: Product is required, pick the nonconforming product for this batch.",
+                { n }
+            );
+        }
+        if (!line.product_uom_qty) {
+            return _t(
+                "Batch %(n)s: Quantity is required, enter a positive segregated quantity.",
+                { n }
+            );
+        }
+        if (!line.origin_location_id) {
+            return _t(
+                "Batch %(n)s: Source location is required, pick the shelf the quantity was taken from.",
+                { n }
+            );
+        }
+    }
+    return null;
+}
+
 export class MatiaNcrFormController extends FormController {
     setup() {
         super.setup(...arguments);
+        this.notification = useService("notification");
         onMounted(() => this.refreshGateMarks());
         onPatched(() => this.refreshGateMarks());
+    }
+
+    notifySaveBlocker(message) {
+        try {
+            if (this.notification && message) {
+                this.notification.add(message, {
+                    title: _t("Cannot save"),
+                    type: "danger",
+                });
+            }
+        } catch {
+            // Visual aid only: never break the form when the
+            // notification service is unavailable.
+        }
+    }
+
+    async save(params) {
+        try {
+            const root = this.model && this.model.root;
+            const blocker = findFirstSaveBlocker(root && root.data);
+            if (blocker) {
+                this.notifySaveBlocker(blocker);
+                return false;
+            }
+        } catch {
+            // Fall through to the core save on unexpected shapes.
+        }
+        return super.save(params);
+    }
+
+    async beforeExecuteActionButton(clickParams) {
+        try {
+            if (!clickParams || clickParams.special !== "cancel") {
+                const root = this.model && this.model.root;
+                const blocker = findFirstSaveBlocker(root && root.data);
+                if (blocker) {
+                    this.notifySaveBlocker(blocker);
+                    return false;
+                }
+            }
+        } catch {
+            // Fall through to the core flow on unexpected shapes.
+        }
+        return super.beforeExecuteActionButton(clickParams);
     }
 
     refreshGateMarks() {

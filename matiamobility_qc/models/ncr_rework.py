@@ -701,13 +701,28 @@ class NcrReworkLine(models.Model):
         :raises UserError: on the first gap.
         """
         self.ensure_one()
-        if not self.product_id or not self.uom_id or not (
-            self.product_uom_qty > 0
-        ):
+        if not self.product_id:
             raise UserError(
                 _(
-                    "Complete every consumed part of %s first.",
-                    self.job_id.name,
+                    "Product is required for every consumed part of %(job)s: "
+                    "pick the consumed component.",
+                    job=self.job_id.name,
+                )
+            )
+        if not self.uom_id:
+            raise UserError(
+                _(
+                    "Unit is required for every consumed part of %(job)s: "
+                    "it follows the product automatically.",
+                    job=self.job_id.name,
+                )
+            )
+        if not (self.product_uom_qty > 0):
+            raise UserError(
+                _(
+                    "Quantity must be positive for every consumed part of "
+                    "%(job)s: enter the consumed amount.",
+                    job=self.job_id.name,
                 )
             )
         if not self.source_location_id:
@@ -731,8 +746,9 @@ class NcrReworkLine(models.Model):
             ):
                 raise UserError(
                     _(
-                        "Complete the removed part of %s first.",
-                        self.job_id.name,
+                        "Removed quantity and unit are required for the "
+                        "removed part of %(job)s: enter how much was taken out.",
+                        job=self.job_id.name,
                     )
                 )
         elif self.removed_mode:
