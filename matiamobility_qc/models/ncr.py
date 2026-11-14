@@ -1302,7 +1302,7 @@ class Ncr(models.Model):
         """
         attach_model = self.env["ir.attachment"]
         for rec in self:
-            if not rec.id or isinstance(rec.id, models.NewId):
+            if not isinstance(rec.id, int):
                 rec.attachment_ids = False
                 continue
             rec.attachment_ids = attach_model.search(
