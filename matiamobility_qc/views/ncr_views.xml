@@ -225,21 +225,35 @@
                 <field name="name"/>
                 <field name="reporter_id"/>
                 <field name="vendor_id"/>
+                <field name="report_date"/>
+                <field name="company_id"/>
+                <field name="warehouse_id"/>
+                <field name="state"/>
+                <field name="decision"/>
+                <field name="severity"/>
+                <field name="detected_at_location"/>
                 <filter string="Open" name="open" domain="[('state', 'in', ('draft', 'submitted', 'decided'))]"/>
                 <filter string="Awaiting Decision" name="awaiting" domain="[('state', '=', 'submitted')]"/>
+                <filter string="Closed" name="closed" domain="[('state', '=', 'closed')]"/>
                 <filter string="Critical" name="critical" domain="[('severity', '=', 'critical')]"/>
                 <filter string="Deliveries Affected" name="field" domain="[('distributed_affected', '=', True)]"/>
                 <filter string="Corrective Action Candidates" name="capa" domain="[('capa_required', '=', True)]"/>
+                <filter string="Return to Stock (Concession)" name="return_stock" domain="[('decision', '=', 'return_stock')]"/>
                 <filter string="Scrap" name="scrap" domain="[('decision', '=', 'scrap')]"/>
                 <filter string="Vendor Return" name="vendor_return" domain="[('decision', '=', 'vendor_return')]"/>
                 <filter string="Rework" name="rework" domain="[('decision', '=', 'rework')]"/>
                 <filter string="Conditional Acceptance" name="conditional" domain="[('decision', '=', 'conditional_accept')]"/>
+                <filter string="Split into Child NCRs" name="split" domain="[('decision', '=', 'split')]"/>
                 <separator/>
                 <group>
                     <filter string="Status" name="state" context="{'group_by': 'state'}"/>
                     <filter string="Disposition" name="decision" context="{'group_by': 'decision'}"/>
                     <filter string="Severity" name="severity" context="{'group_by': 'severity'}"/>
-                    <filter string="Warehouse" name="warehouse" context="{'group_by': 'warehouse_id'}"/>
+                                        <filter string="Detection Stage" name="gb_stage" context="{'group_by': 'detected_at_location'}"/>
+                    <filter string="Source" name="gb_source" context="{'group_by': 'source_type'}"/>
+<filter string="Warehouse" name="warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter string="Company" name="gb_company" context="{'group_by': 'company_id'}"/>
+                    <filter string="Report Month" name="gb_month" context="{'group_by': 'report_date:month'}"/>
                 </group>
             </search>
         </field>
@@ -251,6 +265,7 @@
         <field name="model">matiamobility.ncr</field>
         <field name="arch" type="xml">
             <pivot string="Nonconforming Product Analysis">
+                <field name="__count" type="measure" string="NCR Count"/>
                 <field name="decision" type="row"/>
                 <field name="severity" type="col"/>
             </pivot>

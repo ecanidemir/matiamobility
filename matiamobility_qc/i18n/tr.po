@@ -1234,6 +1234,11 @@ msgstr "NCR Alanı"
 
 #. module: matiamobility_qc
 #: model:res.groups,name:matiamobility_qc.group_ncr_manager
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_pivot
+msgid "NCR Count"
+msgstr "NCR Sayısı"
+
 msgid "NCR Manager"
 msgstr "NCR Yöneticisi"
 
@@ -1765,6 +1770,11 @@ msgstr "Raporlama"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__report_date
 msgid "Report Date"
 msgstr "Rapor Tarihi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Report Month"
+msgstr "Rapor Ayı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__reporter_id
