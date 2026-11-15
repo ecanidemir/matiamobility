@@ -69,7 +69,7 @@ draft → submitted ──► decided ──► closed
 - `capa_candidate` (E/H + gerekçe — eşik §10), `regulatory_reporting` (E/H + referans — MDR/vijilans şüphesinde).
 - `customer_notification_required` (teslim-sonrası Evet ise §9).
 
-### 5.4 Sekme D: Karar (bertaraf)
+### 5.4 Sekme D: Karar
 - `decision`, `decision_note` (gerekçe — use-as-is'te teknik gerekçe zorunlu), `decider_id`, `decide_date`.
 - Tavizde ek zorunlu: `concession_justification` + `concession_approved_by` (kimlik) + `customer_regulatory_ok` (müşteri/mevzuat engeli yok onayı).
 - Yeniden işlemede: `rework_instructions` + `rework_adverse_effect` (olumsuz etki değerlendirmesi) + `rework_verification` (tekrar doğrulama kriteri/sonucu) + `rework_verified_by` / `rework_verify_date` (doğrulayan kimliği + tarih, karardan ayrı kayıt) + `linked_mo_id` (opsiyonel izlenebilirlik).

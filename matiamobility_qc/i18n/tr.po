@@ -1416,6 +1416,7 @@ msgstr "%(tmpl)s ürününün aktif kontrol planı yok; önce plan açın."
 
 #. module: matiamobility_qc
 #. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "The inspection plan is assigned automatically and cannot be changed."
 msgstr "Kontrol planı otomatik atanır ve değiştirilemez."
@@ -1698,7 +1699,9 @@ msgid "Plan Name"
 msgstr "Plan Adı"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__plan_version
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__plan_version
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Plan Revision"
 msgstr "Plan Revizyonu"
 
@@ -4532,13 +4535,24 @@ msgstr "Mevcut Planlar"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__available_plan_ids
-msgid "Active inspection plans of the batch products; the current plan stays selectable."
-msgstr "Parti ürünlerinin aktif kontrol planları; seçili plan listede kalır."
+msgid "Active inspection plan of the batch product; empty when the product has no active plan."
+msgstr "Parti ürününün aktif kontrol planı; ürünün aktif planı yoksa boştur."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__plan_version
+msgid "Frozen plan revision copied at assignment; the plan may evolve, this stays."
+msgstr "Atama anında kopyalanan sabit plan revizyonu; plan değişse bile bu değer kalır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__plan_id
-msgid "Inspection plan covering the failed requirement, if the product has one. Pins the plan revision for traceability."
-msgstr "Başarısız şartı kapsayan kontrol planı (ürünün planı varsa). İzlenebilirlik için plan revizyonunu sabitler."
+msgid "Inspection plan covering the failed requirement, if the product has one. Assigned automatically with its revision; cannot be picked or changed by hand."
+msgstr "Başarısız şartı kapsayan kontrol planı (ürünün planı varsa). Revizyonuyla birlikte otomatik atanır; elle seçilemez veya değiştirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The inspection plan does not cover the NCR product."
+msgstr "Kontrol planı NCR ürününü kapsamıyor."
 
 #. module: matiamobility_qc
 #. odoo-python

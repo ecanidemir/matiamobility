@@ -294,6 +294,7 @@ class NcrSplitWizard(models.TransientModel):
                         (6, 0, parent.requirement_category_ids.ids)
                     ],
                     "plan_id": parent.plan_id.id or False,
+                    "plan_version": parent.plan_version or 0,
                     "reporter_id": parent.reporter_id.id,
                     "report_date": parent.report_date,
                     "detected_at_location": parent.detected_at_location,

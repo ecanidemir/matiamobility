@@ -97,7 +97,8 @@
                             </group>
                             <group>
                                 <field name="requirement_category_ids" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" required="1" readonly="state != 'draft'"/>
-                                <field name="plan_id" readonly="state != 'draft'"/>
+                                <field name="plan_id" readonly="1" invisible="not available_plan_ids and not plan_id"/>
+                                <field name="plan_version" readonly="1" invisible="not available_plan_ids and not plan_id"/>
                                 <field name="available_plan_ids" invisible="1"/>
                             </group>
                             <group>

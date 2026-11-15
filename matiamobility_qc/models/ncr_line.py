@@ -458,13 +458,15 @@ class NcrLine(models.Model):
             for line in created:
                 line._check_availability()
             created.mapped("ncr_id")._sync_source_location()
+            created.mapped("ncr_id")._sync_plan()
         return created
 
     def write(self, vals):
         """Block line edits on non-draft NCRs.
 
         Plain draft edits re-verify availability and re-derive the
-        header source; execution writes (closing documents) skip both.
+        header source and plan; execution writes (closing documents)
+        skip both.
 
         :param vals: values to write.
         :raises UserError: when the parent NCR is not a draft.
@@ -504,6 +506,7 @@ class NcrLine(models.Model):
                 for line in self:
                     line._check_availability()
             self.mapped("ncr_id")._sync_source_location()
+            self.mapped("ncr_id")._sync_plan()
         return res
 
     @api.model
@@ -586,7 +589,7 @@ class NcrLine(models.Model):
         )
 
     def unlink(self):
-        """Re-derive the header source after batch removal.
+        """Re-derive the header source and plan after batch removal.
 
         Delete protection itself lives in :meth:`_unlink_if_parent_live`
         (draft or cancelled only); the sync only runs for draft parents
@@ -597,6 +600,7 @@ class NcrLine(models.Model):
         parents = self.mapped("ncr_id")
         res = super().unlink()
         parents._sync_source_location()
+        parents._sync_plan()
         return res
 
     def _check_closing_docs_link(self, vals):

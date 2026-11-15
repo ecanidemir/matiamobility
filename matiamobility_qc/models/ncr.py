@@ -196,15 +196,21 @@ class Ncr(models.Model):
         comodel_name="matiamobility.qc.plan",
         domain="[('id', 'in', available_plan_ids)]",
         help="Inspection plan covering the failed requirement, if the "
-        "product has one. Pins the plan revision for traceability.",
+        "product has one. Assigned automatically with its revision; "
+        "cannot be picked or changed by hand.",
+    )
+    plan_version = fields.Integer(
+        string="Plan Revision",
+        help="Frozen plan revision copied at assignment; the plan may "
+        "evolve, this stays.",
     )
     available_plan_ids = fields.Many2many(
         string="Available Plans",
         comodel_name="matiamobility.qc.plan",
         compute="_compute_available_plans",
         store=False,
-        help="Active inspection plans of the batch products; the current "
-        "plan stays selectable.",
+        help="Active inspection plan of the batch product; empty when "
+        "the product has no active plan.",
     )
     x_is_ncr_manager = fields.Boolean(
         string="NCR Manager",
@@ -699,21 +705,79 @@ class Ncr(models.Model):
 
     @api.depends("line_ids.product_id")
     def _compute_available_plans(self):
-        """List active inspection plans of the batch products.
+        """List the active inspection plan of the batch product.
 
-        The plan link is a traceability reference (it pins the revision);
-        it never filters the batches. With no batches yet every active
-        plan is offered, so the link can be picked in any order.
+        Empty when there is no batch yet or the product has no active
+        plan, so the form can hide the plan fields. History stays on
+        the stored ``plan_id``/``plan_version`` pair, not in this
+        list, which is why an inactive plan is never unioned back in
+        (union would keep the fields visible after the plan is gone).
 
         :return: None (writes computed fields).
         """
         plan_model = self.env["matiamobility.qc.plan"]
         for rec in self:
-            domain = [("active", "=", True)]
             templates = rec.line_ids.product_id.product_tmpl_id
-            if templates:
-                domain.append(("product_tmpl_id", "in", templates.ids))
-            rec.available_plan_ids = plan_model.search(domain)
+            if len(set(templates.ids)) != 1:
+                rec.available_plan_ids = plan_model.browse()
+                continue
+            rec.available_plan_ids = plan_model.search(
+                [
+                    ("product_tmpl_id", "=", templates.id),
+                    ("active", "=", True),
+                ]
+            )
+
+    def _sync_plan(self):
+        """Auto-assign the active plan and freeze its revision.
+
+        Runs after batch lines settle (NCR create, batch create/write/
+        unlink) in draft only. A single batch product with one active
+        plan pins that plan plus its revision; any other shape (no
+        lines, or no active plan) clears a stale value so a product
+        change never keeps the previous product's plan. Split
+        children keep the copied parent values (submitted, skipped);
+        the trusted migration never syncs.
+
+        :return: None.
+        """
+        if is_trusted_migration(self.env):
+            return
+        if self.env.context.get("ncr_split"):
+            return
+        plan_model = self.env["matiamobility.qc.plan"]
+        for rec in self:
+            if rec.state != "draft":
+                continue
+            templates = rec.line_ids.product_id.product_tmpl_id
+            if len(set(templates.ids)) != 1:
+                if rec.plan_id or rec.plan_version:
+                    rec.with_context(ncr_sync_plan=True).write(
+                        {"plan_id": False, "plan_version": 0}
+                    )
+                continue
+            plan = plan_model.search(
+                [
+                    ("product_tmpl_id", "=", templates.id),
+                    ("active", "=", True),
+                ],
+                limit=1,
+            )
+            if plan:
+                if (
+                    rec.plan_id.id != plan.id
+                    or rec.plan_version != plan.version
+                ):
+                    rec.with_context(ncr_sync_plan=True).write(
+                        {
+                            "plan_id": plan.id,
+                            "plan_version": plan.version,
+                        }
+                    )
+            elif rec.plan_id or rec.plan_version:
+                rec.with_context(ncr_sync_plan=True).write(
+                    {"plan_id": False, "plan_version": 0}
+                )
 
     @api.depends_context("uid")
     def _compute_x_is_ncr_manager(self):
@@ -901,6 +965,14 @@ class Ncr(models.Model):
         """
         trusted_migration = is_trusted_migration(self.env)
         for vals in vals_list:
+            if not trusted_migration and not self.env.context.get(
+                "ncr_split"
+            ):
+                # The plan is assigned automatically after the batches
+                # settle (see _sync_plan); a picked plan in the call is
+                # dropped, so no NCR can open with a hand-picked plan.
+                vals.pop("plan_id", None)
+                vals.pop("plan_version", None)
             if not trusted_migration:
                 self._check_create_lines_single_product(
                     vals.get("line_ids")
@@ -1104,7 +1176,11 @@ class Ncr(models.Model):
                             "evaluation can only be recorded after submitting."
                         )
                     )
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        if not trusted_migration and not self.env.context.get("ncr_split"):
+            for record in records:
+                record._sync_plan()
+        return records
 
     def copy(self, default=None):
         """Block duplication of quality records.
@@ -1152,6 +1228,7 @@ class Ncr(models.Model):
             "spec_not_met",
             "requirement_category_ids",
             "plan_id",
+            "plan_version",
             "defect_description",
             "corrective_proposal",
             "corrective_proposal_preset",
@@ -1382,6 +1459,30 @@ class Ncr(models.Model):
                     )
                 )
 
+    @api.constrains("plan_id", "line_ids")
+    def _check_plan_template(self):
+        """Keep the plan on the batch product's template.
+
+        The auto-sync always writes a matching pair, so a mismatch
+        means a forged write slipped past the sync (the hand-write
+        guard above normally stops it first).
+
+        :raises ValidationError: when the plan covers another template.
+        """
+        for rec in self:
+            if not rec.plan_id or not rec.line_ids:
+                continue
+            templates = rec.line_ids.product_id.product_tmpl_id
+            if (
+                len(set(templates.ids)) != 1
+                or templates.id != rec.plan_id.product_tmpl_id.id
+            ):
+                raise ValidationError(
+                    _(
+                        "The inspection plan does not cover the NCR product."
+                    )
+                )
+
     def _check_transition_stamps(self, target, vals):
         """Verify status stamps are the actor's own (buttons only).
 
@@ -1442,6 +1543,15 @@ class Ncr(models.Model):
         if "track_stock" in vals:
             raise UserError(
                 _("Stock tracking cannot be changed by hand.")
+            )
+        if set(vals) & {"plan_id", "plan_version"} and not self.env.context.get(
+            "ncr_sync_plan"
+        ):
+            raise UserError(
+                _(
+                    "The inspection plan is assigned automatically "
+                    "and cannot be changed."
+                )
             )
         if "return_picking_id" in vals:
             if not (
@@ -1837,6 +1947,21 @@ class Ncr(models.Model):
                       target=self._state_label(target),
                       label=_("Severity"))
                 )
+            templates = self.line_ids.product_id.product_tmpl_id
+            if len(set(templates.ids)) == 1 and self.env[
+                "matiamobility.qc.plan"
+            ].search_count(
+                [
+                    ("product_tmpl_id", "=", templates.id),
+                    ("active", "=", True),
+                ]
+            ):
+                if not val_id("plan_id"):
+                    raise UserError(
+                        _("Before %(target)s, fill in: %(label)s.",
+                          target=self._state_label(target),
+                          label=_("Inspection Plan"))
+                    )
             if val("supplier_related"):
                 if not val_id("vendor_id"):
                     raise UserError(
@@ -2403,12 +2528,15 @@ class Ncr(models.Model):
         it cannot change afterwards, not even by a manager. Tracked
         stock moves to the NCR location automatically first (same
         transaction): if the shelf cannot cover a batch, submit stops
-        and names the short line. Recipients come from Quality /
-        Settings / Notification Rules.
+        and names the short line. The inspection plan is synced just
+        before (a plan opened after the batches were added still
+        pins); if the product has an active plan it must be set.
+        Recipients come from Quality / Settings / Notification Rules.
 
         :return: True.
         """
         self.ensure_one()
+        self._sync_plan()
         if self.track_stock and not self.segregated:
             self._segregate_stock()
         self.with_context(ncr_button="submit").write(

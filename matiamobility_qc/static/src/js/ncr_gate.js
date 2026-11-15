@@ -66,6 +66,7 @@ const MANAGED_FIELDS = [
     "spec_not_met",
     "requirement_category_ids",
     "severity",
+    "plan_id",
     "vendor_id",
     "supplier_related",
     "decision",
@@ -185,6 +186,9 @@ function missingForSubmit(data) {
     }
     if (!data.severity) {
         missing.push("severity");
+    }
+    if (countX2many(data.available_plan_ids) > 0 && !refId(data.plan_id)) {
+        missing.push("plan_id");
     }
     if (data.supplier_related && !data.vendor_id) {
         missing.push("vendor_id");
