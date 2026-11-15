@@ -182,7 +182,7 @@
                             </group>
                             <group>
                                 <label for="risk_assessment"/>
-                                <field name="risk_assessment" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="risk_assessment" nolabel="1" placeholder="Impact: ... / Likelihood: ... / Rationale: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="scope_note"/>
                                 <field name="scope_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="investigation_note" invisible="not investigation_required"/>

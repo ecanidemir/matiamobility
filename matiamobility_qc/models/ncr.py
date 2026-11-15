@@ -294,7 +294,9 @@ class Ncr(models.Model):
     )
     risk_assessment = fields.Text(
         string="Risk Assessment",
-        help="Impact on safety, performance, and compliance (ISO 14971 reference).",
+        help="Impact on safety, performance, and compliance (ISO 14971 reference). "
+        "Guide: Impact: ... / Likelihood: ... / Rationale: ... "
+        "Fill in the template or delete it.",
     )
     risk_level = fields.Selection(
         string="Risk Level",

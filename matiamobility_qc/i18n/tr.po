@@ -840,8 +840,13 @@ msgstr "%(ncr)s kaydında geçersiz geçiş %(src)s → %(dst)s."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__risk_assessment
-msgid "Impact on safety, performance, and compliance (ISO 14971 reference)."
-msgstr "Güvenlik, performans ve mevzuata etki (ISO 14971 atfı)."
+msgid "Impact on safety, performance, and compliance (ISO 14971 reference). Guide: Impact: ... / Likelihood: ... / Rationale: ... Fill in the template or delete it."
+msgstr "Güvenlik, performans ve mevzuata etki (ISO 14971 atfı). Şablon: Etki: ... / Olasılık: ... / Gerekçe: ... (doldurun ya da silin)."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Impact: ... / Likelihood: ... / Rationale: ..."
+msgstr "Etki: ... / Olasılık: ... / Gerekçe: ..."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__state__draft
