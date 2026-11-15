@@ -320,8 +320,8 @@ msgstr "Kapanış Tarihi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__closing_move_id
-msgid "Disposition Move"
-msgstr "Bertaraf Hareketi"
+msgid "Decision Move"
+msgstr "Karar Hareketi"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -571,14 +571,14 @@ msgstr ""
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decision
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
-msgid "Disposition"
-msgstr "Karar"
+msgid "Decision Result"
+msgstr "Karar Sonucu"
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decision_note
-msgid "Disposition Rationale"
+msgid "Decision Rationale"
 msgstr "Karar Gerekçesi"
 
 #. module: matiamobility_qc
@@ -626,12 +626,12 @@ msgstr "E-posta"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Evaluate the nonconformity and record a disposition."
+msgid "Evaluate the nonconformity and record a decision."
 msgstr "Uygunsuzluğu değerlendirip kararı yazın."
 
 #. module: matiamobility_qc
 #: model:res.groups,comment:matiamobility_qc.group_ncr_manager
-msgid "Evaluates NCRs, records dispositions, closes NCRs."
+msgid "Evaluates NCRs, records decisions, closes NCRs."
 msgstr "NCR'leri değerlendirir, kararları kaydeder, NCR'leri kapatır."
 
 #. module: matiamobility_qc
@@ -917,6 +917,12 @@ msgid "Inspection check this NCR was opened from, if any."
 msgstr "Bu NCR'nin açıldığı kontrol kaydı (varsa)."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Inspection checks open only from the QC button of a transfer or a manufacturing order; manual creation is disabled."
+msgstr "Kontrol kayıtları yalnızca transfer veya üretim emrindeki QC düğmesinden açılır; manuel oluşturma kapalıdır."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__inspector_id
 msgid "Inspector"
 msgstr "Denetçi"
@@ -938,8 +944,8 @@ msgstr "Talimat Anlık Kopyası"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__closing_move_id
-msgid "Disposition move created at decision and completed at closing."
-msgstr "Kararda oluşturulup kapanışta tamamlanan bertaraf hareketi."
+msgid "Move created when the decision is recorded and completed at closing."
+msgstr "Karar yazıldığında oluşup kapanışta tamamlanan hareket."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__segregate_move_id
@@ -1002,8 +1008,8 @@ msgstr ""
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision_note
-msgid "Justification of the disposition (mandatory). Guide: Facts / Options considered / Why this disposition: ... Fill in the template or delete it."
-msgstr "Bertarafın gerekçesi (zorunlu). Şablon: Olgular / Değerlendirilen seçenekler / Bu bertarafın nedeni: ... (doldurun ya da silin)."
+msgid "Justification of the decision (mandatory). Guide: Facts / Options considered / Why this decision: ... Fill in the template or delete it."
+msgstr "Kararın gerekçesi (zorunlu). Şablon: Olgular / Değerlendirilen seçenekler / Bu kararın nedeni: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_label_quarantine
@@ -1177,8 +1183,8 @@ msgstr "Majör"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision
-msgid "Manager's disposition. Set during evaluation."
-msgstr "Karar yetkilisinin bertaraf kararı. Değerlendirmede yazılır."
+msgid "Manager's decision. Set during evaluation."
+msgstr "Karar yetkilisinin kararı. Değerlendirmede yazılır."
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_mrp_production
@@ -1417,7 +1423,7 @@ msgstr "Kontrol planı otomatik atanır ve değiştirilemez."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "No disposition set; cannot close."
+msgid "No decision set; cannot close."
 msgstr "Karar seçilmeden kapatılamaz."
 
 #. module: matiamobility_qc
@@ -1825,8 +1831,8 @@ msgstr "Doğrulayan"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Record Disposition"
-msgstr "Bertarafı Kaydet"
+msgid "Record Decision"
+msgstr "Kararı Kaydet"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2270,8 +2276,8 @@ msgstr "Tedarikçiye İade"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_picking_id
-msgid "Disposition Transfer"
-msgstr "Bertaraf Transferi"
+msgid "Decision Transfer"
+msgstr "Karar Transferi"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2509,13 +2515,13 @@ msgstr "Düzenleyici başvuru veya bildirim referansı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decider_id
-msgid "Manager who recorded the disposition. Set automatically."
-msgstr "Bertaraf kararını yazan yönetici. Otomatik atanır."
+msgid "Manager who recorded the decision. Set automatically."
+msgstr "Kararı yazan yönetici. Otomatik atanır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decide_date
-msgid "Date the disposition was recorded. Set automatically."
-msgstr "Bertaraf kararının yazıldığı tarih. Otomatik atanır."
+msgid "Date the decision was recorded. Set automatically."
+msgstr "Kararın yazıldığı tarih. Otomatik atanır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__concession_justification
@@ -2589,8 +2595,8 @@ msgstr "Üst NCR"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__parent_id
-msgid "Parent NCR this record was split from (one disposition each)."
-msgstr "Bu kaydın bölündüğü üst NCR (her biri tek bertaraf)."
+msgid "Parent NCR this record was split from (one decision each)."
+msgstr "Bu kaydın bölündüğü üst NCR (her biri tek karar)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__child_ids
@@ -2599,8 +2605,8 @@ msgstr "Alt NCR'ler"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__child_ids
-msgid "Disposition splits of this NCR, one child per disposition."
-msgstr "Bu NCR'nin bertaraf bölünmeleri, her bertaraf için bir alt NCR."
+msgid "Decision splits of this NCR, one child per decision."
+msgstr "Bu NCR'nin karar bölünmeleri, her karar için bir alt NCR."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_job_ids
@@ -2687,8 +2693,8 @@ msgstr "Alt NCR'ler yalnızca üstleri bölünerek oluşturulabilir."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "NCR %(ncr)s already has child NCRs; its disposition must stay Split."
-msgstr "%(ncr)s zaten alt NCR'lere sahip; bertarafı Böl olarak kalmalı."
+msgid "NCR %(ncr)s already has child NCRs; its decision must stay Split."
+msgstr "%(ncr)s zaten alt NCR'lere sahip; kararı Böl olarak kalmalı."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2777,20 +2783,20 @@ msgstr "iç"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "No disposition transfer on %(ncr)s; record the decision again."
-msgstr "%(ncr)s üzerinde bertaraf transferi yok; kararı yeniden kaydedin."
+msgid "No decision transfer on %(ncr)s; record it again."
+msgstr "%(ncr)s üzerinde karar transferi yok; yeniden kaydedin."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Disposition transfer %(picking)s is cancelled; redo it manually in Inventory."
-msgstr "Bertaraf transferi %(picking)s iptal edilmiş; Stokta elle yeniden yapın."
+msgid "Decision transfer %(picking)s is cancelled; redo it manually in Inventory."
+msgstr "Karar transferi %(picking)s iptal edilmiş; Stokta elle yeniden yapın."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Disposition transfer %(picking)s needs manual completion in Inventory."
-msgstr "Bertaraf transferi %(picking)s Stokta elle tamamlanmalı."
+msgid "Decision transfer %(picking)s needs manual completion in Inventory."
+msgstr "Karar transferi %(picking)s Stokta elle tamamlanmalı."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2867,8 +2873,8 @@ msgstr "Kanıt eklendi: %s"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Split %s by Disposition"
-msgstr "%s Bertarafa Göre Böl"
+msgid "Split %s by Decision"
+msgstr "%s Karara Göre Böl"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2947,6 +2953,12 @@ msgstr "%(job)s kapsamı başlatmadan sonra kilitlidir; yalnızca icra detaylar�
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Rework jobs can only be created for a decided rework NCR."
 msgstr "Tamir işleri yalnızca kararı verilmiş tamir NCR'si için oluşturulabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Rework jobs are created automatically by the rework decision; they cannot be created by hand."
+msgstr "Tamir işleri tamir kararıyla otomatik oluşturulur; elle oluşturulamaz."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -3166,8 +3178,8 @@ msgstr "İş bitince yürütülen stok hareketi."
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_split_wizard
-msgid "NCR Split by Disposition"
-msgstr "Bertarafa Göre NCR Bölme"
+msgid "NCR Split by Decision"
+msgstr "Karara Göre NCR Bölme"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard__ncr_id
@@ -3177,8 +3189,8 @@ msgstr "Bölünen gönderilmiş üst NCR."
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard__line_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
-msgid "Batches by Disposition"
-msgstr "Bertarafa Göre Partiler"
+msgid "Batches by Decision"
+msgstr "Karara Göre Partiler"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard__line_ids
@@ -3398,8 +3410,8 @@ msgstr "Şüpheli miktarın nasıl ayrıldığını ve teslim edilmiş ürünün
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Evaluate the risk, then record one disposition. Draft execution documents are created at decision; closing completes them."
-msgstr "Riski değerlendirin, sonra tek bertaraf yazın. Taslak icra belgeleri kararda oluşturulur; kapanış tamamlar."
+msgid "Evaluate the risk, then record one decision. Draft execution documents are created at decision; closing completes them."
+msgstr "Riski değerlendirin, sonra tek karar yazın. Taslak icra belgeleri kararda oluşturulur; kapanış tamamlar."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -3430,14 +3442,14 @@ msgstr "Bitir"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
-msgid "Split by Disposition"
-msgstr "Bertarafa Göre Böl"
+msgid "Split by Decision"
+msgstr "Karara Göre Böl"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
 #: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:0
-msgid "Split %s by Disposition"
-msgstr "%s Bertarafa Göre Böl"
+msgid "Split %s by Decision"
+msgstr "%s Karara Göre Böl"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -3451,8 +3463,8 @@ msgstr "İncelemeye gönderilsin mi? Gönderimden sonra Tanım aşaması kilitle
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Record this disposition? This creates the draft execution documents and locks the Containment and Evaluation phases."
-msgstr "Bu bertaraf yazılsın mı? Taslak icra belgeleri oluşur, Muhafaza ve Değerlendirme aşamaları kilitlenir."
+msgid "Record this decision? This creates the draft execution documents and locks the Containment and Evaluation phases."
+msgstr "Bu karar yazılsın mı? Taslak icra belgeleri oluşur, Muhafaza ve Değerlendirme aşamaları kilitlenir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -3471,8 +3483,8 @@ msgstr "Bu taslak iptal edilsin mi? Miktar kaynağa geri alınır."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
-msgid "Distribute every batch across dispositions. Each row must add up exactly to its batch quantity; leftover or excess is blocked. Splitting decides the parent — Description and Containment lock afterwards."
-msgstr "Her partiyi bertaraflara dağıtın. Her satır parti miktarına tam tutmalı; eksik veya fazla engellenir. Bölme üst için karar demektir — Tanım ve Muhafaza sonrasında kilitlenir."
+msgid "Distribute every batch across decisions. Each row must add up exactly to its batch quantity; leftover or excess is blocked. Splitting decides the parent — Description and Containment lock afterwards."
+msgstr "Her partiyi kararlara dağıtın. Her satır parti miktarına tam tutmalı; eksik veya fazla engellenir. Bölme üst için karar demektir — Tanım ve Muhafaza sonrasında kilitlenir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
@@ -4206,8 +4218,8 @@ msgstr "NCR Gönderildi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__decide
-msgid "Disposition Recorded"
-msgstr "Bertaraf Kaydedildi"
+msgid "Decision Recorded"
+msgstr "Karar Kaydedildi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__close
@@ -4313,14 +4325,14 @@ msgstr "NCR yöneticileri raporlayan hakkını her zaman taşır; yönetici atam
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_notify.py:0
-msgid "Disposition recorded: %s"
-msgstr "Bertaraf kaydedildi: %s"
+msgid "Decision recorded: %s"
+msgstr "Karar kaydedildi: %s"
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_notify.py:0
-msgid "The manager recorded a disposition on this NCR."
-msgstr "Yönetici bu NCR'a bertaraf kaydetti."
+msgid "The manager recorded a decision on this NCR."
+msgstr "Yönetici bu NCR'a kararı kaydetti."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -4551,8 +4563,8 @@ msgstr "Parti %(n)d: Lot/Seri"
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "The disposition transfer is created by the decision; it cannot be changed by hand."
-msgstr "Bertaraf transferi kararla oluşturulur; elle değiştirilemez."
+msgid "The decision transfer is created automatically; it cannot be changed by hand."
+msgstr "Karar transferi otomatik oluşturulur; elle değiştirilemez."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
@@ -4580,6 +4592,18 @@ msgid "The source manufacturing order belongs to another company."
 msgstr "Kaynak üretim emri başka bir şirkete ait."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "The source transfer no longer exists; open the check again from the transfer."
+msgstr "Kaynak transfer artık yok; kontrolü transfer üzerinden yeniden açın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "The source manufacturing order no longer exists; open the check again from the order."
+msgstr "Kaynak üretim emri artık yok; kontrolü üretim emri üzerinden yeniden açın."
+
+#. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Before deciding, record containment: add at least one containment action or confirm segregation."
 msgstr "Karar vermeden önce muhafazayı kaydedin: en az bir muhafaza aksiyonu ekleyin veya ayrımı teyit edin."
@@ -4591,8 +4615,8 @@ msgstr "Tavizi onaylayan, karar verenden farklı olmalıdır (bağımsızlık)."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Disposition transfer %(picking)s must be completed in Inventory before closing %(ncr)s."
-msgstr "Kapanıştan önce bertaraf transferi %(picking)s Envanter'de tamamlanmalıdır (%(ncr)s)."
+msgid "Decision transfer %(picking)s must be completed in Inventory before closing %(ncr)s."
+msgstr "Kapanıştan önce karar transferi %(picking)s Envanter'de tamamlanmalıdır (%(ncr)s)."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
@@ -4621,8 +4645,8 @@ msgstr "Bölme satırları yalnızca gönderilmiş alt NCR'de oluşturulabilir."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
-msgid "The disposition move does not belong to this batch."
-msgstr "Bertaraf hareketi bu partiye ait değil."
+msgid "The decision move does not belong to this batch."
+msgstr "Karar hareketi bu partiye ait değil."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
@@ -4651,8 +4675,8 @@ msgstr "Bölünebilir"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_splittable
-msgid "Whether this NCR holds more than one unit in total and can be split by disposition. Technical view aid; never stored."
-msgstr "Bu NCR'nin toplamda birden fazla birim içerip bertarafa göre bölünebilirliği. Teknik görünüm desteği; saklanmaz."
+msgid "Whether this NCR holds more than one unit in total and can be split by decision. Technical view aid; never stored."
+msgstr "Bu NCR'nin toplamda birden fazla birim içerip karara göre bölünebilirliği. Teknik görünüm desteği; saklanmaz."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -4666,8 +4690,8 @@ msgstr "Bu NCR incelemede. Düzenleme yalnızca NCR yöneticisi tarafından yap�
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "The disposition is recorded. Only NCR Managers can close this NCR."
-msgstr "Bertaraf kaydedildi. Bu NCR'yi yalnızca NCR yöneticisi kapatabilir."
+msgid "The decision is recorded. Only NCR Managers can close this NCR."
+msgstr "Karar kaydedildi. Bu NCR'yi yalnızca NCR yöneticisi kapatabilir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -4825,8 +4849,8 @@ msgstr "Kalan ömür azalmıştır: kullanım, tamir talimatında yazdığı şe
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Facts: ... / Options considered: ... / Why this disposition: ..."
-msgstr "Olgular: ... / Değerlendirilen seçenekler: ... / Bu bertarafın nedeni: ..."
+msgid "Facts: ... / Options considered: ... / Why this decision: ..."
+msgstr "Olgular: ... / Değerlendirilen seçenekler: ... / Bu kararın nedeni: ..."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form

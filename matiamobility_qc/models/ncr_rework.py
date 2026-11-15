@@ -1,6 +1,6 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Rework jobs: the work record of a rework disposition (ISO 13485 §8.3.4).
+"""Rework jobs: the work record of a rework decision (ISO 13485 §8.3.4).
 
 One job per reworked batch (and per round). The job type is derived
 from the consumed parts (material when parts are consumed, otherwise
@@ -165,17 +165,29 @@ class NcrRework(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Create jobs only for decided rework NCRs.
+        """Create jobs only through the rework decision (no manual entry).
 
-        Jobs are born from the decision or the round button — never by hand.
+        Jobs are born from the decision or the round button, which pass
+        the ``ncr_rework_auto`` context; the Rework Jobs list carries
+        ``create="0"``. Both the view and this guard close the manual
+        path, including RPC and duplicate (``copy()`` funnels through
+        :meth:`create` without the flag).
 
         :param vals_list: list of value dicts.
-        :raises UserError: when the parent NCR is not a decided rework, or
-            a non-manager creates a job.
+        :raises UserError: when created outside the decision flow, when
+            a non-manager creates a job, or when the parent NCR is not
+            a decided rework.
         :return: created recordset.
         """
         if is_trusted_migration(self.env):
             return super().create(vals_list)
+        if not self.env.context.get("ncr_rework_auto"):
+            raise UserError(
+                _(
+                    "Rework jobs are created automatically by the rework "
+                    "decision; they cannot be created by hand."
+                )
+            )
         if not self.env.user.has_group(
             "matiamobility_qc.group_ncr_manager"
         ):

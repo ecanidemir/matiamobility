@@ -1,6 +1,6 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""NCR header: lifecycle, ISO 13485 evaluation, disposition, closing moves.
+"""NCR header: lifecycle, ISO 13485 evaluation, decision, closing moves.
 
 Phased flow with no return: draft (Description, reporter) → submitted
 (Containment, manager) → decided (Evaluation & Decision, manager) →
@@ -61,7 +61,7 @@ class Ncr(models.Model):
         help="Lifecycle stage: draft, under review, decided, closed, or cancelled.",
     )
     decision = fields.Selection(
-        string="Disposition",
+        string="Decision Result",
         selection=[
             ("return_stock", "Return to Stock (Concession)"),
             ("conditional_accept", "Conditional Acceptance (Concession)"),
@@ -71,7 +71,7 @@ class Ncr(models.Model):
             ("split", "Split into Child NCRs"),
         ],
         tracking=True,
-        help="Manager's disposition. Set during evaluation.",
+        help="Manager's decision. Set during evaluation.",
     )
     company_id = fields.Many2one(
         string="Company",
@@ -219,7 +219,7 @@ class Ncr(models.Model):
         compute="_compute_x_splittable",
         store=False,
         help="Whether this NCR holds more than one unit in total and can "
-        "be split by disposition. Technical view aid; never stored.",
+        "be split by decision. Technical view aid; never stored.",
     )
     defect_description = fields.Html(
         string="Nonconformity Description",
@@ -431,21 +431,21 @@ class Ncr(models.Model):
 
     # -- Decision (Phase 3, manager) ------------------------------------------------
     decision_note = fields.Text(
-        string="Disposition Rationale",
-        help="Justification of the disposition (mandatory). "
-        "Guide: Facts / Options considered / Why this disposition: ... "
+        string="Decision Rationale",
+        help="Justification of the decision (mandatory). "
+        "Guide: Facts / Options considered / Why this decision: ... "
         "Fill in the template or delete it.",
     )
     decider_id = fields.Many2one(
         string="Decided By",
         comodel_name="res.users",
         readonly=True,
-        help="Manager who recorded the disposition. Set automatically.",
+        help="Manager who recorded the decision. Set automatically.",
     )
     decide_date = fields.Date(
         string="Decision Date",
         readonly=True,
-        help="Date the disposition was recorded. Set automatically.",
+        help="Date the decision was recorded. Set automatically.",
     )
     concession_justification = fields.Text(
         string="Concession Justification",
@@ -529,9 +529,9 @@ class Ncr(models.Model):
         "Optional traceability link; the rework job is the work record.",
     )
 
-    # -- Split NCRs (one child per disposition) ---------------------------------
+    # -- Split NCRs (one child per decision) ---------------------------------
     # A parent split at decision time keeps evaluation history; each child
-    # carries a slice of the quantity with its own single disposition and
+    # carries a slice of the quantity with its own single decision and
     # closes independently (same phased locks). The parent closes only
     # after all children are closed and quantities reconcile exactly.
     parent_id = fields.Many2one(
@@ -539,13 +539,13 @@ class Ncr(models.Model):
         comodel_name="matiamobility.ncr",
         readonly=True,
         ondelete="restrict",
-        help="Parent NCR this record was split from (one disposition each).",
+        help="Parent NCR this record was split from (one decision each).",
     )
     child_ids = fields.One2many(
         string="Child NCRs",
         comodel_name="matiamobility.ncr",
         inverse_name="parent_id",
-        help="Disposition splits of this NCR, one child per disposition.",
+        help="Decision splits of this NCR, one child per decision.",
     )
     rework_job_ids = fields.One2many(
         string="Rework Jobs",
@@ -556,7 +556,7 @@ class Ncr(models.Model):
 
     # -- Closure + trace (Phase 4) --------------------------------------------------
     return_picking_id = fields.Many2one(
-        string="Disposition Transfer",
+        string="Decision Transfer",
         comodel_name="stock.picking",
         readonly=True,
         help="Draft transfer created at decision, completed at closing. "
@@ -734,7 +734,7 @@ class Ncr(models.Model):
     def _compute_x_splittable(self):
         """Flag whether the NCR holds more than one unit in total.
 
-        Splitting a single unit across dispositions is meaningless, so
+        Splitting a single unit across decisions is meaningless, so
         the split button stays hidden then. The plain sum is a coarse
         gate on purpose (view and server use the same number); the exact
         per-line reconciliation stays in the split wizard and the
@@ -1452,7 +1452,7 @@ class Ncr(models.Model):
             ):
                 raise UserError(
                     _(
-                        "The disposition transfer is created by the decision; "
+                        "The decision transfer is created automatically; "
                         "it cannot be changed by hand."
                     )
                 )
@@ -1684,7 +1684,7 @@ class Ncr(models.Model):
     def _check_concession(self, val, val_id, target):
         """Require the concession record (rationale, approver, approval).
 
-        Shared by the concession-bearing dispositions
+        Shared by the concession-bearing decisions
         (conditional acceptance, return to stock) and by a rework NCR
         closing on a conditional pass: the approver must be an NCR
         Manager and differ from the decision maker.
@@ -1853,8 +1853,8 @@ class Ncr(models.Model):
                     )
                 )
         elif target == "decided":
-            need("decision", _("Disposition"))
-            need("decision_note", _("Disposition Rationale"))
+            need("decision", _("Decision Result"))
+            need("decision_note", _("Decision Rationale"))
             need("risk_assessment", _("Risk Assessment"))
             need("risk_level", _("Risk Level"))
             need("scope_note", _("Scope of Nonconformity"))
@@ -1897,7 +1897,7 @@ class Ncr(models.Model):
             if self.child_ids and decision != "split":
                 raise UserError(
                     _(
-                        "NCR %(ncr)s already has child NCRs; its disposition "
+                        "NCR %(ncr)s already has child NCRs; its decision "
                         "must stay Split.",
                         ncr=self.name,
                     )
@@ -1907,7 +1907,7 @@ class Ncr(models.Model):
                     raise UserError(
                         _("A child NCR cannot be split again.")
                     )
-                need("decision_note", _("Disposition Rationale"))
+                need("decision_note", _("Decision Rationale"))
                 self._check_split_ready()
                 if not val("child_ids"):
                     raise UserError(
@@ -1939,7 +1939,7 @@ class Ncr(models.Model):
                     _("Vendor return requires a vendor to be set.")
                 )
         elif target == "closed":
-            need("decision", _("Disposition"))
+            need("decision", _("Decision Result"))
             decision = val("decision")
             if decision == "split":
                 self._close_split()
@@ -1954,7 +1954,7 @@ class Ncr(models.Model):
                 elif decision == "scrap":
                     self._check_close_scrap()
                 else:
-                    raise UserError(_("No disposition set; cannot close."))
+                    raise UserError(_("No decision set; cannot close."))
             if val("decision") == "rework":
                 need("rework_verification", _("Re-Verification Findings"))
                 need("rework_verified_by", _("Re-Verified By"))
@@ -2080,7 +2080,7 @@ class Ncr(models.Model):
     def _check_splittable_qty(self):
         """Reject splitting when the NCR holds one unit or less in total.
 
-        A single unit cannot be distributed across dispositions, so the
+        A single unit cannot be distributed across decisions, so the
         split wizard must not open for it either (the button hides this
         case, but the wizard stays reachable by RPC).
 
@@ -2219,7 +2219,7 @@ class Ncr(models.Model):
         self._check_splittable_qty()
         return {
             "type": "ir.actions.act_window",
-            "name": _("Split %s by Disposition", self.name),
+            "name": _("Split %s by Decision", self.name),
             "res_model": "matiamobility.ncr.split.wizard",
             "view_mode": "form",
             "target": "new",
@@ -2501,7 +2501,7 @@ class Ncr(models.Model):
             )
 
     def action_decide(self):
-        """Record the disposition and move to decided (manager only).
+        """Record the decision and move to decided (manager only).
 
         Locks containment and evaluation, and creates the draft
         execution documents (transfer, scraps, rework jobs) so no
@@ -2548,7 +2548,7 @@ class Ncr(models.Model):
             elif closable.decision == "split":
                 closable._close_split()
             else:
-                raise UserError(_("No disposition set; cannot close."))
+                raise UserError(_("No decision set; cannot close."))
         except (UserError, ValidationError):
             raise
         except AccessError:
@@ -2655,7 +2655,7 @@ class Ncr(models.Model):
                 )
 
     def _check_close_execution(self):
-        """Require the disposition transfer to be completed before closing.
+        """Require the decision transfer to be completed before closing.
 
         Runs in the ``closed`` gate (``write()``), so a forged close
         without the button's completion step is rejected with the same
@@ -2668,7 +2668,7 @@ class Ncr(models.Model):
         if not picking.exists():
             raise UserError(
                 _(
-                    "No disposition transfer on %(ncr)s; record the decision "
+                    "No decision transfer on %(ncr)s; record it "
                     "again.",
                     ncr=self.name,
                 )
@@ -2676,7 +2676,7 @@ class Ncr(models.Model):
         if picking.state != "done":
             raise UserError(
                 _(
-                    "Disposition transfer %(picking)s must be completed in "
+                    "Decision transfer %(picking)s must be completed in "
                     "Inventory before closing %(ncr)s.",
                     picking=picking.name,
                     ncr=self.name,
@@ -2749,7 +2749,7 @@ class Ncr(models.Model):
 
     # -- Decision-time execution (no unexecuted decision) --------------------------
     # Recording the decision immediately creates the execution documents
-    # as DRAFTS: the disposition transfer (internal or vendor return) and
+    # as DRAFTS: the decision transfer (internal or vendor return) and
     # draft scrap orders (rework jobs are created too, with no stock moves
     # of their own yet). Drafts stay visible in Inventory until closing
     # completes them, so a decision can never silently stay unexecuted
@@ -2800,7 +2800,7 @@ class Ncr(models.Model):
             ).id
 
     def _prepare_execution_picking(self):
-        """Create the draft disposition transfer (internal or vendor return).
+        """Create the draft decision transfer (internal or vendor return).
 
         Return, concession, and rework share one internal transfer
         (NCR location to each line's origin); vendor return uses one
@@ -2926,7 +2926,9 @@ class Ncr(models.Model):
             ):
                 index += 1
                 name = "%s-%d" % (base, index)
-            jobs += self.env["matiamobility.ncr.rework"].create(
+            jobs += self.env["matiamobility.ncr.rework"].with_context(
+                ncr_rework_auto=True
+            ).create(
                 {
                     "name": name,
                     "ncr_id": self.id,
@@ -3010,7 +3012,7 @@ class Ncr(models.Model):
         return True
 
     def _close_execution_picking(self):
-        """Confirm, assign, and validate the draft disposition transfer.
+        """Confirm, assign, and validate the draft decision transfer.
 
         :raises UserError: when the transfer needs manual completion.
         """
@@ -3021,7 +3023,7 @@ class Ncr(models.Model):
         if not picking:
             raise UserError(
                 _(
-                    "No disposition transfer on %(ncr)s; record the decision "
+                    "No decision transfer on %(ncr)s; record it "
                         "again.",
                     ncr=self.name,
                 )
@@ -3031,7 +3033,7 @@ class Ncr(models.Model):
         if picking.state == "cancel":
             raise UserError(
                 _(
-                    "Disposition transfer %(picking)s is cancelled; redo it "
+                    "Decision transfer %(picking)s is cancelled; redo it "
                     "manually in Inventory.",
                     picking=picking.name,
                 )
@@ -3045,7 +3047,7 @@ class Ncr(models.Model):
         if isinstance(result, dict):
             raise UserError(
                 _(
-                    "Disposition transfer %(picking)s needs manual completion in Inventory.",
+                    "Decision transfer %(picking)s needs manual completion in Inventory.",
                     picking=picking.name,
                 )
             )
