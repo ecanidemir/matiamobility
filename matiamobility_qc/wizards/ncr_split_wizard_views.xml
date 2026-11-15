@@ -38,13 +38,15 @@
                 </field>
                 <label for="decision_note"/>
                 <field name="decision_note" nolabel="1" placeholder="Why split this way: ..."/>
-                <!-- Vendor is asked only when a share goes to the vendor:
-                     the submitted parent locks its description, so a
-                     vendorless parent is healed from here (see
-                     action_confirm_split). The carrier stays in the arch
-                     so the client evaluates the condition. -->
+                <!-- Vendor heals a vendorless parent (the submitted
+                     parent locks its description; see
+                     action_confirm_split). Always visible: the
+                     vendor-return flag is computed from unsaved lines
+                     and the client does not reliably re-evaluate the
+                     invisible condition before confirm, which left the
+                     field hidden when the server asked for it. -->
                 <field name="x_has_vendor_return" invisible="1"/>
-                <field name="vendor_id" invisible="not x_has_vendor_return"/>
+                <field name="vendor_id"/>
                 <footer>
                     <button name="action_confirm_split" string="Split &amp; Decide" type="object" class="btn-primary" confirm="Create the child NCRs and lock the parent phases? This cannot be undone."/>
                     <button string="Discard" class="btn-secondary" special="cancel"/>
