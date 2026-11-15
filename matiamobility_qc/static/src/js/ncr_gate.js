@@ -66,6 +66,7 @@ const MANAGED_FIELDS = [
     "spec_not_met",
     "requirement_category_ids",
     "severity",
+    "corrective_proposal_preset",
     "plan_id",
     "vendor_id",
     "supplier_related",
@@ -133,15 +134,8 @@ function isBlank(value) {
     return !value || !String(value).trim();
 }
 
-function isHtmlBlank(value) {
-    if (!value) {
-        return true;
-    }
-    const text = String(value)
-        .replace(/<[^>]*>/g, "")
-        .replace(/&nbsp;|\u00a0/g, " ")
-        .trim();
-    return !text;
+function isTextBlank(value) {
+    return !value || !String(value).trim();
 }
 
 function refId(ref) {
@@ -175,7 +169,7 @@ function missingForSubmit(data) {
     if (linesBad || seenProducts.size > 1) {
         missing.push("line_ids");
     }
-    if (isHtmlBlank(data.defect_description)) {
+    if (isTextBlank(data.defect_description)) {
         missing.push("defect_description");
     }
     if (isBlank(data.spec_not_met)) {
@@ -186,6 +180,9 @@ function missingForSubmit(data) {
     }
     if (!data.severity) {
         missing.push("severity");
+    }
+    if (!data.corrective_proposal_preset) {
+        missing.push("corrective_proposal_preset");
     }
     if (countX2many(data.available_plan_ids) > 0 && !refId(data.plan_id)) {
         missing.push("plan_id");
@@ -318,6 +315,14 @@ function missingFor(target, data) {
     return missingForSubmit(data);
 }
 
+// Section headers are `separator` nodes, not field labels: they carry no
+// `for=` hook, so the gate paints them through this extra class map (the
+// 1.3.34 pattern). Without it an empty batch list would mark only the
+// x2many widget while its visible header stays plain.
+const SEPARATOR_HOOKS = {
+    line_ids: ".matia-ncr-gate-lines",
+};
+
 function clearGateMarks(formEl) {
     for (const name of MANAGED_FIELDS) {
         for (const widget of formEl.querySelectorAll(`.o_field_widget[name="${name}"]`)) {
@@ -325,6 +330,11 @@ function clearGateMarks(formEl) {
         }
         for (const label of formEl.querySelectorAll(`label[for="${name}"]`)) {
             label.classList.remove("o_field_invalid");
+        }
+    }
+    for (const selector of Object.values(SEPARATOR_HOOKS)) {
+        for (const node of formEl.querySelectorAll(selector)) {
+            node.classList.remove("o_field_invalid");
         }
     }
 }
@@ -350,6 +360,12 @@ function paintMissing(formEl, fields) {
         }
         for (const label of formEl.querySelectorAll(`label[for="${name}"]`)) {
             label.classList.add("o_field_invalid");
+        }
+        const separatorSelector = SEPARATOR_HOOKS[name];
+        if (separatorSelector) {
+            for (const node of formEl.querySelectorAll(separatorSelector)) {
+                node.classList.add("o_field_invalid");
+            }
         }
     }
 }

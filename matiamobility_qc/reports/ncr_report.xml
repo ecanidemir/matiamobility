@@ -31,13 +31,13 @@
                         <h4>Requirement Not Met</h4>
                         <p><span t-field="doc.spec_not_met"/></p>
                         <h4>Nonconformity Description</h4>
-                        <div><span t-field="doc.defect_description"/></div>
+                        <div style="white-space: pre-line"><span t-field="doc.defect_description"/></div>
                         <t t-if="doc.corrective_proposal_preset or doc.corrective_proposal">
                             <h4>Reporter Suggestion</h4>
                             <p t-if="doc.corrective_proposal_preset"><span t-field="doc.corrective_proposal_preset"/></p>
                             <p t-if="doc.corrective_proposal"><span t-field="doc.corrective_proposal"/></p>
                         </t>
-                        <h4>Affected Batches</h4>
+                        <h4>Affected Products</h4>
                         <table class="table table-sm">
                             <thead><tr><th>Product</th><th>Quantity</th><th>Unit</th><th>Lot/Serial</th><th>Source Location</th></tr></thead>
                             <tbody>

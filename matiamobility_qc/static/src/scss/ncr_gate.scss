@@ -1,0 +1,12 @@
+// Gate marks for the NCR form (matia_ncr_gate controller).
+//
+// Empty gate items carry the CORE `o_field_invalid` class on both the
+// widget and its label, so core fields.scss paints them like an invalid
+// required field. Only extra rule: the batch-list header is a separator,
+// not an `o_form_label`, so core does not color its text; this keeps the
+// separator in the same danger color when the batch list is empty.
+.o_form_view {
+    .o_horizontal_separator.o_field_invalid {
+        color: o-text-color('danger');
+    }
+}

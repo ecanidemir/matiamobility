@@ -116,8 +116,8 @@ msgstr "En az bir kriter sonucu ekleyin."
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__line_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Affected Batches"
-msgstr "Etkilenen Partiler"
+msgid "Affected Products"
+msgstr "Etkilenen Ürünler"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__scope_note
@@ -4805,6 +4805,11 @@ msgstr "Azalmış Ömür (kısıtlı)"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Facts: ... / Options considered: ... / Why this decision: ..."
 msgstr "Olgular: ... / Değerlendirilen seçenekler: ... / Bu kararın nedeni: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "What is wrong, where and when found, and how detected: ..."
+msgstr "Neyin yanlış olduğu, nerede ve ne zaman bulunduğu ve nasıl saptandığı: ..."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form

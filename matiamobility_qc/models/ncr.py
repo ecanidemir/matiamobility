@@ -227,9 +227,8 @@ class Ncr(models.Model):
         help="Whether this NCR holds more than one unit in total and can "
         "be split by decision. Technical view aid; never stored.",
     )
-    defect_description = fields.Html(
+    defect_description = fields.Text(
         string="Nonconformity Description",
-        sanitize=True,
         help="Objective description of the deviation plus the reporter's proposal. "
         "Guide: What / Where found / When / How found: ... "
         "Fill in the template or delete it.",
@@ -253,7 +252,7 @@ class Ncr(models.Model):
         "fills the note below; write the reason in Reporter Suggestion.",
     )
     line_ids = fields.One2many(
-        string="Affected Batches",
+        string="Affected Products",
         comodel_name="matiamobility.ncr.line",
         inverse_name="ncr_id",
         required=True,
@@ -1742,14 +1741,15 @@ class Ncr(models.Model):
         return super().write(vals)
 
     @staticmethod
-    def _is_empty_html(value):
-        """Check whether an Html value has no visible text.
+    def _is_empty_text(value):
+        """Check whether a Text value has no visible content.
 
-        A blank editor paragraph (``<p><br></p>``) is truthy as a
-        string but carries no content; stripping tags catches it so
-        the submit gate does not pass an empty description.
+        Stored values may still carry legacy HTML wrappers (a lone
+        ``<p>`` pair or a skipped legacy table), so tags are stripped
+        before the blank check; otherwise a visually empty record
+        would pass the gates.
 
-        :param value: stored Html value (may be False).
+        :param value: stored Text value (may be False).
         :return: True when there is no visible text.
         """
         if not value:
@@ -1885,7 +1885,7 @@ class Ncr(models.Model):
                 raise UserError(
                     _("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Affected Batches"))
+                      label=_("Affected Products"))
                 )
             for idx, line in enumerate(self.line_ids, start=1):
                 if not line.product_id:
@@ -1919,7 +1919,7 @@ class Ncr(models.Model):
                       target=self._state_label(target),
                       label=_("Single product per NCR"))
                 )
-            if self._is_empty_html(val("defect_description")):
+            if self._is_empty_text(val("defect_description")):
                 raise UserError(
                     _("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
@@ -1944,6 +1944,12 @@ class Ncr(models.Model):
                     _("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
                       label=_("Severity"))
+                )
+            if not val("corrective_proposal_preset"):
+                raise UserError(
+                    _("Before %(target)s, fill in: %(label)s.",
+                      target=self._state_label(target),
+                      label=_("Reporter Suggestion Type"))
                 )
             templates = self.line_ids.product_id.product_tmpl_id
             if len(set(templates.ids)) == 1 and self.env[
@@ -2243,7 +2249,13 @@ class Ncr(models.Model):
             ("risk_level", _("Risk Level")),
             ("scope_note", _("Scope of Nonconformity")),
         ]:
-            if not self[fname]:
+            if fname == "defect_description":
+                # Stored Text may still carry a legacy HTML wrapper
+                # (a lone <p> pair or a skipped table): plain truthiness
+                # would pass a visually empty description.
+                if self._is_empty_text(self[fname]):
+                    missing.append(label)
+            elif not self[fname]:
                 missing.append(label)
         if self.distributed_affected:
             if not self.distributed_impact:
@@ -2463,7 +2475,7 @@ class Ncr(models.Model):
             raise UserError(
                 _("Before %(target)s, fill in: %(label)s.",
                   target=self._state_label("submitted"),
-                  label=_("Affected Batches"))
+                  label=_("Affected Products"))
             )
         try:
             for line in self.line_ids:
