@@ -105,9 +105,9 @@ class NcrRework(models.Model):
         help="Technician doing the rework. Defaults to who starts the job.",
     )
     labor_hours = fields.Float(
-        string="Labor Hours",
+        string="Labor Duration (min)",
         digits="Product Unit",
-        help="Hands-on rework time in hours.",
+        help="Hands-on rework time, in minutes.",
     )
     state = fields.Selection(
         string="Status",
@@ -303,7 +303,7 @@ class NcrRework(models.Model):
         labor = vals.get("labor_hours", self.labor_hours or False)
         if not labor:
             raise UserError(
-                _("Enter the labor hours of %s first.", self.name)
+                _("Enter the labor duration (minutes) of %s first.", self.name)
             )
         note = vals.get("work_note", self.work_note or False)
         if not note:
@@ -348,7 +348,7 @@ class NcrRework(models.Model):
             )
         if not self.labor_hours:
             raise UserError(
-                _("Enter the labor hours of %s first.", self.name)
+                _("Enter the labor duration (minutes) of %s first.", self.name)
             )
         if not self.work_note:
             raise UserError(

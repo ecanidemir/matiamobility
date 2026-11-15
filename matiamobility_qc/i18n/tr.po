@@ -3102,13 +3102,13 @@ msgstr "Tamiri yapan teknisyen. İşi başlatan varsayılır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__labor_hours
-msgid "Labor Hours"
-msgstr "İşçilik Saati"
+msgid "Labor Duration (min)"
+msgstr "İşçilik Süresi (dk)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__labor_hours
-msgid "Hands-on rework time in hours."
-msgstr "Saat olarak fiili tamir süresi."
+msgid "Hands-on rework time, in minutes."
+msgstr "Dakika olarak fiili tamir süresi."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__work_note
@@ -3906,8 +3906,8 @@ msgstr "Stoksuz NCR'ler (çıkan parça) yalnızca hurdaya ayrılabilir veya tam
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Enter the labor hours of %s first."
-msgstr "Önce %s işçilik saatini girin."
+msgid "Enter the labor duration (minutes) of %s first."
+msgstr "Önce %s işçilik süresini (dakika) girin."
 
 #. module: matiamobility_qc
 #. odoo-python
