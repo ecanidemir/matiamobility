@@ -20,11 +20,18 @@ currency mismatch the creation path already handles: when the two orders do
 not share a currency, a raw price copy would be wrong, so the sale price is
 left alone and a warning is logged. Quantity sync for those lines is
 unaffected.
+
+Every ``super().write`` below runs with the ``SKIP_SO_REMINDER`` context
+flag, so the sale lines synced from here never post the manual-edit reminder
+defined in ``sale_order_line``: the purchase order is the source of these
+writes, and reminding the user to update it would point the wrong way.
 """
 
 import logging
 
 from odoo import api, models
+
+from .sale_order_line import SKIP_SO_REMINDER
 
 _logger = logging.getLogger(__name__)
 
@@ -71,7 +78,7 @@ class PurchaseOrderLine(models.Model):
         foreign-currency sale price is never overwritten.
         """
         if "price_unit" not in vals:
-            return super().write(vals)
+            return super(PurchaseOrderLine, self.with_context(**{SKIP_SO_REMINDER: True})).write(vals)
         new_price = vals["price_unit"]
         held = self.filtered(lambda line: line._skip_intercompany_price_sync())
         direct = self - held
@@ -81,7 +88,13 @@ class PurchaseOrderLine(models.Model):
         sync = direct - echo
         result = True
         if sync:
-            result = super(PurchaseOrderLine, sync).write(vals) and result
+            result = (
+                super(
+                    PurchaseOrderLine,
+                    sync.with_context(**{SKIP_SO_REMINDER: True}),
+                ).write(vals)
+                and result
+            )
         local_only = held | echo
         if local_only:
             rest = {
@@ -91,14 +104,18 @@ class PurchaseOrderLine(models.Model):
             }
             if rest:
                 result = (
-                    super(PurchaseOrderLine, local_only).write(rest)
+                    super(
+                        PurchaseOrderLine,
+                        local_only.with_context(**{SKIP_SO_REMINDER: True}),
+                    ).write(rest)
                     and result
                 )
             result = (
                 super(
                     PurchaseOrderLine,
                     local_only.with_context(
-                        skip_intercompany_price_sync=True
+                        skip_intercompany_price_sync=True,
+                        **{SKIP_SO_REMINDER: True},
                     ),
                 ).write({"price_unit": new_price})
                 and result
