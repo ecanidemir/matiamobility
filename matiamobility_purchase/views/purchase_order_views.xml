@@ -39,6 +39,9 @@
                 <field name="x_convertible_to_mo" column_invisible="True"/>
                 <field name="x_movable_to_po" column_invisible="True"/>
             </xpath>
+            <xpath expr="//field[@name='order_line']/list//field[@name='qty_invoiced']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>
