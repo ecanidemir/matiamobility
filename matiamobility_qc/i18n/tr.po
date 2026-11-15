@@ -2350,6 +2350,7 @@ msgstr "%(uom)s birimi %(product)s ürünüyle uyumsuz."
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__vendor_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard__vendor_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__vendor_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
@@ -2999,8 +3000,8 @@ msgstr "%(product)s bölmesi %(total)s tutuyor ama partide %(qty)s var."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:0
-msgid "Vendor return needs a vendor to be set on %(ncr)s."
-msgstr "%(ncr)s için tedarikçi iadesi tedarikçi gerektirir."
+msgid "Vendor return is distributed, but no Vendor is set; select the Vendor in the wizard before splitting."
+msgstr "Tedarikçi iadesi dağıtıldı ama Tedarikçi seçilmedi; bölmeden önce sihirbazda Tedarikçiyi seçin."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -3296,6 +3297,21 @@ msgstr "Bölme Gerekçesi"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard__decision_note
 msgid "Optional note recorded as the split rationale."
 msgstr "Bölme gerekçesi olarak yazılan opsiyonel not."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard__vendor_id
+msgid "Vendor receiving the vendor-return share. Asked here because the submitted parent locks its description; saved onto the parent with the split."
+msgstr "Tedarikçi iade payını alan tedarikçi. Gönderilmiş üst kayıt tanımını kilitlediği için burada sorulur; bölmeyle birlikte üst kayda yazılır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard__x_has_vendor_return
+msgid "Has Vendor Return"
+msgstr "Tedarikçi İadesi Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard__x_has_vendor_return
+msgid "Whether any row distributes quantity to vendor return."
+msgstr "Herhangi bir satırın tedarikçiye iade miktarı dağıtıp dağıtmadığı."
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_split_wizard_line

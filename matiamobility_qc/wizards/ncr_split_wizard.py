@@ -222,6 +222,35 @@ class NcrSplitWizard(models.TransientModel):
         string="Split Rationale",
         help="Optional note recorded as the split rationale.",
     )
+    vendor_id = fields.Many2one(
+        string="Vendor",
+        comodel_name="res.partner",
+        domain="[('is_company', '=', True)]",
+        help="Vendor receiving the vendor-return share. Asked here "
+        "because the submitted parent locks its description; saved "
+        "onto the parent with the split.",
+    )
+    x_has_vendor_return = fields.Boolean(
+        string="Has Vendor Return",
+        compute="_compute_x_has_vendor_return",
+        store=False,
+        help="Whether any row distributes quantity to vendor return.",
+    )
+
+    @api.depends("line_ids.qty_vendor_return")
+    def _compute_x_has_vendor_return(self):
+        """Flag whether any row sends quantity to vendor return.
+
+        Drives the wizard vendor field visibility; the confirm guard
+        reads the same row quantities server-side.
+
+        :return: None (writes computed fields).
+        """
+        for rec in self:
+            rec.x_has_vendor_return = any(
+                (line.qty_vendor_return or 0.0) > 0.0
+                for line in rec.line_ids
+            )
 
     @api.model
     def default_get(self, fields_list):
@@ -241,6 +270,8 @@ class NcrSplitWizard(models.TransientModel):
                 (0, 0, {"source_line_id": line.id})
                 for line in parent.line_ids
             ]
+            if parent.vendor_id:
+                defaults["vendor_id"] = parent.vendor_id.id
         return defaults
 
     def _split_quantities(self, wizard_line):
@@ -367,13 +398,21 @@ class NcrSplitWizard(models.TransientModel):
             for _source, qty in rows
             if code == "vendor_return"
         )
-        if vendor_total and not parent.vendor_id:
-            raise UserError(
-                _(
-                    "Vendor return needs a vendor to be set on %(ncr)s.",
-                    ncr=parent.name,
+        vendor_effective = self.env["res.partner"]
+        if vendor_total:
+            # The submitted parent locks its description (vendor lives
+            # there), so a vendorless parent would deadlock this split.
+            # The wizard collects the vendor instead and the parent
+            # write below saves it in split context.
+            vendor_effective = self.vendor_id or parent.vendor_id
+            if not vendor_effective:
+                raise UserError(
+                    _(
+                        "Vendor return is distributed, but no Vendor is "
+                        "set; select the Vendor in the wizard before "
+                        "splitting."
+                    )
                 )
-            )
         splitter = self.env.user
         today = fields.Date.context_today(self)
         child_names = []
@@ -390,6 +429,12 @@ class NcrSplitWizard(models.TransientModel):
                     continue
                 child_name = "%s-%d" % (parent.name, index)
                 index += 1
+                if code == "vendor_return":
+                    child_vendor_id = vendor_effective.id
+                    child_supplier_related = True
+                else:
+                    child_vendor_id = parent.vendor_id.id or False
+                    child_supplier_related = parent.supplier_related
                 child = ncr_model.create(
                 {
                     "name": child_name,
@@ -403,8 +448,8 @@ class NcrSplitWizard(models.TransientModel):
                     "picking_id": parent.picking_id.id or False,
                     "production_id": parent.production_id.id or False,
                     "qc_check_id": parent.qc_check_id.id or False,
-                    "vendor_id": parent.vendor_id.id or False,
-                    "supplier_related": parent.supplier_related,
+                    "vendor_id": child_vendor_id,
+                    "supplier_related": child_supplier_related,
                     "requirement_category_ids": [
                         (6, 0, parent.requirement_category_ids.ids)
                     ],
@@ -466,14 +511,22 @@ class NcrSplitWizard(models.TransientModel):
                  count=len(child_names), names=", ".join(child_names))
         if self.decision_note:
             note = "%s\n%s" % (note, self.decision_note)
-        parent.with_context(ncr_button="decide").write(
-            {
-                "state": "decided",
-                "decision": "split",
-                "decision_note": note,
-                "decider_id": splitter.id,
-                "decide_date": today,
-            }
+        decide_vals = {
+            "state": "decided",
+            "decision": "split",
+            "decision_note": note,
+            "decider_id": splitter.id,
+            "decide_date": today,
+        }
+        if vendor_total and vendor_effective.id != parent.vendor_id.id:
+            # The wizard vendor heals the vendorless parent in the same
+            # transaction; the split context opens only these two
+            # phase-1 fields (see _check_phase_lock), everything else
+            # stays locked.
+            decide_vals["vendor_id"] = vendor_effective.id
+            decide_vals["supplier_related"] = True
+        parent.with_context(ncr_button="decide", ncr_split=True).write(
+            decide_vals
         )
         return {
             "type": "ir.actions.act_window",

@@ -1444,7 +1444,20 @@ class Ncr(models.Model):
                     )
                 )
         elif self.state == "submitted":
-            if changed & self._PHASE1_FIELDS:
+            phase1_changed = changed & self._PHASE1_FIELDS
+            if (
+                self.env.context.get("ncr_split")
+                and target == "decided"
+                and self.env.user.has_group(
+                    "matiamobility_qc.group_ncr_manager"
+                )
+            ):
+                # The split wizard heals a vendorless parent in the same
+                # transaction (vendor asked in the wizard, saved with the
+                # split); only these two fields open, everything else in
+                # phase 1 stays locked.
+                phase1_changed -= {"vendor_id", "supplier_related"}
+            if phase1_changed:
                 raise UserError(
                     _(
                         "Description of %(ncr)s is locked after submitting; "
