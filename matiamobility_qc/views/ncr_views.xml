@@ -202,9 +202,11 @@
                                 <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" placeholder="Customer: ... / Batch: ... / Quantity: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="advisory_required"/>
                                 <field name="advisory_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="advisory_ref" invisible="not advisory_required" class="matia-ncr-required"/>
+                                <label for="advisory_ref" invisible="not distributed_affected or not advisory_required" class="matia-ncr-required"/>
+                                <label for="advisory_ref" invisible="not advisory_required or distributed_affected"/>
                                 <field name="advisory_ref" nolabel="1" invisible="not advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="advisory_no_reason" invisible="advisory_required" class="matia-ncr-required"/>
+                                <label for="advisory_no_reason" invisible="not distributed_affected or advisory_required" class="matia-ncr-required"/>
+                                <label for="advisory_no_reason" invisible="distributed_affected or advisory_required"/>
                                 <field name="advisory_no_reason" nolabel="1" invisible="advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="customer_notification_required"/>
                                 <field name="customer_notification_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
