@@ -1163,7 +1163,6 @@ class Ncr(models.Model):
             "customer_regulatory_ok",
             "rework_instructions",
             "rework_adverse_effect",
-            "linked_mo_id",
             "rework_round",
         }
     )
