@@ -7,7 +7,7 @@ lots (e.g. two serials of one transfer). A second, different product
 can never join the same NCR — the guards below reject it server-side,
 so the rule cannot be bypassed via RPC or imports. Several NCRs may
 reference the same product/lot — each line carries its own quantity
-and closing documents, so dispositions stay independent.
+and closing documents, so decisions stay independent.
 """
 
 from odoo import _, api, fields, models
@@ -164,10 +164,10 @@ class NcrLine(models.Model):
         help="Internal move that placed this batch into the NCR location.",
     )
     closing_move_id = fields.Many2one(
-        string="Disposition Move",
+        string="Decision Move",
         comodel_name="stock.move",
         readonly=True,
-        help="Disposition move created at decision and completed at closing.",
+        help="Move created when the decision is recorded and completed at closing.",
     )
     scrap_id = fields.Many2one(
         string="Scrap Order",
@@ -620,7 +620,7 @@ class NcrLine(models.Model):
             ):
                 raise UserError(
                     _(
-                        "The disposition move does not belong to this batch."
+                        "The decision move does not belong to this batch."
                     )
                 )
         if vals.get("scrap_id"):

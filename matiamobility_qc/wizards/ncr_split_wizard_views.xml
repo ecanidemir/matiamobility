@@ -4,16 +4,16 @@
         <field name="name">matiamobility.ncr.split.wizard.form</field>
         <field name="model">matiamobility.ncr.split.wizard</field>
         <field name="arch" type="xml">
-            <form string="Split by Disposition">
+            <form string="Split by Decision">
                 <div class="alert alert-warning" role="alert">
-                    Distribute every batch across dispositions. Each row must add up exactly to its batch quantity; leftover or excess is blocked. Splitting decides the parent — Description and Containment lock afterwards.
+                    Distribute every batch across decisions. Each row must add up exactly to its batch quantity; leftover or excess is blocked. Splitting decides the parent — Description and Containment lock afterwards.
                 </div>
                 <group>
                     <field name="ncr_id"/>
                 </group>
                 <separator string="Parent Batches"/>
                 <field name="line_ids">
-                    <list string="Batches by Disposition" editable="bottom">
+                    <list string="Batches by Decision" editable="bottom">
                         <field name="product_id" readonly="1"/>
                         <field name="lot_id" readonly="1"/>
                         <field name="line_qty" readonly="1"/>

@@ -2,11 +2,11 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Split wizard: distribute a submitted parent NCR into child NCRs.
 
-One child per product and disposition (return to stock, concession,
+One child per product and decision (return to stock, concession,
 scrap, vendor return, rework): every parent batch must be distributed
 exactly — no short, no excess. Children inherit description,
 containment, and evaluation from the parent and start submitted; each
-closes with its own single disposition. The parent records decision
+closes with its own single decision. The parent records decision
 "split" and closes only after all children are closed.
 """
 
@@ -24,7 +24,7 @@ _SPLIT_ORDER = (
 
 
 class NcrSplitWizardLine(models.TransientModel):
-    """One parent batch with per-disposition split quantities."""
+    """One parent batch with per-decision split quantities."""
 
     _name = "matiamobility.ncr.split.wizard.line"
     _description = "NCR Split Wizard Line"
@@ -92,16 +92,16 @@ class NcrSplitWizardLine(models.TransientModel):
 
 
 class NcrSplitWizard(models.TransientModel):
-    """Distribute every parent batch across dispositions.
+    """Distribute every parent batch across decisions.
 
-    Children are split per product and disposition: a legacy
+    Children are split per product and decision: a legacy
     multi-product parent yields one single-product child per
-    (product, disposition) pair, so every new NCR keeps the
+    (product, decision) pair, so every new NCR keeps the
     one-product rule.
     """
 
     _name = "matiamobility.ncr.split.wizard"
-    _description = "NCR Split by Disposition"
+    _description = "NCR Split by Decision"
 
     ncr_id = fields.Many2one(
         string="NCR",
@@ -111,7 +111,7 @@ class NcrSplitWizard(models.TransientModel):
         help="Submitted parent NCR being split.",
     )
     line_ids = fields.One2many(
-        string="Batches by Disposition",
+        string="Batches by Decision",
         comodel_name="matiamobility.ncr.split.wizard.line",
         inverse_name="wizard_id",
         help="One row per parent batch; each row must add up exactly.",
@@ -142,10 +142,10 @@ class NcrSplitWizard(models.TransientModel):
         return defaults
 
     def _split_quantities(self, wizard_line):
-        """Return the five disposition quantities of a wizard row.
+        """Return the five decision quantities of a wizard row.
 
         :param wizard_line: split wizard line.
-        :return: dict disposition -> quantity.
+        :return: dict decision -> quantity.
         """
         return {
             "return_stock": wizard_line.qty_return_stock,
@@ -156,7 +156,7 @@ class NcrSplitWizard(models.TransientModel):
         }
 
     def action_confirm_split(self):
-        """Create one child per used disposition and decide the parent.
+        """Create one child per used decision and decide the parent.
 
         :return: action opening the decided parent.
         :raises UserError: on missing rights, wrong state, or any
@@ -234,7 +234,7 @@ class NcrSplitWizard(models.TransientModel):
                 )
             for code, qty in quantities.items():
                 if qty:
-                    # One child per product and disposition: a legacy
+                    # One child per product and decision: a legacy
                     # multi-product parent still yields single-product
                     # children, so the one-product rule holds for every
                     # new NCR without exception.

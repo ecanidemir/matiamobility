@@ -47,7 +47,7 @@
                         <t t-if="doc.ncr_ids">
                             <h4>Related NCRs</h4>
                             <table class="table table-sm">
-                                <thead><tr><th>NCR Number</th><th>Disposition</th><th>Status</th></tr></thead>
+                                <thead><tr><th>NCR Number</th><th>Decision Result</th><th>Status</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.ncr_ids" t-as="ncr">
                                         <tr>

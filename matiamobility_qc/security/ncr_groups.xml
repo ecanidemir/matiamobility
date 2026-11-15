@@ -19,7 +19,7 @@
             <field name="name">NCR Manager</field>
             <field name="privilege_id" ref="privilege_ncr"/>
             <field name="implied_ids" eval="[(4, ref('matiamobility_qc.group_ncr_user'))]"/>
-            <field name="comment">Evaluates NCRs, records dispositions, closes NCRs.</field>
+            <field name="comment">Evaluates NCRs, records decisions, closes NCRs.</field>
         </record>
     </data>
 </odoo>

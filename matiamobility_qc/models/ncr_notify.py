@@ -28,11 +28,11 @@ class NcrNotify(models.Model):
         return {
             "submit": (
                 _("NCR awaiting decision: %s", name),
-                _("Evaluate the nonconformity and record a disposition."),
+                _("Evaluate the nonconformity and record a decision."),
             ),
             "decide": (
-                _("Disposition recorded: %s", name),
-                _("The manager recorded a disposition on this NCR."),
+                _("Decision recorded: %s", name),
+                _("The manager recorded a decision on this NCR."),
             ),
             "close": (
                 _("NCR closed: %s", name),

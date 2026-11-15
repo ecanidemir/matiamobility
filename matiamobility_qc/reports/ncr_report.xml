@@ -71,11 +71,11 @@
                             <tr t-if="doc.investigation_required"><td>Investigation Notes</td><td><span t-field="doc.investigation_note"/></td></tr>
                             <tr t-if="doc.regulatory_reporting"><td>Regulatory Reference</td><td><span t-field="doc.regulatory_ref"/></td></tr>
                         </table>
-                        <h4>Disposition</h4>
+                        <h4>Decision Result</h4>
                         <table class="table table-sm">
-                            <tr><td>Disposition</td><td><span t-field="doc.decision"/></td></tr>
+                            <tr><td>Decision Result</td><td><span t-field="doc.decision"/></td></tr>
                             <tr t-if="not doc.track_stock"><td>Stock Movement</td><td>None — part tracked inside parent NCR</td></tr>
-                            <tr><td>Disposition Rationale</td><td><span t-field="doc.decision_note"/></td></tr>
+                            <tr><td>Decision Rationale</td><td><span t-field="doc.decision_note"/></td></tr>
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td>Concession Justification</td><td><span t-field="doc.concession_justification"/></td></tr>
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td>Concession Approved By</td><td><span t-field="doc.concession_approved_by"/></td></tr>
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional') and doc.customer_regulatory_ok"><td>Customer / Regulatory Approval Confirmed</td><td>Confirmed</td></tr>
@@ -130,7 +130,7 @@
                         <t t-if="doc.child_ids">
                             <h4>Child NCRs</h4>
                             <table class="table table-sm">
-                                <thead><tr><th>NCR Number</th><th>Disposition</th><th>Status</th></tr></thead>
+                                <thead><tr><th>NCR Number</th><th>Decision Result</th><th>Status</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.child_ids" t-as="child">
                                         <tr>
@@ -144,7 +144,7 @@
                         </t>
                         <h4>Closure &amp; Traceability</h4>
                         <table class="table table-sm">
-                            <tr><td>Disposition Transfer</td><td><span t-field="doc.return_picking_id"/></td></tr>
+                            <tr><td>Decision Transfer</td><td><span t-field="doc.return_picking_id"/></td></tr>
                             <tr><td>Closing Date</td><td><span t-field="doc.close_date"/></td></tr>
                             <tr><td>Closed By</td><td><span t-field="doc.closed_by"/></td></tr>
                             <tr><td>Days Open</td><td><span t-field="doc.days_open"/></td></tr>

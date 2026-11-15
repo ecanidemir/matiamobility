@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Per-event NCR notification rules (Quality / Settings).
 
-One row per workflow event (submitted, disposition, closed, rework
+One row per workflow event (submitted, decision, closed, rework
 assigned). Each row says WHO gets a to-do (managers, reporter,
 technician, extra people) and whether the event notifies at all.
 The NCR flow reads these rows (see ``ncr_notify.py``); there are no
@@ -29,7 +29,7 @@ class NcrNotifyRule(models.Model):
         string="Event",
         selection=[
             ("submit", "NCR Submitted"),
-            ("decide", "Disposition Recorded"),
+            ("decide", "Decision Recorded"),
             ("close", "NCR Closed"),
             ("rework_assign", "Rework Assigned"),
         ],

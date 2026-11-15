@@ -4,7 +4,7 @@
 
 Opens NCR files from stock transfers / manufacturing orders / standalone,
 segregates the quantity to the per-warehouse NCR location, and executes the
-manager's disposition (return, concession, scrap, vendor return, rework).
+manager's decision (return, concession, scrap, vendor return, rework).
 """
 
 from . import models

@@ -26,8 +26,8 @@
             <form string="Nonconforming Product (NCR)">
                 <header>
                     <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'" confirm="Submit for review? After submitting, the Description phase locks and cannot change."/>
-                    <button name="action_open_split" string="Split by Disposition" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids or not x_splittable"/>
-                    <button name="action_decide" string="Record Disposition" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'" confirm="Record this disposition? This creates the draft execution documents and locks the Containment and Evaluation phases."/>
+                    <button name="action_open_split" string="Split by Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids or not x_splittable"/>
+                    <button name="action_decide" string="Record Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'" confirm="Record this decision? This creates the draft execution documents and locks the Containment and Evaluation phases."/>
                     <button name="action_rework_round" string="Start Next Rework Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'" confirm="Start a new rework round? This opens fresh jobs and clears the verification."/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'" confirm="Close this NCR? This completes the execution documents and locks the record."/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
@@ -38,7 +38,7 @@
                     <field name="x_splittable" invisible="1"/>
                     <div class="alert alert-info" role="alert" invisible="state != 'draft'">This NCR is a draft. Complete the Description, then submit it for review.</div>
                     <div class="alert alert-warning" role="alert" invisible="state != 'submitted'">This NCR is under review. Only NCR Managers can edit it now.</div>
-                    <div class="alert alert-warning" role="alert" invisible="state != 'decided'">The disposition is recorded. Only NCR Managers can close this NCR.</div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'decided'">The decision is recorded. Only NCR Managers can close this NCR.</div>
                     <div class="alert alert-secondary" role="alert" invisible="state != 'closed'">This NCR is closed. Read-only history.</div>
                     <div class="alert alert-secondary" role="alert" invisible="state != 'cancelled'">This NCR is cancelled. Read-only history.</div>
                     <div class="oe_title">
@@ -69,8 +69,8 @@
                              Description is the record itself and stays visible
                              in every state (a draft shows only this page).
                              Containment and Evaluation appear after Submit;
-                             Rework appears for rework dispositions; Closure
-                             appears after the disposition is recorded. Past
+                             Rework appears for rework decisions; Closure
+                             appears after the decision is recorded. Past
                              phases stay readable as history (field-level
                              readonly); future phases are hidden, never shown
                              with a lock message. The statusbar above keeps
@@ -177,7 +177,7 @@
                             </group>
                         </page>
                         <page string="Evaluation &amp; Decision" invisible="state == 'draft'">
-                            <p class="text-muted">Evaluate the risk, then record one disposition. Draft execution documents are created at decision; closing completes them.</p>
+                            <p class="text-muted">Evaluate the risk, then record one decision. Draft execution documents are created at decision; closing completes them.</p>
                             <group col="4">
                                 <field name="risk_level" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <field name="investigation_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
@@ -202,7 +202,7 @@
                             </group>
                             <group col="4">
                                 <label for="decision_note"/>
-                                <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this disposition: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
                                 <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_instructions" invisible="decision != 'rework'"/>
@@ -306,7 +306,7 @@
                 <separator/>
                 <group>
                     <filter string="Status" name="state" context="{'group_by': 'state'}"/>
-                    <filter string="Disposition" name="decision" context="{'group_by': 'decision'}"/>
+                    <filter string="Decision Result" name="decision" context="{'group_by': 'decision'}"/>
                     <filter string="Severity" name="severity" context="{'group_by': 'severity'}"/>
                     <filter string="Detection Stage" name="gb_stage" context="{'group_by': 'detected_at_location'}"/>
                     <filter string="Source" name="gb_source" context="{'group_by': 'source_type'}"/>
