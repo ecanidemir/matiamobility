@@ -95,6 +95,7 @@
                             </group>
                             <group>
                                 <field name="defect_description" required="1" readonly="state != 'draft'"/>
+                                <field name="corrective_proposal_preset" readonly="state != 'draft'"/>
                                 <field name="corrective_proposal" readonly="state != 'draft'"/>
                             </group>
                             <separator string="Affected Batches"/>
@@ -158,7 +159,7 @@
                                 <field name="containment_actions_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <field name="distributed_affected" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="distributed_impact" invisible="not distributed_affected"/>
-                                <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" placeholder="Customer: ... / Batch: ... / Quantity: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <field name="customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="customer_notify_date" invisible="not customer_notification_required"/>
                                 <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
@@ -172,7 +173,7 @@
                                 <label for="notify_channel" invisible="not supplier_notified"/>
                                 <field name="notify_channel" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="external_party_note" invisible="not supplier_notified"/>
-                                <field name="external_party_note" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="external_party_note" nolabel="1" invisible="not supplier_notified" placeholder="Who: ... / Date: ... / Channel: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                         </page>
                         <page string="Evaluation &amp; Decision" invisible="state == 'draft'">
@@ -190,7 +191,7 @@
                                 <label for="scope_note"/>
                                 <field name="scope_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="investigation_note" invisible="not investigation_required"/>
-                                <field name="investigation_note" nolabel="1" invisible="not investigation_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="investigation_note" nolabel="1" invisible="not investigation_required" placeholder="Method: ... / Finding: ... / Root cause: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <group col="4">
                                 <field name="decision" readonly="state != 'submitted' or not x_is_ncr_manager"/>
@@ -201,11 +202,13 @@
                             </group>
                             <group col="4">
                                 <label for="decision_note"/>
-                                <field name="decision_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this disposition: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
-                                <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_instructions" invisible="decision != 'rework'"/>
-                                <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="rework_adverse_effect_preset" invisible="decision != 'rework'"/>
+                                <field name="rework_adverse_effect_preset" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_adverse_effect" invisible="decision != 'rework'"/>
                                 <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_verdict" invisible="decision != 'rework'"/>
@@ -235,7 +238,7 @@
                             </field>
                             <group col="4">
                                 <label for="rework_verification"/>
-                                <field name="rework_verification" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="rework_verification" nolabel="1" placeholder="Criterion: ... / Measured: ... / Result: ..." readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                                 <field name="rework_verdict" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                                 <field name="rework_round"/>
                                 <field name="rework_verified_by" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>

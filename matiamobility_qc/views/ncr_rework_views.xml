@@ -47,7 +47,7 @@
                         </group>
                     </group>
                     <label for="work_note"/>
-                    <field name="work_note" nolabel="1" readonly="state not in ('open', 'in_progress')"/>
+                    <field name="work_note" nolabel="1" placeholder="What was done: ... / Result: ..." readonly="state not in ('open', 'in_progress')"/>
                     <separator string="Consumed Parts"/>
                     <p class="text-muted">New components taken from stock; executed when the job finishes. Use Add Consumed Part to record what happens to the replaced part.</p>
                     <button name="action_open_consume" string="Add Consumed Part" type="object" invisible="state not in ('open', 'in_progress')"/>

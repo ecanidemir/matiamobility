@@ -295,6 +295,8 @@ class NcrSplitWizard(models.TransientModel):
                     "spec_not_met": parent.spec_not_met,
                     "defect_description": parent.defect_description,
                     "corrective_proposal": parent.corrective_proposal,
+                    "corrective_proposal_preset": parent.corrective_proposal_preset
+                    or False,
                     "severity": parent.severity,
                     "segregated": True,
                     "containment_actions": [

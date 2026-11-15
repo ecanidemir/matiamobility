@@ -25,7 +25,7 @@
                     </list>
                 </field>
                 <label for="decision_note"/>
-                <field name="decision_note" nolabel="1"/>
+                <field name="decision_note" nolabel="1" placeholder="Why split this way: ..."/>
                 <footer>
                     <button name="action_confirm_split" string="Split &amp; Decide" type="object" class="btn-primary" confirm="Create the child NCRs and lock the parent phases? This cannot be undone."/>
                     <button string="Discard" class="btn-secondary" special="cancel"/>

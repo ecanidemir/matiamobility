@@ -54,8 +54,8 @@ msgstr "AQL Planı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verification
-msgid "Acceptance criteria and result after rework (mandatory at closing)."
-msgstr "Yeniden işleme sonrası kabul kriteri ve sonucu (kapanışta zorunlu)."
+msgid "Acceptance criteria and result after rework (mandatory at closing). Guide: Criterion / Measured / Result: ... Fill in the template or delete it."
+msgstr "Tamir sonrası kabul kriterleri ve sonucu (kapanışta zorunlu). Şablon: Kriter / Ölçülen / Sonuç: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_needaction
@@ -1002,8 +1002,8 @@ msgstr ""
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision_note
-msgid "Justification of the disposition (mandatory)."
-msgstr "Kararın gerekçesi (zorunlu)."
+msgid "Justification of the disposition (mandatory). Guide: Facts / Options considered / Why this disposition: ... Fill in the template or delete it."
+msgstr "Bertarafın gerekçesi (zorunlu). Şablon: Olgular / Değerlendirilen seçenekler / Bu bertarafın nedeni: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_label_quarantine
@@ -1523,8 +1523,8 @@ msgstr ""
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__defect_description
-msgid "Objective description of the deviation plus the reporter's proposal."
-msgstr "Sapmanın nesnel tanımı ve raporlayanın önerisi."
+msgid "Objective description of the deviation plus the reporter's proposal. Guide: What / Where found / When / How found: ... Fill in the template or delete it."
+msgstr "Sapmanın nesnel tanımı ve raportörün önerisi. Şablon: Ne / Nerede bulundu / Ne zaman / Nasıl bulundu: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__legacy_id
@@ -1710,8 +1710,8 @@ msgstr "Plan revizyonu şablon başına benzersiz olmalı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_adverse_effect
-msgid "Potential adverse effects of the rework on safety, performance, or compliance (ISO 13485 §8.3.4)."
-msgstr "Tamirin güvenlik, performans veya mevzuata olası olumsuz etkileri (ISO 13485 §8.3.4)."
+msgid "Potential adverse effects of the rework on safety, performance, or compliance (ISO 13485 §8.3.4). Pick a preset above for the common cases, or describe a custom effect below."
+msgstr "Tamirin güvenlik, performans veya mevzuata olası olumsuz etkileri (ISO 13485 §8.3.4). Yaygın durumlar için yukarıdan hazır metin seçin ya da aşağıya özel etki yazın."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__prepare_date
@@ -1872,8 +1872,8 @@ msgstr "Raporlayan Önerisi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__corrective_proposal
-msgid "Reporter's suggested handling (non-binding)."
-msgstr "Raporlayanın önerdiği işlem (bağlayıcı değil)."
+msgid "Reporter's suggested handling (non-binding). Pick a preset above for the common suggestions, or write a custom one below."
+msgstr "Raporlayanın önerdiği işlem (bağlayıcı değil). Yaygın öneriler için yukarıdan hazır metin seçin ya da aşağıya özel öneri yazın."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__lot_id
@@ -2484,8 +2484,8 @@ msgstr "Resmi soruşturma gerekiyorsa işaretleyin. Aşağıdaki bulgu notu zoru
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__investigation_note
-msgid "Findings and root cause of the investigation."
-msgstr "Soruşturmanın bulguları ve kök nedeni."
+msgid "Findings and root cause of the investigation. Guide: Method / Finding / Root cause: ... Fill in the template or delete it."
+msgstr "Soruşturmanın bulguları ve kök nedeni. Şablon: Yöntem / Bulgu / Kök neden: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__supplier_notified
@@ -2519,8 +2519,8 @@ msgstr "Bertaraf kararının yazıldığı tarih. Otomatik atanır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__concession_justification
-msgid "Why the nonconforming product may still be used without rework (concession)."
-msgstr "Uygunsuz ürünün neden tamir edilmeden kullanılabileceği (taviz)."
+msgid "Why the nonconforming product may still be used without rework (concession). Guide: Why use-as-is is safe / Evidence (test, history): ... / Customer impact: ... Fill in the template or delete it."
+msgstr "Uygunsuz ürünün neden tamir edilmeden kullanılabileceği (taviz). Şablon: Olduğu gibi kullanım neden güvenli / Kanıt (test, geçmiş): ... / Müşteri etkisi: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__concession_approved_by
@@ -2529,8 +2529,8 @@ msgstr "Tavizi onaylayan yönetici. NCR Yöneticisi olmalı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_instructions
-msgid "Step-by-step rework instructions for the shop floor."
-msgstr "Üretim sahası için adım adım tamir talimatı."
+msgid "Step-by-step rework instructions for the shop floor. Guide: Step 1 / Step 2 / Verify: ... Fill in the template or delete it."
+msgstr "Üretim sahası için adım adım tamir talimatı. Şablon: Adım 1 / Adım 2 / Doğrulama: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verified_by
@@ -3124,8 +3124,8 @@ msgstr "Yapılan İş ve Sonuç"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__work_note
-msgid "What was done, and the outcome (mandatory when finishing)."
-msgstr "Ne yapıldığı ve sonucu (bitirirken zorunlu)."
+msgid "What was done, and the outcome (mandatory when finishing). Guide: What was done / Result: ... Fill in the template or delete it."
+msgstr "Ne yapıldığı ve sonucu (bitirirken zorunlu). Şablon: Yapılan iş / Sonuç: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__consumption_ids
@@ -4678,3 +4678,192 @@ msgstr "Bu NCR kapalı. Salt okunur geçmiş."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "This NCR is cancelled. Read-only history."
 msgstr "Bu NCR iptal edildi. Salt okunur geçmiş."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__corrective_proposal_preset
+msgid "Reporter Suggestion Preset"
+msgstr "Öneri Hazır Metni"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__corrective_proposal_preset
+msgid "One-tap preset: fills the suggestion below when it is empty; refine it freely, or pick Custom to write from scratch."
+msgstr "Tek dokunuş hazır metin: aşağıdaki öneri boşsa doldurur; dilediğinizce düzeltin ya da sıfırdan yazmak için Özel seçin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_adverse_effect_preset
+msgid "Adverse Effect Preset"
+msgstr "Olumsuz Etki Hazır Metni"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_adverse_effect_preset
+msgid "One-tap preset: fills the adverse effects below when they are empty; refine them freely, or pick Custom to write from scratch."
+msgstr "Tek dokunuş hazır metin: aşağıdaki olumsuz etkiler boşsa doldurur; dilediğinizce düzeltin ya da sıfırdan yazmak için Özel seçin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__scrap
+msgid "Suggest Scrap"
+msgstr "Hurda Öner"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__rework
+msgid "Suggest Rework"
+msgstr "Tamir Öner"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__return_vendor
+msgid "Suggest Vendor Return"
+msgstr "Tedarikçiye İade Öner"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__return_stock
+msgid "Suggest Return to Stock"
+msgstr "Stoğa İade Öner"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__conditional
+msgid "Suggest Concession"
+msgstr "Taviz Öner"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__investigate
+msgid "Suggest Investigation"
+msgstr "İnceleme Öner"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__custom
+msgid "Custom (write below)"
+msgstr "Özel (aşağıya yazın)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_adverse_effect_preset__none
+msgid "No Adverse Effect"
+msgstr "Olumsuz Etki Yok"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_adverse_effect_preset__cosmetic
+msgid "Cosmetic Only"
+msgstr "Yalnız Kozmetik"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_adverse_effect_preset__dimensional
+msgid "Within Tolerance"
+msgstr "Tolerans İçinde"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_adverse_effect_preset__limited
+msgid "Reduced Life (restricted)"
+msgstr "Azalmış Ömür (kısıtlı)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_adverse_effect_preset__custom
+msgid "Custom (describe below)"
+msgstr "Özel (aşağıda açıklayın)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Suggested handling: scrap the affected batch."
+msgstr "Önerilen işlem: etkilenen partinin hurdaya ayrılması."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Suggested handling: rework the affected batch."
+msgstr "Önerilen işlem: etkilenen partinin tamir edilmesi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Suggested handling: return the affected batch to the vendor."
+msgstr "Önerilen işlem: etkilenen partinin tedarikçiye iade edilmesi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Suggested handling: return the affected batch to stock after verification."
+msgstr "Önerilen işlem: doğrulama sonrası etkilenen partinin stoğa iade edilmesi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Suggested handling: accept the affected batch under concession."
+msgstr "Önerilen işlem: etkilenen partinin tavizle kabul edilmesi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Suggested handling: investigate further before deciding."
+msgstr "Önerilen işlem: karar öncesi ayrıntılı inceleme yapılması."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No adverse effect: the rework restores the drawing condition; safety, performance, and compliance are unaffected."
+msgstr "Olumsuz etki yok: tamir, çizim şartını geri kazandırır; emniyet, performans ve uygunluk etkilenmez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Cosmetic effect only (surface/finish): function, safety, and performance are unaffected."
+msgstr "Yalnızca kozmetik etki (yüzey/kaplama): işlev, emniyet ve performans etkilenmez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Dimensional change stays within the drawing tolerance; fit, function, and safety are unaffected."
+msgstr "Ölçüsel değişim çizim toleransı içindedir; uyum, işlev ve emniyet etkilenmez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Remaining life is reduced: use is restricted as described in the rework instructions; concession approval is required."
+msgstr "Kalan ömür azalmıştır: kullanım, tamir talimatında yazdığı şekilde kısıtlıdır; taviz onayı gerekir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Facts: ... / Options considered: ... / Why this disposition: ..."
+msgstr "Olgular: ... / Değerlendirilen seçenekler: ... / Bu bertarafın nedeni: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."
+msgstr "Olduğu gibi kullanım neden güvenli: ... / Kanıt (test, geçmiş): ... / Müşteri etkisi: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Step 1: ... / Step 2: ... / Verify: ..."
+msgstr "Adım 1: ... / Adım 2: ... / Doğrulama: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Method: ... / Finding: ... / Root cause: ..."
+msgstr "Yöntem: ... / Bulgu: ... / Kök neden: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Customer: ... / Batch: ... / Quantity: ..."
+msgstr "Müşteri: ... / Parti: ... / Miktar: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Who: ... / Date: ... / Channel: ..."
+msgstr "Kim: ... / Tarih: ... / Kanal: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "What was done: ... / Result: ..."
+msgstr "Yapılan iş: ... / Sonuç: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Criterion: ... / Measured: ... / Result: ..."
+msgstr "Kriter: ... / Ölçülen: ... / Sonuç: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
+msgid "Why split this way: ..."
+msgstr "Neden böyle bölündü: ..."

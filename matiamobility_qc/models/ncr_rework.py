@@ -122,7 +122,9 @@ class NcrRework(models.Model):
     )
     work_note = fields.Text(
         string="Work Performed & Result",
-        help="What was done, and the outcome (mandatory when finishing).",
+        help="What was done, and the outcome (mandatory when finishing). "
+        "Guide: What was done / Result: ... "
+        "Fill in the template or delete it.",
     )
     consumption_ids = fields.One2many(
         string="Consumed Parts",
