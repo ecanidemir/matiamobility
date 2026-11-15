@@ -457,10 +457,12 @@ class Ncr(models.Model):
         string="Re-Verification Verdict",
         selection=[
             ("pass", "Pass"),
+            ("conditional", "Conditional Pass"),
             ("fail", "Fail"),
         ],
         help="Outcome of the re-verification. Pass returns the quantity "
-        "to stock; fail requires a new rework round or a new NCR.",
+        "to stock; conditional pass closes with a concession record; "
+        "fail requires a new rework round or a new NCR.",
     )
     rework_round = fields.Integer(
         string="Rework Round",
@@ -1284,13 +1286,28 @@ class Ncr(models.Model):
                     )
                 )
             if changed & self._PHASE3_FIELDS:
-                raise UserError(
-                    _(
-                        "Decision of %(ncr)s is locked; it cannot change. "
-                        "Open a new NCR if a correction is needed.",
-                        ncr=self.name,
+                # A conditional pass records its concession while decided:
+                # the verdict (a verify field) is filled by the closer, and
+                # the concession trio travels with it. Anything beyond the
+                # trio stays locked; content is verified by the close gate.
+                concession_only = changed <= {
+                    "concession_justification",
+                    "concession_approved_by",
+                    "customer_regulatory_ok",
+                }
+                if not (
+                    concession_only
+                    and self.decision == "rework"
+                    and vals.get("rework_verdict", self.rework_verdict)
+                    == "conditional"
+                ):
+                    raise UserError(
+                        _(
+                            "Decision of %(ncr)s is locked; it cannot change. "
+                            "Open a new NCR if a correction is needed.",
+                            ncr=self.name,
+                        )
                     )
-                )
 
     def _check_supplier_vendor(self, vals):
         """Keep the vendor consistent with the supplier question.
@@ -1621,6 +1638,56 @@ class Ncr(models.Model):
             return bool(self[field])
         return bool(new_value)
 
+    def _check_concession(self, val, val_id, target):
+        """Require the concession record (rationale, approver, approval).
+
+        Shared by the concession-bearing dispositions
+        (conditional acceptance, return to stock) and by a rework NCR
+        closing on a conditional pass: the approver must be an NCR
+        Manager and differ from the decision maker.
+
+        :param val: field resolver (new values with stored fallback).
+        :param val_id: Many2one id resolver.
+        :param target: destination state key (for the error message).
+        :raises UserError: on the first missing or invalid item.
+        """
+        def need(field, label):
+            if not val(field):
+                raise UserError(
+                    _("Before %(target)s, fill in: %(label)s.",
+                      target=self._state_label(target), label=label)
+                )
+
+        need("concession_justification", _("Concession Justification"))
+        need("concession_approved_by", _("Concession Approved By"))
+        approver = (
+            self.env["res.users"].sudo().browse(
+                val_id("concession_approved_by")
+            )
+        )
+        if not approver.exists() or not approver.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        ):
+            raise UserError(
+                _(
+                    "Concession must be approved by an NCR Manager."
+                )
+            )
+        decider = val_id("decider_id") or self.env.user.id
+        if val_id("concession_approved_by") == decider:
+            raise UserError(
+                _(
+                    "The concession approver must differ from the "
+                    "decision maker (independence)."
+                )
+            )
+        if not val("customer_regulatory_ok"):
+            raise UserError(
+                _(
+                    "Concession requires confirming customer/regulatory approval."
+                )
+            )
+
     def _check_state_requirements(self, target, vals):
         """Validate required data for the target state.
 
@@ -1808,35 +1875,7 @@ class Ncr(models.Model):
                     )
                 self._check_split_quantities()
             elif decision in ("conditional_accept", "return_stock"):
-                need("concession_justification", _("Concession Justification"))
-                need("concession_approved_by", _("Concession Approved By"))
-                approver = (
-                    self.env["res.users"].sudo().browse(
-                        val_id("concession_approved_by")
-                    )
-                )
-                if not approver.exists() or not approver.has_group(
-                    "matiamobility_qc.group_ncr_manager"
-                ):
-                    raise UserError(
-                        _(
-                            "Concession must be approved by an NCR Manager."
-                        )
-                    )
-                decider = val_id("decider_id") or self.env.user.id
-                if val_id("concession_approved_by") == decider:
-                    raise UserError(
-                        _(
-                            "The concession approver must differ from the "
-                            "decision maker (independence)."
-                        )
-                    )
-                if not val("customer_regulatory_ok"):
-                    raise UserError(
-                        _(
-                            "Concession requires confirming customer/regulatory approval."
-                        )
-                    )
+                self._check_concession(val, val_id, target)
             if decision == "rework":
                 need("rework_instructions", _("Rework Instructions"))
                 need(
@@ -1898,7 +1937,9 @@ class Ncr(models.Model):
                             "the decision maker (independence)."
                         )
                     )
-                if val("rework_verdict") != "pass":
+                if val("rework_verdict") == "conditional":
+                    self._check_concession(val, val_id, target)
+                elif val("rework_verdict") != "pass":
                     raise UserError(
                         _(
                             "Re-verification did not pass: start a new "

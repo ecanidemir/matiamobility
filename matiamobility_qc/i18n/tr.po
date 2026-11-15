@@ -367,6 +367,11 @@ msgid "Conditional Acceptance (Concession)"
 msgstr "Şartlı Kabul (Taviz)"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_verdict__conditional
+msgid "Conditional Pass"
+msgstr "Şartlı Geçti"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__customer_regulatory_ok
 msgid "Confirmed: no customer contract or regulatory rule forbids concession (use-as-is)."
 msgstr "Teyit edildi: tavize müşteri sözleşmesi/mevzuat engeli yok (olduğu gibi kullanım)."
@@ -2564,8 +2569,8 @@ msgstr "Yeniden Doğrulama Hükmü"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verdict
-msgid "Outcome of the re-verification. Pass returns the quantity to stock; fail requires a new rework round or a new NCR."
-msgstr "Yeniden doğrulamanın sonucu. Geçti miktarı stoğa döndürür; kaldı yeni tamir turu veya yeni NCR gerektirir."
+msgid "Outcome of the re-verification. Pass returns the quantity to stock; conditional pass closes with a concession record; fail requires a new rework round or a new NCR."
+msgstr "Yeniden doğrulamanın sonucu. Geçti miktarı stoğa döndürür; şartlı geçti taviz kaydıyla kapanır; kaldı yeni tamir turu veya yeni NCR gerektirir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_round

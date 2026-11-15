@@ -208,6 +208,8 @@
                                 <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_adverse_effect" invisible="decision != 'rework'"/>
                                 <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="rework_verdict" invisible="decision != 'rework'"/>
+                                <field name="rework_verdict" nolabel="1" invisible="decision != 'rework'" readonly="1"/>
                             </group>
                             <separator string="Child NCRs" invisible="not child_ids"/>
                             <field name="child_ids" readonly="1" invisible="not child_ids">
@@ -238,6 +240,12 @@
                                 <field name="rework_round"/>
                                 <field name="rework_verified_by" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                                 <field name="rework_verify_date" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                            </group>
+                            <group col="4" invisible="rework_verdict != 'conditional'">
+                                <label for="concession_justification"/>
+                                <field name="concession_justification" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="concession_approved_by" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="customer_regulatory_ok" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                             </group>
                         </page>
                         <page string="Closure &amp; Traceability" invisible="state in ('draft', 'submitted')">

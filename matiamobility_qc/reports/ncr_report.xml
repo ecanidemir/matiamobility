@@ -76,9 +76,9 @@
                             <tr><td>Disposition</td><td><span t-field="doc.decision"/></td></tr>
                             <tr t-if="not doc.track_stock"><td>Stock Movement</td><td>None — part tracked inside parent NCR</td></tr>
                             <tr><td>Disposition Rationale</td><td><span t-field="doc.decision_note"/></td></tr>
-                            <tr t-if="doc.decision in ('conditional_accept', 'return_stock')"><td>Concession Justification</td><td><span t-field="doc.concession_justification"/></td></tr>
-                            <tr t-if="doc.decision in ('conditional_accept', 'return_stock')"><td>Concession Approved By</td><td><span t-field="doc.concession_approved_by"/></td></tr>
-                            <tr t-if="doc.decision in ('conditional_accept', 'return_stock') and doc.customer_regulatory_ok"><td>Customer / Regulatory Approval Confirmed</td><td>Confirmed</td></tr>
+                            <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td>Concession Justification</td><td><span t-field="doc.concession_justification"/></td></tr>
+                            <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td>Concession Approved By</td><td><span t-field="doc.concession_approved_by"/></td></tr>
+                            <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional') and doc.customer_regulatory_ok"><td>Customer / Regulatory Approval Confirmed</td><td>Confirmed</td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Rework Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Rework Adverse Effects</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
                             <tr t-if="doc.decision == 'rework' and doc.linked_mo_id"><td>Linked Manufacturing Order</td><td><span t-field="doc.linked_mo_id"/></td></tr>
