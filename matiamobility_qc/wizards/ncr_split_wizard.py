@@ -22,6 +22,14 @@ _SPLIT_ORDER = (
     "rework",
 )
 
+_SPLIT_QTY_FIELDS = (
+    "qty_return_stock",
+    "qty_conditional_accept",
+    "qty_scrap",
+    "qty_vendor_return",
+    "qty_rework",
+)
+
 
 class NcrSplitWizardLine(models.TransientModel):
     """One parent batch with per-decision split quantities."""
@@ -89,6 +97,94 @@ class NcrSplitWizardLine(models.TransientModel):
         default=0.0,
         help="Quantity of this batch going to rework.",
     )
+
+    def _clamp_split_qty(self, field_name):
+        """Trim the edited cell so the row never exceeds its batch.
+
+        Only the edited decision cell is corrected; the source batch,
+        product, lot, and unit are never touched here (an intermediate
+        value must never empty the row). A shortfall stays allowed:
+        the confirm guard still rejects it. Negative input is left
+        alone for the same confirm guard. Rows whose source batch is
+        gone are skipped: the confirm guard names them.
+
+        :param field_name: edited decision quantity field name.
+        :return: onchange warning dict, or None when nothing trimmed.
+        """
+        for rec in self:
+            source = rec.source_line_id
+            if not source.exists():
+                continue
+            quantities = [rec[fname] or 0.0 for fname in _SPLIT_QTY_FIELDS]
+            if any(qty < 0 for qty in quantities):
+                continue
+            batch = rec.line_qty or 0.0
+            rounding = rec.uom_id.rounding or 0.01
+            if (
+                float_compare(
+                    sum(quantities), batch, precision_rounding=rounding
+                )
+                <= 0
+            ):
+                continue
+            entered = rec[field_name] or 0.0
+            others = sum(quantities) - entered
+            kept = max(batch - others, 0.0)
+            rec[field_name] = kept
+            return {
+                "warning": {
+                    "title": _("Split quantity trimmed"),
+                    "message": _(
+                        "Batch %(product)s holds %(batch)s; you entered "
+                        "%(entered)s, so this cell was reduced to %(kept)s.",
+                        product=rec.product_id.display_name,
+                        batch=batch,
+                        entered=entered,
+                        kept=kept,
+                    ),
+                }
+            }
+        return None
+
+    @api.onchange("qty_return_stock")
+    def _onchange_qty_return_stock(self):
+        """Trim return-to-stock so the row never exceeds its batch.
+
+        :return: onchange warning dict, or None when nothing trimmed.
+        """
+        return self._clamp_split_qty("qty_return_stock")
+
+    @api.onchange("qty_conditional_accept")
+    def _onchange_qty_conditional_accept(self):
+        """Trim concession so the row never exceeds its batch.
+
+        :return: onchange warning dict, or None when nothing trimmed.
+        """
+        return self._clamp_split_qty("qty_conditional_accept")
+
+    @api.onchange("qty_scrap")
+    def _onchange_qty_scrap(self):
+        """Trim scrap so the row never exceeds its batch.
+
+        :return: onchange warning dict, or None when nothing trimmed.
+        """
+        return self._clamp_split_qty("qty_scrap")
+
+    @api.onchange("qty_vendor_return")
+    def _onchange_qty_vendor_return(self):
+        """Trim vendor return so the row never exceeds its batch.
+
+        :return: onchange warning dict, or None when nothing trimmed.
+        """
+        return self._clamp_split_qty("qty_vendor_return")
+
+    @api.onchange("qty_rework")
+    def _onchange_qty_rework(self):
+        """Trim rework so the row never exceeds its batch.
+
+        :return: onchange warning dict, or None when nothing trimmed.
+        """
+        return self._clamp_split_qty("qty_rework")
 
 
 class NcrSplitWizard(models.TransientModel):
@@ -204,7 +300,15 @@ class NcrSplitWizard(models.TransientModel):
         distribution = {}
         for wizard_line in self.line_ids:
             source = wizard_line.source_line_id
-            if not source.exists() or source.ncr_id != parent:
+            if not source.exists():
+                raise UserError(
+                    _(
+                        "A split row lost its source batch (the NCR batches "
+                        "changed after this wizard opened); close the "
+                        "wizard and open it again."
+                    )
+                )
+            if source.ncr_id != parent:
                 raise UserError(
                     _(
                         "Split rows must come from %(ncr)s.",

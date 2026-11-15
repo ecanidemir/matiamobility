@@ -4889,3 +4889,21 @@ msgstr "Kriter: ... / Ölçülen: ... / Sonuç: ..."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
 msgid "Why split this way: ..."
 msgstr "Neden böyle bölündü: ..."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:0
+msgid "Split quantity trimmed"
+msgstr "Bölme miktarı kırpıldı"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:0
+msgid "Batch %(product)s holds %(batch)s; you entered %(entered)s, so this cell was reduced to %(kept)s."
+msgstr "Parti %(product)s: %(batch)s var; %(entered)s girdiniz, bu hücre %(kept)s değerine indirildi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:0
+msgid "A split row lost its source batch (the NCR batches changed after this wizard opened); close the wizard and open it again."
+msgstr "Bir bölme satırı kaynak partisini kaybetti (bu sihirbaz açıldıktan sonra NCR partileri değişti); sihirbazı kapatıp yeniden açın."
