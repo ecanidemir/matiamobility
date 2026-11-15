@@ -136,6 +136,11 @@ msgid "Affected customers, batches, and quantities (mandatory when delivered pro
 msgstr "Etkilenen müşteriler, partiler ve miktarlar (teslim edilmiş ürün etkilendiyse zorunlu)."
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Archived"
+msgstr "Arşivlenmiş"
+
+#. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid ""
 "Attach photos, measurements, and test files here: the decision maker reviews"

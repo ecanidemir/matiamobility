@@ -379,6 +379,7 @@
                 <filter string="Repair" name="rework" domain="[('decision', '=', 'rework')]"/>
                 <filter string="Conditional Acceptance" name="conditional" domain="[('decision', '=', 'conditional_accept')]"/>
                 <filter string="Split into Child NCRs" name="split" domain="[('decision', '=', 'split')]"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
                 <separator/>
                 <group>
                     <filter string="Status" name="state" context="{'group_by': 'state'}"/>
