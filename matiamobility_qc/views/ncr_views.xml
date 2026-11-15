@@ -104,7 +104,7 @@
                             <group>
                                 <field name="defect_description" required="1" readonly="state != 'draft'"/>
                                 <field name="corrective_proposal_preset" readonly="state != 'draft'"/>
-                                <field name="corrective_proposal" readonly="state != 'draft'"/>
+                                <field name="corrective_proposal" placeholder="Reason: ... / Expected result: ..." readonly="state != 'draft'"/>
                             </group>
                             <separator string="Affected Batches"/>
                             <field name="line_ids" readonly="state != 'draft'">
@@ -218,7 +218,7 @@
                                 <label for="rework_adverse_effect_preset" invisible="decision != 'rework'"/>
                                 <field name="rework_adverse_effect_preset" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_adverse_effect" invisible="decision != 'rework'"/>
-                                <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" placeholder="Affected feature: ... / Why it matters: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_verdict" invisible="decision != 'rework'"/>
                                 <field name="rework_verdict" nolabel="1" invisible="decision != 'rework'" readonly="1"/>
                             </group>

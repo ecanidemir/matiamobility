@@ -32,9 +32,10 @@
                         <p><span t-field="doc.spec_not_met"/></p>
                         <h4>Nonconformity Description</h4>
                         <div><span t-field="doc.defect_description"/></div>
-                        <t t-if="doc.corrective_proposal">
+                        <t t-if="doc.corrective_proposal_preset or doc.corrective_proposal">
                             <h4>Reporter Suggestion</h4>
-                            <p><span t-field="doc.corrective_proposal"/></p>
+                            <p t-if="doc.corrective_proposal_preset"><span t-field="doc.corrective_proposal_preset"/></p>
+                            <p t-if="doc.corrective_proposal"><span t-field="doc.corrective_proposal"/></p>
                         </t>
                         <h4>Affected Batches</h4>
                         <table class="table table-sm">
@@ -81,6 +82,7 @@
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td>Concession Approved By</td><td><span t-field="doc.concession_approved_by"/></td></tr>
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional') and doc.customer_regulatory_ok"><td>Customer / Regulatory Approval Confirmed</td><td>Confirmed</td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Rework Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
+                            <tr t-if="doc.decision == 'rework' and doc.rework_adverse_effect_preset"><td>Adverse Effect Type</td><td><span t-field="doc.rework_adverse_effect_preset"/></td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Rework Adverse Effects</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
                             <tr t-if="doc.decision == 'rework' and doc.linked_mo_id"><td>Linked Manufacturing Order</td><td><span t-field="doc.linked_mo_id"/></td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Re-Verification Findings</td><td><span t-field="doc.rework_verification"/></td></tr>

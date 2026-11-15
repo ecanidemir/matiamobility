@@ -236,22 +236,21 @@ class Ncr(models.Model):
     )
     corrective_proposal = fields.Text(
         string="Reporter Suggestion",
-        help="Reporter's suggested handling (non-binding). Pick a preset "
-        "above for the common suggestions, or write a custom one below.",
+        help="Reporter's suggested handling (non-binding). Pick the type "
+        "above, then write why it fits in this note.",
     )
     corrective_proposal_preset = fields.Selection(
-        string="Reporter Suggestion Preset",
+        string="Reporter Suggestion Type",
         selection=[
-            ("scrap", "Suggest Scrap"),
-            ("rework", "Suggest Rework"),
-            ("return_vendor", "Suggest Vendor Return"),
-            ("return_stock", "Suggest Return to Stock"),
-            ("conditional", "Suggest Concession"),
-            ("investigate", "Suggest Investigation"),
-            ("custom", "Custom (write below)"),
+            ("scrap", "Scrap"),
+            ("rework", "Rework"),
+            ("return_vendor", "Vendor Return"),
+            ("return_stock", "Return to Stock"),
+            ("conditional", "Concession"),
+            ("investigate", "Investigation"),
         ],
-        help="One-tap preset: fills the suggestion below when it is "
-        "empty; refine it freely, or pick Custom to write from scratch.",
+        help="What kind of handling the reporter suggests. The choice never "
+        "fills the note below; write the reason in Reporter Suggestion.",
     )
     line_ids = fields.One2many(
         string="Affected Batches",
@@ -479,20 +478,19 @@ class Ncr(models.Model):
     rework_adverse_effect = fields.Text(
         string="Rework Adverse Effects",
         help="Potential adverse effects of the rework on safety, "
-        "performance, or compliance (ISO 13485 §8.3.4). Pick a preset "
-        "above for the common cases, or describe a custom effect below.",
+        "performance, or compliance (ISO 13485 §8.3.4). Pick the type "
+        "above, then describe the effect here.",
     )
     rework_adverse_effect_preset = fields.Selection(
-        string="Adverse Effect Preset",
+        string="Adverse Effect Type",
         selection=[
             ("none", "No Adverse Effect"),
             ("cosmetic", "Cosmetic Only"),
             ("dimensional", "Within Tolerance"),
             ("limited", "Reduced Life (restricted)"),
-            ("custom", "Custom (describe below)"),
         ],
-        help="One-tap preset: fills the adverse effects below when they "
-        "are empty; refine them freely, or pick Custom to write from scratch.",
+        help="What kind of effect the rework may have. The choice never "
+        "fills the note below; describe the effect in Rework Adverse Effects.",
     )
     rework_verification = fields.Text(
         string="Re-Verification Findings",
@@ -2382,108 +2380,6 @@ class Ncr(models.Model):
         """
         if self.advisory_required:
             self.advisory_no_reason = False
-
-    @api.onchange("corrective_proposal_preset")
-    def _onchange_corrective_proposal_preset(self):
-        """Fill the reporter suggestion from the picked preset (once).
-
-        One-tap filling: the preset writes its canonical sentence only
-        when the suggestion is still empty, so a hand-written note is
-        never overwritten. Picking Custom leaves the text untouched.
-
-        :return: None (updates the form values).
-        """
-        preset = self.corrective_proposal_preset
-        if (
-            preset
-            and preset != "custom"
-            and not (self.corrective_proposal or "").strip()
-        ):
-            self.corrective_proposal = self._corrective_proposal_preset_text(
-                preset
-            )
-
-    def _corrective_proposal_preset_text(self, preset):
-        """Return the canonical suggestion sentence for a preset key.
-
-        Localized in the form language, so a Turkish reporter gets
-        Turkish text (stored data follows the writer's language, like
-        every other note in this module).
-
-        :param preset: preset selection key.
-        :return: canonical sentence, or False for Custom/unknown keys.
-        """
-        self.ensure_one()
-        return {
-            "scrap": self.env._(
-                "Suggested handling: scrap the affected batch."
-            ),
-            "rework": self.env._(
-                "Suggested handling: rework the affected batch."
-            ),
-            "return_vendor": self.env._(
-                "Suggested handling: return the affected batch to the vendor."
-            ),
-            "return_stock": self.env._(
-                "Suggested handling: return the affected batch to stock "
-                "after verification."
-            ),
-            "conditional": self.env._(
-                "Suggested handling: accept the affected batch under concession."
-            ),
-            "investigate": self.env._(
-                "Suggested handling: investigate further before deciding."
-            ),
-        }.get(preset, False)
-
-    @api.onchange("rework_adverse_effect_preset")
-    def _onchange_rework_adverse_effect_preset(self):
-        """Fill the adverse effects from the picked preset (once).
-
-        Same once-only rule as the reporter suggestion above: a preset
-        never overwrites hand-written text. Custom leaves the text
-        untouched for a free description.
-
-        :return: None (updates the form values).
-        """
-        preset = self.rework_adverse_effect_preset
-        if (
-            preset
-            and preset != "custom"
-            and not (self.rework_adverse_effect or "").strip()
-        ):
-            self.rework_adverse_effect = self._adverse_effect_preset_text(
-                preset
-            )
-
-    def _adverse_effect_preset_text(self, preset):
-        """Return the canonical adverse-effect sentence for a preset key.
-
-        Localized in the form language (same rule as the suggestion
-        presets above).
-
-        :param preset: preset selection key.
-        :return: canonical sentence, or False for Custom/unknown keys.
-        """
-        self.ensure_one()
-        return {
-            "none": self.env._(
-                "No adverse effect: the rework restores the drawing "
-                "condition; safety, performance, and compliance are unaffected."
-            ),
-            "cosmetic": self.env._(
-                "Cosmetic effect only (surface/finish): function, safety, "
-                "and performance are unaffected."
-            ),
-            "dimensional": self.env._(
-                "Dimensional change stays within the drawing tolerance; "
-                "fit, function, and safety are unaffected."
-            ),
-            "limited": self.env._(
-                "Remaining life is reduced: use is restricted as described "
-                "in the rework instructions; concession approval is required."
-            ),
-        }.get(preset, False)
 
     # -- Metrics --------------------------------------------------------------------
     def _compute_attachments(self):
