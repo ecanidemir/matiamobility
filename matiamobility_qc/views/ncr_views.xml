@@ -93,7 +93,7 @@
                                  _check_state_requirements) as the RPC
                                  fallback, naming one item per error. -->
                             <group>
-                                <field name="spec_not_met" required="1" readonly="state != 'draft'"/>
+                                <field name="spec_not_met" placeholder="Drawing §... / paragraph ... : unmet requirement ..." required="1" readonly="state != 'draft'"/>
                             </group>
                             <group>
                                 <field name="requirement_category_ids" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" required="1" readonly="state != 'draft'"/>
@@ -104,7 +104,7 @@
                             <group>
                                 <field name="defect_description" required="1" readonly="state != 'draft'"/>
                                 <field name="corrective_proposal_preset" readonly="state != 'draft'"/>
-                                <field name="corrective_proposal" placeholder="Reason: ... / Expected result: ..." readonly="state != 'draft'"/>
+                                <field name="corrective_proposal" placeholder="I suggest ... because ... / Expected outcome: ..." readonly="state != 'draft'"/>
                             </group>
                             <separator string="Affected Batches"/>
                             <field name="line_ids" readonly="state != 'draft'">

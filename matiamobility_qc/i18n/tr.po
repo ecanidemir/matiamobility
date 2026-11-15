@@ -4786,8 +4786,13 @@ msgstr "Olgular: ... / Değerlendirilen seçenekler: ... / Bu kararın nedeni: .
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Reason: ... / Expected result: ..."
-msgstr "Gerekçe: ... / Beklenen sonuç: ..."
+msgid "Drawing §... / paragraph ... : unmet requirement ..."
+msgstr "Çizim §... / paragraf ... : karşılanmayan şart ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "I suggest ... because ... / Expected outcome: ..."
+msgstr "Önerim ... çünkü ... / Beklenen sonuç: ..."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
