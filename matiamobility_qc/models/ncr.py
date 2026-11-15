@@ -227,6 +227,23 @@ class Ncr(models.Model):
         help="Whether this NCR holds more than one unit in total and can "
         "be split by decision. Technical view aid; never stored.",
     )
+    execution_status = fields.Selection(
+        string="Execution Status",
+        selection=[
+            ("awaiting_repair", "Awaiting Repair"),
+            ("in_repair", "In Repair"),
+            ("awaiting_verification", "Awaiting Verification"),
+            ("ready_to_close", "Ready to Close"),
+            ("in_execution", "In Execution"),
+        ],
+        compute="_compute_execution_status",
+        store=True,
+        readonly=True,
+        help="Read-only execution badge derived from the decision, the "
+        "repair jobs, and the re-verification. Empty before the decision "
+        "is recorded and after closing or cancellation; it never changes "
+        "the flow.",
+    )
     defect_description = fields.Text(
         string="Nonconformity Description",
         help="Objective description of the deviation plus the reporter's proposal. "
@@ -808,6 +825,50 @@ class Ncr(models.Model):
         for rec in self:
             total = sum(rec.line_ids.mapped("product_uom_qty"))
             rec.x_splittable = total > 1
+
+    @api.depends(
+        "state",
+        "decision",
+        "rework_job_ids.state",
+        "rework_verification",
+        "rework_verified_by",
+        "rework_verify_date",
+        "rework_verdict",
+    )
+    def _compute_execution_status(self):
+        """Derive the read-only execution badge (visibility only).
+
+        No state, transition, or gate changes: decided repair NCRs show
+        where the work stands (awaiting repair, in repair, awaiting
+        verification, ready to close), other decisions show in execution,
+        and every other lifecycle stage shows nothing (the statusbar
+        already tells it).
+
+        :return: None (writes computed field).
+        """
+        for rec in self:
+            if rec.state != "decided" or not rec.decision:
+                rec.execution_status = False
+                continue
+            if rec.decision != "rework":
+                rec.execution_status = "in_execution"
+                continue
+            jobs = rec.rework_job_ids
+            if any(job.state in ("open", "in_progress") for job in jobs):
+                rec.execution_status = "in_repair"
+                continue
+            if (
+                rec.rework_verdict in ("pass", "conditional")
+                and rec.rework_verification
+                and rec.rework_verified_by
+                and rec.rework_verify_date
+            ):
+                rec.execution_status = "ready_to_close"
+                continue
+            if jobs:
+                rec.execution_status = "awaiting_verification"
+                continue
+            rec.execution_status = "awaiting_repair"
 
     @api.model
     def _derive_source_location_id(self, warehouse, line_cmds):

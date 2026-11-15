@@ -11,6 +11,7 @@
                 <field name="severity" decoration-danger="severity == 'critical'" decoration-warning="severity == 'major'"/>
                 <field name="state" decoration-info="state == 'submitted'" decoration-success="state == 'closed'" decoration-muted="state == 'cancelled'"/>
                 <field name="decision"/>
+                <field name="execution_status" decoration-warning="execution_status in ('awaiting_repair', 'awaiting_verification')" decoration-info="execution_status in ('in_repair', 'in_execution')" decoration-success="execution_status == 'ready_to_close'"/>
                 <field name="warehouse_id"/>
                 <field name="reporter_id"/>
                 <field name="days_open"/>
@@ -45,6 +46,7 @@
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>
+                    <field name="execution_status" readonly="1" invisible="not execution_status"/>
                 </header>
                 <sheet>
                     <field name="x_is_ncr_manager" invisible="1"/>
@@ -227,15 +229,6 @@
                             <group col="4">
                                 <label for="risk_level" class="matia-ncr-required"/>
                                 <field name="risk_level" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="investigation_required"/>
-                                <field name="investigation_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="investigation_note" invisible="not investigation_required" class="matia-ncr-required"/>
-                                <field name="investigation_note" nolabel="1" invisible="not investigation_required" placeholder="Method: ... / Finding: ... / Root cause: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="regulatory_reporting"/>
-                                <field name="regulatory_reporting" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="regulatory_ref" invisible="not regulatory_reporting" class="matia-ncr-required"/>
-                                <field name="regulatory_ref" nolabel="1" invisible="not regulatory_reporting" placeholder="Filing: ... / Date: ... / Authority: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <group col="4">
                                 <label for="risk_assessment" class="matia-ncr-required"/>
@@ -279,6 +272,25 @@
                                     <field name="state"/>
                                 </list>
                             </field>
+                            <!-- Side-topic blocks, moved whole from the top of
+                                 this tab (same relative order, conditions and
+                                 texts byte-identical); decision core and
+                                 risk/scope texts stay above. -->
+                            <group col="4">
+                                <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                            </group>
+                            <group col="4">
+                                <label for="investigation_required"/>
+                                <field name="investigation_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="investigation_note" invisible="not investigation_required" class="matia-ncr-required"/>
+                                <field name="investigation_note" nolabel="1" invisible="not investigation_required" placeholder="Method: ... / Finding: ... / Root cause: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                            </group>
+                            <group col="4">
+                                <label for="regulatory_reporting"/>
+                                <field name="regulatory_reporting" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="regulatory_ref" invisible="not regulatory_reporting" class="matia-ncr-required"/>
+                                <field name="regulatory_ref" nolabel="1" invisible="not regulatory_reporting" placeholder="Filing: ... / Date: ... / Authority: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                            </group>
                         </page>
                         <page string="Repair" invisible="decision != 'rework' or state == 'draft'">
                             <group>
@@ -350,6 +362,7 @@
                 <field name="warehouse_id"/>
                 <field name="state"/>
                 <field name="decision"/>
+                <field name="execution_status"/>
                 <field name="severity"/>
                 <field name="requirement_category_ids"/>
                 <field name="plan_id"/>
@@ -370,6 +383,7 @@
                 <group>
                     <filter string="Status" name="state" context="{'group_by': 'state'}"/>
                     <filter string="Decision Result" name="decision" context="{'group_by': 'decision'}"/>
+                    <filter string="Execution Status" name="execution" context="{'group_by': 'execution_status'}"/>
                     <filter string="Severity" name="severity" context="{'group_by': 'severity'}"/>
                     <filter string="Detection Stage" name="gb_stage" context="{'group_by': 'detected_at_location'}"/>
                     <filter string="Source" name="gb_source" context="{'group_by': 'source_type'}"/>

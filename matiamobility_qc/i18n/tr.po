@@ -157,6 +157,46 @@ msgid "Awaiting Decision"
 msgstr "Karar Bekleyen"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__awaiting_repair
+msgid "Awaiting Repair"
+msgstr "Tamir Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__awaiting_verification
+msgid "Awaiting Verification"
+msgstr "Doğrulama Bekliyor"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__execution_status
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
+msgid "Execution Status"
+msgstr "Yürütme Durumu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__execution_status
+msgid "Read-only execution badge derived from the decision, the repair jobs, and the re-verification. Empty before the decision is recorded and after closing or cancellation; it never changes the flow."
+msgstr "Karar, tamir işleri ve yeniden doğrulamadan türetilen salt okunur yürütme rozeti. Karar kaydedilmeden önce ve kapatma veya iptal sonrasında boştur; akışı asla değiştirmez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__in_execution
+msgid "In Execution"
+msgstr "Uygulamada"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__in_repair
+msgid "In Repair"
+msgstr "Tamirde"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__ready_to_close
+msgid "Ready to Close"
+msgstr "Kapanışa Hazır"
+
+#. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Batches"
 msgstr "Partiler"
