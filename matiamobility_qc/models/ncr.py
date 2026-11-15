@@ -1906,14 +1906,23 @@ class Ncr(models.Model):
         self.ensure_one()
 
         def val(field):
-            """Resolve a field from new values or the stored record."""
+            """Resolve a field from new values or the stored record.
+
+            Many2one resolves to its id (``False`` when empty), exactly
+            as before; x2many resolves to the recordset so multi-record
+            links (e.g. several child NCRs) stay truthy instead of
+            raising ``Expected singleton``.
+
+            :param field: field name to resolve.
+            :return: new value, record id, recordset, or scalar.
+            """
             if field in vals:
                 return vals[field]
             current = self[field]
             if isinstance(current, models.Model):
-                if field == "line_ids":
-                    return current
-                return current.id or False
+                if self._fields[field].type == "many2one":
+                    return current.id or False
+                return current
             return current
 
         def val_id(field):
