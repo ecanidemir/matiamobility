@@ -2578,8 +2578,8 @@ msgstr "Uygunsuz ürünün neden tamir edilmeden kullanılabileceği (taviz). Ş
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__concession_approved_by
-msgid "Manager approving the concession. Must be an NCR Manager."
-msgstr "Tavizi onaylayan yönetici. NCR Yöneticisi olmalı."
+msgid "Manager approving the concession. Must be an NCR Manager. Set by the Approve Concession button, never typed by hand."
+msgstr "Tavizi onaylayan yönetici. NCR Yöneticisi olmalı. Tavizi Onayla butonuyla atanır, elle yazılmaz."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_instructions
@@ -4948,3 +4948,44 @@ msgstr "Tümünü Doldur"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
 msgid "Reset"
 msgstr "Sıfırla"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Approve Concession"
+msgstr "Tavizi Onayla"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Concession approval can only be set by the Approve Concession button."
+msgstr "Taviz onayı yalnızca Tavizi Onayla butonuyla verilebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only the NCR Manager group can approve the concession on %(ncr)s."
+msgstr "Taviz onayını %(ncr)s kaydında yalnızca NCR Yöneticisi grubu verebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Concession approval is only possible while %(ncr)s is under review or decided (current: %(state)s)."
+msgstr "%(ncr)s kaydında taviz onayı yalnızca inceleme veya karar aşamasındayken verilebilir (mevcut: %(state)s)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Concession approval needs a concession decision first (conditional acceptance, return to stock, or a conditional rework pass)."
+msgstr "Taviz onayı için önce taviz kararı gerekir (şartlı kabul, stoğa iade veya şartlı tamir geçmesi)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The decision of %(ncr)s is already recorded; the concession approval cannot change afterwards."
+msgstr "%(ncr)s kaydında karar zaten yazıldı; taviz onayı sonradan değiştirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Concession approved by %(user)s."
+msgstr "%(user)s tavizi onayladı."

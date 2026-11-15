@@ -253,7 +253,8 @@
                                 <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
                                 <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="concession_approved_by" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="concession_approved_by" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="concession_approved_by" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="1"/>
+                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
                                 <label for="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
                                 <field name="customer_regulatory_ok" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_instructions" invisible="decision != 'rework'" class="matia-ncr-required"/>
@@ -307,7 +308,8 @@
                                 <label for="concession_justification" class="matia-ncr-required"/>
                                 <field name="concession_justification" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                                 <label for="concession_approved_by" class="matia-ncr-required"/>
-                                <field name="concession_approved_by" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="concession_approved_by" nolabel="1" readonly="1"/>
+                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager"/>
                                 <label for="customer_regulatory_ok" class="matia-ncr-required"/>
                                 <field name="customer_regulatory_ok" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                             </group>

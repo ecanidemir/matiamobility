@@ -461,7 +461,9 @@ class Ncr(models.Model):
     concession_approved_by = fields.Many2one(
         string="Concession Approved By",
         comodel_name="res.users",
-        help="Manager approving the concession. Must be an NCR Manager.",
+        readonly=True,
+        help="Manager approving the concession. Must be an NCR Manager. "
+        "Set by the Approve Concession button, never typed by hand.",
     )
     customer_regulatory_ok = fields.Boolean(
         string="Customer / Regulatory Approval Confirmed",
@@ -1548,6 +1550,19 @@ class Ncr(models.Model):
             raise UserError(
                 _("Stock tracking cannot be changed by hand.")
             )
+        if "concession_approved_by" in vals:
+            if not (
+                self.env.context.get("ncr_concession_approve")
+                and self.env.user.has_group(
+                    "matiamobility_qc.group_ncr_manager"
+                )
+            ):
+                raise UserError(
+                    _(
+                        "Concession approval can only be set by the "
+                        "Approve Concession button."
+                    )
+                )
         if set(vals) & {"plan_id", "plan_version"} and not self.env.context.get(
             "ncr_sync_plan"
         ):
@@ -2594,6 +2609,77 @@ class Ncr(models.Model):
                     error=exc,
                 )
             )
+
+    def action_approve_concession(self):
+        """Stamp the concession approval with the clicking manager.
+
+        The approver is the button presser, never a typed name: the
+        stamp always equals the current user. Independence (the
+        approver differs from the decision maker) is enforced at
+        decide/close time by :meth:`_check_concession`, so an
+        approver cannot later record the decision, and a decider
+        cannot re-stamp afterwards.
+
+        :return: True.
+        :raises UserError: when the caller is not a manager, the
+            state is not submitted/decided, or no concession path
+            is active.
+        """
+        self.ensure_one()
+        if not self.env.user.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        ):
+            raise UserError(
+                _(
+                    "Only the NCR Manager group can approve the "
+                    "concession on %(ncr)s.",
+                    ncr=self.name,
+                )
+            )
+        if self.state not in ("submitted", "decided"):
+            raise UserError(
+                _(
+                    "Concession approval is only possible while %(ncr)s "
+                    "is under review or decided (current: %(state)s).",
+                    ncr=self.name,
+                    state=self._state_label(self.state),
+                )
+            )
+        if not (
+            self.decision in ("conditional_accept", "return_stock")
+            or (
+                self.decision == "rework"
+                and self.rework_verdict == "conditional"
+            )
+        ):
+            raise UserError(
+                _(
+                    "Concession approval needs a concession decision "
+                    "first (conditional acceptance, return to stock, "
+                    "or a conditional rework pass)."
+                )
+            )
+        if self.state == "decided" and not (
+            self.decision == "rework"
+            and self.rework_verdict == "conditional"
+        ):
+            raise UserError(
+                _(
+                    "The decision of %(ncr)s is already recorded; the "
+                    "concession approval cannot change afterwards.",
+                    ncr=self.name,
+                )
+            )
+        self.with_context(ncr_concession_approve=True).write(
+            {"concession_approved_by": self.env.user.id}
+        )
+        self.message_post(
+            body=_(
+                "Concession approved by %(user)s.",
+                user=self.env.user.display_name,
+            )
+        )
+        return True
 
     def action_decide(self):
         """Record the decision and move to decided (manager only).
