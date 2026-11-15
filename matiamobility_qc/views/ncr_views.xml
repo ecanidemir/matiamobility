@@ -63,7 +63,8 @@
                             <field name="report_date" readonly="state != 'draft'"/>
                             <field name="submitted_by"/>
                             <field name="submit_date"/>
-                            <field name="detected_at_location" readonly="state != 'draft'"/>
+                            <label for="detected_at_location" class="matia-ncr-required"/>
+                            <field name="detected_at_location" nolabel="1" readonly="state != 'draft'"/>
                             <label for="severity" class="matia-ncr-required"/>
                             <field name="severity" nolabel="1" readonly="state != 'draft'"/>
                         </group>
@@ -72,7 +73,7 @@
                             <field name="picking_id"/>
                             <field name="production_id"/>
                             <field name="qc_check_id"/>
-                            <label for="supplier_related" class="matia-ncr-required"/>
+                            <label for="supplier_related"/>
                             <field name="supplier_related" nolabel="1" readonly="state != 'draft'"/>
                             <label for="vendor_id" invisible="not supplier_related" class="matia-ncr-required"/>
                             <field name="vendor_id" nolabel="1" invisible="not supplier_related" readonly="state != 'draft'"/>
