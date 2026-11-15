@@ -1,6 +1,6 @@
 {
     "name": "Matia QC (Quality Control & NCR)",
-    "version": "19.0.1.3.62",
+    "version": "19.0.1.3.63",
     "category": "Matia",
     "summary": "ISO 13485 quality control: inspection plans, checks, NCR lifecycle.",
     "description": """

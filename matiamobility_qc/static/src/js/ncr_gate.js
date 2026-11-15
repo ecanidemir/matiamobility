@@ -1,0 +1,390 @@
+import { onMounted, onPatched } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { FormController } from "@web/views/form/form_controller";
+import { formView } from "@web/views/form/form_view";
+
+// Phase-gate red marks for the NCR form (visual only, never blocking).
+//
+// Clicking Submit for Review / Record Decision / Close with missing gate data
+// used to show only the server UserError (which names the first missing item)
+// with no red on the form. This controller paints every missing gate field
+// with the core `o_field_invalid` class (the same class the web client puts
+// on invalid required fields, e.g. the Inspection Plan page), then lets the
+// button run: enforcement stays server-side in `ncr.py`
+// `_check_state_requirements`, so Save is never blocked by this file (the
+// three gate buttons keep blocking with their named messages).
+//
+// The check mirrors the server gate at header level only: batch-line lot
+// tracking is NOT evaluated here (the product's tracking flag is not in the
+// client record) and stock/execution shortfalls have no form field to paint;
+// the server still enforces both and names them. If anything below fails to
+// read, the marks are skipped and the form keeps working: visuals never break
+// the record.
+const GATE_BY_BUTTON = {
+    action_submit: "submitted",
+    action_decide: "decided",
+    action_close: "closed",
+};
+
+const SOURCE_STATE = {
+    submitted: "draft",
+    decided: "submitted",
+    closed: "decided",
+};
+
+// Every field this file may paint (clearing is scoped to this set, so core
+// marks on other fields are never touched).
+const MANAGED_FIELDS = [
+    "line_ids",
+    "defect_description",
+    "spec_not_met",
+    "requirement_category_ids",
+    "severity",
+    "vendor_id",
+    "supplier_related",
+    "decision",
+    "decision_note",
+    "risk_assessment",
+    "risk_level",
+    "scope_note",
+    "distributed_affected",
+    "distributed_impact",
+    "advisory_required",
+    "advisory_ref",
+    "advisory_no_reason",
+    "customer_notification_required",
+    "customer_notify_date",
+    "investigation_required",
+    "investigation_note",
+    "supplier_notified",
+    "supplier_notify_date",
+    "external_party_note",
+    "regulatory_reporting",
+    "regulatory_ref",
+    "containment_actions",
+    "concession_justification",
+    "concession_approved_by",
+    "customer_regulatory_ok",
+    "rework_instructions",
+    "rework_adverse_effect",
+    "rework_verification",
+    "rework_verified_by",
+    "rework_verify_date",
+    "rework_verdict",
+];
+
+function countX2many(value) {
+    if (!value) {
+        return 0;
+    }
+    if (Array.isArray(value.records)) {
+        return value.records.length;
+    }
+    if (Array.isArray(value.currentIds)) {
+        return value.currentIds.length;
+    }
+    if (typeof value.count === "number") {
+        return value.count;
+    }
+    if (Array.isArray(value)) {
+        return value.length;
+    }
+    return 0;
+}
+
+function x2manyRecords(value) {
+    if (!value) {
+        return [];
+    }
+    if (Array.isArray(value.records)) {
+        return value.records;
+    }
+    return [];
+}
+
+function isBlank(value) {
+    return !value || !String(value).trim();
+}
+
+function isHtmlBlank(value) {
+    if (!value) {
+        return true;
+    }
+    const text = String(value)
+        .replace(/<[^>]*>/g, "")
+        .replace(/&nbsp;|\u00a0/g, " ")
+        .trim();
+    return !text;
+}
+
+function refId(ref) {
+    if (!ref) {
+        return false;
+    }
+    if (Array.isArray(ref)) {
+        return ref[0] || false;
+    }
+    if (typeof ref === "object") {
+        return ref.id || false;
+    }
+    return ref;
+}
+
+function missingForSubmit(data) {
+    const missing = [];
+    const records = x2manyRecords(data.line_ids);
+    let linesBad = records.length === 0;
+    const seenProducts = new Set();
+    for (const record of records) {
+        const line = (record && record.data) || {};
+        if (!line.product_id || !line.product_uom_qty || !line.origin_location_id) {
+            linesBad = true;
+        }
+        const pid = refId(line.product_id);
+        if (pid) {
+            seenProducts.add(pid);
+        }
+    }
+    if (linesBad || seenProducts.size > 1) {
+        missing.push("line_ids");
+    }
+    if (isHtmlBlank(data.defect_description)) {
+        missing.push("defect_description");
+    }
+    if (isBlank(data.spec_not_met)) {
+        missing.push("spec_not_met");
+    }
+    if (countX2many(data.requirement_category_ids) === 0) {
+        missing.push("requirement_category_ids");
+    }
+    if (!data.severity) {
+        missing.push("severity");
+    }
+    if (data.supplier_related && !data.vendor_id) {
+        missing.push("vendor_id");
+    } else if (!data.supplier_related && data.vendor_id) {
+        missing.push("vendor_id", "supplier_related");
+    }
+    return missing;
+}
+
+function missingForDecide(data) {
+    const missing = [];
+    if (!data.decision) {
+        missing.push("decision");
+    }
+    if (isBlank(data.decision_note)) {
+        missing.push("decision_note");
+    }
+    if (isBlank(data.risk_assessment)) {
+        missing.push("risk_assessment");
+    }
+    if (!data.risk_level) {
+        missing.push("risk_level");
+    }
+    if (isBlank(data.scope_note)) {
+        missing.push("scope_note");
+    }
+    if (data.distributed_affected) {
+        if (isBlank(data.distributed_impact)) {
+            missing.push("distributed_impact");
+        }
+        if (data.advisory_required) {
+            if (isBlank(data.advisory_ref)) {
+                missing.push("advisory_ref");
+            }
+        } else if (isBlank(data.advisory_no_reason)) {
+            missing.push("advisory_no_reason");
+        }
+    }
+    if (data.customer_notification_required && !data.distributed_affected) {
+        missing.push("customer_notification_required", "distributed_affected");
+    }
+    if (data.customer_notification_required && !data.customer_notify_date) {
+        missing.push("customer_notify_date");
+    }
+    if (data.investigation_required && isBlank(data.investigation_note)) {
+        missing.push("investigation_note");
+    }
+    if (data.supplier_notified) {
+        if (!data.supplier_notify_date) {
+            missing.push("supplier_notify_date");
+        }
+        if (isBlank(data.external_party_note)) {
+            missing.push("external_party_note");
+        }
+    }
+    if (data.regulatory_reporting && isBlank(data.regulatory_ref)) {
+        missing.push("regulatory_ref");
+    }
+    if (countX2many(data.containment_actions) === 0 && !data.segregated) {
+        missing.push("containment_actions");
+    }
+    if (data.decision === "conditional_accept" || data.decision === "return_stock") {
+        if (isBlank(data.concession_justification)) {
+            missing.push("concession_justification");
+        }
+        if (!data.concession_approved_by) {
+            missing.push("concession_approved_by");
+        }
+        if (!data.customer_regulatory_ok) {
+            missing.push("customer_regulatory_ok");
+        }
+    }
+    if (data.decision === "rework") {
+        if (isBlank(data.rework_instructions)) {
+            missing.push("rework_instructions");
+        }
+        if (isBlank(data.rework_adverse_effect)) {
+            missing.push("rework_adverse_effect");
+        }
+    }
+    if (data.decision === "vendor_return" && !data.vendor_id) {
+        missing.push("vendor_id");
+    }
+    return missing;
+}
+
+function missingForClose(data) {
+    const missing = [];
+    if (!data.decision) {
+        missing.push("decision");
+    }
+    if (data.decision === "rework") {
+        if (isBlank(data.rework_verification)) {
+            missing.push("rework_verification");
+        }
+        if (!data.rework_verified_by) {
+            missing.push("rework_verified_by");
+        }
+        if (!data.rework_verify_date) {
+            missing.push("rework_verify_date");
+        }
+        if (!data.rework_verdict) {
+            missing.push("rework_verdict");
+        }
+        if (data.rework_verdict === "conditional") {
+            if (isBlank(data.concession_justification)) {
+                missing.push("concession_justification");
+            }
+            if (!data.concession_approved_by) {
+                missing.push("concession_approved_by");
+            }
+            if (!data.customer_regulatory_ok) {
+                missing.push("customer_regulatory_ok");
+            }
+        }
+    }
+    return missing;
+}
+
+function missingFor(target, data) {
+    if (target === "decided") {
+        return missingForDecide(data);
+    }
+    if (target === "closed") {
+        return missingForClose(data);
+    }
+    return missingForSubmit(data);
+}
+
+function clearGateMarks(formEl) {
+    for (const name of MANAGED_FIELDS) {
+        for (const widget of formEl.querySelectorAll(`.o_field_widget[name="${name}"]`)) {
+            widget.classList.remove("o_field_invalid");
+        }
+        for (const label of formEl.querySelectorAll(`label[for="${name}"]`)) {
+            label.classList.remove("o_field_invalid");
+        }
+    }
+}
+
+function paintMissing(formEl, fields) {
+    clearGateMarks(formEl);
+    for (const name of fields) {
+        const widgets = formEl.querySelectorAll(`.o_field_widget[name="${name}"]`);
+        for (const widget of widgets) {
+            widget.classList.add("o_field_invalid");
+            // Plain `<field/>` nodes render an auto label with no hook class,
+            // so also try the label sharing the field's layout cell (best
+            // effort; explicit `<label for="...">` nodes are painted below).
+            try {
+                const cell = widget.closest(".o_cell");
+                const cellLabel = cell && cell.querySelector(":scope > label, label");
+                if (cellLabel && cellLabel.classList) {
+                    cellLabel.classList.add("o_field_invalid");
+                }
+            } catch {
+                // Keep the widget mark.
+            }
+        }
+        for (const label of formEl.querySelectorAll(`label[for="${name}"]`)) {
+            label.classList.add("o_field_invalid");
+        }
+    }
+}
+
+export class MatiaNcrGateController extends FormController {
+    setup() {
+        super.setup(...arguments);
+        this._gateTarget = null;
+        onMounted(() => this.repaintGate());
+        onPatched(() => this.repaintGate());
+    }
+
+    isNcrForm() {
+        const resModel = this.model && this.model.resModel;
+        return !resModel || resModel === "matiamobility.ncr";
+    }
+
+    async beforeExecuteActionButton(clickParams) {
+        try {
+            const button = (clickParams && clickParams.name) || "";
+            const target = GATE_BY_BUTTON[button];
+            if (target && this.el && this.isNcrForm()) {
+                this._gateTarget = target;
+                this.paintGate(target);
+            }
+        } catch {
+            // Visual aid only: a broken mark must never stop the button.
+        }
+        return super.beforeExecuteActionButton(clickParams);
+    }
+
+    paintGate(target) {
+        const root = this.model && this.model.root;
+        const data = root && root.data;
+        const formEl = this.el;
+        if (!data || !formEl || typeof formEl.querySelectorAll !== "function") {
+            return;
+        }
+        paintMissing(formEl, missingFor(target, data));
+    }
+
+    repaintGate() {
+        try {
+            if (!this._gateTarget || !this.el) {
+                return;
+            }
+            const root = this.model && this.model.root;
+            const data = root && root.data;
+            if (!data || !this.isNcrForm()) {
+                return;
+            }
+            // The gate belongs to the source state; once the record moved on,
+            // the marks have served their purpose.
+            if (data.state !== SOURCE_STATE[this._gateTarget]) {
+                this._gateTarget = null;
+                return;
+            }
+            paintMissing(this.el, missingFor(this._gateTarget, data));
+        } catch {
+            // Visual aid only: never break the form.
+        }
+    }
+}
+
+registry.category("views").add("matia_ncr_gate", {
+    ...formView,
+    Controller: MatiaNcrGateController,
+});

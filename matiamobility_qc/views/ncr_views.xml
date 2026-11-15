@@ -23,7 +23,7 @@
         <field name="name">matiamobility.ncr.form</field>
         <field name="model">matiamobility.ncr</field>
         <field name="arch" type="xml">
-            <form string="Nonconforming Product (NCR)">
+            <form string="Nonconforming Product (NCR)" js_class="matia_ncr_gate">
                 <header>
                     <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'" confirm="Submit for review? After submitting, the Description phase locks and cannot change."/>
                     <button name="action_open_split" string="Split by Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids or not x_splittable"/>
