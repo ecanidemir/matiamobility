@@ -1,4 +1,4 @@
-import { onMounted, onPatched } from "@odoo/owl";
+import { onMounted, onPatched, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { FormController } from "@web/views/form/form_controller";
 import { formView } from "@web/views/form/form_view";
@@ -429,8 +429,13 @@ export class MatiaNcrGateController extends FormController {
         // Whether the current gate marks include the batch list (kept apart
         // from the DOM: the batch page unmounts when another tab is opened).
         this._linesGateMarked = false;
-        onMounted(() => this.repaintGate());
+        this._batchObserver = null;
+        onMounted(() => {
+            this.startBatchObserver();
+            this.repaintGate();
+        });
         onPatched(() => this.repaintGate());
+        onWillUnmount(() => this.stopBatchObserver());
     }
 
     isNcrForm() {
@@ -554,6 +559,43 @@ export class MatiaNcrGateController extends FormController {
         }
         const empty = isEmptyDraftBatch(data);
         syncEmptyBatchMark(this.el, empty, empty || this._linesGateMarked);
+    }
+
+    // Resilience: the empty-batch marks are toggled manually on Owl-managed
+    // nodes (Notebook header link, Field wrapper). Any child re-render
+    // (Notebook page switch, Field classNames recompute) re-asserts the
+    // class attribute from `t-att-class` and wipes the manual classes, and
+    // such child-only updates do NOT fire this controller's `onPatched`.
+    // The observer re-applies the (idempotent) marks on any subtree change;
+    // toggles with the same value are DOM no-ops, so there is no feedback loop.
+    startBatchObserver() {
+        if (
+            this._batchObserver ||
+            !this.el ||
+            typeof MutationObserver === "undefined"
+        ) {
+            return;
+        }
+        this._batchObserver = new MutationObserver(() => {
+            try {
+                this.syncBatchMarks();
+            } catch {
+                // Visual aid only: never break the form.
+            }
+        });
+        this._batchObserver.observe(this.el, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["class"],
+        });
+    }
+
+    stopBatchObserver() {
+        if (this._batchObserver) {
+            this._batchObserver.disconnect();
+            this._batchObserver = null;
+        }
     }
 
     repaintGate() {
