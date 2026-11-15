@@ -4271,6 +4271,11 @@ msgid "NCR Submitted"
 msgstr "NCR Gönderildi"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Decision Record"
+msgstr "Karar Kaydı"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__decide
 msgid "Decision Recorded"
 msgstr "Karar Kaydedildi"
@@ -4874,6 +4879,16 @@ msgstr "Müşteri: ... / Parti: ... / Miktar: ..."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Who: ... / Date: ... / Channel: ..."
 msgstr "Kim: ... / Tarih: ... / Kanal: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Batches: ... / Quantities: ... / Parent/child BOM where-used: ..."
+msgstr "Partiler: ... / Miktarlar: ... / Üst/alt ürün ağacı kullanımı: ..."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Filing: ... / Date: ... / Authority: ..."
+msgstr "Başvuru: ... / Tarih: ... / Kurum: ..."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form

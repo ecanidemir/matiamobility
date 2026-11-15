@@ -200,16 +200,16 @@
                                 <field name="distributed_affected" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="distributed_impact" invisible="not distributed_affected" class="matia-ncr-required"/>
                                 <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" placeholder="Customer: ... / Batch: ... / Quantity: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="customer_notification_required" class="matia-ncr-required"/>
-                                <field name="customer_notification_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="customer_notify_date" invisible="not customer_notification_required" class="matia-ncr-required"/>
-                                <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="advisory_required" class="matia-ncr-required"/>
                                 <field name="advisory_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="advisory_ref" invisible="not advisory_required" class="matia-ncr-required"/>
                                 <field name="advisory_ref" nolabel="1" invisible="not advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="advisory_no_reason" invisible="advisory_required" class="matia-ncr-required"/>
                                 <field name="advisory_no_reason" nolabel="1" invisible="advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="customer_notification_required" class="matia-ncr-required"/>
+                                <field name="customer_notification_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="customer_notify_date" invisible="not customer_notification_required" class="matia-ncr-required"/>
+                                <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="supplier_notified" class="matia-ncr-required"/>
                                 <field name="supplier_notified" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="supplier_notify_date" invisible="not supplier_notified" class="matia-ncr-required"/>
@@ -225,37 +225,35 @@
                             <group col="4">
                                 <label for="risk_level" class="matia-ncr-required"/>
                                 <field name="risk_level" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="investigation_required" class="matia-ncr-required"/>
-                                <field name="investigation_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="regulatory_reporting" class="matia-ncr-required"/>
+                                <label for="investigation_required"/>
+                                <field name="investigation_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="investigation_note" invisible="not investigation_required" class="matia-ncr-required"/>
+                                <field name="investigation_note" nolabel="1" invisible="not investigation_required" placeholder="Method: ... / Finding: ... / Root cause: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="regulatory_reporting"/>
                                 <field name="regulatory_reporting" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="regulatory_ref" invisible="not regulatory_reporting" class="matia-ncr-required"/>
-                                <field name="regulatory_ref" nolabel="1" invisible="not regulatory_reporting" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="regulatory_ref" nolabel="1" invisible="not regulatory_reporting" placeholder="Filing: ... / Date: ... / Authority: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <group col="4">
                                 <label for="risk_assessment" class="matia-ncr-required"/>
                                 <field name="risk_assessment" nolabel="1" placeholder="Impact: ... / Likelihood: ... / Rationale: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="scope_note" class="matia-ncr-required"/>
-                                <field name="scope_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="investigation_note" invisible="not investigation_required" class="matia-ncr-required"/>
-                                <field name="investigation_note" nolabel="1" invisible="not investigation_required" placeholder="Method: ... / Finding: ... / Root cause: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="scope_note" nolabel="1" placeholder="Batches: ... / Quantities: ... / Parent/child BOM where-used: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <group col="4">
                                 <label for="decision" class="matia-ncr-required"/>
                                 <field name="decision" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="decider_id"/>
-                                <field name="decide_date"/>
+                                <label for="decision_note" class="matia-ncr-required"/>
+                                <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                            </group>
+                            <group col="4">
+                                <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
+                                <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="concession_approved_by" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
                                 <field name="concession_approved_by" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
                                 <field name="customer_regulatory_ok" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                            </group>
-                            <group col="4">
-                                <label for="decision_note" class="matia-ncr-required"/>
-                                <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_instructions" invisible="decision != 'rework'" class="matia-ncr-required"/>
                                 <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_adverse_effect_preset" invisible="decision != 'rework'"/>
@@ -264,6 +262,11 @@
                                 <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" placeholder="Affected feature: ... / Why it matters: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_verdict" invisible="decision != 'rework'" class="matia-ncr-required"/>
                                 <field name="rework_verdict" nolabel="1" invisible="decision != 'rework'" readonly="1"/>
+                            </group>
+                            <separator string="Decision Record" invisible="state not in ('decided', 'closed', 'cancelled')"/>
+                            <group invisible="state not in ('decided', 'closed', 'cancelled')">
+                                <field name="decider_id" invisible="state not in ('decided', 'closed', 'cancelled')"/>
+                                <field name="decide_date" invisible="state not in ('decided', 'closed', 'cancelled')"/>
                             </group>
                             <separator string="Child NCRs" invisible="not child_ids"/>
                             <field name="child_ids" readonly="1" invisible="not child_ids">
