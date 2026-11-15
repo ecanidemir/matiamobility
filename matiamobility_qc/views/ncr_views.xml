@@ -185,32 +185,32 @@
                                  readonly is silently ignored. Core precedent: all dynamic
                                  readonly lives on fields (e.g. hr_expense, calendar). -->
                             <group>
-                                <field name="segregated"/>
+                                <field name="segregated" invisible="1"/>
                             </group>
                             <!-- Two-column layout (col=4): each flag shares its row
                                  with the related sub-field(s); label left, field
                                  right. Same pattern on the Evaluation/Rework/
                                  Closure groups below. -->
                             <group col="4">
-                                <label for="containment_actions" class="matia-ncr-required"/>
+                                <label for="containment_actions"/>
                                 <field name="containment_actions" nolabel="1" widget="many2many_tags" options="{'no_create': True}" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="containment_actions_note"/>
                                 <field name="containment_actions_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="distributed_affected" class="matia-ncr-required"/>
+                                <label for="distributed_affected"/>
                                 <field name="distributed_affected" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="distributed_impact" invisible="not distributed_affected" class="matia-ncr-required"/>
                                 <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" placeholder="Customer: ... / Batch: ... / Quantity: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="advisory_required" class="matia-ncr-required"/>
+                                <label for="advisory_required"/>
                                 <field name="advisory_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="advisory_ref" invisible="not advisory_required" class="matia-ncr-required"/>
                                 <field name="advisory_ref" nolabel="1" invisible="not advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="advisory_no_reason" invisible="advisory_required" class="matia-ncr-required"/>
                                 <field name="advisory_no_reason" nolabel="1" invisible="advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="customer_notification_required" class="matia-ncr-required"/>
+                                <label for="customer_notification_required"/>
                                 <field name="customer_notification_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="customer_notify_date" invisible="not customer_notification_required" class="matia-ncr-required"/>
                                 <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="supplier_notified" class="matia-ncr-required"/>
+                                <label for="supplier_notified"/>
                                 <field name="supplier_notified" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="supplier_notify_date" invisible="not supplier_notified" class="matia-ncr-required"/>
                                 <field name="supplier_notify_date" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
