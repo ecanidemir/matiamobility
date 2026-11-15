@@ -101,8 +101,8 @@ msgstr ""
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
-msgid "Add at least one batch before confirming."
-msgstr "Onaylamadan önce en az bir parti ekleyin."
+msgid "Enter a quantity for at least one batch before confirming."
+msgstr "Onaylamadan önce en az bir partiye miktar yazın."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -4913,3 +4913,23 @@ msgstr "Bölme satırları %(ncr)s partileriyle eşleşmiyor; sihirbazı kapatı
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Execution documents for %(ncr)s can only be prepared once the decision is recorded."
 msgstr "%(ncr)s icra belgeleri yalnızca karar kaydedildikten sonra hazırlanabilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__full_qty
+msgid "Full Quantity"
+msgstr "Tam Miktar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard_line__full_qty
+msgid "Prefilled quantity of this batch; restored by Fill All."
+msgstr "Bu partinin ön-doldurulan miktarı; Tümünü Doldur ile geri yüklenir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid "Fill All"
+msgstr "Tümünü Doldur"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid "Reset"
+msgstr "Sıfırla"

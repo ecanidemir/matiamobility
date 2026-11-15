@@ -41,6 +41,11 @@ class NcrCreateWizardLine(models.TransientModel):
         required=True,
         digits="Product Unit",
     )
+    full_qty = fields.Float(
+        string="Full Quantity",
+        digits="Product Unit",
+        help="Prefilled quantity of this batch; restored by Fill All.",
+    )
     uom_id = fields.Many2one(
         string="Unit",
         comodel_name="uom.uom",
@@ -303,6 +308,9 @@ class NcrCreateWizard(models.TransientModel):
     def _default_from_picking(self, defaults):
         """Prefill from the source transfer.
 
+        Quantities start at zero; the user types only the suspect
+        quantity per batch (product, lot, and unit come prefilled).
+
         :param defaults: defaults dict being built (updated in place).
         """
         picking = self.env["stock.picking"].browse(
@@ -326,7 +334,8 @@ class NcrCreateWizard(models.TransientModel):
                     0,
                     {
                         "product_id": move_line.product_id.id,
-                        "product_uom_qty": move_line.quantity,
+                        "product_uom_qty": 0.0,
+                        "full_qty": move_line.quantity,
                         "uom_id": move_line.product_uom_id.id,
                         "lot_id": move_line.lot_id.id or False,
                     },
@@ -340,7 +349,8 @@ class NcrCreateWizard(models.TransientModel):
                         0,
                         {
                             "product_id": move.product_id.id,
-                            "product_uom_qty": move.product_uom_qty,
+                            "product_uom_qty": 0.0,
+                            "full_qty": move.product_uom_qty,
                             "uom_id": move.product_uom.id,
                         },
                     )
@@ -350,6 +360,9 @@ class NcrCreateWizard(models.TransientModel):
 
     def _default_from_production(self, defaults, scope):
         """Prefill from the manufacturing order (finished or components).
+
+        Quantities start at zero; the user types only the suspect
+        quantity per batch (product and unit come prefilled).
 
         :param defaults: defaults dict being built (updated in place).
         :param scope: 'finished' or 'component'.
@@ -376,7 +389,8 @@ class NcrCreateWizard(models.TransientModel):
                     0,
                     {
                         "product_id": move.product_id.id,
-                        "product_uom_qty": move.product_uom_qty,
+                        "product_uom_qty": 0.0,
+                        "full_qty": move.product_uom_qty,
                         "uom_id": move.product_uom.id,
                     },
                 )
@@ -422,6 +436,28 @@ class NcrCreateWizard(models.TransientModel):
             self.source_location_id = defaults["source_location_id"]
         self.line_ids = [(5, 0, 0)] + defaults.get("line_ids", [])
 
+    def action_fill_all(self):
+        """Set every row quantity to its prefilled full value.
+
+        Rows without a prefilled value (explicit check batches) keep
+        their typed quantity. Filled rows pass the normal confirm
+        guards like typed rows.
+
+        :return: None (updates this wizard only).
+        """
+        self.ensure_one()
+        for line in self.line_ids:
+            if line.full_qty:
+                line.product_uom_qty = line.full_qty
+
+    def action_reset_all(self):
+        """Reset every row quantity to zero.
+
+        :return: None (updates this wizard only).
+        """
+        self.ensure_one()
+        self.line_ids.write({"product_uom_qty": 0.0})
+
     # -- Confirm ------------------------------------------------------------------------
     def action_confirm(self):
         """Validate, segregate to the NCR location, and create the NCRs.
@@ -431,15 +467,26 @@ class NcrCreateWizard(models.TransientModel):
         its own segregation moves), so nobody has to split them by hand.
         A single product keeps the previous behaviour (the NCR form opens
         directly); several products open the NCR list filtered to the new
-        records.
+        records. Rows left at zero are skipped silently.
 
         :return: action opening the created NCR(s).
         :raises UserError: on missing data, insufficient stock, or missing
             inventory rights.
         """
         self.ensure_one()
-        if not self.line_ids:
-            raise UserError(_("Add at least one batch before confirming."))
+        # Zero-quantity rows are skipped silently: prefill starts every
+        # row at zero and the user types (or Fill All restores) only the
+        # suspect quantity. Negative rows are kept so the guards below
+        # still reject them.
+        active_lines = self.line_ids.filtered(
+            lambda line: line.product_uom_qty != 0
+        )
+        if not active_lines:
+            raise UserError(
+                _(
+                    "Enter a quantity for at least one batch before confirming."
+                )
+            )
         company = self.warehouse_id.company_id
         if self.source_location_id.company_id not in (False, company):
             raise UserError(
@@ -450,7 +497,7 @@ class NcrCreateWizard(models.TransientModel):
             )
         ncr_location = None
         groups = {}
-        for wizard_line in self.line_ids:
+        for wizard_line in active_lines:
             groups.setdefault(wizard_line.product_id.id, []).append(
                 wizard_line
             )
@@ -462,7 +509,7 @@ class NcrCreateWizard(models.TransientModel):
         ncrs = self.env["matiamobility.ncr"].browse()
         try:
             ncr_location = self._resolve_ncr_location()
-            self._check_lines(company)
+            self._check_lines(company, active_lines)
             for product_id in sorted(groups):
                 group_lines = groups[product_id]
                 ncr = ncr_model.create(
@@ -560,14 +607,18 @@ class NcrCreateWizard(models.TransientModel):
         """
         return resolve_ncr_location(self.env, self.warehouse_id, create=True)
 
-    def _check_lines(self, company):
+    def _check_lines(self, company, lines):
         """Validate tracking rules and on-hand availability per line.
 
+        Zero-quantity rows never reach here (the confirm skips them);
+        every line below carries a suspect quantity.
+
         :param company: res.company of the warehouse.
+        :param lines: wizard lines with a nonzero quantity.
         :raises UserError: on tracking violations or insufficient stock.
         """
         quant_model = self.env["stock.quant"]
-        for line in self.line_ids:
+        for line in lines:
             tracking = line.product_id.tracking
             if tracking in ("lot", "serial") and not line.lot_id:
                 raise UserError(
