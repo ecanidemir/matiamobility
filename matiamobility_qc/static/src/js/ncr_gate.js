@@ -323,6 +323,23 @@ const SEPARATOR_HOOKS = {
     line_ids: ".matia-ncr-gate-lines",
 };
 
+// Core `_checkValidity` (relational_model/record.js) marks the x2many widget
+// (and its auto label) `o_field_invalid` on a failed Save, but the visible
+// "Affected Products" header is a `separator` with no `for=` hook, so core
+// never paints it (form_label.xml binds `for` to the widget DOM id, not the
+// field name). Mirror the widget state onto the header: purely visual, no
+// save/gate behavior changes.
+function syncLinesSeparator(formEl) {
+    const widget = formEl.querySelector('.o_field_widget[name="line_ids"]');
+    if (!widget) {
+        return;
+    }
+    const bad = widget.classList.contains("o_field_invalid");
+    for (const node of formEl.querySelectorAll(SEPARATOR_HOOKS.line_ids)) {
+        node.classList.toggle("o_field_invalid", bad);
+    }
+}
+
 function clearGateMarks(formEl) {
     for (const name of MANAGED_FIELDS) {
         for (const widget of formEl.querySelectorAll(`.o_field_widget[name="${name}"]`)) {
@@ -445,11 +462,19 @@ export class MatiaNcrGateController extends FormController {
             return;
         }
         paintMissing(formEl, missingFor(target, data));
+        syncLinesSeparator(formEl);
     }
 
     repaintGate() {
         try {
-            if (!this._gateTarget || !this.el) {
+            if (!this.el) {
+                return;
+            }
+            // Always mirror core Save marks onto the batch header, even when
+            // no gate button was clicked (Save path is core-only; the gate
+            // never intercepts it).
+            syncLinesSeparator(this.el);
+            if (!this._gateTarget) {
                 return;
             }
             const root = this.model && this.model.root;

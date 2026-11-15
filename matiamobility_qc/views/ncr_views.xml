@@ -107,7 +107,7 @@
                                 <field name="corrective_proposal" placeholder="I suggest ... because ... / Expected outcome: ..." readonly="state != 'draft'"/>
                             </group>
                             <separator string="Affected Products" class="matia-ncr-gate-lines"/>
-                            <field name="line_ids" readonly="state != 'draft'">
+                            <field name="line_ids" required="1" readonly="state != 'draft'">
                                 <list string="Batches" editable="bottom">
                                     <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
                                     <field name="origin_location_id" domain="[('id', 'in', available_location_ids)]" options="{'no_create': True}" optional="show"/>
