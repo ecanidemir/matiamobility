@@ -98,6 +98,11 @@ class NcrSplitWizard(models.TransientModel):
     multi-product parent yields one single-product child per
     (product, decision) pair, so every new NCR keeps the
     one-product rule.
+
+    Rows are fixed 1:1 with the parent batches (see default_get);
+    the view forbids adding or removing rows, so the user never
+    picks a source. The server still verifies every row belongs
+    to the parent.
     """
 
     _name = "matiamobility.ncr.split.wizard"
