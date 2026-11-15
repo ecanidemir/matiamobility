@@ -4683,7 +4683,7 @@ msgstr "Karar vermeden önce muhafazayı kaydedin: en az bir muhafaza aksiyonu e
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "The concession approver must differ from the decision maker (independence)."
-msgstr "Tavizi onaylayan, karar verenden farklı olmalıdır (bağımsızlık)."
+msgstr "Taviz onaylayanı karar verenden farklı olmalıdır (bağımsızlık)."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
