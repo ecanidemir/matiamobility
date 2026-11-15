@@ -5,6 +5,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from ..ncr_stock import is_trusted_migration
+
 
 class QcCheck(models.Model):
     """One inspection execution against the active plan revision."""
@@ -164,10 +166,48 @@ class QcCheck(models.Model):
         revision: any plan values in the call are dropped, so a check
         can never open with a picked plan.
 
+        A check opens only from the QC button of a transfer or a
+        manufacturing order, so every call must carry a real source
+        link (``picking_id`` or ``production_id``); a bare manual
+        create from the menu or the list is rejected here, where the
+        view ``create="0"`` cannot be bypassed via RPC. Migrated
+        history stays transportable through the trusted migration
+        token only.
+
         :param vals_list: list of value dicts.
+        :raises UserError: when the call has no source link.
         :return: created recordset.
         """
         for vals in vals_list:
+            if not is_trusted_migration(self.env):
+                picking_id = vals.get("picking_id")
+                production_id = vals.get("production_id")
+                if not picking_id and not production_id:
+                    raise UserError(
+                        _(
+                            "Inspection checks open only from the QC "
+                            "button of a transfer or a manufacturing "
+                            "order; manual creation is disabled."
+                        )
+                    )
+                if picking_id and not self.env["stock.picking"].browse(
+                    picking_id
+                ).exists():
+                    raise UserError(
+                        _(
+                            "The source transfer no longer exists; open "
+                            "the check again from the transfer."
+                        )
+                    )
+                if production_id and not self.env["mrp.production"].browse(
+                    production_id
+                ).exists():
+                    raise UserError(
+                        _(
+                            "The source manufacturing order no longer "
+                            "exists; open the check again from the order."
+                        )
+                    )
             if vals.get("name", _("New")) == _("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     "matiamobility.qc.check"
