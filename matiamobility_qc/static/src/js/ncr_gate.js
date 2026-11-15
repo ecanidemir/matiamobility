@@ -356,6 +356,23 @@ function clearGateMarks(formEl) {
     }
 }
 
+// Scoped clear for the Save-path batch mark only: core marks on other
+// fields must survive a successful save, so clearGateMarks (which
+// clears every managed field) is wrong here.
+function clearLinesMark(formEl) {
+    for (const widget of formEl.querySelectorAll(
+        '.o_field_widget[name="line_ids"]'
+    )) {
+        widget.classList.remove("o_field_invalid");
+    }
+    for (const label of formEl.querySelectorAll('label[for="line_ids"]')) {
+        label.classList.remove("o_field_invalid");
+    }
+    for (const node of formEl.querySelectorAll(SEPARATOR_HOOKS.line_ids)) {
+        node.classList.remove("o_field_invalid");
+    }
+}
+
 function paintMissing(formEl, fields) {
     clearGateMarks(formEl);
     for (const name of fields) {
@@ -391,6 +408,7 @@ export class MatiaNcrGateController extends FormController {
     setup() {
         super.setup(...arguments);
         this.dialogService = useService("dialog");
+        this.notification = useService("notification");
         this._gateTarget = null;
         onMounted(() => this.repaintGate());
         onPatched(() => this.repaintGate());
@@ -437,6 +455,42 @@ export class MatiaNcrGateController extends FormController {
             return false;
         }
         return super.beforeExecuteActionButton(clickParams);
+    }
+
+    // Save path: the core `_checkValidity` (relational_model/record.js)
+    // does cover required one2many, but an empty batch list must never
+    // slip through on Save regardless of core/arch state, so this
+    // explicit check runs first. Only the empty-batch case is
+    // intercepted; every other field keeps its core Save behavior
+    // untouched.
+    async saveButtonClicked(params = {}) {
+        if (this.isNcrForm() && this.el) {
+            try {
+                const root = this.model && this.model.root;
+                const data = root && root.data;
+                if (
+                    data &&
+                    (!data.state || data.state === "draft") &&
+                    x2manyRecords(data.line_ids).length === 0
+                ) {
+                    paintMissing(this.el, ["line_ids"]);
+                    this.notification.add(
+                        _t(
+                            "Add at least one batch line under Affected Products before saving."
+                        ),
+                        { type: "danger" }
+                    );
+                    return false;
+                }
+            } catch {
+                // Visual aid only: a broken mark must never stop the button.
+            }
+        }
+        const saved = await super.saveButtonClicked(params);
+        if (saved !== false && this.el) {
+            clearLinesMark(this.el);
+        }
+        return saved;
     }
 
     askGateConfirm(button) {

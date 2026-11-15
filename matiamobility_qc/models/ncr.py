@@ -957,7 +957,7 @@ class Ncr(models.Model):
 
         :param vals_list: list of value dicts.
         :raises UserError: when a non-draft state is set without a
-            trusted path.
+            trusted path, or when no batch line is given.
         :return: created recordset.
         """
         trusted_migration = is_trusted_migration(self.env)
@@ -974,6 +974,13 @@ class Ncr(models.Model):
                 self._check_create_lines_single_product(
                     vals.get("line_ids")
                 )
+                if not self._create_val_is_set(vals.get("line_ids")):
+                    raise UserError(
+                        _(
+                            "Add at least one batch line under Affected "
+                            "Products before saving."
+                        )
+                    )
             company = self.env["res.company"].browse(
                 vals.get("company_id") or 0
             )
@@ -1650,6 +1657,15 @@ class Ncr(models.Model):
         is_manager = self.env.user.has_group(manager_group)
         target = vals.get("state")
         for rec in self:
+            if "line_ids" in vals and rec._count_lines_after(
+                vals["line_ids"]
+            ) == 0:
+                raise UserError(
+                    _(
+                        "Add at least one batch line under Affected "
+                        "Products before saving."
+                    )
+                )
             if rec.state in ("closed", "cancelled"):
                 if set(vals) == {"active"} and is_manager:
                     continue
@@ -1788,6 +1804,40 @@ class Ncr(models.Model):
                     return True
             return bool(self[field])
         return bool(new_value)
+
+    def _count_lines_after(self, line_cmds):
+        """Count batch lines after applying x2many commands.
+
+        Clearing commands can empty the batches (``(5,)`` clear-all or
+        unlinking the last line), so the write guard resolves the
+        commands against the stored lines instead of trusting mere
+        presence of the field in vals.
+
+        :param line_cmds: ``line_ids`` command list from write vals.
+        :return: resulting line count.
+        """
+        self.ensure_one()
+        remaining = set(self.line_ids.ids)
+        added = 0
+        for cmd in line_cmds or []:
+            if not isinstance(cmd, (list, tuple)) or not cmd:
+                continue
+            op = cmd[0]
+            if op == 5:
+                remaining = set()
+                added = 0
+            elif op == 6:
+                remaining = set(cmd[2] or []) if len(cmd) > 2 else set()
+                added = 0
+            elif op == 0:
+                added += 1
+            elif op == 4:
+                if len(cmd) > 1:
+                    remaining.add(cmd[1])
+            elif op in (2, 3):
+                if len(cmd) > 1:
+                    remaining.discard(cmd[1])
+        return len(remaining) + added
 
     def _check_concession(self, val, val_id, target):
         """Require the concession record (rationale, approver, approval).
