@@ -39,7 +39,7 @@ class NcrNotify(models.Model):
                 _("This NCR is closed."),
             ),
             "rework_assign": (
-                _("Rework assigned: %s", name),
+                _("Repair assigned: %s", name),
                 _("You are assigned as technician."),
             ),
         }[stage]

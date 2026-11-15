@@ -54,7 +54,7 @@ msgstr "AQL Planı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verification
-msgid "Acceptance criteria and result after rework (mandatory at closing). Guide: Criterion / Measured / Result: ... Fill in the template or delete it."
+msgid "Acceptance criteria and result after repair (mandatory at closing). Guide: Criterion / Measured / Result: ... Fill in the template or delete it."
 msgstr "Tamir sonrası kabul kriterleri ve sonucu (kapanışta zorunlu). Şablon: Kriter / Ölçülen / Sonuç: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
@@ -1681,7 +1681,7 @@ msgstr "Diğer Örneklem"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__linked_mo_id
-msgid "Manufacturing order, if the rework runs through one. Optional traceability link; the rework job is the work record."
+msgid "Manufacturing order, if the repair runs through one. Optional traceability link; the repair job is the work record."
 msgstr "Tamir bir üretim emriyle yürüyorsa o emir. Opsiyonel izlenebilirlik bağı; iş kaydı tamir işidir."
 
 #. module: matiamobility_qc
@@ -1753,7 +1753,7 @@ msgstr "Plan revizyonu şablon başına benzersiz olmalı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_adverse_effect
-msgid "Potential adverse effects of the rework on safety, performance, or compliance (ISO 13485 §8.3.4). Pick the type above, then describe the effect here."
+msgid "Potential adverse effects of the repair on safety, performance, or compliance (ISO 13485 §8.3.4). Pick the type above, then describe the effect here."
 msgstr "Tamirin güvenlik, performans veya mevzuata olası olumsuz etkileri (ISO 13485 §8.3.4). Yukarıdan türü seçin, ardından etkiyi buraya yazın."
 
 #. module: matiamobility_qc
@@ -1995,22 +1995,23 @@ msgstr "Revizyon"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__rework
-msgid "Rework"
-msgstr "Yeniden İşleme"
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_rework
+msgid "Repair"
+msgstr "Tamir"
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_adverse_effect
-msgid "Rework Adverse Effects"
+msgid "Repair Adverse Effects"
 msgstr "Tamirin Olumsuz Etkileri"
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_instructions
-msgid "Rework Instructions"
-msgstr "Yeniden İşleme Talimatı"
+msgid "Repair Instructions"
+msgstr "Tamir Talimatı"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2573,7 +2574,7 @@ msgstr "Kararın yazıldığı tarih. Otomatik atanır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__concession_justification
-msgid "Why the nonconforming product may still be used without rework (concession). Guide: Why use-as-is is safe / Evidence (test, history): ... / Customer impact: ... Fill in the template or delete it."
+msgid "Why the nonconforming product may still be used without repair (concession). Guide: Why use-as-is is safe / Evidence (test, history): ... / Customer impact: ... Fill in the template or delete it."
 msgstr "Uygunsuz ürünün neden tamir edilmeden kullanılabileceği (taviz). Şablon: Olduğu gibi kullanım neden güvenli / Kanıt (test, geçmiş): ... / Müşteri etkisi: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
@@ -2583,22 +2584,22 @@ msgstr "Tavizi onaylayan yönetici. NCR Yöneticisi olmalı. Tavizi Onayla buton
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_instructions
-msgid "Step-by-step rework instructions for the shop floor. Guide: Step 1 / Step 2 / Verify: ... Fill in the template or delete it."
+msgid "Step-by-step repair instructions for the shop floor. Guide: Step 1 / Step 2 / Verify: ... Fill in the template or delete it."
 msgstr "Üretim sahası için adım adım tamir talimatı. Şablon: Adım 1 / Adım 2 / Doğrulama: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verified_by
-msgid "Person who verified the rework. Must differ from the decision maker."
+msgid "Person who verified the repair. Must differ from the decision maker."
 msgstr "Tamiri doğrulayan kişi. Karar verenden farklı olmalı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verify_date
-msgid "Date the rework was verified."
+msgid "Date the repair was verified."
 msgstr "Tamirin doğrulandığı tarih."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__rework_type
-msgid "Rework Type"
+msgid "Repair Type"
 msgstr "Tamir Tipi"
 
 #. module: matiamobility_qc
@@ -2625,17 +2626,17 @@ msgstr "Yeniden Doğrulama Hükmü"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verdict
-msgid "Outcome of the re-verification. Pass returns the quantity to stock; conditional pass closes with a concession record; fail requires a new rework round or a new NCR."
+msgid "Outcome of the re-verification. Pass returns the quantity to stock; conditional pass closes with a concession record; fail requires a new repair round or a new NCR."
 msgstr "Yeniden doğrulamanın sonucu. Geçti miktarı stoğa döndürür; şartlı geçti taviz kaydıyla kapanır; kaldı yeni tamir turu veya yeni NCR gerektirir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_round
-msgid "Rework Round"
+msgid "Repair Round"
 msgstr "Tamir Turu"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_round
-msgid "How many rework rounds ran on this NCR. Increments with every new round after a failed verification."
+msgid "How many repair rounds ran on this NCR. Increments with every new round after a failed verification."
 msgstr "Bu NCR'de kaç tamir turu yapıldığı. Başarısız doğrulama sonrası her yeni turda artar."
 
 #. module: matiamobility_qc
@@ -2665,12 +2666,12 @@ msgstr "Bu NCR'nin karar bölünmeleri, her karar için bir alt NCR."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_list
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Rework Jobs"
+msgid "Repair Jobs"
 msgstr "Tamir İşleri"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_job_ids
-msgid "Rework jobs of this NCR, one per batch and round."
+msgid "Repair jobs of this NCR, one per batch and round."
 msgstr "Bu NCR'nin tamir işleri, her parti ve tur için bir iş."
 
 #. module: matiamobility_qc
@@ -2797,19 +2798,19 @@ msgstr "Taviz bir NCR Yöneticisi tarafından onaylanmalı."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "The person verifying rework must differ from the decision maker (independence)."
+msgid "The person verifying repair must differ from the decision maker (independence)."
 msgstr "Tamiri doğrulayan kişi karar verenden farklı olmalı (bağımsızlık)."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Re-verification did not pass: start a new rework round, or open a new NCR for scrap or return."
+msgid "Re-verification did not pass: start a new repair round, or open a new NCR for scrap or return."
 msgstr "Yeniden doğrulama geçmedi: yeni tamir turu başlatın ya da hurda/iade için yeni NCR açın."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Finish the rework jobs of round %(round)d first: %(jobs)s."
+msgid "Finish the repair jobs of round %(round)d first: %(jobs)s."
 msgstr "Önce %(round)d. turun tamir işlerini bitirin: %(jobs)s."
 
 #. module: matiamobility_qc
@@ -2869,37 +2870,31 @@ msgstr "Önce tüm alt NCR'leri kapatın: %(children)s."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Rework orders created: %s"
-msgstr "Tamir işleri oluşturuldu: %s"
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Only the NCR Manager group can start a rework round on %(ncr)s."
+msgid "Only the NCR Manager group can start a repair round on %(ncr)s."
 msgstr "%(ncr)s üzerinde yeni tamir turunu yalnızca NCR Yöneticisi grubu başlatabilir."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "A new round needs a decided rework NCR (current: %(state)s)."
+msgid "A new round needs a decided repair NCR (current: %(state)s)."
 msgstr "Yeni tur, kararı verilmiş tamir NCR'si ister (mevcut: %(state)s)."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "A new rework round needs a failed verification first."
+msgid "A new repair round needs a failed verification first."
 msgstr "Yeni tamir turu önce başarısız doğrulama ister."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Finish or cancel the open rework jobs first: %(jobs)s."
+msgid "Finish or cancel the open repair jobs first: %(jobs)s."
 msgstr "Önce açık tamir işlerini bitirin veya iptal edin: %(jobs)s."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Rework round %(round)d started after failed verification."
+msgid "Repair round %(round)d started after failed verification."
 msgstr "Başarısız doğrulama sonrası %(round)d. tamir turu başlatıldı."
 
 #. module: matiamobility_qc
@@ -3001,13 +2996,13 @@ msgstr "%(job)s kapsamı başlatmadan sonra kilitlidir; yalnızca icra detaylar�
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Rework jobs can only be created for a decided rework NCR."
+msgid "Repair jobs can only be created for a decided repair NCR."
 msgstr "Tamir işleri yalnızca kararı verilmiş tamir NCR'si için oluşturulabilir."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Rework jobs are created automatically by the rework decision; they cannot be created by hand."
+msgid "Repair jobs are created automatically by the repair decision; they cannot be created by hand."
 msgstr "Tamir işleri tamir kararıyla otomatik oluşturulur; elle oluşturulamaz."
 
 #. module: matiamobility_qc
@@ -3061,7 +3056,7 @@ msgstr "Bitmiş %s satırları değişemez."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Rework lines can only be added to an open job."
+msgid "Repair lines can only be added to an open job."
 msgstr "Tamir satırları yalnızca açık işe eklenebilir."
 
 #. module: matiamobility_qc
@@ -3090,22 +3085,22 @@ msgstr "%s satırlarını yalnızca teknisyen veya yönetici değiştirebilir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__ncr_id
-msgid "NCR this job reworks."
+msgid "NCR this job repairs."
 msgstr "Bu işin tamir ettiği NCR."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__product_id
-msgid "Reworked product (or removed part)."
+msgid "Repaired product (or removed part)."
 msgstr "Tamir edilen ürün (veya çıkarılan parça)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__product_uom_qty
-msgid "Quantity being reworked."
+msgid "Quantity being repaired."
 msgstr "Tamir edilen miktar."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__lot_id
-msgid "Lot or serial being reworked, if tracked."
+msgid "Lot or serial being repaired, if tracked."
 msgstr "Tamir edilen lot veya seri (takipliyse)."
 
 #. module: matiamobility_qc
@@ -3122,19 +3117,19 @@ msgstr "İş Numarası"
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework
-msgid "NCR Rework Job"
+msgid "NCR Repair Job"
 msgstr "NCR Tamir İşi"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__job_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__job_id
-msgid "Rework Job"
+msgid "Repair Job"
 msgstr "Tamir İşi"
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_line
-msgid "NCR Rework Consumed Part"
+msgid "NCR Repair Consumed Part"
 msgstr "NCR Tamir Harcanan Parçası"
 
 #. module: matiamobility_qc
@@ -3144,7 +3139,7 @@ msgstr "Kaynak NCR Partisi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__ncr_line_id
-msgid "Reworked batch."
+msgid "Repaired batch."
 msgstr "Tamir edilen parti."
 
 #. module: matiamobility_qc
@@ -3154,7 +3149,7 @@ msgstr "Tur"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__round
-msgid "Rework round this job belongs to."
+msgid "Repair round this job belongs to."
 msgstr "İşin ait olduğu tamir turu."
 
 #. module: matiamobility_qc
@@ -3164,7 +3159,7 @@ msgstr "Teknisyen"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__operator_id
-msgid "Technician doing the rework. Defaults to who starts the job."
+msgid "Technician doing the repair. Defaults to who starts the job."
 msgstr "Tamiri yapan teknisyen. İşi başlatan varsayılır."
 
 #. module: matiamobility_qc
@@ -3174,7 +3169,7 @@ msgstr "İşçilik Süresi (dk)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__labor_hours
-msgid "Hands-on rework time, in minutes."
+msgid "Hands-on repair time, in minutes."
 msgstr "Dakika olarak fiili tamir süresi."
 
 #. module: matiamobility_qc
@@ -3198,7 +3193,7 @@ msgstr "Harcanan Parçalar"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__consumption_ids
-msgid "New components taken from stock (material rework)."
+msgid "New components taken from stock (material repair)."
 msgstr "Stoktan alınan yeni bileşenler (malzemeli tamir)."
 
 #. module: matiamobility_qc
@@ -3320,7 +3315,7 @@ msgstr "Bu partiden tedarikçiye dönen miktar."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_rework
-msgid "Quantity of this batch going to rework."
+msgid "Quantity of this batch going to repair."
 msgstr "Bu partiden tamire giden miktar."
 
 #. module: matiamobility_qc
@@ -3477,7 +3472,7 @@ msgstr "Fotoğraf Ekle"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_search
-msgid "Search Rework Jobs"
+msgid "Search Repair Jobs"
 msgstr "Tamir İşleri Ara"
 
 #. module: matiamobility_qc
@@ -3504,7 +3499,7 @@ msgstr "%s Karara Göre Böl"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Start Next Rework Round"
+msgid "Start Next Repair Round"
 msgstr "Sonraki Tamir Turunu Başlat"
 
 #. module: matiamobility_qc
@@ -3521,7 +3516,7 @@ msgstr "Bu karar yazılsın mı? Taslak icra belgeleri oluşur, Muhafaza ve Değ
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Start a new rework round? This opens fresh jobs and clears the verification."
+msgid "Start a new repair round? This opens fresh jobs and clears the verification."
 msgstr "Yeni tamir turu başlatılsın mı? Yeni işler açılır, doğrulama temizlenir."
 
 #. module: matiamobility_qc
@@ -3557,12 +3552,12 @@ msgstr "Bu iş iptal edilsin mi? Henüz stok hareketi yok."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "New components taken from stock. Only for material rework; executed when the job finishes."
+msgid "New components taken from stock. Only for material repair; executed when the job finishes."
 msgstr "Stoktan alınan yeni bileşenler. Yalnızca malzemeli tamir; iş bitince yürür."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "Defective parts taken out. Scrap is documentary (the part was never separate stock); part rework opens a sub-job under the same NCR."
+msgid "Defective parts taken out. Scrap is documentary (the part was never separate stock); part repair opens a sub-job under the same NCR."
 msgstr "Çıkarılan arızalı parçalar. Hurda kayıt amaçlıdır (parça hiç ayrı stok olmadı); parça tamiri aynı NCR altında alt iş açar."
 
 #. module: matiamobility_qc
@@ -3594,13 +3589,13 @@ msgstr "Taslak %(ncr)s kaydını yalnızca raporlayan veya yönetici değiştire
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Rework jobs created: %s"
+msgid "Repair jobs created: %s"
 msgstr "Açılan tamir işleri: %s"
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Only the NCR Manager group can create rework jobs (they are created by the decision)."
+msgid "Only the NCR Manager group can create repair jobs (they are created by the decision)."
 msgstr "Tamir işlerini yalnızca NCR Yönetici grubu oluşturabilir (kararla oluşturulurlar)."
 
 #. module: matiamobility_qc
@@ -3971,7 +3966,7 @@ msgstr "Stok izleme elle değiştirilemez."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Stock-free NCRs (removed part) can only be scrapped or reworked; no stock moves exist."
+msgid "Stock-free NCRs (removed part) can only be scrapped or repaired; no stock moves exist."
 msgstr "Stoksuz NCR'ler (çıkan parça) yalnızca hurdaya ayrılabilir veya tamir edilebilir; stok hareketi yoktur."
 
 #. module: matiamobility_qc
@@ -4028,7 +4023,7 @@ msgstr "Çıkan Ürün"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_product_id
-msgid "Defective part taken out of the reworked unit."
+msgid "Defective part taken out of the repaired unit."
 msgstr "Tamir edilen üniteden çıkarılan arızalı parça."
 
 #. module: matiamobility_qc
@@ -4093,12 +4088,12 @@ msgstr "Önce %s çıkan ürününü belirleyin."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Defective %(part)s removed during rework job %(job)s of %(ncr)s (replaced with %(replacement)s)."
+msgid "Defective %(part)s removed during repair job %(job)s of %(ncr)s (replaced with %(replacement)s)."
 msgstr "%(ncr)s NCR'sinin %(job)s tamir işi sırasında çıkarılan arızalı %(part)s (%(replacement)s ile değiştirildi)."
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_consume_wizard
-msgid "NCR Rework Consume Part"
+msgid "NCR Repair Consume Part"
 msgstr "NCR Tamir Parça Tüketimi"
 
 #. module: matiamobility_qc
@@ -4287,7 +4282,7 @@ msgstr "NCR Kapatıldı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__rework_assign
-msgid "Rework Assigned"
+msgid "Repair Assigned"
 msgstr "Tamir Atandı"
 
 #. module: matiamobility_qc
@@ -4327,7 +4322,7 @@ msgstr "Teknisyene Bildir"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__to_technician
-msgid "Send a to-do to the assigned rework technician (rework events only)."
+msgid "Send a to-do to the assigned repair technician (repair events only)."
 msgstr "Atanan tamir teknisyenine yapılacak iş gönderir (yalnız tamir olayları)."
 
 #. module: matiamobility_qc
@@ -4408,7 +4403,7 @@ msgstr "Bu NCR kapalıdır."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_notify.py:0
-msgid "Rework assigned: %s"
+msgid "Repair assigned: %s"
 msgstr "Tamir atandı: %s"
 
 #. module: matiamobility_qc
@@ -4640,7 +4635,7 @@ msgstr "Karar transferi otomatik oluşturulur; elle değiştirilemez."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Rework rounds can only be started by the rework round button."
+msgid "Repair rounds can only be started by the repair round button."
 msgstr "Tamir turları yalnızca tamir turu düğmesiyle başlatılabilir."
 
 #. module: matiamobility_qc
@@ -4797,7 +4792,7 @@ msgstr "Olumsuz Etki Türü"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_adverse_effect_preset
-msgid "What kind of effect the rework may have. The choice never fills the note below; describe the effect in Rework Adverse Effects."
+msgid "What kind of effect the repair may have. The choice never fills the note below; describe the effect in Repair Adverse Effects."
 msgstr "Tamirin ne tür etkisi olabileceği. Seçim aşağıdaki notu asla doldurmaz; etkiyi Tamirin Olumsuz Etkileri alanına yazın."
 
 #. module: matiamobility_qc
@@ -4975,7 +4970,7 @@ msgstr "%(ncr)s kaydında taviz onayı yalnızca inceleme veya karar aşamasınd
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Concession approval needs a concession decision first (conditional acceptance, return to stock, or a conditional rework pass)."
+msgid "Concession approval needs a concession decision first (conditional acceptance, return to stock, or a conditional repair pass)."
 msgstr "Taviz onayı için önce taviz kararı gerekir (şartlı kabul, stoğa iade veya şartlı tamir geçmesi)."
 
 #. module: matiamobility_qc

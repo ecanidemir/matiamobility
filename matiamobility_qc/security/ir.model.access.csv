@@ -15,8 +15,8 @@ access_ncr_audit_wizard_user,NCR Audit (reporter),model_matiamobility_ncr_audit_
 access_ncr_audit_wizard_manager,NCR Audit (manager),model_matiamobility_ncr_audit_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_audit_line_user,NCR Audit Line (reporter),model_matiamobility_ncr_audit_line,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_audit_line_manager,NCR Audit Line (manager),model_matiamobility_ncr_audit_line,matiamobility_qc.group_ncr_manager,1,1,1,0
-access_ncr_rework_user,Rework Job (reporter),model_matiamobility_ncr_rework,matiamobility_qc.group_ncr_user,1,1,1,0
-access_ncr_rework_manager,Rework Job (manager),model_matiamobility_ncr_rework,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_ncr_rework_user,Repair Job (reporter),model_matiamobility_ncr_rework,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_rework_manager,Repair Job (manager),model_matiamobility_ncr_rework,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_ncr_rework_line_user,Consumed Part (reporter),model_matiamobility_ncr_rework_line,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_rework_line_manager,Consumed Part (manager),model_matiamobility_ncr_rework_line,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_ncr_consume_wizard_user,NCR Consume Wizard (reporter),model_matiamobility_ncr_rework_consume_wizard,matiamobility_qc.group_ncr_user,1,1,1,0

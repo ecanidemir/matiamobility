@@ -67,7 +67,7 @@ class Ncr(models.Model):
             ("conditional_accept", "Conditional Acceptance (Concession)"),
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
-            ("rework", "Rework"),
+            ("rework", "Repair"),
             ("split", "Split into Child NCRs"),
         ],
         tracking=True,
@@ -242,7 +242,7 @@ class Ncr(models.Model):
         string="Reporter Suggestion Type",
         selection=[
             ("scrap", "Scrap"),
-            ("rework", "Rework"),
+            ("rework", "Repair"),
             ("return_vendor", "Vendor Return"),
             ("return_stock", "Return to Stock"),
             ("conditional", "Concession"),
@@ -454,7 +454,7 @@ class Ncr(models.Model):
     concession_justification = fields.Text(
         string="Concession Justification",
         help="Why the nonconforming product may still be used "
-        "without rework (concession). "
+        "without repair (concession). "
         "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
         "Customer impact: ... Fill in the template or delete it.",
     )
@@ -471,14 +471,14 @@ class Ncr(models.Model):
         help="Confirmed: no customer contract or regulatory rule forbids concession (use-as-is).",
     )
     rework_instructions = fields.Text(
-        string="Rework Instructions",
-        help="Step-by-step rework instructions for the shop floor. "
+        string="Repair Instructions",
+        help="Step-by-step repair instructions for the shop floor. "
         "Guide: Step 1 / Step 2 / Verify: ... "
         "Fill in the template or delete it.",
     )
     rework_adverse_effect = fields.Text(
-        string="Rework Adverse Effects",
-        help="Potential adverse effects of the rework on safety, "
+        string="Repair Adverse Effects",
+        help="Potential adverse effects of the repair on safety, "
         "performance, or compliance (ISO 13485 §8.3.4). Pick the type "
         "above, then describe the effect here.",
     )
@@ -490,12 +490,12 @@ class Ncr(models.Model):
             ("dimensional", "Within Tolerance"),
             ("limited", "Reduced Life (restricted)"),
         ],
-        help="What kind of effect the rework may have. The choice never "
-        "fills the note below; describe the effect in Rework Adverse Effects.",
+        help="What kind of effect the repair may have. The choice never "
+        "fills the note below; describe the effect in Repair Adverse Effects.",
     )
     rework_verification = fields.Text(
         string="Re-Verification Findings",
-        help="Acceptance criteria and result after rework (mandatory at closing). "
+        help="Acceptance criteria and result after repair (mandatory at closing). "
         "Guide: Criterion / Measured / Result: ... "
         "Fill in the template or delete it.",
     )
@@ -508,30 +508,30 @@ class Ncr(models.Model):
         ],
         help="Outcome of the re-verification. Pass returns the quantity "
         "to stock; conditional pass closes with a concession record; "
-        "fail requires a new rework round or a new NCR.",
+        "fail requires a new repair round or a new NCR.",
     )
     rework_round = fields.Integer(
-        string="Rework Round",
+        string="Repair Round",
         default=1,
         readonly=True,
-        help="How many rework rounds ran on this NCR. Increments with "
+        help="How many repair rounds ran on this NCR. Increments with "
         "every new round after a failed verification.",
     )
     rework_verified_by = fields.Many2one(
         string="Re-Verified By",
         comodel_name="res.users",
-        help="Person who verified the rework. "
+        help="Person who verified the repair. "
         "Must differ from the decision maker.",
     )
     rework_verify_date = fields.Date(
         string="Re-Verification Date",
-        help="Date the rework was verified.",
+        help="Date the repair was verified.",
     )
     linked_mo_id = fields.Many2one(
         string="Linked Manufacturing Order",
         comodel_name="mrp.production",
-        help="Manufacturing order, if the rework runs through one. "
-        "Optional traceability link; the rework job is the work record.",
+        help="Manufacturing order, if the repair runs through one. "
+        "Optional traceability link; the repair job is the work record.",
     )
 
     # -- Split NCRs (one child per decision) ---------------------------------
@@ -553,10 +553,10 @@ class Ncr(models.Model):
         help="Decision splits of this NCR, one child per decision.",
     )
     rework_job_ids = fields.One2many(
-        string="Rework Jobs",
+        string="Repair Jobs",
         comodel_name="matiamobility.ncr.rework",
         inverse_name="ncr_id",
-        help="Rework jobs of this NCR, one per batch and round.",
+        help="Repair jobs of this NCR, one per batch and round.",
     )
 
     # -- Closure + trace (Phase 4) --------------------------------------------------
@@ -1594,7 +1594,7 @@ class Ncr(models.Model):
             ):
                 raise UserError(
                     _(
-                        "Rework rounds can only be started by the rework "
+                        "Repair rounds can only be started by the repair "
                         "round button."
                     )
                 )
@@ -2123,10 +2123,10 @@ class Ncr(models.Model):
             elif decision in ("conditional_accept", "return_stock"):
                 self._check_concession(val, val_id, target)
             if decision == "rework":
-                need("rework_instructions", _("Rework Instructions"))
+                need("rework_instructions", _("Repair Instructions"))
                 need(
                     "rework_adverse_effect",
-                    _("Rework Adverse Effects"),
+                    _("Repair Adverse Effects"),
                 )
             if decision in ("return_stock", "vendor_return") and not val(
                 "track_stock"
@@ -2134,7 +2134,7 @@ class Ncr(models.Model):
                 raise UserError(
                     _(
                         "Stock-free NCRs (removed part) can only be scrapped "
-                        "or reworked; no stock moves exist.",
+                        "or repaired; no stock moves exist.",
                     )
                 )
             if decision == "vendor_return" and not val("vendor_id"):
@@ -2179,7 +2179,7 @@ class Ncr(models.Model):
                 ) and val_id("rework_verified_by") == val_id("decider_id"):
                     raise UserError(
                         _(
-                            "The person verifying rework must differ from "
+                            "The person verifying repair must differ from "
                             "the decision maker (independence)."
                         )
                     )
@@ -2189,7 +2189,7 @@ class Ncr(models.Model):
                     raise UserError(
                         _(
                             "Re-verification did not pass: start a new "
-                            "rework round, or open a new NCR for scrap "
+                            "repair round, or open a new NCR for scrap "
                             "or return."
                         )
                     )
@@ -2207,7 +2207,7 @@ class Ncr(models.Model):
                     if round_jobs:
                         raise UserError(
                             _(
-                                "Finish the rework jobs of round %(round)d "
+                                "Finish the repair jobs of round %(round)d "
                                 "first: %(jobs)s.",
                                 round=self.rework_round,
                                 jobs=", ".join(round_jobs.mapped("name")),
@@ -2656,7 +2656,7 @@ class Ncr(models.Model):
                 _(
                     "Concession approval needs a concession decision "
                     "first (conditional acceptance, return to stock, "
-                    "or a conditional rework pass)."
+                    "or a conditional repair pass)."
                 )
             )
         if self.state == "decided" and not (
@@ -2801,9 +2801,14 @@ class Ncr(models.Model):
 
     # -- Closing implementations (private helpers are underscore-prefixed) -----
     def _check_ncr_stock(self):
-        """Verify every line is still fully in the NCR location.
+        """Verify every line is still physically in the NCR location.
 
         Someone may have moved stock out manually since segregation.
+        On-hand quantity is compared (NOT free stock): the decision
+        transfer reserves NCR stock when assigned, and subtracting that
+        reservation would self-block closing (the guard would see 0.0
+        free even though the units are present and reserved for the
+        closing move itself).
 
         :raises UserError: listing the first short line in plain language.
         """
@@ -2818,7 +2823,7 @@ class Ncr(models.Model):
             if line.lot_id:
                 domain.append(("lot_id", "=", line.lot_id.id))
             available = sum(
-                quant.quantity - quant.reserved_quantity
+                quant.quantity
                 for quant in quant_model.search(domain)
             )
             needed = line.uom_id._compute_quantity(
@@ -3133,7 +3138,7 @@ class Ncr(models.Model):
                 }
             )
         self.message_post(
-            body=_("Rework jobs created: %s", ", ".join(jobs.mapped("name")))
+            body=_("Repair jobs created: %s", ", ".join(jobs.mapped("name")))
         )
         return jobs
 
@@ -3155,21 +3160,21 @@ class Ncr(models.Model):
         ):
             raise UserError(
                 _(
-                    "Only the NCR Manager group can start a rework round on %(ncr)s.",
+                    "Only the NCR Manager group can start a repair round on %(ncr)s.",
                     ncr=self.name,
                 )
             )
         if self.state != "decided" or self.decision != "rework":
             raise UserError(
                 _(
-                    "A new round needs a decided rework NCR (current: %(state)s).",
+                    "A new round needs a decided repair NCR (current: %(state)s).",
                     state=self._state_label(self.state),
                 )
             )
         if self.rework_verdict != "fail":
             raise UserError(
                 _(
-                    "A new rework round needs a failed verification first."
+                    "A new repair round needs a failed verification first."
                 )
             )
         open_jobs = self.env["matiamobility.ncr.rework"].search(
@@ -3181,7 +3186,7 @@ class Ncr(models.Model):
         if open_jobs:
             raise UserError(
                 _(
-                    "Finish or cancel the open rework jobs first: %(jobs)s.",
+                    "Finish or cancel the open repair jobs first: %(jobs)s.",
                     jobs=", ".join(open_jobs.mapped("name")),
                 )
             )
@@ -3197,7 +3202,7 @@ class Ncr(models.Model):
         self._prepare_rework_jobs()
         self.message_post(
             body=_(
-                "Rework round %(round)d started after failed verification.",
+                "Repair round %(round)d started after failed verification.",
                 round=self.rework_round,
             )
         )

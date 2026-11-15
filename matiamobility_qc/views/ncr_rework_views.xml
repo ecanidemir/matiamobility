@@ -4,7 +4,7 @@
         <field name="name">matiamobility.ncr.rework.list</field>
         <field name="model">matiamobility.ncr.rework</field>
         <field name="arch" type="xml">
-            <list string="Rework Jobs" default_order="id desc" create="0">
+            <list string="Repair Jobs" default_order="id desc" create="0">
                 <field name="name"/>
                 <field name="ncr_id"/>
                 <field name="product_id"/>
@@ -20,7 +20,7 @@
         <field name="name">matiamobility.ncr.rework.form</field>
         <field name="model">matiamobility.ncr.rework</field>
         <field name="arch" type="xml">
-            <form string="Rework Job">
+            <form string="Repair Job">
                 <header>
                     <button name="action_start" string="Start" type="object" class="btn-primary" invisible="state != 'open'"/>
                     <button name="action_finish" string="Finish" type="object" class="btn-primary" invisible="state != 'in_progress'" confirm="Finish this job? This executes the part consumption and cannot be undone."/>
@@ -72,7 +72,7 @@
         <field name="name">matiamobility.ncr.rework.search</field>
         <field name="model">matiamobility.ncr.rework</field>
         <field name="arch" type="xml">
-            <search string="Search Rework Jobs">
+            <search string="Search Repair Jobs">
                 <field name="name"/>
                 <field name="ncr_id"/>
                 <field name="operator_id"/>
@@ -87,7 +87,7 @@
     </record>
 
     <record id="action_ncr_rework" model="ir.actions.act_window">
-        <field name="name">Rework Jobs</field>
+        <field name="name">Repair Jobs</field>
         <field name="res_model">matiamobility.ncr.rework</field>
         <field name="view_mode">list,form</field>
     </record>

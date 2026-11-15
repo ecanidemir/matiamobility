@@ -1,6 +1,6 @@
 {
     "name": "Matia QC (Quality Control & NCR)",
-    "version": "19.0.1.3.90",
+    "version": "19.0.1.3.91",
     "category": "Matia",
     "summary": "ISO 13485 quality control: inspection plans, checks, NCR lifecycle.",
     "description": """
@@ -14,7 +14,7 @@ ISO 13485 quality control for medical devices (no OCA/standard Quality app).
 * Inspection checks from receipts / manufacturing orders (one per MO):
   plan shown on screen, pass/fail + note per criterion, one-click NCR.
 * Nonconforming product control: NCR lifecycle, segregation to the
-  per-warehouse NCR location, five decisions executed via draft documents, split-by-decision child NCRs, rework jobs with part traceability, and inline evidence gallery.
+  per-warehouse NCR location, five decisions executed via draft documents, split-by-decision child NCRs, repair jobs with part traceability, and inline evidence gallery.
 * Bilingual UI: source strings English, full Turkish translation.
 """,
     "author": "Matia Robotics",

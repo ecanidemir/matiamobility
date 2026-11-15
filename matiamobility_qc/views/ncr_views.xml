@@ -41,7 +41,7 @@
                     <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_open_split" string="Split by Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids or not x_splittable"/>
                     <button name="action_decide" string="Record Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
-                    <button name="action_rework_round" string="Start Next Rework Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'" confirm="Start a new rework round? This opens fresh jobs and clears the verification."/>
+                    <button name="action_rework_round" string="Start Next Repair Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'" confirm="Start a new repair round? This opens fresh jobs and clears the verification."/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>
@@ -280,12 +280,12 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Rework" invisible="decision != 'rework' or state == 'draft'">
+                        <page string="Repair" invisible="decision != 'rework' or state == 'draft'">
                             <group>
                                 <field name="linked_mo_id" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                             </group>
                             <field name="rework_job_ids" readonly="1">
-                                <list string="Rework Jobs">
+                                <list string="Repair Jobs">
                                     <field name="name"/>
                                     <field name="product_id"/>
                                     <field name="product_uom_qty"/>
@@ -363,7 +363,7 @@
                 <filter string="Return to Stock (Concession)" name="return_stock" domain="[('decision', '=', 'return_stock')]"/>
                 <filter string="Scrap" name="scrap" domain="[('decision', '=', 'scrap')]"/>
                 <filter string="Vendor Return" name="vendor_return" domain="[('decision', '=', 'vendor_return')]"/>
-                <filter string="Rework" name="rework" domain="[('decision', '=', 'rework')]"/>
+                <filter string="Repair" name="rework" domain="[('decision', '=', 'rework')]"/>
                 <filter string="Conditional Acceptance" name="conditional" domain="[('decision', '=', 'conditional_accept')]"/>
                 <filter string="Split into Child NCRs" name="split" domain="[('decision', '=', 'split')]"/>
                 <separator/>

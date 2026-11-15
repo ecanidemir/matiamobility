@@ -19,10 +19,10 @@ class NcrReworkConsumeWizard(models.TransientModel):
     """Add one consumed component (and its removed part, if any)."""
 
     _name = "matiamobility.ncr.rework.consume.wizard"
-    _description = "NCR Rework Consume Part"
+    _description = "NCR Repair Consume Part"
 
     job_id = fields.Many2one(
-        string="Rework Job",
+        string="Repair Job",
         comodel_name="matiamobility.ncr.rework",
         required=True,
         readonly=True,
@@ -73,7 +73,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
         string="Removed Product",
         comodel_name="product.product",
         check_company=True,
-        help="Defective part taken out of the reworked unit.",
+        help="Defective part taken out of the repaired unit.",
     )
     removed_product_uom_qty = fields.Float(
         string="Removed Quantity",

@@ -81,9 +81,9 @@
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td>Concession Justification</td><td><span t-field="doc.concession_justification"/></td></tr>
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td>Concession Approved By</td><td><span t-field="doc.concession_approved_by"/></td></tr>
                             <tr t-if="doc.decision in ('conditional_accept', 'return_stock') or (doc.decision == 'rework' and doc.rework_verdict == 'conditional') and doc.customer_regulatory_ok"><td>Customer / Regulatory Approval Confirmed</td><td>Confirmed</td></tr>
-                            <tr t-if="doc.decision == 'rework'"><td>Rework Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Repair Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
                             <tr t-if="doc.decision == 'rework' and doc.rework_adverse_effect_preset"><td>Adverse Effect Type</td><td><span t-field="doc.rework_adverse_effect_preset"/></td></tr>
-                            <tr t-if="doc.decision == 'rework'"><td>Rework Adverse Effects</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
+                            <tr t-if="doc.decision == 'rework'"><td>Repair Adverse Effects</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
                             <tr t-if="doc.decision == 'rework' and doc.linked_mo_id"><td>Linked Manufacturing Order</td><td><span t-field="doc.linked_mo_id"/></td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Re-Verification Findings</td><td><span t-field="doc.rework_verification"/></td></tr>
                             <tr t-if="doc.decision == 'rework'"><td>Re-Verification Verdict</td><td><span t-field="doc.rework_verdict"/></td></tr>
@@ -93,7 +93,7 @@
                             <tr><td>Decision Date</td><td><span t-field="doc.decide_date"/></td></tr>
                         </table>
                         <t t-if="doc.rework_job_ids">
-                            <h4>Rework Jobs</h4>
+                            <h4>Repair Jobs</h4>
                             <table class="table table-sm">
                                 <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Status</th><th>Technician</th><th>Work Performed &amp; Result</th></tr></thead>
                                 <tbody>

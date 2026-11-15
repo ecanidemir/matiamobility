@@ -21,7 +21,7 @@ class NcrRework(models.Model):
     """One rework execution for a single batch (and round)."""
 
     _name = "matiamobility.ncr.rework"
-    _description = "NCR Rework Job"
+    _description = "NCR Repair Job"
     _order = "id"
 
     name = fields.Char(
@@ -37,20 +37,20 @@ class NcrRework(models.Model):
         required=True,
         readonly=True,
         ondelete="restrict",
-        help="NCR this job reworks.",
+        help="NCR this job repairs.",
     )
     ncr_line_id = fields.Many2one(
         string="Source NCR Batch",
         comodel_name="matiamobility.ncr.line",
         readonly=True,
         ondelete="restrict",
-        help="Reworked batch.",
+        help="Repaired batch.",
     )
     round = fields.Integer(
         string="Round",
         default=1,
         readonly=True,
-        help="Rework round this job belongs to.",
+        help="Repair round this job belongs to.",
     )
     company_id = fields.Many2one(
         string="Company",
@@ -60,7 +60,7 @@ class NcrRework(models.Model):
         readonly=True,
     )
     rework_type = fields.Selection(
-        string="Rework Type",
+        string="Repair Type",
         selection=[
             ("no_material", "Without Material (No Stock Move)"),
             ("material", "With Material (Consumes Stock)"),
@@ -77,14 +77,14 @@ class NcrRework(models.Model):
         comodel_name="product.product",
         required=True,
         readonly=True,
-        help="Reworked product (or removed part).",
+        help="Repaired product (or removed part).",
     )
     product_uom_qty = fields.Float(
         string="Quantity",
         required=True,
         readonly=True,
         digits="Product Unit",
-        help="Quantity being reworked.",
+        help="Quantity being repaired.",
     )
     uom_id = fields.Many2one(
         string="Unit",
@@ -97,17 +97,17 @@ class NcrRework(models.Model):
         comodel_name="stock.lot",
         readonly=True,
         domain="[('product_id', '=', product_id)]",
-        help="Lot or serial being reworked, if tracked.",
+        help="Lot or serial being repaired, if tracked.",
     )
     operator_id = fields.Many2one(
         string="Technician",
         comodel_name="res.users",
-        help="Technician doing the rework. Defaults to who starts the job.",
+        help="Technician doing the repair. Defaults to who starts the job.",
     )
     labor_hours = fields.Float(
         string="Labor Duration (min)",
         digits="Product Unit",
-        help="Hands-on rework time, in minutes.",
+        help="Hands-on repair time, in minutes.",
     )
     state = fields.Selection(
         string="Status",
@@ -130,7 +130,7 @@ class NcrRework(models.Model):
         string="Consumed Parts",
         comodel_name="matiamobility.ncr.rework.line",
         inverse_name="job_id",
-        help="New components taken from stock (material rework).",
+        help="New components taken from stock (material repair).",
     )
 
     _name_unique = models.Constraint(
@@ -184,7 +184,7 @@ class NcrRework(models.Model):
         if not self.env.context.get("ncr_rework_auto"):
             raise UserError(
                 _(
-                    "Rework jobs are created automatically by the rework "
+                    "Repair jobs are created automatically by the repair "
                     "decision; they cannot be created by hand."
                 )
             )
@@ -193,7 +193,7 @@ class NcrRework(models.Model):
         ):
             raise UserError(
                 _(
-                    "Only the NCR Manager group can create rework jobs "
+                    "Only the NCR Manager group can create repair jobs "
                     "(they are created by the decision)."
                 )
             )
@@ -208,8 +208,8 @@ class NcrRework(models.Model):
             ):
                 raise UserError(
                     _(
-                        "Rework jobs can only be created for a decided "
-                        "rework NCR."
+                        "Repair jobs can only be created for a decided "
+                        "repair NCR."
                     )
                 )
         return super().create(vals_list)
@@ -530,7 +530,7 @@ class NcrRework(models.Model):
                 "source_type": "standalone",
                 "reporter_id": self.env.user.id,
                 "defect_description": _(
-                    "Defective %(part)s removed during rework job %(job)s "
+                    "Defective %(part)s removed during repair job %(job)s "
                     "of %(ncr)s (replaced with %(replacement)s).",
                     part=line.removed_product_id.display_name,
                     job=self.name,
@@ -559,11 +559,11 @@ class NcrReworkLine(models.Model):
     """One component consumed from stock by a material rework."""
 
     _name = "matiamobility.ncr.rework.line"
-    _description = "NCR Rework Consumed Part"
+    _description = "NCR Repair Consumed Part"
     _order = "id"
 
     job_id = fields.Many2one(
-        string="Rework Job",
+        string="Repair Job",
         comodel_name="matiamobility.ncr.rework",
         required=True,
         ondelete="cascade",
@@ -626,7 +626,7 @@ class NcrReworkLine(models.Model):
         string="Removed Product",
         comodel_name="product.product",
         check_company=True,
-        help="Defective part taken out of the reworked unit.",
+        help="Defective part taken out of the repaired unit.",
     )
     removed_product_uom_qty = fields.Float(
         string="Removed Quantity",
@@ -706,7 +706,7 @@ class NcrReworkLine(models.Model):
             if not job.exists() or job.state not in ("open", "in_progress"):
                 raise UserError(
                     _(
-                        "Rework lines can only be added to an open job."
+                        "Repair lines can only be added to an open job."
                     )
                 )
         records = super().create(vals_list)

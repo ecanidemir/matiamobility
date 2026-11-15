@@ -31,7 +31,7 @@ class NcrNotifyRule(models.Model):
             ("submit", "NCR Submitted"),
             ("decide", "Decision Recorded"),
             ("close", "NCR Closed"),
-            ("rework_assign", "Rework Assigned"),
+            ("rework_assign", "Repair Assigned"),
         ],
         required=True,
         readonly=True,
@@ -56,8 +56,8 @@ class NcrNotifyRule(models.Model):
     to_technician = fields.Boolean(
         string="Notify Technician",
         default=False,
-        help="Send a to-do to the assigned rework technician "
-        "(rework events only).",
+        help="Send a to-do to the assigned repair technician "
+        "(repair events only).",
     )
     extra_user_ids = fields.Many2many(
         string="Additional People",

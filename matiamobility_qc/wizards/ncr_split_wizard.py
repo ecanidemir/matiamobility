@@ -93,9 +93,9 @@ class NcrSplitWizardLine(models.TransientModel):
         help="Quantity of this batch returning to the vendor.",
     )
     qty_rework = fields.Float(
-        string="Rework",
+        string="Repair",
         default=0.0,
-        help="Quantity of this batch going to rework.",
+        help="Quantity of this batch going to repair.",
     )
 
     def _clamp_split_qty(self, field_name):
