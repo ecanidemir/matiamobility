@@ -106,9 +106,7 @@ msgstr "Onaylamadan önce en az bir parti ekleyin."
 
 #. module: matiamobility_qc
 #. odoo-python
-#. odoo-javascript
 #: code:addons/matiamobility_qc/models/ncr.py:0
-#: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Add at least one batch line under Affected Products before saving."
 msgstr "Kaydetmeden önce Etkilenen Ürünler altına en az bir parti satırı ekleyin."
 
@@ -174,6 +172,24 @@ msgstr "Ayrılacak Partiler"
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Before %(target)s, fill in: %(label)s."
 msgstr "%(target)s öncesi doldurun: %(label)s."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
+msgid "Before closing, fill in: %(fields)s."
+msgstr "Kapatmadan önce şunları doldurun: %(fields)s."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
+msgid "Before recording the decision, fill in: %(fields)s."
+msgstr "Kararı yazmadan önce şunları doldurun: %(fields)s."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
+msgid "Before submitting, fill in: %(fields)s."
+msgstr "Göndermeden önce şunları doldurun: %(fields)s."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__equipment__caliper

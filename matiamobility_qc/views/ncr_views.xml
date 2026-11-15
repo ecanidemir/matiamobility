@@ -27,13 +27,17 @@
                 <header>
                     <!-- Gate-first confirm: the three phase buttons carry NO
                          view `confirm=` on purpose. `matia_ncr_gate`
-                         (static/src/js/ncr_gate.js) first paints missing
-                         gate fields red; Submit/Close stop silently while
-                         Record Decision continues to the server, which
-                         names the first missing item; only a complete
-                         form gets the confirmation dialog (same texts live
-                         as `_t()` in the JS + i18n/tr.po). Server guards in
-                         ncr.py stay the enforcing fallback. -->
+                         (static/src/js/ncr_gate.js) first checks the
+                         phase-gate fields; an incomplete step stops with NO
+                         side effects (no Save, no RPC, no dialog) and names
+                         EVERY missing item in a danger notification; only a
+                         complete form gets the confirmation dialog (same texts live
+                         as `_t()` in the JS + i18n/tr.po). Gate-required
+                         labels always carry a static `matia-ncr-required`
+                         star (pure CSS, never red); the core `required=`
+                         marks are gone on purpose, so the core neither
+                         paints nor blocks. Server guards in ncr.py stay the
+                         enforcing fallback. -->
                     <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_open_split" string="Split by Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids or not x_splittable"/>
                     <button name="action_decide" string="Record Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
@@ -60,15 +64,18 @@
                             <field name="submitted_by"/>
                             <field name="submit_date"/>
                             <field name="detected_at_location" readonly="state != 'draft'"/>
-                            <field name="severity" required="1" readonly="state != 'draft'"/>
+                            <label for="severity" class="matia-ncr-required"/>
+                            <field name="severity" nolabel="1" readonly="state != 'draft'"/>
                         </group>
                         <group string="Source">
                             <field name="source_type" readonly="1"/>
                             <field name="picking_id"/>
                             <field name="production_id"/>
                             <field name="qc_check_id"/>
-                            <field name="supplier_related" readonly="state != 'draft'"/>
-                            <field name="vendor_id" invisible="not supplier_related" required="supplier_related" readonly="state != 'draft'"/>
+                            <label for="supplier_related" class="matia-ncr-required"/>
+                            <field name="supplier_related" nolabel="1" readonly="state != 'draft'"/>
+                            <label for="vendor_id" invisible="not supplier_related" class="matia-ncr-required"/>
+                            <field name="vendor_id" nolabel="1" invisible="not supplier_related" readonly="state != 'draft'"/>
                             <field name="available_product_ids" invisible="1"/>
                             <field name="parent_id" invisible="not parent_id"/>
                         </group>
@@ -87,22 +94,19 @@
                              the phase order visible. Server guards in ncr.py
                              enforce the same order for managers too. -->
                         <!-- Affected Products is the FIRST tab (user decision):
-                             the batch list is phase-1 data and, being its own
-                             page, its tab header can turn red while the list
-                             is empty. Visible in every state (like
-                             Description); the field itself locks after draft.
-                             The tab hook is the page `name`: Odoo 19 mirrors
-                             it onto the notebook `a.nav-link`
-                             (form_compiler.js sets the slot `name`,
-                             notebook.xml renders t-att-name), which
-                             ncr_gate.js uses to paint core's own
-                             `o_page_invalid` class. Do NOT use `class=` on
+                             the batch list is phase-1 data. Visible in every
+                             state (like Description); the field itself locks
+                             after draft. The tab header carries the same
+                             static `matia-ncr-required` star as the other
+                             gate labels (pure CSS in ncr_gate.scss, keyed on
+                             the page `name`; the view string is untouched).
+                             Do NOT use `class=` on
                              `<page>`: the compiler reads `child.className`,
                              undefined on a plain XML element (views are
                              parsed in text/xml mode), so a page class never
                              reaches the DOM. -->
                         <page string="Affected Products" name="page_affected_products">
-                            <field name="line_ids" required="1" readonly="state != 'draft'">
+                            <field name="line_ids" readonly="state != 'draft'">
                                 <list string="Batches" editable="bottom">
                                     <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
                                     <field name="origin_location_id" domain="[('id', 'in', available_location_ids)]" options="{'no_create': True}" optional="show"/>
@@ -119,26 +123,32 @@
                             </field>
                         </page>
                         <page string="Description &amp; Evidence">
-                            <!-- Submit-gate fields follow the Inspection Plan
-                                 pattern: plain required fields, so the core
-                                 web client blocks Save/Submit with red marks
-                                 and names the missing field. Draft Save stays
-                                 blocked too (user decision). Enforcement is
-                                 duplicated server-side (ncr.py
+                            <!-- Submit-gate fields carry a static
+                                 `matia-ncr-required` star on the label (pure
+                                 CSS, never red); the core `required=` marks
+                                 are gone on purpose. Draft Save is blocked by
+                                 the gate controller with an all-names message
+                                 (user decision). Enforcement is duplicated
+                                 server-side (ncr.py
                                  _check_state_requirements) as the RPC
                                  fallback, naming one item per error. -->
                             <group>
-                                <field name="spec_not_met" placeholder="Drawing §... / paragraph ... : unmet requirement ..." required="1" readonly="state != 'draft'"/>
+                                <label for="spec_not_met" class="matia-ncr-required"/>
+                                <field name="spec_not_met" nolabel="1" placeholder="Drawing §... / paragraph ... : unmet requirement ..." readonly="state != 'draft'"/>
                             </group>
                             <group>
-                                <field name="requirement_category_ids" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" required="1" readonly="state != 'draft'"/>
-                                <field name="plan_id" readonly="1" invisible="not available_plan_ids and not plan_id"/>
+                                <label for="requirement_category_ids" class="matia-ncr-required"/>
+                                <field name="requirement_category_ids" nolabel="1" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" readonly="state != 'draft'"/>
+                                <label for="plan_id" invisible="not available_plan_ids and not plan_id" class="matia-ncr-required"/>
+                                <field name="plan_id" nolabel="1" readonly="1" invisible="not available_plan_ids and not plan_id"/>
                                 <field name="plan_version" readonly="1" invisible="not available_plan_ids and not plan_id"/>
                                 <field name="available_plan_ids" invisible="1"/>
                             </group>
                             <group>
-                                <field name="defect_description" placeholder="What is wrong, where and when found, and how detected: ..." required="1" readonly="state != 'draft'"/>
-                                <field name="corrective_proposal_preset" required="1" readonly="state != 'draft'"/>
+                                <label for="defect_description" class="matia-ncr-required"/>
+                                <field name="defect_description" nolabel="1" placeholder="What is wrong, where and when found, and how detected: ..." readonly="state != 'draft'"/>
+                                <label for="corrective_proposal_preset" class="matia-ncr-required"/>
+                                <field name="corrective_proposal_preset" nolabel="1" readonly="state != 'draft'"/>
                                 <field name="corrective_proposal" placeholder="I suggest ... because ... / Expected outcome: ..." readonly="state != 'draft'"/>
                             </group>
                             <separator string="Evidence"/>
@@ -180,65 +190,77 @@
                                  right. Same pattern on the Evaluation/Rework/
                                  Closure groups below. -->
                             <group col="4">
-                                <label for="containment_actions"/>
+                                <label for="containment_actions" class="matia-ncr-required"/>
                                 <field name="containment_actions" nolabel="1" widget="many2many_tags" options="{'no_create': True}" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="containment_actions_note"/>
                                 <field name="containment_actions_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="distributed_affected" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="distributed_impact" invisible="not distributed_affected"/>
+                                <label for="distributed_affected" class="matia-ncr-required"/>
+                                <field name="distributed_affected" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="distributed_impact" invisible="not distributed_affected" class="matia-ncr-required"/>
                                 <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" placeholder="Customer: ... / Batch: ... / Quantity: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="customer_notify_date" invisible="not customer_notification_required"/>
+                                <label for="customer_notification_required" class="matia-ncr-required"/>
+                                <field name="customer_notification_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="customer_notify_date" invisible="not customer_notification_required" class="matia-ncr-required"/>
                                 <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="advisory_ref" invisible="not advisory_required"/>
+                                <label for="advisory_required" class="matia-ncr-required"/>
+                                <field name="advisory_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="advisory_ref" invisible="not advisory_required" class="matia-ncr-required"/>
                                 <field name="advisory_ref" nolabel="1" invisible="not advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="advisory_no_reason" invisible="advisory_required"/>
+                                <label for="advisory_no_reason" invisible="advisory_required" class="matia-ncr-required"/>
                                 <field name="advisory_no_reason" nolabel="1" invisible="advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="supplier_notify_date" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="supplier_notified" class="matia-ncr-required"/>
+                                <field name="supplier_notified" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="supplier_notify_date" invisible="not supplier_notified" class="matia-ncr-required"/>
+                                <field name="supplier_notify_date" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="notify_channel" invisible="not supplier_notified"/>
                                 <field name="notify_channel" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="external_party_note" invisible="not supplier_notified"/>
+                                <label for="external_party_note" invisible="not supplier_notified" class="matia-ncr-required"/>
                                 <field name="external_party_note" nolabel="1" invisible="not supplier_notified" placeholder="Who: ... / Date: ... / Channel: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                         </page>
                         <page string="Evaluation &amp; Decision" invisible="state == 'draft'">
                             <p class="text-muted">Evaluate the risk, then record one decision. Draft execution documents are created at decision; closing completes them.</p>
                             <group col="4">
-                                <field name="risk_level" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="investigation_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="risk_level" class="matia-ncr-required"/>
+                                <field name="risk_level" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="investigation_required" class="matia-ncr-required"/>
+                                <field name="investigation_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="regulatory_reporting" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="regulatory_ref" invisible="not regulatory_reporting" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="regulatory_reporting" class="matia-ncr-required"/>
+                                <field name="regulatory_reporting" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="regulatory_ref" invisible="not regulatory_reporting" class="matia-ncr-required"/>
+                                <field name="regulatory_ref" nolabel="1" invisible="not regulatory_reporting" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <group col="4">
-                                <label for="risk_assessment"/>
+                                <label for="risk_assessment" class="matia-ncr-required"/>
                                 <field name="risk_assessment" nolabel="1" placeholder="Impact: ... / Likelihood: ... / Rationale: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="scope_note"/>
+                                <label for="scope_note" class="matia-ncr-required"/>
                                 <field name="scope_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="investigation_note" invisible="not investigation_required"/>
+                                <label for="investigation_note" invisible="not investigation_required" class="matia-ncr-required"/>
                                 <field name="investigation_note" nolabel="1" invisible="not investigation_required" placeholder="Method: ... / Finding: ... / Root cause: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <group col="4">
-                                <field name="decision" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="decision" class="matia-ncr-required"/>
+                                <field name="decision" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <field name="decider_id"/>
                                 <field name="decide_date"/>
-                                <field name="concession_approved_by" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <field name="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="concession_approved_by" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
+                                <field name="concession_approved_by" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
+                                <field name="customer_regulatory_ok" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <group col="4">
-                                <label for="decision_note"/>
+                                <label for="decision_note" class="matia-ncr-required"/>
                                 <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
+                                <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
                                 <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="rework_instructions" invisible="decision != 'rework'"/>
+                                <label for="rework_instructions" invisible="decision != 'rework'" class="matia-ncr-required"/>
                                 <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_adverse_effect_preset" invisible="decision != 'rework'"/>
                                 <field name="rework_adverse_effect_preset" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="rework_adverse_effect" invisible="decision != 'rework'"/>
+                                <label for="rework_adverse_effect" invisible="decision != 'rework'" class="matia-ncr-required"/>
                                 <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" placeholder="Affected feature: ... / Why it matters: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="rework_verdict" invisible="decision != 'rework'"/>
+                                <label for="rework_verdict" invisible="decision != 'rework'" class="matia-ncr-required"/>
                                 <field name="rework_verdict" nolabel="1" invisible="decision != 'rework'" readonly="1"/>
                             </group>
                             <separator string="Child NCRs" invisible="not child_ids"/>
@@ -264,18 +286,23 @@
                                 </list>
                             </field>
                             <group col="4">
-                                <label for="rework_verification"/>
+                                <label for="rework_verification" class="matia-ncr-required"/>
                                 <field name="rework_verification" nolabel="1" placeholder="Criterion: ... / Measured: ... / Result: ..." readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
-                                <field name="rework_verdict" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <label for="rework_verdict" class="matia-ncr-required"/>
+                                <field name="rework_verdict" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                                 <field name="rework_round"/>
-                                <field name="rework_verified_by" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
-                                <field name="rework_verify_date" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <label for="rework_verified_by" class="matia-ncr-required"/>
+                                <field name="rework_verified_by" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <label for="rework_verify_date" class="matia-ncr-required"/>
+                                <field name="rework_verify_date" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                             </group>
                             <group col="4" invisible="rework_verdict != 'conditional'">
-                                <label for="concession_justification"/>
+                                <label for="concession_justification" class="matia-ncr-required"/>
                                 <field name="concession_justification" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
-                                <field name="concession_approved_by" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
-                                <field name="customer_regulatory_ok" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <label for="concession_approved_by" class="matia-ncr-required"/>
+                                <field name="concession_approved_by" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <label for="customer_regulatory_ok" class="matia-ncr-required"/>
+                                <field name="customer_regulatory_ok" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                             </group>
                         </page>
                         <page string="Closure &amp; Traceability" invisible="state in ('draft', 'submitted')">
