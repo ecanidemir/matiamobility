@@ -25,11 +25,18 @@
         <field name="arch" type="xml">
             <form string="Nonconforming Product (NCR)" js_class="matia_ncr_gate">
                 <header>
-                    <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'" confirm="Submit for review? After submitting, the Description phase locks and cannot change."/>
+                    <!-- Gate-first confirm: the three phase buttons carry NO
+                         view `confirm=` on purpose. `matia_ncr_gate`
+                         (static/src/js/ncr_gate.js) first paints missing
+                         gate fields red and stops silently; only a complete
+                         form gets the confirmation dialog (same texts live
+                         as `_t()` in the JS + i18n/tr.po). Server guards in
+                         ncr.py stay the enforcing fallback. -->
+                    <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_open_split" string="Split by Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids or not x_splittable"/>
-                    <button name="action_decide" string="Record Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'" confirm="Record this decision? This creates the draft execution documents and locks the Containment and Evaluation phases."/>
+                    <button name="action_decide" string="Record Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
                     <button name="action_rework_round" string="Start Next Rework Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'" confirm="Start a new rework round? This opens fresh jobs and clears the verification."/>
-                    <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'" confirm="Close this NCR? This completes the execution documents and locks the record."/>
+                    <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>
                 </header>

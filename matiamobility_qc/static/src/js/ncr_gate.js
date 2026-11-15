@@ -2,17 +2,24 @@ import { onMounted, onPatched } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { FormController } from "@web/views/form/form_controller";
 import { formView } from "@web/views/form/form_view";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { _t } from "@web/core/l10n/translation";
+import { useService } from "@web/core/utils/hooks";
 
-// Phase-gate red marks for the NCR form (visual only, never blocking).
+// Phase-gate for the NCR form: red first, message only when complete.
 //
-// Clicking Submit for Review / Record Decision / Close with missing gate data
-// used to show only the server UserError (which names the first missing item)
-// with no red on the form. This controller paints every missing gate field
-// with the core `o_field_invalid` class (the same class the web client puts
-// on invalid required fields, e.g. the Inspection Plan page), then lets the
-// button run: enforcement stays server-side in `ncr.py`
-// `_check_state_requirements`, so Save is never blocked by this file (the
-// three gate buttons keep blocking with their named messages).
+// Clicking Submit for Review / Record Decision / Close first checks the
+// phase-gate fields and paints every missing one with the core
+// `o_field_invalid` class (the same class the web client puts on invalid
+// required fields, e.g. the Inspection Plan page), then STOPS SILENTLY:
+// no confirmation dialog, no server call, no message. Only a complete
+// form gets the confirmation dialog; enforcement stays server-side in
+// `ncr.py` `_check_state_requirements` (RPC fallback, names one item).
+//
+// The three confirmations live here, not as view `confirm=` attributes:
+// the view attribute would pop the dialog BEFORE the gate check. `_t()`
+// is called at click time so the dialog follows the user's language;
+// module-level `_t()` would freeze to the bundle-load language.
 //
 // The check mirrors the server gate at header level only: batch-line lot
 // tracking is NOT evaluated here (the product's tracking flag is not in the
@@ -31,6 +38,25 @@ const SOURCE_STATE = {
     decided: "submitted",
     closed: "decided",
 };
+
+// Confirmation texts for the three phase buttons, resolved at click time
+// (per-user language). Identical to the former view `confirm=` attributes;
+// the view attributes were removed so the gate check runs first.
+function gateConfirmText(button) {
+    if (button === "action_submit") {
+        return _t(
+            "Submit for review? After submitting, the Description phase locks and cannot change."
+        );
+    }
+    if (button === "action_decide") {
+        return _t(
+            "Record this decision? This creates the draft execution documents and locks the Containment and Evaluation phases."
+        );
+    }
+    return _t(
+        "Close this NCR? This completes the execution documents and locks the record."
+    );
+}
 
 // Every field this file may paint (clearing is scoped to this set, so core
 // marks on other fields are never touched).
@@ -327,6 +353,7 @@ function paintMissing(formEl, fields) {
 export class MatiaNcrGateController extends FormController {
     setup() {
         super.setup(...arguments);
+        this.dialogService = useService("dialog");
         this._gateTarget = null;
         onMounted(() => this.repaintGate());
         onPatched(() => this.repaintGate());
@@ -338,17 +365,56 @@ export class MatiaNcrGateController extends FormController {
     }
 
     async beforeExecuteActionButton(clickParams) {
+        const button = (clickParams && clickParams.name) || "";
+        const target = GATE_BY_BUTTON[button];
+        if (!target || !this.el || !this.isNcrForm()) {
+            return super.beforeExecuteActionButton(clickParams);
+        }
+        let missing = [];
         try {
-            const button = (clickParams && clickParams.name) || "";
-            const target = GATE_BY_BUTTON[button];
-            if (target && this.el && this.isNcrForm()) {
-                this._gateTarget = target;
-                this.paintGate(target);
+            const root = this.model && this.model.root;
+            const data = root && root.data;
+            if (!data || typeof this.el.querySelectorAll !== "function") {
+                return super.beforeExecuteActionButton(clickParams);
             }
+            missing = missingFor(target, data);
+            this._gateTarget = target;
+            this.paintGate(target);
         } catch {
             // Visual aid only: a broken mark must never stop the button.
+            return super.beforeExecuteActionButton(clickParams);
+        }
+        if (missing.length) {
+            // Red marks only: no dialog, no server call, no message.
+            return false;
+        }
+        let confirmed = false;
+        try {
+            confirmed = await this.askGateConfirm(button);
+        } catch {
+            // Dialog failure must never strand the record: fall back to
+            // the plain button run (server guards still enforce).
+            return super.beforeExecuteActionButton(clickParams);
+        }
+        if (!confirmed) {
+            return false;
         }
         return super.beforeExecuteActionButton(clickParams);
+    }
+
+    askGateConfirm(button) {
+        const body = gateConfirmText(button);
+        return new Promise((resolve) => {
+            this.dialogService.add(
+                ConfirmationDialog,
+                {
+                    body,
+                    confirm: () => resolve(true),
+                    cancel: () => resolve(false),
+                },
+                { onClose: () => resolve(false) }
+            );
+        });
     }
 
     paintGate(target) {

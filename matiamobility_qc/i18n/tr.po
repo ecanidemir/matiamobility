@@ -3457,12 +3457,14 @@ msgid "Start Next Rework Round"
 msgstr "Sonraki Tamir Turunu Başlat"
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Submit for review? After submitting, the Description phase locks and cannot change."
 msgstr "İncelemeye gönderilsin mi? Gönderimden sonra Tanım aşaması kilitlenir ve değişemez."
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Record this decision? This creates the draft execution documents and locks the Containment and Evaluation phases."
 msgstr "Bu karar yazılsın mı? Taslak icra belgeleri oluşur, Muhafaza ve Değerlendirme aşamaları kilitlenir."
 
@@ -3472,7 +3474,8 @@ msgid "Start a new rework round? This opens fresh jobs and clears the verificati
 msgstr "Yeni tamir turu başlatılsın mı? Yeni işler açılır, doğrulama temizlenir."
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Close this NCR? This completes the execution documents and locks the record."
 msgstr "Bu NCR kapatılsın mı? İcra belgeleri tamamlanır, kayıt kilitlenir."
 
