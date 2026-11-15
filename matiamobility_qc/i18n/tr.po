@@ -111,6 +111,8 @@ msgid "Add at least one criterion result."
 msgstr "En az bir kriter sonucu ekleyin."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__line_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -377,6 +379,8 @@ msgid "Confirmed: no customer contract or regulatory rule forbids concession (us
 msgstr "Teyit edildi: tavize müşteri sözleşmesi/mevzuat engeli yok (olduğu gibi kullanım)."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__containment_actions
 #: model:ir.actions.act_window,name:matiamobility_qc.action_containment_action
 #: model:ir.ui.menu,name:matiamobility_qc.menu_containment_actions
@@ -647,6 +651,8 @@ msgid "Evidence"
 msgstr "Kanıt"
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__external_party_note
 msgid "External Party Notification Notes"
 msgstr "Harici Taraf Bildirim Notları"
@@ -896,6 +902,8 @@ msgid "Inspection Checks"
 msgstr "Kontrol Kayıtları"
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__plan_id
 #: model:ir.actions.report,name:matiamobility_qc.action_report_qc_plan
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
@@ -1496,6 +1504,8 @@ msgid "Notification Channel"
 msgstr "Bildirim Kanalı"
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__supplier_notify_date
 msgid "External Party Notification Date"
 msgstr "Harici Taraf Bildirim Tarihi"
@@ -2267,6 +2277,8 @@ msgid "Unit %(uom)s is not compatible with product %(product)s."
 msgstr "%(uom)s birimi %(product)s ürünüyle uyumsuz."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__vendor_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__vendor_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
@@ -2420,6 +2432,8 @@ msgid "Tick when the customer must be told about this nonconformity. The notific
 msgstr "Müşteriye bu uygunsuzluk bildirilecekse işaretleyin. Aşağıdaki bildirim tarihi zorunlu olur."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__customer_notify_date
 msgid "Customer Notification Date"
 msgstr "Müşteri Bildirim Tarihi"
@@ -2440,6 +2454,8 @@ msgid "Tick when an advisory notice is needed because delivered product may be a
 msgstr "Teslim edilmiş ürün etkilenmiş olabileceğinden uyarı bildirimi gerekiyorsa işaretleyin. Aşağıdaki referans zorunlu olur."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__advisory_ref
 msgid "Advisory Notice Reference"
 msgstr "Uyarı Bildirimi Referansı"
@@ -2450,6 +2466,8 @@ msgid "Notice number, date, and owner of the advisory notice (Part 806 evaluatio
 msgstr "Uyarı bildiriminin numarası, tarihi ve sorumlusu (Bölüm 806 değerlendirmesi)."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__advisory_no_reason
 msgid "No Advisory Notice Rationale"
 msgstr "Uyarı Bildirimi Yok Gerekçesi"
@@ -2575,6 +2593,8 @@ msgid "With Material (Consumes Stock)"
 msgstr "Malzemeli (Stoktan Tüketir)"
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_verdict
 msgid "Re-Verification Verdict"
 msgstr "Yeniden Doğrulama Hükmü"
@@ -4463,6 +4483,8 @@ msgid "A vendor is set but the fault is not marked supplier-related; clear the v
 msgstr "Tedarikçi seçili ama hata tedarikçi bağlantılı işaretli değil; tedarikçiyi temizleyin veya Tedarikçi Bağlantılıyı işaretleyin."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__requirement_category_ids
 #: model:ir.actions.act_window,name:matiamobility_qc.action_ncr_requirement_category
 #: model:ir.ui.menu,name:matiamobility_qc.menu_ncr_requirement_categories
