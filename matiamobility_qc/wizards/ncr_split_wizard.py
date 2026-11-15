@@ -105,8 +105,8 @@ class NcrSplitWizardLine(models.TransientModel):
         product, lot, and unit are never touched here (an intermediate
         value must never empty the row). A shortfall stays allowed:
         the confirm guard still rejects it. Negative input is left
-        alone for the same confirm guard. Rows whose source batch is
-        gone are skipped: the confirm guard names them.
+        alone for the same confirm guard. Rows without a source link
+        are skipped: the confirm resolves them by the fixed 1:1 order.
 
         :param field_name: edited decision quantity field name.
         :return: onchange warning dict, or None when nothing trimmed.
@@ -197,8 +197,9 @@ class NcrSplitWizard(models.TransientModel):
 
     Rows are fixed 1:1 with the parent batches (see default_get);
     the view forbids adding or removing rows, so the user never
-    picks a source. The server still verifies every row belongs
-    to the parent.
+    picks a source. The server attributes rows by that fixed order
+    and still rejects an explicitly foreign source (RPC bypass
+    stays closed).
     """
 
     _name = "matiamobility.ncr.split.wizard"
@@ -298,23 +299,33 @@ class NcrSplitWizard(models.TransientModel):
                 _("Before splitting, add at least one affected batch.")
             )
         distribution = {}
-        for wizard_line in self.line_ids:
+        # Rows are fixed 1:1 with the parent batches (default_get, no
+        # add/delete in the view), so each row is attributed to the
+        # parent batch in the same position. The browser does not
+        # round-trip the source link of a new row, so an empty source
+        # is normal here and resolves positionally; an explicitly sent
+        # source that does not match is still rejected.
+        parent_lines = parent.line_ids
+        if len(self.line_ids) != len(parent_lines):
+            raise UserError(
+                _(
+                    "Split rows do not match the batches of %(ncr)s; close "
+                    "the wizard and open it again.",
+                    ncr=parent.name,
+                )
+            )
+        for wizard_line, expected in zip(self.line_ids, parent_lines):
             source = wizard_line.source_line_id
-            if not source.exists():
-                raise UserError(
-                    _(
-                        "A split row lost its source batch (the NCR batches "
-                        "changed after this wizard opened); close the "
-                        "wizard and open it again."
+            if source.exists():
+                if source.id != expected.id or source.ncr_id.id != parent.id:
+                    raise UserError(
+                        _(
+                            "Split rows must come from %(ncr)s.",
+                            ncr=parent.name,
+                        )
                     )
-                )
-            if source.ncr_id != parent:
-                raise UserError(
-                    _(
-                        "Split rows must come from %(ncr)s.",
-                        ncr=parent.name,
-                    )
-                )
+            else:
+                source = expected
             quantities = self._split_quantities(wizard_line)
             if any(qty < 0 for qty in quantities.values()):
                 raise UserError(

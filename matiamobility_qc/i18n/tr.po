@@ -4905,5 +4905,5 @@ msgstr "Parti %(product)s: %(batch)s var; %(entered)s girdiniz, bu hücre %(kept
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:0
-msgid "A split row lost its source batch (the NCR batches changed after this wizard opened); close the wizard and open it again."
-msgstr "Bir bölme satırı kaynak partisini kaybetti (bu sihirbaz açıldıktan sonra NCR partileri değişti); sihirbazı kapatıp yeniden açın."
+msgid "Split rows do not match the batches of %(ncr)s; close the wizard and open it again."
+msgstr "Bölme satırları %(ncr)s partileriyle eşleşmiyor; sihirbazı kapatıp yeniden açın."
