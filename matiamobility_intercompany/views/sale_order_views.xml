@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_sale_order_filter_intercompany" model="ir.ui.view">
+        <field name="name">sale.order.search.filter.intercompany</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter" />
+        <field name="arch" type="xml">
+            <xpath expr="//search/group" position="before">
+                <filter
+                    name="intercompany_transfers"
+                    string="Intercompany Transfers"
+                    domain="[('x_intercompany_transfer', '=', True)]"
+                />
+                <separator />
+            </xpath>
+            <xpath expr="//search/group" position="inside">
+                <filter
+                    name="group_intercompany_transfer"
+                    string="Intercompany Transfer"
+                    context="{'group_by': 'x_intercompany_transfer'}"
+                />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sale_quotation_search_intercompany" model="ir.ui.view">
+        <field name="name">sale.order.search.quotation.intercompany</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_view_search_inherit_quotation" />
+        <field name="arch" type="xml">
+            <xpath expr="//search/group" position="before">
+                <filter
+                    name="intercompany_transfers"
+                    string="Intercompany Transfers"
+                    domain="[('x_intercompany_transfer', '=', True)]"
+                />
+                <separator />
+            </xpath>
+            <xpath expr="//search/group" position="inside">
+                <filter
+                    name="group_intercompany_transfer"
+                    string="Intercompany Transfer"
+                    context="{'group_by': 'x_intercompany_transfer'}"
+                />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sale_order_search_intercompany" model="ir.ui.view">
+        <field name="name">sale.order.search.intercompany</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_view_search_inherit_sale" />
+        <field name="arch" type="xml">
+            <xpath expr="//search/group" position="before">
+                <filter
+                    name="intercompany_transfers"
+                    string="Intercompany Transfers"
+                    domain="[('x_intercompany_transfer', '=', True)]"
+                />
+                <separator />
+            </xpath>
+            <xpath expr="//search/group" position="inside">
+                <filter
+                    name="group_intercompany_transfer"
+                    string="Intercompany Transfer"
+                    context="{'group_by': 'x_intercompany_transfer'}"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

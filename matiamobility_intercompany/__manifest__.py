@@ -1,6 +1,6 @@
 {
     "name": "Matia Intercompany Transfer",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "summary": "Start company transfers from Inventory and carry quantities "
     "and lot/serial numbers to the matching purchase receipt",
     "category": "Inventory/Inventory",
@@ -15,6 +15,8 @@
     ],
     "data": [
         "security/ir.model.access.csv",
+        "views/purchase_order_views.xml",
+        "views/sale_order_views.xml",
         "views/stock_picking_views.xml",
         "views/intercompany_wizard_views.xml",
     ],

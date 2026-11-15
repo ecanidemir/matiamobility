@@ -22,6 +22,13 @@ msgstr "Şirketler Arası Senkron Bildirim Kullanıcısı"
 
 #. module: matiamobility_intercompany
 #: model:ir.model.fields,field_description:matiamobility_intercompany.field_stock_picking__intercompany_picking_id
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_purchase_order__x_intercompany_transfer
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_sale_order__x_intercompany_transfer
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_purchase_order_filter_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_purchase_order_search_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_sale_order_filter_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_sale_quotation_search_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_sale_order_search_intercompany
 msgid "Intercompany Transfer"
 msgstr "Şirketler Arası Transfer"
 
@@ -260,3 +267,32 @@ msgid ""
 msgstr ""
 "%(product)s ürününün giriş satırında zaten %(lot)s lotu var; gönderilen "
 "%(shipped)s lotu kopyalanmadı. Giriş satırını elle düzeltin."
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_purchase_order__x_intercompany_sale_ids
+msgid "Intercompany Sales"
+msgstr "Şirketler Arası Satışlar"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_purchase_order__x_intercompany_sale_ids
+msgid "Sales orders created from this purchase order by the intercompany synchronization."
+msgstr "Şirketler arası senkronizasyonla bu satın alma siparişinden oluşturulan satış siparişleri."
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_purchase_order__x_intercompany_transfer
+msgid "Whether this purchase order is part of a company transfer."
+msgstr "Bu satın alma siparişinin şirket transferinin parçası olup olmadığı."
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_sale_order__x_intercompany_transfer
+msgid "Whether this sale order was created from an intercompany purchase order."
+msgstr "Bu satış siparişinin şirketler arası satın alma siparişinden oluşturulup oluşturulmadığı."
+
+#. module: matiamobility_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_purchase_order_filter_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_purchase_order_search_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_sale_order_filter_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_sale_quotation_search_intercompany
+#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_sale_order_search_intercompany
+msgid "Intercompany Transfers"
+msgstr "Şirketler Arası Transferler"

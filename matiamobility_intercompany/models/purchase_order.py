@@ -1,14 +1,51 @@
 import logging
 
-from odoo import models
+from odoo import api, fields, models
 
 _logger = logging.getLogger(__name__)
 
 
 class PurchaseOrder(models.Model):
-    """Find the receipt that belongs to an intercompany transfer."""
+    """Find the receipt that belongs to an intercompany transfer.
+
+    Also carry a stored mirror flag so intercompany purchase orders can be
+    found with a list filter instead of following the OCA link by hand.
+    """
 
     _inherit = "purchase.order"
+
+    x_intercompany_sale_ids = fields.One2many(
+        comodel_name="sale.order",
+        inverse_name="auto_purchase_order_id",
+        string="Intercompany Sales",
+        readonly=True,
+        help="Sales orders created from this purchase order by the intercompany synchronization.",
+    )
+    x_intercompany_transfer = fields.Boolean(
+        string="Intercompany Transfer",
+        compute="_compute_x_intercompany_transfer",
+        compute_sudo=True,
+        store=True,
+        index=True,
+        copy=False,
+        help="Whether this purchase order is part of a company transfer.",
+    )
+
+    @api.depends("x_intercompany_sale_ids")
+    def _compute_x_intercompany_transfer(self):
+        """Mirror the OCA sale link as a stored, searchable flag.
+
+        The OCA ``intercompany_sale_order_id`` is a non-stored compute with
+        no ``@api.depends``, so a flag depending on it would go stale: it is
+        computed once and never recomputed when the sale order is created
+        later. Depending on this reverse One2many instead lets Odoo
+        invalidate the flag exactly when a sale order gains or loses its
+        ``auto_purchase_order_id`` link. ``compute_sudo`` matches the OCA
+        field: record rules hide the other company's sale order from regular
+        users.
+        """
+        for order in self:
+            order.x_intercompany_transfer = bool(order.x_intercompany_sale_ids)
 
     def _prepare_sale_order_line_data(self, purchase_line, dest_company, sale_order):
         """Carry the agreed purchase price to the intercompany sale line.
