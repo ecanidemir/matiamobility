@@ -27,6 +27,63 @@ class NcrLine(models.Model):
     _name = "matiamobility.ncr.line"
     _description = "NCR Line"
     _order = "id"
+    _rec_names_search = [
+        "ncr_id.name",
+        "product_id.default_code",
+        "product_id.name",
+        "lot_id.name",
+    ]
+
+    @api.depends(
+        "ncr_id.name",
+        "product_id.display_name",
+        "product_id.default_code",
+        "lot_id.name",
+        "product_uom_qty",
+    )
+    @api.depends_context("lang")
+    def _compute_display_name(self):
+        """Show NCR name, product, lot and quantity instead of model,id.
+
+        Without this the rework form renders the batch as
+        ``matiamobility.ncr.line,332``. Format follows the requested
+        pattern, e.g. ``WHUS/NCR/26-00015 -- E1BTRN03 / MK0298 x1``;
+        parts that are missing are simply omitted, so no new
+        user-visible term needs translation.
+
+        :return: None (writes computed field).
+        """
+        for line in self:
+            ncr_name = line.ncr_id.name or ""
+            product = line.product_id
+            if product:
+                product_label = (
+                    product.default_code or product.display_name or ""
+                )
+            else:
+                product_label = ""
+            lot_label = line.lot_id.name or ""
+            try:
+                qty_label = "%g" % (line.product_uom_qty or 0.0)
+            except (TypeError, ValueError):
+                qty_label = ""
+            # Build "NCR -- product / lot xqty" from the available parts.
+            label = ""
+            if ncr_name and ncr_name != "New" and product_label:
+                label = "%s -- %s" % (ncr_name, product_label)
+            elif product_label:
+                label = product_label
+            elif ncr_name and ncr_name != "New":
+                label = ncr_name
+            if lot_label and label:
+                label = "%s / %s" % (label, lot_label)
+            elif lot_label:
+                label = lot_label
+            if qty_label and label:
+                label = "%s x%s" % (label, qty_label)
+            if not label:
+                label = "#%s" % (line.id or "?")
+            line.display_name = label
 
     ncr_id = fields.Many2one(
         string="NCR",
