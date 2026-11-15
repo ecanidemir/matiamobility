@@ -2858,10 +2858,21 @@ class Ncr(models.Model):
 
         Called by :meth:`action_decide` right after the decided write, in
         the same transaction, so a failure rolls everything back atomically.
+        The decided-state check makes "no execution before decision"
+        structural: no caller can prepare documents earlier.
 
-        :raises UserError: when operation types or locations are missing.
+        :raises UserError: when the decision is not recorded yet, or
+            when operation types or locations are missing.
         """
         self.ensure_one()
+        if self.state != "decided":
+            raise UserError(
+                _(
+                    "Execution documents for %(ncr)s can only be prepared "
+                    "once the decision is recorded.",
+                    ncr=self.name,
+                )
+            )
         if self.decision == "split":
             return
         if not self.track_stock:

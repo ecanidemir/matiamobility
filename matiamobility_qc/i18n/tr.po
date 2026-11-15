@@ -4907,3 +4907,9 @@ msgstr "Parti %(product)s: %(batch)s var; %(entered)s girdiniz, bu hücre %(kept
 #: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:0
 msgid "Split rows do not match the batches of %(ncr)s; close the wizard and open it again."
 msgstr "Bölme satırları %(ncr)s partileriyle eşleşmiyor; sihirbazı kapatıp yeniden açın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Execution documents for %(ncr)s can only be prepared once the decision is recorded."
+msgstr "%(ncr)s icra belgeleri yalnızca karar kaydedildikten sonra hazırlanabilir."
