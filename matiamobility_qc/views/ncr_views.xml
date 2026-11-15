@@ -60,7 +60,8 @@
                     <group>
                         <group string="Reporting">
                             <field name="reporter_id"/>
-                            <field name="report_date" readonly="state != 'draft'"/>
+                            <label for="report_date" class="matia-ncr-required"/>
+                            <field name="report_date" nolabel="1" readonly="state != 'draft'"/>
                             <field name="submitted_by"/>
                             <field name="submit_date"/>
                             <label for="detected_at_location" class="matia-ncr-required"/>
