@@ -243,13 +243,13 @@
                                 <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                             <group col="4">
-                                <label for="concession_justification" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="concession_justification" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="concession_approved_by" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="concession_approved_by" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="1"/>
-                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="decision != 'conditional_accept' and decision != 'return_stock'"/>
-                                <label for="customer_regulatory_ok" invisible="decision != 'conditional_accept' and decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="customer_regulatory_ok" nolabel="1" invisible="decision != 'conditional_accept' and decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="concession_justification" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
+                                <field name="concession_justification" nolabel="1" invisible="decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="concession_approved_by" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
+                                <field name="concession_approved_by" nolabel="1" invisible="decision != 'return_stock'" readonly="1"/>
+                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="decision != 'return_stock'"/>
+                                <label for="customer_regulatory_ok" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
+                                <field name="customer_regulatory_ok" nolabel="1" invisible="decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_instructions" invisible="decision != 'rework'" class="matia-ncr-required"/>
                                 <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_adverse_effect_preset" invisible="decision != 'rework'"/>
@@ -377,7 +377,6 @@
                 <filter string="Scrap" name="scrap" domain="[('decision', '=', 'scrap')]"/>
                 <filter string="Vendor Return" name="vendor_return" domain="[('decision', '=', 'vendor_return')]"/>
                 <filter string="Repair" name="rework" domain="[('decision', '=', 'rework')]"/>
-                <filter string="Conditional Acceptance" name="conditional" domain="[('decision', '=', 'conditional_accept')]"/>
                 <filter string="Split into Child NCRs" name="split" domain="[('decision', '=', 'split')]"/>
                 <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
                 <separator/>

@@ -238,7 +238,7 @@ function missingForDecide(data) {
     if (countX2many(data.containment_actions) === 0 && !data.segregated) {
         missing.push("containment_actions");
     }
-    if (data.decision === "conditional_accept" || data.decision === "return_stock") {
+    if (data.decision === "return_stock") {
         if (isBlank(data.concession_justification)) {
             missing.push("concession_justification");
         }

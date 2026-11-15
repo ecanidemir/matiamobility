@@ -64,7 +64,6 @@ class Ncr(models.Model):
         string="Decision Result",
         selection=[
             ("return_stock", "Return to Stock (Concession)"),
-            ("conditional_accept", "Conditional Acceptance (Concession)"),
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
             ("rework", "Repair"),
@@ -1932,7 +1931,7 @@ class Ncr(models.Model):
         """Require the concession record (rationale, approver, approval).
 
         Shared by the concession-bearing decisions
-        (conditional acceptance, return to stock) and by a rework NCR
+        (return to stock concession) and by a rework NCR
         closing on a conditional pass: the approver must be an NCR
         Manager and differ from the decision maker.
 
@@ -2194,7 +2193,7 @@ class Ncr(models.Model):
                         )
                     )
                 self._check_split_quantities()
-            elif decision in ("conditional_accept", "return_stock"):
+            elif decision == "return_stock":
                 self._check_concession(val, val_id, target)
             if decision == "rework":
                 need("rework_instructions", _("Repair Instructions"))
@@ -2223,7 +2222,6 @@ class Ncr(models.Model):
             elif val("track_stock"):
                 if decision in (
                     "return_stock",
-                    "conditional_accept",
                     "rework",
                     "vendor_return",
                 ):
@@ -2720,7 +2718,7 @@ class Ncr(models.Model):
                 )
             )
         if not (
-            self.decision in ("conditional_accept", "return_stock")
+            self.decision == "return_stock"
             or (
                 self.decision == "rework"
                 and self.rework_verdict == "conditional"
@@ -2729,7 +2727,7 @@ class Ncr(models.Model):
             raise UserError(
                 _(
                     "Concession approval needs a concession decision "
-                    "first (conditional acceptance, return to stock, "
+                    "first (return to stock, "
                     "or a conditional repair pass)."
                 )
             )
@@ -2793,7 +2791,6 @@ class Ncr(models.Model):
         try:
             if closable.decision in (
                 "return_stock",
-                "conditional_accept",
                 "rework",
                 "vendor_return",
             ):

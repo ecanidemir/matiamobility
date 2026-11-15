@@ -12,7 +12,7 @@ one-click NCR bridge.
 NCR flow: draft → under review → decided → closed (+ draft → cancelled).
 Reporters file and submit; only NCR Manager evaluates, decides, closes.
 
-Decisions: return to stock, conditional acceptance (concession),
+Decisions: return to stock (concession),
 scrap, return to vendor (outgoing transfer), rework (adverse-effect
 assessment + re-verification mandatory).
 

@@ -432,12 +432,6 @@ msgid "Concession requires confirming customer/regulatory approval."
 msgstr "Taviz için müşteri/mevzuat onayı teyit edilmeli."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__conditional_accept
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
-msgid "Conditional Acceptance (Concession)"
-msgstr "Şartlı Kabul (Taviz)"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_verdict__conditional
 msgid "Conditional Pass"
 msgstr "Şartlı Geçti"
@@ -3350,16 +3344,6 @@ msgid "Quantity of this batch going back to stock."
 msgstr "Bu partiden stoğa dönen miktar."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_conditional_accept
-msgid "Conditional Acceptance (Concession)"
-msgstr "Şartlı Kabul (Taviz)"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_conditional_accept
-msgid "Quantity of this batch accepted under concession."
-msgstr "Bu partiden tavizle kabul edilen miktar."
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_scrap
 msgid "Quantity of this batch going to scrap."
 msgstr "Bu partiden hurdaya giden miktar."
@@ -5031,8 +5015,8 @@ msgstr "%(ncr)s kaydında taviz onayı yalnızca inceleme veya karar aşamasınd
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Concession approval needs a concession decision first (conditional acceptance, return to stock, or a conditional repair pass)."
-msgstr "Taviz onayı için önce taviz kararı gerekir (şartlı kabul, stoğa iade veya şartlı tamir geçmesi)."
+msgid "Concession approval needs a concession decision first (return to stock, or a conditional repair pass)."
+msgstr "Taviz onayı için önce taviz kararı gerekir (stoğa iade veya şartlı tamir geçmesi)."
 
 #. module: matiamobility_qc
 #. odoo-python

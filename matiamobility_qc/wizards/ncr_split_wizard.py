@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Split wizard: distribute a submitted parent NCR into child NCRs.
 
-One child per product and decision (return to stock, concession,
+One child per product and decision (return to stock (concession),
 scrap, vendor return, rework): every parent batch must be distributed
 exactly — no short, no excess. Children inherit description,
 containment, and evaluation from the parent and start submitted; each
@@ -16,7 +16,6 @@ from odoo.tools import float_compare
 
 _SPLIT_ORDER = (
     "return_stock",
-    "conditional_accept",
     "scrap",
     "vendor_return",
     "rework",
@@ -24,7 +23,6 @@ _SPLIT_ORDER = (
 
 _SPLIT_QTY_FIELDS = (
     "qty_return_stock",
-    "qty_conditional_accept",
     "qty_scrap",
     "qty_vendor_return",
     "qty_rework",
@@ -76,11 +74,6 @@ class NcrSplitWizardLine(models.TransientModel):
         string="Return to Stock",
         default=0.0,
         help="Quantity of this batch going back to stock.",
-    )
-    qty_conditional_accept = fields.Float(
-        string="Conditional Acceptance (Concession)",
-        default=0.0,
-        help="Quantity of this batch accepted under concession.",
     )
     qty_scrap = fields.Float(
         string="Scrap",
@@ -153,14 +146,6 @@ class NcrSplitWizardLine(models.TransientModel):
         :return: onchange warning dict, or None when nothing trimmed.
         """
         return self._clamp_split_qty("qty_return_stock")
-
-    @api.onchange("qty_conditional_accept")
-    def _onchange_qty_conditional_accept(self):
-        """Trim concession so the row never exceeds its batch.
-
-        :return: onchange warning dict, or None when nothing trimmed.
-        """
-        return self._clamp_split_qty("qty_conditional_accept")
 
     @api.onchange("qty_scrap")
     def _onchange_qty_scrap(self):
@@ -275,14 +260,13 @@ class NcrSplitWizard(models.TransientModel):
         return defaults
 
     def _split_quantities(self, wizard_line):
-        """Return the five decision quantities of a wizard row.
+        """Return the four decision quantities of a wizard row.
 
         :param wizard_line: split wizard line.
         :return: dict decision -> quantity.
         """
         return {
             "return_stock": wizard_line.qty_return_stock,
-            "conditional_accept": wizard_line.qty_conditional_accept,
             "scrap": wizard_line.qty_scrap,
             "vendor_return": wizard_line.qty_vendor_return,
             "rework": wizard_line.qty_rework,

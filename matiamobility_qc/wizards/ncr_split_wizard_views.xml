@@ -30,7 +30,6 @@
                         <field name="lot_id" readonly="1"/>
                         <field name="line_qty" readonly="1"/>
                         <field name="qty_return_stock"/>
-                        <field name="qty_conditional_accept"/>
                         <field name="qty_scrap"/>
                         <field name="qty_vendor_return"/>
                         <field name="qty_rework"/>
