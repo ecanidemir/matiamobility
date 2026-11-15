@@ -6,15 +6,18 @@ import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_d
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
-// Phase-gate for the NCR form: red first, message only when complete.
+// Phase-gate for the NCR form: red first, message second.
 //
 // Clicking Submit for Review / Record Decision / Close first checks the
 // phase-gate fields and paints every missing one with the core
 // `o_field_invalid` class (the same class the web client puts on invalid
-// required fields, e.g. the Inspection Plan page), then STOPS SILENTLY:
-// no confirmation dialog, no server call, no message. Only a complete
-// form gets the confirmation dialog; enforcement stays server-side in
-// `ncr.py` `_check_state_requirements` (RPC fallback, names one item).
+// required fields, e.g. the Inspection Plan page). Submit and Close then
+// STOP SILENTLY: no confirmation dialog, no server call, no message.
+// Record Decision instead continues to the server, which names the first
+// missing item (`ncr.py` `_check_state_requirements`, single-item text
+// unchanged): red marks first, message second. Only a complete form gets
+// the confirmation dialog; enforcement stays server-side in `ncr.py`
+// (RPC fallback, names one item).
 //
 // The three confirmations live here, not as view `confirm=` attributes:
 // the view attribute would pop the dialog BEFORE the gate check. `_t()`
@@ -464,7 +467,12 @@ export class MatiaNcrGateController extends FormController {
             return super.beforeExecuteActionButton(clickParams);
         }
         if (missing.length) {
-            // Red marks only: no dialog, no server call, no message.
+            // Decide paints first, then lets the server name the first
+            // missing item (single-item text unchanged); Submit/Close
+            // keep the silent red behavior.
+            if (target === "decided") {
+                return super.beforeExecuteActionButton(clickParams);
+            }
             return false;
         }
         let confirmed = false;

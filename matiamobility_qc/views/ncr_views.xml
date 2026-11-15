@@ -28,7 +28,9 @@
                     <!-- Gate-first confirm: the three phase buttons carry NO
                          view `confirm=` on purpose. `matia_ncr_gate`
                          (static/src/js/ncr_gate.js) first paints missing
-                         gate fields red and stops silently; only a complete
+                         gate fields red; Submit/Close stop silently while
+                         Record Decision continues to the server, which
+                         names the first missing item; only a complete
                          form gets the confirmation dialog (same texts live
                          as `_t()` in the JS + i18n/tr.po). Server guards in
                          ncr.py stay the enforcing fallback. -->
