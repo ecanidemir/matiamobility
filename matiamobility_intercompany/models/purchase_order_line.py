@@ -12,10 +12,14 @@ after creation, even though the creation path in this module
 This module extends the OCA hook with ``price_unit -> price_unit``. The OCA
 code is untouched: ``write`` still raises its ``UserError`` when the sale
 line is not in ``sale`` state, so the draft-order lock behaves exactly as
-before. The only deliberate exception is the currency mismatch the creation
-path already handles: when the two orders do not share a currency, a raw
-price copy would be wrong, so the sale price is left alone and a warning is
-logged. Quantity sync for those lines is unaffected.
+before, except for one re-entrant no-op: OCA writes the agreed price back
+to the purchase line while confirming the sale order, and re-syncing an
+identical value must not trip the draft lock, so an equal-valued price is
+stored locally without syncing. The only other deliberate exception is the
+currency mismatch the creation path already handles: when the two orders do
+not share a currency, a raw price copy would be wrong, so the sale price is
+left alone and a warning is logged. Quantity sync for those lines is
+unaffected.
 """
 
 import logging
@@ -58,19 +62,28 @@ class PurchaseOrderLine(models.Model):
 
         Lines whose sale order shares the purchase currency go through the
         OCA ``write`` unchanged (price and quantity sync; the draft-order
-        lock still raises). Lines with a currency mismatch are split: the
-        remaining fields sync normally, then the price is stored on the
-        purchase order with the sync flag skipped, so the foreign-currency
-        sale price is never overwritten.
+        lock still raises), except for the confirm-time write-back: when
+        the sale line already carries the price being written, the price
+        is stored locally without syncing, so an identical value never
+        trips the draft lock. Lines with a currency mismatch are split:
+        the remaining fields sync normally, then the price is stored on
+        the purchase order with the sync flag skipped, so the
+        foreign-currency sale price is never overwritten.
         """
         if "price_unit" not in vals:
             return super().write(vals)
+        new_price = vals["price_unit"]
         held = self.filtered(lambda line: line._skip_intercompany_price_sync())
         direct = self - held
+        echo = direct.filtered(
+            lambda line: line._sale_price_equals(new_price)
+        )
+        sync = direct - echo
         result = True
-        if direct:
-            result = super(PurchaseOrderLine, direct).write(vals) and result
-        if held:
+        if sync:
+            result = super(PurchaseOrderLine, sync).write(vals) and result
+        local_only = held | echo
+        if local_only:
             rest = {
                 field: value
                 for field, value in vals.items()
@@ -78,13 +91,16 @@ class PurchaseOrderLine(models.Model):
             }
             if rest:
                 result = (
-                    super(PurchaseOrderLine, held).write(rest) and result
+                    super(PurchaseOrderLine, local_only).write(rest)
+                    and result
                 )
             result = (
                 super(
                     PurchaseOrderLine,
-                    held.with_context(skip_intercompany_price_sync=True),
-                ).write({"price_unit": vals["price_unit"]})
+                    local_only.with_context(
+                        skip_intercompany_price_sync=True
+                    ),
+                ).write({"price_unit": new_price})
                 and result
             )
             for line in held:
@@ -97,6 +113,20 @@ class PurchaseOrderLine(models.Model):
                     sale_line.sudo().currency_id.name,
                 )
         return result
+
+    def _sale_price_equals(self, price):
+        """Return whether the linked sale line already carries this price.
+
+        @param price: price about to be written on the purchase line.
+        @return: True when a linked sale line exists and its price equals
+            the given value (OCA's confirm-time write-back); False
+            otherwise, including lines with no linked sale line.
+        """
+        self.ensure_one()
+        sale_line = self.intercompany_sale_line_id
+        if not sale_line:
+            return False
+        return sale_line.sudo().price_unit == price
 
     def _skip_intercompany_price_sync(self):
         """Return whether the price of this line must not reach the sale order.
