@@ -73,16 +73,49 @@
                     </group>
                     <notebook>
                         <!-- Phase-gated tabs: only the current phase is shown.
-                             Description is the record itself and stays visible
-                             in every state (a draft shows only this page).
-                             Containment and Evaluation appear after Submit;
-                             Rework appears for rework decisions; Closure
-                             appears after the decision is recorded. Past
+                             Affected Products and Description are the record
+                             itself and stay visible in every state (a draft
+                             shows only these two pages). Containment and
+                             Evaluation appear after Submit; Rework appears for
+                             rework decisions; Closure appears after the
+                             decision is recorded. Past
                              phases stay readable as history (field-level
                              readonly); future phases are hidden, never shown
                              with a lock message. The statusbar above keeps
                              the phase order visible. Server guards in ncr.py
                              enforce the same order for managers too. -->
+                        <!-- Affected Products is the FIRST tab (user decision):
+                             the batch list is phase-1 data and, being its own
+                             page, its tab header can turn red while the list
+                             is empty. Visible in every state (like
+                             Description); the field itself locks after draft.
+                             The tab hook is the page `name`: Odoo 19 mirrors
+                             it onto the notebook `a.nav-link`
+                             (form_compiler.js sets the slot `name`,
+                             notebook.xml renders t-att-name), which
+                             ncr_gate.js uses to paint core's own
+                             `o_page_invalid` class. Do NOT use `class=` on
+                             `<page>`: the compiler reads `child.className`,
+                             undefined on a plain XML element (views are
+                             parsed in text/xml mode), so a page class never
+                             reaches the DOM. -->
+                        <page string="Affected Products" name="page_affected_products">
+                            <field name="line_ids" required="1" readonly="state != 'draft'">
+                                <list string="Batches" editable="bottom">
+                                    <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
+                                    <field name="origin_location_id" domain="[('id', 'in', available_location_ids)]" options="{'no_create': True}" optional="show"/>
+                                    <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="available_qty" readonly="1"/>
+                                    <field name="uom_id" readonly="1"/>
+                                    <field name="available_lot_ids" column_invisible="1"/>
+                                    <field name="available_location_ids" column_invisible="1"/>
+                                    <field name="segregate_move_id" optional="hide" readonly="1"/>
+                                    <field name="closing_move_id" optional="hide" readonly="1"/>
+                                    <field name="scrap_id" optional="hide" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Description &amp; Evidence">
                             <!-- Submit-gate fields follow the Inspection Plan
                                  pattern: plain required fields, so the core
@@ -106,22 +139,6 @@
                                 <field name="corrective_proposal_preset" required="1" readonly="state != 'draft'"/>
                                 <field name="corrective_proposal" placeholder="I suggest ... because ... / Expected outcome: ..." readonly="state != 'draft'"/>
                             </group>
-                            <separator string="Affected Products" class="matia-ncr-gate-lines"/>
-                            <field name="line_ids" required="1" readonly="state != 'draft'">
-                                <list string="Batches" editable="bottom">
-                                    <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
-                                    <field name="origin_location_id" domain="[('id', 'in', available_location_ids)]" options="{'no_create': True}" optional="show"/>
-                                    <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
-                                    <field name="product_uom_qty"/>
-                                    <field name="available_qty" readonly="1"/>
-                                    <field name="uom_id" readonly="1"/>
-                                    <field name="available_lot_ids" column_invisible="1"/>
-                                    <field name="available_location_ids" column_invisible="1"/>
-                                    <field name="segregate_move_id" optional="hide" readonly="1"/>
-                                    <field name="closing_move_id" optional="hide" readonly="1"/>
-                                    <field name="scrap_id" optional="hide" readonly="1"/>
-                                </list>
-                            </field>
                             <separator string="Evidence"/>
                             <button name="action_open_evidence" string="Add Photo" type="object" invisible="state == 'closed' or state == 'cancelled'"/>
                             <field name="attachment_ids" readonly="1">

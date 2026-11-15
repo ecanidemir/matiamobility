@@ -315,29 +315,59 @@ function missingFor(target, data) {
     return missingForSubmit(data);
 }
 
-// Section headers are `separator` nodes, not field labels: they carry no
-// `for=` hook, so the gate paints them through this extra class map (the
-// 1.3.34 pattern). Without it an empty batch list would mark only the
-// x2many widget while its visible header stays plain.
-const SEPARATOR_HOOKS = {
-    line_ids: ".matia-ncr-gate-lines",
-};
+// Notebook tab headers: Odoo 19 ships the mechanism (`o_page_invalid` on the
+// `a.nav-link`; core notebook.scss paints that class in the danger color with
+// the invalid-input background). It is fed by `Notebook.computeInvalidPages`
+// from `record._invalidFields`, which only a CORE Save fills
+// (relational_model/record.js `_checkValidity`, which does flag a required
+// one2many). This form preempts that Save for the empty batch
+// (saveButtonClicked returns before it, and the phase gate returns before
+// record.save()), so core never learns about it; the tab is painted here with
+// the same core class. Core's own path keeps working for everything else:
+// line_ids now has its own page, so a core Save that does flag it lights this
+// same tab natively.
+//
+// The tab hook is the page `name` attribute: form_compiler.js puts it on the
+// notebook slot and notebook.xml renders it as t-att-name on the nav-link.
+const LINES_PAGE = "page_affected_products";
+const LINES_SELECTOR = '.o_field_widget[name="line_ids"]';
 
-// Core `_checkValidity` (relational_model/record.js) marks the x2many widget
-// (and its auto label) `o_field_invalid` on a failed Save, but the visible
-// "Affected Products" header is a `separator` with no `for=` hook, so core
-// never paints it (form_label.xml binds `for` to the widget DOM id, not the
-// field name). Mirror the widget state onto the header: purely visual, no
-// save/gate behavior changes.
-function syncLinesSeparator(formEl) {
-    const widget = formEl.querySelector('.o_field_widget[name="line_ids"]');
-    if (!widget) {
-        return;
+// Live empty-draft state, kept apart from the core `o_field_invalid` class:
+// the gate also marks `line_ids` when rows exist but are incomplete, and that
+// mark must not be overwritten by the emptiness rule.
+const LINES_EMPTY_CLASS = "matia-ncr-lines-empty";
+
+function isEmptyDraftBatch(data) {
+    return Boolean(
+        data &&
+            (!data.state || data.state === "draft") &&
+            x2manyRecords(data.line_ids).length === 0
+    );
+}
+
+// Tab rule: red while the batch page is the reason (empty draft, or the
+// gate/Save marked the list). The answer is passed IN, never read back from
+// the DOM: notebook.xml renders only the active page
+// (`t-key="state.currentPage"`), so the `line_ids` widget disappears as soon
+// as the user opens another tab and a DOM-derived check would silently clear
+// the red header. The nav-link itself is part of the header row and always
+// stays mounted.
+function syncPageMarks(formEl, bad) {
+    for (const link of formEl.querySelectorAll(
+        `.o_notebook_headers a.nav-link[name="${LINES_PAGE}"]`
+    )) {
+        link.classList.toggle("o_page_invalid", Boolean(bad));
     }
-    const bad = widget.classList.contains("o_field_invalid");
-    for (const node of formEl.querySelectorAll(SEPARATOR_HOOKS.line_ids)) {
-        node.classList.toggle("o_field_invalid", bad);
+}
+
+// Live mirror of the batch list emptiness (draft only). Runs on mount and on
+// every patch, so the red tab and the container frame drop the moment the
+// first line is added, without waiting for a Save.
+function syncEmptyBatchMark(formEl, empty, bad) {
+    for (const widget of formEl.querySelectorAll(LINES_SELECTOR)) {
+        widget.classList.toggle(LINES_EMPTY_CLASS, empty);
     }
+    syncPageMarks(formEl, bad);
 }
 
 function clearGateMarks(formEl) {
@@ -347,11 +377,6 @@ function clearGateMarks(formEl) {
         }
         for (const label of formEl.querySelectorAll(`label[for="${name}"]`)) {
             label.classList.remove("o_field_invalid");
-        }
-    }
-    for (const selector of Object.values(SEPARATOR_HOOKS)) {
-        for (const node of formEl.querySelectorAll(selector)) {
-            node.classList.remove("o_field_invalid");
         }
     }
 }
@@ -367,9 +392,6 @@ function clearLinesMark(formEl) {
     }
     for (const label of formEl.querySelectorAll('label[for="line_ids"]')) {
         label.classList.remove("o_field_invalid");
-    }
-    for (const node of formEl.querySelectorAll(SEPARATOR_HOOKS.line_ids)) {
-        node.classList.remove("o_field_invalid");
     }
 }
 
@@ -395,12 +417,6 @@ function paintMissing(formEl, fields) {
         for (const label of formEl.querySelectorAll(`label[for="${name}"]`)) {
             label.classList.add("o_field_invalid");
         }
-        const separatorSelector = SEPARATOR_HOOKS[name];
-        if (separatorSelector) {
-            for (const node of formEl.querySelectorAll(separatorSelector)) {
-                node.classList.add("o_field_invalid");
-            }
-        }
     }
 }
 
@@ -410,6 +426,9 @@ export class MatiaNcrGateController extends FormController {
         this.dialogService = useService("dialog");
         this.notification = useService("notification");
         this._gateTarget = null;
+        // Whether the current gate marks include the batch list (kept apart
+        // from the DOM: the batch page unmounts when another tab is opened).
+        this._linesGateMarked = false;
         onMounted(() => this.repaintGate());
         onPatched(() => this.repaintGate());
     }
@@ -473,7 +492,9 @@ export class MatiaNcrGateController extends FormController {
                     (!data.state || data.state === "draft") &&
                     x2manyRecords(data.line_ids).length === 0
                 ) {
+                    this._linesGateMarked = true;
                     paintMissing(this.el, ["line_ids"]);
+                    this.syncBatchMarks();
                     this.notification.add(
                         _t(
                             "Add at least one batch line under Affected Products before saving."
@@ -488,7 +509,9 @@ export class MatiaNcrGateController extends FormController {
         }
         const saved = await super.saveButtonClicked(params);
         if (saved !== false && this.el) {
+            this._linesGateMarked = false;
             clearLinesMark(this.el);
+            this.syncBatchMarks();
         }
         return saved;
     }
@@ -515,8 +538,22 @@ export class MatiaNcrGateController extends FormController {
         if (!data || !formEl || typeof formEl.querySelectorAll !== "function") {
             return;
         }
-        paintMissing(formEl, missingFor(target, data));
-        syncLinesSeparator(formEl);
+        const missing = missingFor(target, data);
+        this._linesGateMarked = missing.includes("line_ids");
+        paintMissing(formEl, missing);
+        this.syncBatchMarks();
+    }
+
+    // Live batch marks (empty-draft tab + container frame). Form-wide, so it
+    // runs on mount and on every patch, gate or not.
+    syncBatchMarks() {
+        const root = this.model && this.model.root;
+        const data = root && root.data;
+        if (!this.el || !data) {
+            return;
+        }
+        const empty = isEmptyDraftBatch(data);
+        syncEmptyBatchMark(this.el, empty, empty || this._linesGateMarked);
     }
 
     repaintGate() {
@@ -524,25 +561,24 @@ export class MatiaNcrGateController extends FormController {
             if (!this.el) {
                 return;
             }
-            // Always mirror core Save marks onto the batch header, even when
-            // no gate button was clicked (Save path is core-only; the gate
-            // never intercepts it).
-            syncLinesSeparator(this.el);
-            if (!this._gateTarget) {
-                return;
-            }
             const root = this.model && this.model.root;
             const data = root && root.data;
-            if (!data || !this.isNcrForm()) {
+            if (!data) {
                 return;
             }
-            // The gate belongs to the source state; once the record moved on,
-            // the marks have served their purpose.
-            if (data.state !== SOURCE_STATE[this._gateTarget]) {
-                this._gateTarget = null;
-                return;
+            if (this._gateTarget && this.isNcrForm()) {
+                // The gate belongs to the source state; once the record moved
+                // on, the marks have served their purpose.
+                if (data.state !== SOURCE_STATE[this._gateTarget]) {
+                    this._gateTarget = null;
+                    this._linesGateMarked = false;
+                } else {
+                    const missing = missingFor(this._gateTarget, data);
+                    this._linesGateMarked = missing.includes("line_ids");
+                    paintMissing(this.el, missing);
+                }
             }
-            paintMissing(this.el, missingFor(this._gateTarget, data));
+            this.syncBatchMarks();
         } catch {
             // Visual aid only: never break the form.
         }

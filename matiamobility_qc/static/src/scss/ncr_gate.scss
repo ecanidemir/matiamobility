@@ -1,12 +1,25 @@
 // Gate marks for the NCR form (matia_ncr_gate controller).
 //
-// Empty gate items carry the CORE `o_field_invalid` class on both the
+// Empty gate items carry the CORE `o_field_invalid` class on both the field
 // widget and its label, so core fields.scss paints them like an invalid
-// required field. Only extra rule: the batch-list header is a separator,
-// not an `o_form_label`, so core does not color its text; this keeps the
-// separator in the same danger color when the batch list is empty.
+// required field (input text/border + label text).
+//
+// One extra rule is needed for the batch list: core `.o_field_invalid` only
+// recolors `<input>`/`> .o_input` and `o_form_label`, so an x2many list
+// container gets no visible mark at all. The list frame therefore gets the
+// danger border here, in core's own danger text color (no new palette). The
+// frame sits on the renderer wrapper (`o_list_renderer`, a plain div) and not
+// on the table, because `.table` collapses its borders into the cell borders
+// and a table-level border can disappear in some themes.
+//
+// Two states share the frame: a draft whose list is still empty
+// (`matia-ncr-lines-empty`, live) and a list the gate/Save flagged
+// (`o_field_invalid`, e.g. rows exist but are incomplete).
 .o_form_view {
-    .o_horizontal_separator.o_field_invalid {
-        color: o-text-color('danger');
+    .o_field_widget[name="line_ids"] {
+        &.matia-ncr-lines-empty .o_list_renderer,
+        &.o_field_invalid .o_list_renderer {
+            border: $border-width solid o-text-color('danger');
+        }
     }
 }
