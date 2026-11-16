@@ -516,10 +516,29 @@ class NcrCreateWizard(models.TransientModel):
             defaults["warehouse_id"] = warehouse.id
             defaults["source_location_id"] = warehouse.lot_stock_id.id
 
+    def _reopen(self):
+        """Reopen this wizard so the dialog stays open with fresh values.
+
+        The Odoo 19 web client maps a falsy button result to
+        ``ir.actions.act_window_close`` (``action_service.js``), which
+        closes the hosting dialog. Every helper button below therefore
+        returns this action instead of None.
+
+        :return: window action reopening this wizard record.
+        """
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": self._name,
+            "res_id": self.id,
+            "view_mode": "form",
+            "target": "new",
+        }
+
     def action_load_finished(self):
         """Reload wizard lines from the MO finished product.
 
-        :return: None (updates this wizard only).
+        :return: action reopening this wizard.
         """
         self.ensure_one()
         defaults = {}
@@ -528,11 +547,12 @@ class NcrCreateWizard(models.TransientModel):
         if defaults.get("source_location_id"):
             self.source_location_id = defaults["source_location_id"]
         self.line_ids = [(5, 0, 0)] + defaults.get("line_ids", [])
+        return self._reopen()
 
     def action_load_components(self):
         """Reload wizard lines from the MO components.
 
-        :return: None (updates this wizard only).
+        :return: action reopening this wizard.
         """
         self.ensure_one()
         defaults = {}
@@ -541,6 +561,7 @@ class NcrCreateWizard(models.TransientModel):
         if defaults.get("source_location_id"):
             self.source_location_id = defaults["source_location_id"]
         self.line_ids = [(5, 0, 0)] + defaults.get("line_ids", [])
+        return self._reopen()
 
     def action_fill_all(self):
         """Set every row quantity to its prefilled full value.
@@ -549,20 +570,22 @@ class NcrCreateWizard(models.TransientModel):
         their typed quantity. Filled rows pass the normal confirm
         guards like typed rows.
 
-        :return: None (updates this wizard only).
+        :return: action reopening this wizard.
         """
         self.ensure_one()
         for line in self.line_ids:
             if line.full_qty:
                 line.product_uom_qty = line.full_qty
+        return self._reopen()
 
     def action_reset_all(self):
         """Reset every row quantity to zero.
 
-        :return: None (updates this wizard only).
+        :return: action reopening this wizard.
         """
         self.ensure_one()
         self.line_ids.write({"product_uom_qty": 0.0})
+        return self._reopen()
 
     # -- Confirm ------------------------------------------------------------------------
     def action_confirm(self):
