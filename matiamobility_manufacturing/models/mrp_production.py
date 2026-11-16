@@ -234,7 +234,7 @@ class MrpProduction(models.Model):
         )
         return True
 
-    def action_generate_serial(self):
+    def action_generate_serial(self, workorder=False):
         """Generate the next lot/serial following the Matia standard.
 
         Lot-tracked finished goods get ``YYWW00``; serial non-TEKRMD goods
@@ -242,13 +242,23 @@ class MrpProduction(models.Model):
         serial goods (code ``TEKRMD01``-``08``) get ``YY + month(A-L) + day
         + model(A-H) + sequence``. Each click creates one lot/serial.
 
+        Bulk serial orders (quantity other than one) follow the standard
+        flow: the Assign Serial Numbers wizard opens (locked 2026-11-16),
+        so multi-unit orders are split there instead of collecting
+        invisible single clicks on the header.
+
+        @param workorder: optional work order passed through to standard.
         @return: True, or the standard result when the standard does not apply.
         """
         if len(self) != 1 or self.product_tracking not in ("lot", "serial"):
-            return super().action_generate_serial()
+            return super().action_generate_serial(workorder)
         self.ensure_one()
         if not self.product_id:
-            return super().action_generate_serial()
+            return super().action_generate_serial(workorder)
+        if self.product_tracking == "serial" and self.product_uom_id.compare(
+            self.product_qty, 1.0
+        ) != 0:
+            return super().action_generate_serial(workorder)
         if self.product_tracking == "lot":
             today = fields.Date.context_today(self)
             iso_year, iso_week = today.isocalendar()[0], today.isocalendar()[1]
