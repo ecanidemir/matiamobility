@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <list string="Nonconforming Products" default_order="id desc">
                 <field name="name"/>
+                <field name="x_product_label"/>
                 <field name="report_date"/>
                 <field name="severity" decoration-danger="severity == 'critical'" decoration-warning="severity == 'major'"/>
                 <field name="state" decoration-info="state == 'submitted'" decoration-success="state == 'closed'" decoration-muted="state == 'cancelled'"/>

@@ -1814,6 +1814,7 @@ msgstr "Uygunsuzluğun bulunduğu proses aşaması."
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__product_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__product_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__product_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_product_label
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Product"
 msgstr "Ürün"
@@ -4789,6 +4790,11 @@ msgstr "Bölünebilir"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_splittable
 msgid "Whether this NCR holds more than one unit in total and can be split by decision. Technical view aid; never stored."
 msgstr "Bu NCR'nin toplamda birden fazla birim içerip karara göre bölünebilirliği. Teknik görünüm desteği; saklanmaz."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_product_label
+msgid "Single product of this NCR as code and name; lots stay on the batch lines."
+msgstr "Bu NCR'nin tek ürünü, kod ve ad olarak; lotlar parti satırlarında kalır."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form

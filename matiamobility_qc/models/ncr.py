@@ -226,6 +226,13 @@ class Ncr(models.Model):
         help="Whether this NCR holds more than one unit in total and can "
         "be split by decision. Technical view aid; never stored.",
     )
+    x_product_label = fields.Char(
+        string="Product",
+        compute="_compute_x_product_label",
+        store=False,
+        help="Single product of this NCR as code and name; lots stay on "
+        "the batch lines.",
+    )
     execution_status = fields.Selection(
         string="Execution Status",
         selection=[
@@ -824,6 +831,39 @@ class Ncr(models.Model):
         for rec in self:
             total = sum(rec.line_ids.mapped("product_uom_qty"))
             rec.x_splittable = total > 1
+
+    @api.depends(
+        "line_ids.product_id",
+        "line_ids.product_id.default_code",
+        "line_ids.product_id.name",
+        "line_ids.product_id.display_name",
+    )
+    def _compute_x_product_label(self):
+        """Show the NCR's single product as code and name in the list.
+
+        One NCR holds exactly one product (lot splits share it), so the
+        first batch line decides the label. Format is ``CODE - Name``
+        when both exist (e.g. ``E1BTRN03 - 12V Battery``); a bare code
+        or name is shown when only one exists; empty NCRs show nothing.
+        Display-only view aid, never stored, so no search or sort.
+
+        :return: None (writes computed fields).
+        """
+        for rec in self:
+            product = rec.line_ids[:1].product_id
+            if not product:
+                rec.x_product_label = False
+                continue
+            code = product.default_code or ""
+            name = product.name or product.display_name or ""
+            if code and name:
+                if code in name:
+                    label = name
+                else:
+                    label = "%s - %s" % (code, name)
+            else:
+                label = code or name or False
+            rec.x_product_label = label
 
     @api.depends(
         "state",
