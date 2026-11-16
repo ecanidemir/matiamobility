@@ -2,7 +2,11 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Open an NCR from any stock transfer."""
 
+import logging
+
 from odoo import _, models
+
+_logger = logging.getLogger(__name__)
 
 
 class StockPicking(models.Model):
@@ -45,3 +49,40 @@ class StockPicking(models.Model):
                 "default_picking_id": self.id,
             },
         }
+
+    def _action_done(self):
+        """Refresh linked NCR badges after validation.
+
+        Receipt-based vendor returns complete outside the NCR (standard
+        Return button), so their stored execution badge would stay
+        stale. After any return picking validates, recompute the NCRs
+        linked to its receipt. Never breaks the validation itself.
+
+        :return: super result.
+        """
+        res = super()._action_done()
+        for picking in self:
+            receipt = picking.return_id
+            if (
+                not receipt.exists()
+                or receipt.state != "done"
+                or receipt.picking_type_id.code != "incoming"
+            ):
+                continue
+            try:
+                ncrs = self.env["matiamobility.ncr"].search(
+                    [
+                        ("picking_id", "=", receipt.id),
+                        ("decision", "=", "vendor_return"),
+                        ("state", "=", "decided"),
+                    ]
+                )
+                if ncrs:
+                    ncrs._compute_execution_status()
+            except Exception:
+                _logger.warning(
+                    "NCR badge refresh skipped for %s",
+                    picking.name,
+                    exc_info=True,
+                )
+        return res

@@ -162,9 +162,29 @@ msgid "Awaiting Decision"
 msgstr "Karar Bekleyen"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__awaiting_children
+msgid "Awaiting Children"
+msgstr "Alt NCR'ler Bekleniyor"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__awaiting_repair
 msgid "Awaiting Repair"
 msgstr "Tamir Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__awaiting_return
+msgid "Awaiting Return"
+msgstr "İade Bekleniyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__awaiting_scrap
+msgid "Awaiting Scrap"
+msgstr "Hurda Bekleniyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__awaiting_transfer
+msgid "Awaiting Transfer"
+msgstr "Transfer Bekleniyor"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__awaiting_verification
@@ -183,8 +203,38 @@ msgstr "Yürütme Durumu"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__execution_status
-msgid "Read-only execution badge derived from the decision, the repair jobs, and the re-verification. Empty before the decision is recorded and after closing or cancellation; it never changes the flow."
-msgstr "Karar, tamir işleri ve yeniden doğrulamadan türetilen salt okunur yürütme rozeti. Karar kaydedilmeden önce ve kapatma veya iptal sonrasında boştur; akışı asla değiştirmez."
+msgid "Read-only execution badge (visibility only). Decided NCRs show where the work stands per decision: repair jobs, the decision transfer, the vendor return, scrap orders, or child NCRs. Empty outside decided; receipt-based vendor returns refresh when the receipt return is validated."
+msgstr "Salt okunur yürütme rozeti (yalnızca görünüm). Karara bağlanmış NCR'ler işin nerede olduğunu karara göre gösterir: tamir işleri, karar transferi, satıcı iadesi, hurda emirleri veya alt NCR'ler. Karar dışında boştur; makbuz bazlı satıcı iadeleri, makbuz iadesi onaylanınca tazelenir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Link the incoming transfer this NCR belongs to (manual NCRs only, draft). Vendor answer prefills from it; the vendor return runs through its standard Return flow."
+msgstr "Bu NCR'nin ait olduğu giriş transferini bağlayın (yalnızca manuel NCR'ler, taslak). Satıcı cevabı buradan ön-doldurulur; satıcı iadesi bunun standart İade akışıyla yürür."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_type
+msgid "Return Type"
+msgstr "İade Tipi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__return_type
+msgid "Vendor return mode: a plain return, or a return whose replacement is expected separately. Recorded at decision; the receipt Return wizard executes it (Return / Return for Exchange)."
+msgstr "Satıcı iade modu: düz iade veya yerine ürün beklenen iade. Kararda kaydedilir; makbuz İade sihirbazı uygular (İade / Değişimli İade)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__return_type__exchange
+msgid "Return for Exchange"
+msgstr "Değişimli İade"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__return_type__return
+msgid "Return"
+msgstr "İade"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__children_closed
+msgid "Children Closed"
+msgstr "Alt NCR'ler Kapandı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__in_execution
@@ -195,6 +245,21 @@ msgstr "Uygulamada"
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__in_repair
 msgid "In Repair"
 msgstr "Tamirde"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__returned
+msgid "Returned"
+msgstr "İade Edildi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__scrapped
+msgid "Scrapped"
+msgstr "Hurdaya Ayrıldı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__transferred
+msgid "Transferred"
+msgstr "Transfer Edildi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__ready_to_close
@@ -2174,14 +2239,14 @@ msgstr "NCR %(ncr)s, %(lines)s miktarını %(loc)s konumuna iade etti."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Returned %(lines)s to %(loc)s; complete the vendor return from receipt %(receipt)s (Return / Return for Exchange)."
-msgstr "%(lines)s %(loc)s konumuna iade edildi; satıcı iadesini %(receipt)s fişinden tamamlayın (İade / Değişimli İade)."
+msgid "Returned %(lines)s to %(loc)s for %(mode)s; complete the vendor return from receipt %(receipt)s."
+msgstr "%(lines)s %(loc)s konumuna %(mode)s için iade edildi; satıcı iadesini %(receipt)s fişinden tamamlayın."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "NCR %(ncr)s returned %(lines)s to %(loc)s; complete the vendor return from this receipt."
-msgstr "NCR %(ncr)s, %(lines)s miktarını %(loc)s konumuna iade etti; satıcı iadesini bu fişten tamamlayın."
+msgid "NCR %(ncr)s returned %(lines)s to %(loc)s for %(mode)s; complete the vendor return from this receipt."
+msgstr "NCR %(ncr)s, %(lines)s miktarını %(loc)s konumuna %(mode)s için iade etti; satıcı iadesini bu fişten tamamlayın."
 
 #. module: matiamobility_qc
 #. odoo-python

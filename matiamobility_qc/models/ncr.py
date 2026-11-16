@@ -77,6 +77,17 @@ class Ncr(models.Model):
         tracking=True,
         help="Manager's decision. Set during evaluation.",
     )
+    return_type = fields.Selection(
+        string="Return Type",
+        selection=[
+            ("return", "Return"),
+            ("exchange", "Return for Exchange"),
+        ],
+        help="Vendor return mode: a plain return, or a return whose "
+        "replacement is expected separately. Recorded at decision; "
+        "the receipt Return wizard executes it (Return / Return for "
+        "Exchange).",
+    )
     company_id = fields.Many2one(
         string="Company",
         comodel_name="res.company",
@@ -246,15 +257,24 @@ class Ncr(models.Model):
             ("in_repair", "In Repair"),
             ("awaiting_verification", "Awaiting Verification"),
             ("ready_to_close", "Ready to Close"),
+            ("awaiting_transfer", "Awaiting Transfer"),
+            ("transferred", "Transferred"),
+            ("awaiting_return", "Awaiting Return"),
+            ("returned", "Returned"),
+            ("awaiting_scrap", "Awaiting Scrap"),
+            ("scrapped", "Scrapped"),
+            ("awaiting_children", "Awaiting Children"),
+            ("children_closed", "Children Closed"),
             ("in_execution", "In Execution"),
         ],
         compute="_compute_execution_status",
         store=True,
         readonly=True,
-        help="Read-only execution badge derived from the decision, the "
-        "repair jobs, and the re-verification. Empty before the decision "
-        "is recorded and after closing or cancellation; it never changes "
-        "the flow.",
+        help="Read-only execution badge (visibility only). Decided NCRs "
+        "show where the work stands per decision: repair jobs, the "
+        "decision transfer, the vendor return, scrap orders, or child "
+        "NCRs. Empty outside decided; receipt-based vendor returns "
+        "refresh when the receipt return is validated.",
     )
     defect_description = fields.Text(
         string="Nonconformity Description",
@@ -885,15 +905,23 @@ class Ncr(models.Model):
         "rework_verified_by",
         "rework_verify_date",
         "rework_verdict",
+        "return_picking_id",
+        "return_picking_id.state",
+        "line_ids.scrap_id",
+        "line_ids.scrap_id.state",
+        "child_ids",
+        "child_ids.state",
+        "picking_id",
     )
     def _compute_execution_status(self):
         """Derive the read-only execution badge (visibility only).
 
-        No state, transition, or gate changes: decided repair NCRs show
-        where the work stands (awaiting repair, in repair, awaiting
-        verification, ready to close), other decisions show in execution,
-        and every other lifecycle stage shows nothing (the statusbar
-        already tells it).
+        No state, transition, or gate changes: every decided NCR shows
+        where its decision stands. Repair keeps its four job states;
+        transfers, vendor returns, scraps, and child NCRs show a
+        pending/done pair each. Receipt-based vendor returns refresh
+        when the receipt return is validated (see stock.picking
+        ``_action_done``). Empty outside decided.
 
         :return: None (writes computed field).
         """
@@ -901,25 +929,59 @@ class Ncr(models.Model):
             if rec.state != "decided" or not rec.decision:
                 rec.execution_status = False
                 continue
-            if rec.decision != "rework":
-                rec.execution_status = "in_execution"
+            if rec.decision == "rework":
+                jobs = rec.rework_job_ids
+                if any(
+                    job.state in ("open", "in_progress") for job in jobs
+                ):
+                    rec.execution_status = "in_repair"
+                    continue
+                if (
+                    rec.rework_verdict in ("pass", "conditional")
+                    and rec.rework_verification
+                    and rec.rework_verified_by
+                    and rec.rework_verify_date
+                ):
+                    rec.execution_status = "ready_to_close"
+                    continue
+                if jobs:
+                    rec.execution_status = "awaiting_verification"
+                    continue
+                rec.execution_status = "awaiting_repair"
                 continue
-            jobs = rec.rework_job_ids
-            if any(job.state in ("open", "in_progress") for job in jobs):
-                rec.execution_status = "in_repair"
+            if rec.decision in ("return_stock", "vendor_return"):
+                if rec.return_picking_id or not rec._use_receipt_return():
+                    rec.execution_status = (
+                        "transferred"
+                        if rec.return_picking_id
+                        and rec.return_picking_id.state == "done"
+                        else "awaiting_transfer"
+                    )
+                    continue
+                rec.execution_status = (
+                    "returned"
+                    if rec._receipt_return_shortfall() is None
+                    else "awaiting_return"
+                )
                 continue
-            if (
-                rec.rework_verdict in ("pass", "conditional")
-                and rec.rework_verification
-                and rec.rework_verified_by
-                and rec.rework_verify_date
-            ):
-                rec.execution_status = "ready_to_close"
+            if rec.decision == "scrap":
+                if rec.line_ids.mapped("scrap_id") and all(
+                    scrap.state == "done"
+                    for scrap in rec.line_ids.mapped("scrap_id")
+                ):
+                    rec.execution_status = "scrapped"
+                else:
+                    rec.execution_status = "awaiting_scrap"
                 continue
-            if jobs:
-                rec.execution_status = "awaiting_verification"
+            if rec.decision == "split":
+                if rec.child_ids and all(
+                    child.state == "closed" for child in rec.child_ids
+                ):
+                    rec.execution_status = "children_closed"
+                else:
+                    rec.execution_status = "awaiting_children"
                 continue
-            rec.execution_status = "awaiting_repair"
+            rec.execution_status = "in_execution"
 
     @api.model
     def _derive_source_location_id(self, warehouse, line_cmds):
@@ -1397,6 +1459,7 @@ class Ncr(models.Model):
             "regulatory_ref",
             "decision",
             "decision_note",
+            "return_type",
             "concession_justification",
             "concession_approved_by",
             "customer_regulatory_ok",
@@ -1790,13 +1853,23 @@ class Ncr(models.Model):
                         )
                     )
         if set(vals) & {"source_type", "picking_id", "production_id"}:
-            raise UserError(
-                _(
-                    "The source is set automatically when the NCR is opened "
-                    "from a transfer or manufacturing order; it cannot be "
-                    "set or changed by hand."
+            if not (
+                set(vals) <= {"picking_id"}
+                and all(
+                    rec.state == "draft"
+                    and rec.source_type == "standalone"
+                    and not rec.production_id
+                    and not rec.qc_check_id
+                    for rec in self
                 )
-            )
+            ):
+                raise UserError(
+                    _(
+                        "The source is set automatically when the NCR is opened "
+                        "from a transfer or manufacturing order; it cannot be "
+                        "set or changed by hand."
+                    )
+                )
         if "source_location_id" in vals:
             if not self.env.context.get("ncr_sync_source"):
                 raise UserError(
@@ -2317,6 +2390,8 @@ class Ncr(models.Model):
                 raise UserError(
                     _("Vendor return requires a vendor to be set.")
                 )
+            if decision == "vendor_return":
+                need("return_type", _("Return Type"))
         elif target == "closed":
             need("decision", _("Decision Result"))
             decision = val("decision")
@@ -2641,6 +2716,28 @@ class Ncr(models.Model):
         """
         if self.advisory_required:
             self.advisory_no_reason = False
+
+    @api.onchange("picking_id")
+    def _onchange_picking_id(self):
+        """Prefill vendor and supplier answer from a linked receipt.
+
+        Mirrors the transfer wizard prefill: a linked incoming receipt
+        with a vendor means the fault came with the goods. Only fills
+        blanks, never overwrites a hand-picked vendor or answer.
+
+        :return: None.
+        """
+        for rec in self:
+            picking = rec.picking_id
+            if (
+                picking.exists()
+                and picking.picking_type_id.code == "incoming"
+                and picking.partner_id
+            ):
+                if not rec.vendor_id:
+                    rec.vendor_id = picking.partner_id
+                if not rec.supplier_related:
+                    rec.supplier_related = "yes"
 
     # -- Metrics --------------------------------------------------------------------
     def _compute_attachments(self):
@@ -3174,11 +3271,10 @@ class Ncr(models.Model):
             self._use_receipt_return() and not self.return_picking_id
         )
 
-    def _receipt_return_coverage(self):
-        """Require done receipt returns covering every batch.
+    def _receipt_return_shortfall(self):
+        """First receipt-return shortfall, if any (shared check).
 
-        Runs for the receipt flow at closing (button and write gate
-        alike): sums done return moves of the source receipt per
+        Sums done return moves of the source receipt per
         product/lot and requires them to cover this NCR plus every
         other decided or closed vendor-return NCR on the same receipt,
         so two NCRs can never close on the same returned units.
@@ -3186,7 +3282,8 @@ class Ncr(models.Model):
         return of the same product also counts, so keep vendor
         returns NCR-tracked.
 
-        :raises UserError: naming the first short product.
+        :return: (qty, product, receipt) of the first short batch, or
+            None when everything is covered.
         """
         self.ensure_one()
         receipt = self.picking_id
@@ -3225,19 +3322,36 @@ class Ncr(models.Model):
                         batch.product_id.uom_id,
                     )
                 )
-        for (product_id, lot_id), qty in sorted(required.items()):
-            if done.get((product_id, lot_id), 0.0) < qty:
-                product = self.env["product.product"].browse(product_id)
-                raise UserError(
-                    _(
-                        "No completed return covers %(qty)s x %(product)s "
-                        "of receipt %(receipt)s; validate the vendor "
-                        "return in Inventory first.",
-                        qty=qty,
-                        product=product.display_name,
-                        receipt=receipt.display_name,
-                    )
+        for (product_id, _lot_id), qty in sorted(required.items()):
+            if done.get((product_id, _lot_id), 0.0) < qty:
+                return (
+                    qty,
+                    self.env["product.product"].browse(product_id),
+                    receipt,
                 )
+        return None
+
+    def _receipt_return_coverage(self):
+        """Require done receipt returns covering every batch.
+
+        Runs for the receipt flow at closing (button and write gate
+        alike); see :meth:`_receipt_return_shortfall` for the rule.
+
+        :raises UserError: naming the first short product.
+        """
+        shortfall = self._receipt_return_shortfall()
+        if shortfall:
+            qty, product, receipt = shortfall
+            raise UserError(
+                _(
+                    "No completed return covers %(qty)s x %(product)s "
+                    "of receipt %(receipt)s; validate the vendor "
+                    "return in Inventory first.",
+                    qty=qty,
+                    product=product.display_name,
+                    receipt=receipt.display_name,
+                )
+            )
 
     def _check_close_execution(self):
         """Require the decision transfer to be completed before closing.
@@ -3492,23 +3606,27 @@ class Ncr(models.Model):
                 origin_returned_move=line.segregate_move_id,
             )
         self.write({"segregated": False})
+        mode = dict(
+            self._fields["return_type"]._description_selection(self.env)
+        ).get(self.return_type, "")
         self.message_post(
             body=_(
-                "Returned %(lines)s to %(loc)s; complete the vendor "
-                "return from receipt %(receipt)s (Return / Return for "
-                "Exchange).",
+                "Returned %(lines)s to %(loc)s for %(mode)s; complete "
+                "the vendor return from receipt %(receipt)s.",
                 lines=self._batch_summary(),
                 loc=self.source_location_id.display_name,
+                mode=mode,
                 receipt=self.picking_id.display_name,
             )
         )
         self._post_source_note(
             _(
-                "NCR %(ncr)s returned %(lines)s to %(loc)s; complete "
-                "the vendor return from this receipt.",
+                "NCR %(ncr)s returned %(lines)s to %(loc)s for %(mode)s; "
+                "complete the vendor return from this receipt.",
                 ncr=self.name,
                 lines=self._batch_summary(),
                 loc=self.source_location_id.display_name,
+                mode=mode,
             )
         )
 
