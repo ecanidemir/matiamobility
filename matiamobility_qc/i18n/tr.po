@@ -2190,12 +2190,6 @@ msgid "No completed return covers %(qty)s x %(product)s of receipt %(receipt)s; 
 msgstr "%(receipt)s fişinin %(product)s ürününden %(qty)s adedini karşılayan tamamlanmış iade yok; önce Envanterde satıcı iadesini onaylayın."
 
 #. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Return"
-msgstr "İade"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__product_uom_qty
 msgid "Segregated quantity in the line unit."
 msgstr "Satır birimiyle ayrılan miktar."

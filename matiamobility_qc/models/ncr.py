@@ -2985,13 +2985,12 @@ class Ncr(models.Model):
 
         Locks containment and evaluation, and creates the draft
         execution documents (transfer, scraps, rework jobs) so no
-        decision stays unexecuted. A receipt-based vendor return
-        instead opens the receipt's standard Return wizard: stock is
-        already back on the shelf, and the Return / Return for
-        Exchange choice lives there.
+        decision stays unexecuted. A receipt-based vendor return moves
+        stock back to source and leaves a note on the receipt chatter;
+        the warehouse completes the standard Return there (the decider
+        is often not the returner, so no wizard is forced open).
 
-        :return: True, or the Return wizard action for receipt-based
-            vendor returns.
+        :return: True.
         """
         self.ensure_one()
         self._check_ncr_stock()
@@ -3008,24 +3007,6 @@ class Ncr(models.Model):
         except Exception:
             pass
         self._notify_stage("decide")
-        if (
-            self.decision == "vendor_return"
-            and self._use_receipt_return()
-            and not self.return_picking_id
-        ):
-            return {
-                "name": _("Return"),
-                "type": "ir.actions.act_window",
-                "res_model": "stock.return.picking",
-                "view_mode": "form",
-                "target": "new",
-                "context": {
-                    "active_id": self.picking_id.id,
-                    "active_ids": [self.picking_id.id],
-                    "active_model": "stock.picking",
-                    "default_picking_id": self.picking_id.id,
-                },
-            }
         return True
 
     def action_close(self):
