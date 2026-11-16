@@ -291,7 +291,6 @@ def free_reservations(env, product, needed, location, lot=None, limit=50):
             return freed_names
         candidates = (
             env["stock.move"]
-            .sudo()
             .search(
                 [
                     ("state", "in", ("assigned", "partially_available")),

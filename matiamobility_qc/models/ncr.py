@@ -2960,6 +2960,7 @@ class Ncr(models.Model):
                         self.ncr_location_id,
                         line.origin_location_id,
                         _("Cancel %s", self.name),
+                        origin_returned_move=line.segregate_move_id,
                     )
             except AccessError:
                 raise UserError(
@@ -3084,16 +3085,65 @@ class Ncr(models.Model):
         """Require the segregated quantity to be moved back before cancel.
 
         Runs in the ``cancelled`` gate (``write()``). The cancel button
-        moves every batch back first; a forged cancel without those moves
-        still finds stock in the NCR location and is rejected here.
+        moves every batch back first, linking each return to its
+        segregation move; a forged cancel without those moves still
+        finds no linked return and is rejected here. Returns are matched
+        per NCR (not per location shelf), so other NCRs' stock in the
+        shared NCR location never blocks this cancel. Lines migrated
+        without a segregation link fall back to the shelf-holdings check.
 
-        :raises UserError: when NCR-location stock remains.
+        :raises UserError: when this NCR's quantity was not returned.
         """
         self.ensure_one()
         if not self.track_stock or not self.segregated:
             return
         quant_model = self.env["stock.quant"]
+        move_model = self.env["stock.move"]
         for line in self.line_ids:
+            needed = line.uom_id._compute_quantity(
+                line.product_uom_qty, line.product_id.uom_id
+            )
+            if line.segregate_move_id:
+                returns = move_model.search(
+                    [
+                        (
+                            "origin_returned_move_id",
+                            "=",
+                            line.segregate_move_id.id,
+                        ),
+                        ("state", "=", "done"),
+                    ]
+                )
+                returned = 0.0
+                for move in returns:
+                    if move.location_dest_id.id != (
+                        line.origin_location_id.id
+                    ):
+                        continue
+                    if line.lot_id:
+                        for move_line in move.move_line_ids:
+                            if move_line.lot_id.id != line.lot_id.id:
+                                continue
+                            returned += (
+                                move_line.product_uom_id._compute_quantity(
+                                    move_line.quantity,
+                                    line.product_id.uom_id,
+                                )
+                        )
+                    else:
+                        returned += move.product_uom._compute_quantity(
+                            move.quantity, line.product_id.uom_id
+                        )
+                if returned < needed:
+                    raise UserError(
+                        _(
+                            "NCR location still holds %(qty)s of %(product)s; "
+                            "cancel through the button so the quantity moves back.",
+                            qty=needed - returned,
+                            product=line.product_id.display_name,
+                        )
+                    )
+                continue
             domain = [
                 ("product_id", "=", line.product_id.id),
                 ("location_id", "=", self.ncr_location_id.id),
@@ -3470,7 +3520,8 @@ class Ncr(models.Model):
                     )
                 )
     def _make_internal_move(
-        self, product, qty, uom, lot, source, dest, origin
+        self, product, qty, uom, lot, source, dest, origin,
+        origin_returned_move=None,
     ):
         """Create and complete one internal move (mirrors stock.scrap core).
 
@@ -3481,6 +3532,9 @@ class Ncr(models.Model):
         :param source: source stock.location.
         :param dest: destination stock.location.
         :param origin: origin reference (NCR number).
+        :param origin_returned_move: optional stock.move this move returns
+            (cancel reversals link their segregation move, so the cancel
+            guard can tell each NCR's own return apart).
         :return: created stock.move.
         """
         move = self.env["stock.move"].create(
@@ -3495,6 +3549,15 @@ class Ncr(models.Model):
                 # polluting that transfer's Operations list.
                 "picking_id": False,
                 "location_id": source.id,
+                "location_dest_id": dest.id,
+                "company_id": self.company_id.id,
+                "origin": origin,
+                "picked": True,
+                "origin_returned_move_id": (
+                    origin_returned_move.id
+                    if origin_returned_move
+                    else False
+                ),
                 "location_dest_id": dest.id,
                 "company_id": self.company_id.id,
                 "origin": origin,
