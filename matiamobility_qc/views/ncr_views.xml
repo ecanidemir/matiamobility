@@ -77,7 +77,7 @@
                             <field name="picking_id"/>
                             <field name="production_id"/>
                             <field name="qc_check_id"/>
-                            <label for="supplier_related"/>
+                            <label for="supplier_related" class="matia-ncr-required"/>
                             <field name="supplier_related" nolabel="1" required="1" readonly="state not in ('draft', 'submitted') or (state == 'submitted' and not x_is_ncr_manager)"/>
                             <label for="vendor_id" invisible="supplier_related != 'yes'" class="matia-ncr-required"/>
                             <field name="vendor_id" nolabel="1" invisible="supplier_related != 'yes'" required="supplier_related == 'yes'" readonly="state not in ('draft', 'submitted') or (state == 'submitted' and not x_is_ncr_manager)"/>

@@ -656,6 +656,12 @@ class NcrCreateWizard(models.TransientModel):
                         "picking_id": self.picking_id.id or False,
                         "production_id": self.production_id.id or False,
                         "vendor_id": self.vendor_id.id or False,
+                        # A prefilled vendor means the fault came with the
+                        # goods, so the supplier question starts answered.
+                        # Vendorless NCRs stay unanswered for the reporter.
+                        "supplier_related": (
+                            "yes" if self.vendor_id else False
+                        ),
                         "qc_check_id": self.qc_check_id.id or False,
                         "line_ids": [
                             (
