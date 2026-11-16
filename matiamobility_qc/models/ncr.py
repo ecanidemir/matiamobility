@@ -3457,6 +3457,11 @@ class Ncr(models.Model):
                 "product_uom_qty": qty,
                 "quantity": qty,
                 "product_uom": uom.id,
+                # Never inherit the caller's transfer: button flows carry
+                # default_picking_id in context, which stock.move.create
+                # would otherwise stamp onto this standalone NCR move,
+                # polluting that transfer's Operations list.
+                "picking_id": False,
                 "location_id": source.id,
                 "location_dest_id": dest.id,
                 "company_id": self.company_id.id,

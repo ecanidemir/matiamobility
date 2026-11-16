@@ -861,6 +861,9 @@ class NcrReworkLine(models.Model):
                 "product_uom_qty": self.product_uom_qty,
                 "quantity": self.product_uom_qty,
                 "product_uom": self.uom_id.id,
+                # Same guard as NCR segregation moves: never inherit a
+                # default_picking_id from the caller context.
+                "picking_id": False,
                 "location_id": self.source_location_id.id,
                 "location_dest_id": dest.id,
                 "company_id": self.company_id.id,
