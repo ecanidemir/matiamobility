@@ -265,3 +265,62 @@ def onhand_qty_at(env, product, location, lot=None):
         quant.quantity
         for quant in env["stock.quant"].sudo().search(domain)
     )
+
+
+def free_reservations(env, product, needed, location, lot=None, limit=50):
+    """Unreserve assigned moves until free stock covers the need.
+
+    Unreserves whole assigned moves holding this product at the given
+    location (oldest first, lot-aware when a lot is given), until the
+    free quantity covers ``needed`` (product unit). Moves reserving
+    other lots of a tracked product are left alone. Stops after
+    ``limit`` unreserves to bound the blast radius.
+
+    :param env: Odoo environment.
+    :param product: ``product.product`` record (single).
+    :param needed: quantity needed in the product unit.
+    :param location: ``stock.location`` record (single).
+    :param lot: optional ``stock.lot`` record (single).
+    :param limit: maximum unreserve operations.
+    :return: list of freed reservation display names (picking name or
+        move id fallback).
+    """
+    freed_names = []
+    for _attempt in range(max(limit, 1)):
+        if available_qty_at(env, product, location, lot) >= needed:
+            return freed_names
+        candidates = (
+            env["stock.move"]
+            .sudo()
+            .search(
+                [
+                    ("state", "in", ("assigned", "partially_available")),
+                    ("product_id", "=", product.id),
+                    ("move_line_ids.location_id", "=", location.id),
+                ],
+                order="id",
+                limit=50,
+            )
+        )
+        moved = False
+        for move in candidates:
+            reserving = move.move_line_ids.filtered(
+                lambda ml: ml.location_id.id == location.id
+                and ml.product_id.id == product.id
+                and (
+                    not lot
+                    or (ml.lot_id and ml.lot_id.id == lot.id)
+                )
+                and ml.quantity > 0
+            )
+            if not reserving:
+                continue
+            move._do_unreserve()
+            name = move.picking_id.display_name or "#%s" % move.id
+            if name not in freed_names:
+                freed_names.append(name)
+            moved = True
+            break
+        if not moved:
+            return freed_names
+    return freed_names

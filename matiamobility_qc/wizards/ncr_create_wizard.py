@@ -589,18 +589,23 @@ class NcrCreateWizard(models.TransientModel):
 
     # -- Confirm ------------------------------------------------------------------------
     def action_confirm(self):
-        """Validate, segregate to the NCR location, and create the NCRs.
+        """Validate and open the draft NCR(s) (no stock moves yet).
 
         One NCR holds exactly one product: when the batches below carry
-        several products, one draft NCR is opened per product (each with
-        its own segregation moves), so nobody has to split them by hand.
-        A single product keeps the previous behaviour (the NCR form opens
-        directly); several products open the NCR list filtered to the new
-        records. Rows left at zero are skipped silently.
+        several products, one draft NCR is opened per product, so nobody
+        has to split them by hand. A single product keeps the previous
+        behaviour (the NCR form opens directly); several products open
+        the NCR list filtered to the new records. Rows left at zero are
+        skipped silently.
+
+        Stock never moves here: the draft only records the suspect
+        batches and waits for Submit, which segregates to the NCR
+        location in the same transaction. Cancelling a draft therefore
+        touches no stock at all.
 
         :return: action opening the created NCR(s).
-        :raises UserError: on missing data, insufficient stock, or missing
-            inventory rights.
+        :raises UserError: on missing data or on quantities no depot
+            could ever cover.
         """
         self.ensure_one()
         # Zero-quantity rows are skipped silently: prefill starts every
@@ -638,7 +643,7 @@ class NcrCreateWizard(models.TransientModel):
         ncrs = self.env["matiamobility.ncr"].browse()
         try:
             ncr_location = self._resolve_ncr_location()
-            freed = self._check_lines(company, active_lines)
+            self._check_lines(company, active_lines)
             for product_id in sorted(groups):
                 group_lines = groups[product_id]
                 ncr = ncr_model.create(
@@ -668,21 +673,11 @@ class NcrCreateWizard(models.TransientModel):
                         ],
                     }
                 )
-                for wizard_line, ncr_line in zip(group_lines, ncr.line_ids):
-                    move = ncr._make_internal_move(
-                        wizard_line.product_id,
-                        wizard_line.product_uom_qty,
-                        wizard_line.uom_id,
-                        wizard_line.lot_id,
-                        self.source_location_id,
-                        ncr_location,
-                        ncr.name,
-                    )
-                    ncr_line.segregate_move_id = move.id
-                ncr.segregated = True
                 ncr.message_post(
                     body=_(
-                        "Opened from %(source)s; %(count)d batch(es) segregated to %(loc)s.",
+                        "Opened from %(source)s with %(count)d batch(es). "
+                        "Stock stays on the shelf until Submit segregates "
+                        "it to %(loc)s.",
                         source=ncr.picking_id.display_name
                         or ncr.production_id.display_name
                         or _("standalone"),
@@ -690,16 +685,6 @@ class NcrCreateWizard(models.TransientModel):
                         loc=ncr_location.display_name,
                     )
                 )
-                freed_names = []
-                for wizard_line in group_lines:
-                    freed_names.extend(freed.get(wizard_line.id, []))
-                if freed_names:
-                    ncr.message_post(
-                        body=_(
-                            "Reservations freed automatically to cover the NCR quantity: %(docs)s.",
-                            docs=", ".join(sorted(set(freed_names))),
-                        )
-                    )
                 ncrs |= ncr
         except AccessError:
             raise UserError(
@@ -747,21 +732,20 @@ class NcrCreateWizard(models.TransientModel):
         return resolve_ncr_location(self.env, self.warehouse_id, create=True)
 
     def _check_lines(self, company, lines):
-        """Validate tracking rules and stock coverage per line.
+        """Validate tracking rules and depot coverage per line.
 
         Zero-quantity rows never reach here (the confirm skips them);
         every line below carries a suspect quantity. The ceiling is the
         depot total (reserved included): asking for more than physically
-        sits on the shelf is rejected. When the free quantity falls
-        short, reservations covering the gap are freed automatically
-        (same transaction, rolled back if anything below fails).
+        sits on the shelf is rejected here. Free-stock shortages are
+        NOT handled here — nothing moves at creation, so reservations
+        are freed later, atomically with segregation at Submit.
 
         :param company: res.company of the warehouse.
         :param lines: wizard lines with a nonzero quantity.
-        :return: dict mapping wizard line id to freed reservation names.
-        :raises UserError: on tracking violations or insufficient stock.
+        :raises UserError: on tracking violations or quantities no depot
+            could ever cover.
         """
-        freed = {}
         for line in lines:
             tracking = line.product_id.tracking
             if tracking in ("lot", "serial") and not line.lot_id:
@@ -831,87 +815,3 @@ class NcrCreateWizard(models.TransientModel):
                         needed=line.product_uom_qty,
                     )
                 )
-            free = available_qty_at(
-                self.env,
-                line.product_id,
-                self.source_location_id,
-                line.lot_id,
-            )
-            if free < needed:
-                freed[line.id] = self._auto_unreserve(line, needed)
-        return freed
-
-    def _auto_unreserve(self, line, needed):
-        """Free reservations at the source until the line is covered.
-
-        Unreserves whole assigned moves holding this product at the
-        source location (oldest first, lot-aware), until the free
-        quantity covers the requested amount. Moves that reserve other
-        lots of a tracked product are left alone.
-
-        :param line: wizard line being confirmed.
-        :param needed: quantity needed in the product unit.
-        :return: list of freed reservation display names.
-        :raises UserError: when reservations cannot cover the gap.
-        """
-        freed_names = []
-        source = self.source_location_id
-        for _attempt in range(50):
-            free = available_qty_at(
-                self.env, line.product_id, source, line.lot_id
-            )
-            if free >= needed:
-                return freed_names
-            candidates = self.env["stock.move"].search(
-                [
-                    ("state", "in", ("assigned", "partially_available")),
-                    ("product_id", "=", line.product_id.id),
-                    ("move_line_ids.location_id", "=", source.id),
-                ],
-                order="id",
-                limit=50,
-            )
-            moved = False
-            for move in candidates:
-                reserving = move.move_line_ids.filtered(
-                    lambda ml, src=source, ln=line: ml.location_id.id
-                    == src.id
-                    and ml.product_id.id == ln.product_id.id
-                    and (
-                        not ln.lot_id
-                        or (
-                            ml.lot_id
-                            and ml.lot_id.id == ln.lot_id.id
-                        )
-                    )
-                    and ml.quantity > 0
-                )
-                if not reserving:
-                    continue
-                move._do_unreserve()
-                name = move.picking_id.display_name or "#%s" % move.id
-                if name not in freed_names:
-                    freed_names.append(name)
-                moved = True
-                break
-            if not moved:
-                raise UserError(
-                    _(
-                        "Only %(free)s free for %(product)s in %(loc)s "
-                        "and no further reservation can be freed.",
-                        free=free,
-                        product=line.product_id.display_name,
-                        loc=source.display_name,
-                    )
-                )
-        raise UserError(
-            _(
-                "Only %(free)s free for %(product)s in %(loc)s; "
-                "too many reservations to free at once.",
-                free=available_qty_at(
-                    self.env, line.product_id, source, line.lot_id
-                ),
-                product=line.product_id.display_name,
-                loc=source.display_name,
-            )
-        )

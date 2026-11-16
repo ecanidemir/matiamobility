@@ -1235,19 +1235,7 @@ msgstr "%(loc)s konumunda %(product)s için depoda yalnızca %(total)s var (tran
 
 #. module: matiamobility_qc
 #. odoo-python
-#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
-msgid "Only %(free)s free for %(product)s in %(loc)s and no further reservation can be freed."
-msgstr "%(loc)s konumunda %(product)s için yalnızca %(free)s serbest ve çözülebilecek başka rezervasyon yok."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
-msgid "Only %(free)s free for %(product)s in %(loc)s; too many reservations to free at once."
-msgstr "%(loc)s konumunda %(product)s için yalnızca %(free)s serbest; tek seferde çözülemeyecek kadar çok rezervasyon var."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+#: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Reservations freed automatically to cover the NCR quantity: %(docs)s."
 msgstr "NCR miktarını karşılamak için rezervasyonlar otomatik çözüldü: %(docs)s."
 
@@ -1726,9 +1714,8 @@ msgstr "NCR Aç"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
-msgid "Opened from %(source)s; %(count)d batch(es) segregated to %(loc)s."
-msgstr ""
-"%(source)s kaynağından açıldı; %(count)d parti %(loc)s alanına alındı."
+msgid "Opened from %(source)s with %(count)d batch(es). Stock stays on the shelf until Submit segregates it to %(loc)s."
+msgstr "%(source)s kaynağından %(count)d parti ile açıldı. Stok, Gönder ile %(loc)s alanına ayrılana kadar rafta kalır."
 
 #. module: matiamobility_qc
 #: model:res.groups,comment:matiamobility_qc.group_ncr_user

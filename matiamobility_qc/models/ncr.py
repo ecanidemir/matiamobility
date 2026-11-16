@@ -23,7 +23,12 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare
 
 from ..ncr_location import resolve_ncr_location
-from ..ncr_stock import available_qty_at, is_trusted_migration, stocked_product_ids
+from ..ncr_stock import (
+    available_qty_at,
+    free_reservations,
+    is_trusted_migration,
+    stocked_product_ids,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -2685,13 +2690,15 @@ class Ncr(models.Model):
         """Move the batch quantities to the NCR location (submit step).
 
         Runs inside :meth:`action_submit` for tracked, not-yet-segregated
-        NCRs (the wizard flow segregates at creation, so it never reaches
-        here). Availability is re-checked per line with the same
-        free-stock rule as the batch guard, so submit can never promise
-        what the shelf cannot cover. Everything runs in the submit
-        transaction: a later requirements failure rolls the moves back.
+        NCRs (every entry point funnels here: the wizard creates plain
+        drafts, so this is the single segregation moment). Availability
+        is re-checked per line with the same free-stock rule as the
+        batch guard; when reservations cover the gap they are freed
+        automatically first, so submit never promises what the shelf
+        cannot cover. Everything runs in the submit transaction: a later
+        requirements failure rolls the moves back.
 
-        :raises UserError: when a batch is short on source stock, or
+        :raises UserError: when a batch is short on source stock, or when
             inventory rights are missing.
         """
         self.ensure_one()
@@ -2702,6 +2709,7 @@ class Ncr(models.Model):
                   label=_("Affected Products"))
             )
         try:
+            freed_all = []
             for line in self.line_ids:
                 needed = line.uom_id._compute_quantity(
                     line.product_uom_qty, line.product_id.uom_id
@@ -2712,6 +2720,22 @@ class Ncr(models.Model):
                     line.origin_location_id,
                     line.lot_id,
                 )
+                if available < needed:
+                    freed_all.extend(
+                        free_reservations(
+                            self.env,
+                            line.product_id,
+                            needed,
+                            line.origin_location_id,
+                            line.lot_id,
+                        )
+                    )
+                    available = available_qty_at(
+                        self.env,
+                        line.product_id,
+                        line.origin_location_id,
+                        line.lot_id,
+                    )
                 if available < needed:
                     raise UserError(
                         _(
@@ -2734,13 +2758,21 @@ class Ncr(models.Model):
                 )
                 line.write({"segregate_move_id": move.id})
             self.write({"segregated": True})
-            self.message_post(
-                body=_(
-                    "Segregated %(count)d batch(es) to %(loc)s.",
-                    count=len(self.line_ids),
-                    loc=self.ncr_location_id.display_name,
-                )
+            body = _(
+                "Segregated %(count)d batch(es) to %(loc)s.",
+                count=len(self.line_ids),
+                loc=self.ncr_location_id.display_name,
             )
+            if freed_all:
+                body = "%s %s" % (
+                    body,
+                    _(
+                        "Reservations freed automatically to cover the "
+                        "NCR quantity: %(docs)s.",
+                        docs=", ".join(sorted(set(freed_all))),
+                    ),
+                )
+            self.message_post(body=body)
         except AccessError:
             raise UserError(
                 _(
