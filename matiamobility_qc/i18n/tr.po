@@ -2160,6 +2160,18 @@ msgid "Segregated %(count)d batch(es) to %(loc)s."
 msgstr "%(count)d parti %(loc)s alanına alındı."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR %(ncr)s segregated %(lines)s to %(loc)s."
+msgstr "NCR %(ncr)s, %(loc)s alanına %(lines)s ayırdı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR %(ncr)s returned %(lines)s to %(loc)s."
+msgstr "NCR %(ncr)s, %(lines)s miktarını %(loc)s konumuna iade etti."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__product_uom_qty
 msgid "Segregated quantity in the line unit."
 msgstr "Satır birimiyle ayrılan miktar."

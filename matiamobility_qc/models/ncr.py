@@ -2686,6 +2686,41 @@ class Ncr(models.Model):
         self._notify_stage("submit")
         return True
 
+    def _batch_summary(self):
+        """One-line summary of the batches (quantities and products).
+
+        Data only (quantities, product and lot names), so no translation
+        is needed for the parts themselves.
+
+        :return: e.g. ``"3.0 x [M3M2LN14] Part, 2.0 x [M3M2LN20] Part (LOT1)"``.
+        """
+        self.ensure_one()
+        parts = []
+        for line in self.line_ids:
+            part = "%s x %s" % (
+                line.product_uom_qty,
+                line.product_id.display_name,
+            )
+            if line.lot_id:
+                part = "%s (%s)" % (part, line.lot_id.display_name)
+            parts.append(part)
+        return ", ".join(parts)
+
+    def _post_source_note(self, body):
+        """Mirror a stock note on the linked transfer or MO chatter.
+
+        The segregation moves are standalone (never part of the source
+        picking), so without this the source document shows no trace of
+        what the NCR took or returned.
+
+        :param body: already-translated message body.
+        """
+        self.ensure_one()
+        if self.picking_id:
+            self.picking_id.message_post(body=body)
+        if self.production_id:
+            self.production_id.message_post(body=body)
+
     def _segregate_stock(self):
         """Move the batch quantities to the NCR location (submit step).
 
@@ -2773,6 +2808,14 @@ class Ncr(models.Model):
                     ),
                 )
             self.message_post(body=body)
+            self._post_source_note(
+                _(
+                    "NCR %(ncr)s segregated %(lines)s to %(loc)s.",
+                    ncr=self.name,
+                    lines=self._batch_summary(),
+                    loc=self.ncr_location_id.display_name,
+                )
+            )
         except AccessError:
             raise UserError(
                 _(
@@ -2972,6 +3015,14 @@ class Ncr(models.Model):
         self.with_context(ncr_button="cancel").write({"state": "cancelled"})
         if self.segregated:
             self.message_post(body=_("Cancelled; quantity moved back to source."))
+            self._post_source_note(
+                _(
+                    "NCR %(ncr)s returned %(lines)s to %(loc)s.",
+                    ncr=self.name,
+                    lines=self._batch_summary(),
+                    loc=self.source_location_id.display_name,
+                )
+            )
         else:
             # Never segregated: nothing was ever moved, so there is
             # nothing to move back (moving back blindly would fabricate
