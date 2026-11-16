@@ -305,11 +305,76 @@ class NcrCreateWizard(models.TransientModel):
             defaults["line_ids"] = explicit_lines
         return defaults
 
+    @api.model
+    def _most_common_location_id(self, locations):
+        """Return the most common internal location id (or False).
+
+        Putaway spreads one transfer across several shelves; the wizard
+        has a single source, so the shelf holding the most lines wins.
+        Only internal locations count; anything else falls back to the
+        caller default.
+
+        :param locations: stock.location recordset (may be empty).
+        :return: location id or False.
+        """
+        candidates = locations.filtered(
+            lambda loc: loc.usage == "internal"
+        )
+        if not candidates:
+            return False
+        counts = {}
+        for loc in candidates:
+            counts[loc.id] = counts.get(loc.id, 0) + 1
+        return max(counts, key=counts.get)
+
+    def _picking_line_source_id(self, picking):
+        """Find the shelf the transfer lines actually sit on.
+
+        Incoming lines sit at their destination shelves after putaway;
+        outgoing lines stay at their source shelves; internal lines sit
+        at dest once done and at source before. Header locations stay
+        at the warehouse root, so they report zero on hand.
+
+        :param picking: stock.picking record (single).
+        :return: location id or False when nothing usable found.
+        """
+        code = picking.picking_type_id.code
+        move_lines = picking.move_line_ids
+        if move_lines:
+            if code == "outgoing":
+                locs = move_lines.mapped("location_id")
+            elif code == "incoming":
+                locs = move_lines.mapped("location_dest_id")
+            else:
+                if picking.state == "done":
+                    locs = move_lines.mapped("location_dest_id")
+                else:
+                    locs = move_lines.mapped("location_id")
+            found = self._most_common_location_id(locs)
+            if found:
+                return found
+        moves = picking.move_ids
+        if moves:
+            if code == "outgoing":
+                locs = moves.mapped("location_id")
+            elif code == "incoming":
+                locs = moves.mapped("location_dest_id")
+            else:
+                if picking.state == "done":
+                    locs = moves.mapped("location_dest_id")
+                else:
+                    locs = moves.mapped("location_id")
+            return self._most_common_location_id(locs)
+        return False
+
     def _default_from_picking(self, defaults):
         """Prefill from the source transfer.
 
         Quantities start at zero; the user types only the suspect
         quantity per batch (product, lot, and unit come prefilled).
+        The source location follows the actual shelf the lines sit on
+        (putaway may move them away from the header location), not the
+        header itself; the most common line location wins.
 
         :param defaults: defaults dict being built (updated in place).
         """
@@ -321,7 +386,10 @@ class NcrCreateWizard(models.TransientModel):
             return
         defaults["picking_id"] = picking.id
         defaults["warehouse_id"] = picking.picking_type_id.warehouse_id.id
-        defaults["source_location_id"] = picking.location_dest_id.id
+        defaults["source_location_id"] = (
+            self._picking_line_source_id(picking)
+            or picking.location_dest_id.id
+        )
         if picking.picking_type_id.code == "incoming" and picking.partner_id:
             defaults["vendor_id"] = picking.partner_id.id
         lines = []
@@ -362,7 +430,8 @@ class NcrCreateWizard(models.TransientModel):
         """Prefill from the manufacturing order (finished or components).
 
         Quantities start at zero; the user types only the suspect
-        quantity per batch (product and unit come prefilled).
+        quantity per batch (product and unit come prefilled). The source
+        follows the actual move line shelves, same rule as transfers.
 
         :param defaults: defaults dict being built (updated in place).
         :param scope: 'finished' or 'component'.
@@ -376,11 +445,20 @@ class NcrCreateWizard(models.TransientModel):
         defaults["production_id"] = production.id
         defaults["warehouse_id"] = production.picking_type_id.warehouse_id.id
         if scope == "component":
-            defaults["source_location_id"] = production.location_src_id.id
             moves = production.move_raw_ids
+            fallback = production.location_src_id.id
+            line_locs = moves.move_line_ids.mapped("location_id")
+            if not line_locs:
+                line_locs = moves.mapped("location_id")
         else:
-            defaults["source_location_id"] = production.location_dest_id.id
             moves = production.move_finished_ids
+            fallback = production.location_dest_id.id
+            line_locs = moves.move_line_ids.mapped("location_dest_id")
+            if not line_locs:
+                line_locs = moves.mapped("location_dest_id")
+        defaults["source_location_id"] = (
+            self._most_common_location_id(line_locs) or fallback
+        )
         lines = []
         for move in moves:
             lines.append(
