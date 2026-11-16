@@ -3551,8 +3551,14 @@ msgstr "Sonraki Tamir Turunu Başlat"
 #. module: matiamobility_qc
 #. odoo-javascript
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
-msgid "Submit for review? After submitting, the Description phase locks and cannot change."
-msgstr "İncelemeye gönderilsin mi? Gönderimden sonra Tanım aşaması kilitlenir ve değişemez."
+msgid "Submit for review? After submitting, the Description phase locks and cannot change. Supplier Related: Yes%(vendor)s."
+msgstr "İncelemeye gönderilsin mi? Gönderimden sonra Tanım aşaması kilitlenir ve değişemez. Tedarikçi Bağlantılı: Evet%(vendor)s."
+
+#. module: matiamobility_qc
+#. odoo-javascript
+#: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
+msgid "Submit for review? After submitting, the Description phase locks and cannot change. Supplier Related: No — continue only if the fault is really not supplier-related."
+msgstr "İncelemeye gönderilsin mi? Gönderimden sonra Tanım aşaması kilitlenir ve değişemez. Tedarikçi Bağlantılı: Hayır — hata gerçekten tedarikçiyle bağlantılı değilse devam edin."
 
 #. module: matiamobility_qc
 #. odoo-javascript
@@ -4545,6 +4551,12 @@ msgstr "Tedarikçi yalnızca tedarikçi bağlantılı hatalarda seçilebilir; ö
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Clear the vendor before unticking Supplier Related."
 msgstr "Tedarikçi Bağlantılı işaretini kaldırmadan önce tedarikçiyi temizleyin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Ticking Supplier Related needs a vendor; select the vendor in the same save."
+msgstr "Tedarikçi Bağlantılı işaretlenirse tedarikçi zorunludur; aynı kayıtta tedarikçiyi seçin."
 
 #. module: matiamobility_qc
 #. odoo-python

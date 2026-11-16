@@ -44,11 +44,34 @@ const GATE_BY_BUTTON = {
 
 // Confirmation texts for the three phase buttons, resolved at click time
 // (per-user language). Identical to the former view `confirm=` attributes;
-// the view attributes were removed so the gate check runs first.
-function gateConfirmText(button) {
+// the view attributes were removed so the gate check runs first. The submit
+// text names the supplier answer explicitly so a forgotten tick is caught
+// before the Description phase locks.
+function vendorDisplayName(vendor) {
+    if (!vendor) {
+        return "";
+    }
+    if (Array.isArray(vendor)) {
+        return vendor[1] || "";
+    }
+    if (typeof vendor === "object") {
+        return vendor.display_name || vendor.name || "";
+    }
+    return "";
+}
+
+function gateConfirmText(button, data) {
     if (button === "action_submit") {
+        if (data && data.supplier_related) {
+            const vendorName = vendorDisplayName(data.vendor_id);
+            const suffix = vendorName ? " (" + vendorName + ")" : "";
+            return _t(
+                "Submit for review? After submitting, the Description phase locks and cannot change. Supplier Related: Yes%(vendor)s.",
+                { vendor: suffix }
+            );
+        }
         return _t(
-            "Submit for review? After submitting, the Description phase locks and cannot change."
+            "Submit for review? After submitting, the Description phase locks and cannot change. Supplier Related: No — continue only if the fault is really not supplier-related."
         );
     }
     if (button === "action_decide") {
@@ -350,7 +373,8 @@ export class MatiaNcrGateController extends FormController {
         }
         let confirmed = false;
         try {
-            confirmed = await this.askGateConfirm(button);
+            const data = (root && root.data) || null;
+            confirmed = await this.askGateConfirm(button, data);
         } catch {
             // Dialog failure must never strand the record: fall back to
             // the plain button run (server guards still enforce).
@@ -388,8 +412,8 @@ export class MatiaNcrGateController extends FormController {
         return super.saveButtonClicked(params);
     }
 
-    askGateConfirm(button) {
-        const body = gateConfirmText(button);
+    askGateConfirm(button, data) {
+        const body = gateConfirmText(button, data);
         return new Promise((resolve) => {
             this.dialogService.add(
                 ConfirmationDialog,

@@ -1496,6 +1496,21 @@ class Ncr(models.Model):
                 # split); only these two fields open, everything else in
                 # phase 1 stays locked.
                 phase1_changed -= {"vendor_id", "supplier_related"}
+            if phase1_changed <= {"vendor_id", "supplier_related"} and (
+                not phase1_changed
+                or (
+                    target is None
+                    and self.env.user.has_group(
+                        "matiamobility_qc.group_ncr_manager"
+                    )
+                )
+            ):
+                # Narrow manager correction: a reporter may submit with the
+                # supplier question wrong; the manager fixes only those two
+                # fields on the submitted record (plain edit, no transition).
+                # Anything beyond them stays locked; vendor consistency is
+                # still enforced by _check_supplier_vendor on every write.
+                phase1_changed -= {"vendor_id", "supplier_related"}
             if phase1_changed:
                 raise UserError(
                     _(
@@ -1552,13 +1567,16 @@ class Ncr(models.Model):
         """Keep the vendor consistent with the supplier question.
 
         The vendor may only be set on supplier-related faults, and the
-        question may not be unticked while a vendor is set. Runs on
-        every write (draft and submitted alike); the phase lock decides
-        separately who may touch description fields at all.
+        question may not be unticked while a vendor is set. Tick-and-save
+        without a vendor is also rejected so a submitted correction cannot
+        leave a vendorless supplier fault behind. Runs on every write
+        (draft and submitted alike); the phase lock decides separately who
+        may touch description fields at all.
 
         :param vals: values being written.
-        :raises UserError: on a vendor without a supplier cause, or on
-            unticking while a vendor is set.
+        :raises UserError: on a vendor without a supplier cause, on
+            unticking while a vendor is set, or on ticking without a
+            vendor.
         """
         self.ensure_one()
         if vals.get("vendor_id"):
@@ -1575,6 +1593,16 @@ class Ncr(models.Model):
                 raise UserError(
                     _(
                         "Clear the vendor before unticking Supplier Related."
+                    )
+                )
+        if "supplier_related" in vals or "vendor_id" in vals:
+            related = vals.get("supplier_related", self.supplier_related)
+            vendor = vals.get("vendor_id", self.vendor_id.id)
+            if related and not vendor:
+                raise UserError(
+                    _(
+                        "Ticking Supplier Related needs a vendor; select "
+                        "the vendor in the same save."
                     )
                 )
 
