@@ -188,12 +188,21 @@ class PutawayCheckWizardLine(models.TransientModel):
         """Open the standard product forecast report for this line.
 
         Read-only: the user inspects which documents hold the stock,
-        then decides whether to unreserve.
+        then decides whether to unreserve. The forecast is a client
+        action reading the product from ``context.active_id``; the
+        calling record here is the wizard line, so the context is
+        forced to the product (otherwise the report reads product
+        fields such as ``bom_ids`` on the wizard line and crashes).
 
         @return: forecast window action.
         """
         self.ensure_one()
-        return self.product_id.action_product_forecast_report()
+        action = self.product_id.action_product_forecast_report()
+        action["context"] = {
+            "active_id": self.product_id.id,
+            "active_model": "product.product",
+        }
+        return action
 
     def _refresh_quant_totals(self):
         """Re-sum on-hand and reserved amounts for this line position.
