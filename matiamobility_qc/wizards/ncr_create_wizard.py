@@ -13,6 +13,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from ..ncr_location import resolve_ncr_location
 from ..ncr_stock import (
     available_qty_at,
+    onhand_qty_at,
     stock_spare_location_ids,
     stocked_lot_ids,
     stocked_product_ids,
@@ -42,9 +43,10 @@ class NcrCreateWizardLine(models.TransientModel):
         digits="Product Unit",
     )
     full_qty = fields.Float(
-        string="Full Quantity",
+        string="Transfer Qty",
         digits="Product Unit",
-        help="Prefilled quantity of this batch; restored by Fill All.",
+        help="Quantity of this batch on the source transfer; restored by "
+        "Fill All.",
     )
     uom_id = fields.Many2one(
         string="Unit",
@@ -72,6 +74,15 @@ class NcrCreateWizardLine(models.TransientModel):
         help="Free quantity of this product at the source location "
         "(lot-aware when a lot is set). The batch quantity cannot "
         "exceed it.",
+    )
+    onhand_qty = fields.Float(
+        string="Depot Qty",
+        compute="_compute_onhand_qty",
+        store=False,
+        digits="Product Unit",
+        help="Total quantity of this product at the source location, "
+        "including reserved stock (lot-aware when a lot is set). The "
+        "batch quantity can never exceed it.",
     )
 
     @api.depends(
@@ -118,6 +129,23 @@ class NcrCreateWizardLine(models.TransientModel):
         for line in self:
             source = line.wizard_id.source_location_id
             line.available_qty = available_qty_at(
+                self.env, line.product_id, source, line.lot_id
+            )
+
+    @api.depends("product_id", "wizard_id.source_location_id", "lot_id")
+    def _compute_onhand_qty(self):
+        """Show the depot total at the wizard source (lot-aware).
+
+        Same scope as the free quantity above, but including reserved
+        stock, so the user sees "free / depot / transfer" side by side.
+        The field must be in the view arch to recompute on lot/source
+        change, same rule as the lot list above.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            source = line.wizard_id.source_location_id
+            line.onhand_qty = onhand_qty_at(
                 self.env, line.product_id, source, line.lot_id
             )
 
@@ -587,7 +615,7 @@ class NcrCreateWizard(models.TransientModel):
         ncrs = self.env["matiamobility.ncr"].browse()
         try:
             ncr_location = self._resolve_ncr_location()
-            self._check_lines(company, active_lines)
+            freed = self._check_lines(company, active_lines)
             for product_id in sorted(groups):
                 group_lines = groups[product_id]
                 ncr = ncr_model.create(
@@ -639,6 +667,16 @@ class NcrCreateWizard(models.TransientModel):
                         loc=ncr_location.display_name,
                     )
                 )
+                freed_names = []
+                for wizard_line in group_lines:
+                    freed_names.extend(freed.get(wizard_line.id, []))
+                if freed_names:
+                    ncr.message_post(
+                        body=_(
+                            "Reservations freed automatically to cover the NCR quantity: %(docs)s.",
+                            docs=", ".join(sorted(set(freed_names))),
+                        )
+                    )
                 ncrs |= ncr
         except AccessError:
             raise UserError(
@@ -686,16 +724,21 @@ class NcrCreateWizard(models.TransientModel):
         return resolve_ncr_location(self.env, self.warehouse_id, create=True)
 
     def _check_lines(self, company, lines):
-        """Validate tracking rules and on-hand availability per line.
+        """Validate tracking rules and stock coverage per line.
 
         Zero-quantity rows never reach here (the confirm skips them);
-        every line below carries a suspect quantity.
+        every line below carries a suspect quantity. The ceiling is the
+        depot total (reserved included): asking for more than physically
+        sits on the shelf is rejected. When the free quantity falls
+        short, reservations covering the gap are freed automatically
+        (same transaction, rolled back if anything below fails).
 
         :param company: res.company of the warehouse.
         :param lines: wizard lines with a nonzero quantity.
+        :return: dict mapping wizard line id to freed reservation names.
         :raises UserError: on tracking violations or insufficient stock.
         """
-        quant_model = self.env["stock.quant"]
+        freed = {}
         for line in lines:
             tracking = line.product_id.tracking
             if tracking in ("lot", "serial") and not line.lot_id:
@@ -744,19 +787,108 @@ class NcrCreateWizard(models.TransientModel):
             ]
             if line.lot_id:
                 domain.append(("lot_id", "=", line.lot_id.id))
-            available = sum(
-                quant.quantity - quant.reserved_quantity
-                for quant in quant_model.search(domain)
-            )
             needed = line.uom_id._compute_quantity(
                 line.product_uom_qty, line.product_id.uom_id
             )
-            if available < needed:
+            total = onhand_qty_at(
+                self.env,
+                line.product_id,
+                self.source_location_id,
+                line.lot_id,
+            )
+            if total < needed:
                 raise UserError(
                     _(
-                        "Only %(avail)s available for %(product)s in %(loc)s.",
-                        avail=available,
+                        "Only %(total)s in depot for %(product)s in %(loc)s "
+                        "(transfer %(transfer)s); %(needed)s requested.",
+                        total=total,
                         product=line.product_id.display_name,
                         loc=self.source_location_id.display_name,
+                        transfer=line.full_qty,
+                        needed=line.product_uom_qty,
                     )
                 )
+            free = available_qty_at(
+                self.env,
+                line.product_id,
+                self.source_location_id,
+                line.lot_id,
+            )
+            if free < needed:
+                freed[line.id] = self._auto_unreserve(line, needed)
+        return freed
+
+    def _auto_unreserve(self, line, needed):
+        """Free reservations at the source until the line is covered.
+
+        Unreserves whole assigned moves holding this product at the
+        source location (oldest first, lot-aware), until the free
+        quantity covers the requested amount. Moves that reserve other
+        lots of a tracked product are left alone.
+
+        :param line: wizard line being confirmed.
+        :param needed: quantity needed in the product unit.
+        :return: list of freed reservation display names.
+        :raises UserError: when reservations cannot cover the gap.
+        """
+        freed_names = []
+        source = self.source_location_id
+        for _ in range(50):
+            free = available_qty_at(
+                self.env, line.product_id, source, line.lot_id
+            )
+            if free >= needed:
+                return freed_names
+            candidates = self.env["stock.move"].search(
+                [
+                    ("state", "in", ("assigned", "partially_available")),
+                    ("product_id", "=", line.product_id.id),
+                    ("location_id", "=", source.id),
+                ],
+                order="id",
+                limit=50,
+            )
+            moved = False
+            for move in candidates:
+                reserving = move.move_line_ids.filtered(
+                    lambda ml, src=source, ln=line: ml.location_id.id
+                    == src.id
+                    and ml.product_id.id == ln.product_id.id
+                    and (
+                        not ln.lot_id
+                        or (
+                            ml.lot_id
+                            and ml.lot_id.id == ln.lot_id.id
+                        )
+                    )
+                    and ml.quantity > 0
+                )
+                if not reserving:
+                    continue
+                move._do_unreserve()
+                name = move.picking_id.display_name or "#%s" % move.id
+                if name not in freed_names:
+                    freed_names.append(name)
+                moved = True
+                break
+            if not moved:
+                raise UserError(
+                    _(
+                        "Only %(free)s free for %(product)s in %(loc)s "
+                        "and no further reservation can be freed.",
+                        free=free,
+                        product=line.product_id.display_name,
+                        loc=source.display_name,
+                    )
+                )
+        raise UserError(
+            _(
+                "Only %(free)s free for %(product)s in %(loc)s; "
+                "too many reservations to free at once.",
+                free=available_qty_at(
+                    self.env, line.product_id, source, line.lot_id
+                ),
+                product=line.product_id.display_name,
+                loc=source.display_name,
+            )
+        )

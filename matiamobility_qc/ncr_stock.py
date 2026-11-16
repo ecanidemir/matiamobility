@@ -236,3 +236,32 @@ def available_qty_at(env, product, location, lot=None):
         quant.quantity - quant.reserved_quantity
         for quant in env["stock.quant"].sudo().search(domain)
     )
+
+
+def onhand_qty_at(env, product, location, lot=None):
+    """Total on-hand quantity at one location (including reserved stock).
+
+    Lot-aware when a lot is given. This is the depot ceiling behind the
+    wizard "Depot" column: the user can never segregate more than what
+    physically sits on the shelf, reserved or not.
+
+    :param env: Odoo environment.
+    :param product: ``product.product`` record (single).
+    :param location: ``stock.location`` record (single).
+    :param lot: optional ``stock.lot`` record (single).
+    :return: on-hand quantity as float (0.0 when product/location missing).
+    """
+    if not product or not product.exists():
+        return 0.0
+    if not location or not location.exists():
+        return 0.0
+    domain = [
+        ("product_id", "=", product.id),
+        ("location_id", "=", location.id),
+    ]
+    if lot and lot.exists():
+        domain.append(("lot_id", "=", lot.id))
+    return sum(
+        quant.quantity
+        for quant in env["stock.quant"].sudo().search(domain)
+    )
