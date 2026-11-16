@@ -127,13 +127,14 @@ class Ncr(models.Model):
         domain="[('is_company', '=', True)]",
         help="Responsible vendor (incoming source or vendor-return target).",
     )
-    supplier_related = fields.Boolean(
+    supplier_related = fields.Selection(
         string="Supplier Related",
-        default=False,
-        help="Tick when the fault comes from a supplier; the vendor below "
-        "becomes mandatory and the NCR counts toward the vendor scorecard. "
-        "Leave unticked for internal, warehouse, or unknown causes; the "
-        "vendor must stay empty.",
+        selection=[("yes", "Yes"), ("no", "No")],
+        help="Choose Yes when the fault comes from a supplier; the vendor "
+        "below becomes mandatory and the NCR counts toward the vendor "
+        "scorecard. Choose No for internal, warehouse, or unknown causes; "
+        "the vendor must stay empty. An explicit answer is required before "
+        "submitting.",
     )
     qc_check_id = fields.Many2one(
         string="Source QC Check",
@@ -1253,12 +1254,12 @@ class Ncr(models.Model):
                 if (
                     vals.get("vendor_id")
                     and "supplier_related" in vals
-                    and not vals["supplier_related"]
+                    and vals["supplier_related"] != "yes"
                 ):
                     raise UserError(
                         _(
                             "The vendor can only be set for supplier-related "
-                            "faults; tick Supplier Related first."
+                            "faults; choose Yes for Supplier Related first."
                         )
                     )
                 # Presence alone is not a touch: blank forms submit
@@ -1564,45 +1565,46 @@ class Ncr(models.Model):
                     )
 
     def _check_supplier_vendor(self, vals):
-        """Keep the vendor consistent with the supplier question.
+        """Keep the vendor consistent with the supplier answer.
 
-        The vendor may only be set on supplier-related faults, and the
-        question may not be unticked while a vendor is set. Tick-and-save
-        without a vendor is also rejected so a submitted correction cannot
-        leave a vendorless supplier fault behind. Runs on every write
-        (draft and submitted alike); the phase lock decides separately who
-        may touch description fields at all.
+        The vendor may only be set on supplier-related faults, the answer
+        may not be switched to No while a vendor is set, and answering
+        Yes without a vendor is rejected so a correction cannot leave a
+        vendorless supplier fault behind. Runs on every write (draft and
+        submitted alike); the phase lock decides separately who may touch
+        description fields at all.
 
         :param vals: values being written.
-        :raises UserError: on a vendor without a supplier cause, on
-            unticking while a vendor is set, or on ticking without a
+        :raises UserError: on a vendor without a Yes answer, on switching
+            to No while a vendor is set, or on answering Yes without a
             vendor.
         """
         self.ensure_one()
         if vals.get("vendor_id"):
             related = vals.get("supplier_related", self.supplier_related)
-            if not related:
+            if related != "yes":
                 raise UserError(
                     _(
                         "The vendor can only be set for supplier-related "
-                        "faults; tick Supplier Related first."
+                        "faults; choose Yes for Supplier Related first."
                     )
                 )
-        if "supplier_related" in vals and not vals["supplier_related"]:
+        if "supplier_related" in vals and vals["supplier_related"] != "yes":
             if vals.get("vendor_id", self.vendor_id.id):
                 raise UserError(
                     _(
-                        "Clear the vendor before unticking Supplier Related."
+                        "Clear the vendor before answering No for Supplier "
+                        "Related."
                     )
                 )
         if "supplier_related" in vals or "vendor_id" in vals:
             related = vals.get("supplier_related", self.supplier_related)
             vendor = vals.get("vendor_id", self.vendor_id.id)
-            if related and not vendor:
+            if related == "yes" and not vendor:
                 raise UserError(
                     _(
-                        "Ticking Supplier Related needs a vendor; select "
-                        "the vendor in the same save."
+                        "Answering Yes for Supplier Related needs a vendor; "
+                        "select the vendor in the same save."
                     )
                 )
 
@@ -2181,20 +2183,28 @@ class Ncr(models.Model):
                           target=self._state_label(target),
                           label=_("Inspection Plan"))
                     )
-            if val("supplier_related"):
+            supplier = val("supplier_related")
+            if supplier == "yes":
                 if not val_id("vendor_id"):
                     raise UserError(
                         _("Before %(target)s, fill in: %(label)s.",
                           target=self._state_label(target),
                           label=_("Vendor"))
                     )
-            elif val("vendor_id"):
-                raise UserError(
-                    _(
-                        "A vendor is set but the fault is not marked "
-                        "supplier-related; clear the vendor or tick Supplier "
-                        "Related."
+            elif supplier == "no":
+                if val("vendor_id"):
+                    raise UserError(
+                        _(
+                            "A vendor is set but the fault is answered No "
+                            "for Supplier Related; clear the vendor or "
+                            "answer Yes."
+                        )
                     )
+            else:
+                raise UserError(
+                    _("Before %(target)s, fill in: %(label)s.",
+                      target=self._state_label(target),
+                      label=_("Supplier Related"))
                 )
         elif target == "decided":
             need("decision", _("Decision Result"))

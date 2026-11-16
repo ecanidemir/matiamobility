@@ -62,7 +62,7 @@ function vendorDisplayName(vendor) {
 
 function gateConfirmText(button, data) {
     if (button === "action_submit") {
-        if (data && data.supplier_related) {
+        if (data && data.supplier_related === "yes") {
             const vendorName = vendorDisplayName(data.vendor_id);
             const suffix = vendorName ? " (" + vendorName + ")" : "";
             return _t(
@@ -201,9 +201,11 @@ function missingForSubmit(data) {
     if (countX2many(data.available_plan_ids) > 0 && !refId(data.plan_id)) {
         missing.push("plan_id");
     }
-    if (data.supplier_related && !data.vendor_id) {
+    if (!data.supplier_related) {
+        missing.push("supplier_related");
+    } else if (data.supplier_related === "yes" && !data.vendor_id) {
         missing.push("vendor_id");
-    } else if (!data.supplier_related && data.vendor_id) {
+    } else if (data.supplier_related === "no" && data.vendor_id) {
         missing.push("vendor_id", "supplier_related");
     }
     return missing;

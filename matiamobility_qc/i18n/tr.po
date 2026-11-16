@@ -4570,32 +4570,42 @@ msgstr "Tedarikçi Bağlantılı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__supplier_related
-msgid "Tick when the fault comes from a supplier; the vendor below becomes mandatory and the NCR counts toward the vendor scorecard. Leave unticked for internal, warehouse, or unknown causes; the vendor must stay empty."
-msgstr "Hata tedarikçiden geliyorsa işaretleyin; aşağıdaki tedarikçi zorunlu olur ve NCR tedarikçi karnesine girer. İç üretim, depo veya bilinmeyen nedenlerde boş bırakın; tedarikçi boş kalmalıdır."
+msgid "Choose Yes when the fault comes from a supplier; the vendor below becomes mandatory and the NCR counts toward the vendor scorecard. Choose No for internal, warehouse, or unknown causes; the vendor must stay empty. An explicit answer is required before submitting."
+msgstr "Hata tedarikçiden geliyorsa Evet'i seçin; aşağıdaki tedarikçi zorunlu olur ve NCR tedarikçi karnesine girer. İç üretim, depo veya bilinmeyen nedenlerde Hayır'ı seçin; tedarikçi boş kalmalıdır. Göndermeden önce açık cevap zorunludur."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__supplier_related__yes
+msgid "Yes"
+msgstr "Evet"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__supplier_related__no
+msgid "No"
+msgstr "Hayır"
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "The vendor can only be set for supplier-related faults; tick Supplier Related first."
-msgstr "Tedarikçi yalnızca tedarikçi bağlantılı hatalarda seçilebilir; önce Tedarikçi Bağlantılıyı işaretleyin."
+msgid "The vendor can only be set for supplier-related faults; choose Yes for Supplier Related first."
+msgstr "Tedarikçi yalnızca tedarikçi bağlantılı hatalarda seçilebilir; önce Tedarikçi Bağlantılı için Evet'i seçin."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Clear the vendor before unticking Supplier Related."
-msgstr "Tedarikçi Bağlantılı işaretini kaldırmadan önce tedarikçiyi temizleyin."
+msgid "Clear the vendor before answering No for Supplier Related."
+msgstr "Tedarikçi Bağlantılı için Hayır'ı seçmeden önce tedarikçiyi temizleyin."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Ticking Supplier Related needs a vendor; select the vendor in the same save."
-msgstr "Tedarikçi Bağlantılı işaretlenirse tedarikçi zorunludur; aynı kayıtta tedarikçiyi seçin."
+msgid "Answering Yes for Supplier Related needs a vendor; select the vendor in the same save."
+msgstr "Tedarikçi Bağlantılı için Evet seçildiyse tedarikçi zorunludur; aynı kayıtta tedarikçiyi seçin."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "A vendor is set but the fault is not marked supplier-related; clear the vendor or tick Supplier Related."
-msgstr "Tedarikçi seçili ama hata tedarikçi bağlantılı işaretli değil; tedarikçiyi temizleyin veya Tedarikçi Bağlantılıyı işaretleyin."
+msgid "A vendor is set but the fault is answered No for Supplier Related; clear the vendor or answer Yes."
+msgstr "Tedarikçi seçili ama Tedarikçi Bağlantılı için Hayır cevaplanmış; tedarikçiyi temizleyin veya Evet'i seçin."
 
 #. module: matiamobility_qc
 #. odoo-python

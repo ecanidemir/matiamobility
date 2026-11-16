@@ -415,7 +415,7 @@ class NcrSplitWizard(models.TransientModel):
                 index += 1
                 if code == "vendor_return":
                     child_vendor_id = vendor_effective.id
-                    child_supplier_related = True
+                    child_supplier_related = "yes"
                 else:
                     child_vendor_id = parent.vendor_id.id or False
                     child_supplier_related = parent.supplier_related
@@ -508,7 +508,7 @@ class NcrSplitWizard(models.TransientModel):
             # phase-1 fields (see _check_phase_lock), everything else
             # stays locked.
             decide_vals["vendor_id"] = vendor_effective.id
-            decide_vals["supplier_related"] = True
+            decide_vals["supplier_related"] = "yes"
         parent.with_context(ncr_button="decide", ncr_split=True).write(
             decide_vals
         )
