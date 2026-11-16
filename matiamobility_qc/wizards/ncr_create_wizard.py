@@ -833,7 +833,7 @@ class NcrCreateWizard(models.TransientModel):
         """
         freed_names = []
         source = self.source_location_id
-        for _ in range(50):
+        for _attempt in range(50):
             free = available_qty_at(
                 self.env, line.product_id, source, line.lot_id
             )
