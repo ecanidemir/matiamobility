@@ -843,7 +843,7 @@ class NcrCreateWizard(models.TransientModel):
                 [
                     ("state", "in", ("assigned", "partially_available")),
                     ("product_id", "=", line.product_id.id),
-                    ("location_id", "=", source.id),
+                    ("move_line_ids.location_id", "=", source.id),
                 ],
                 order="id",
                 limit=50,
