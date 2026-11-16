@@ -369,3 +369,71 @@ msgstr "Kuralları Oluştur"
 #: code:addons/matiamobility_inventory/models/product_template.py:0
 msgid "Product name cannot be longer than %(limit)s characters (currently %(length)s). Shorten it before saving."
 msgstr "Ürün adı %(limit)s karakterden uzun olamaz (şu an %(length)s). Kaydetmeden önce kısaltın."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Putaway Line"
+msgstr "Putaway Satırı"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "This line is already transferred."
+msgstr "Bu satır zaten transfer edildi."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Unreserved"
+msgstr "Rezerv Kaldırıldı"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Putaway Check (%(count)s lines)"
+msgstr "Putaway Kontrol (%(count)s satır)"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "No reservations to free for the selected lines."
+msgstr "Seçili satırlar için çözülecek rezervasyon yok."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "No reservations to free for %(product)s in %(loc)s."
+msgstr "%(loc)s konumundaki %(product)s ürünü için çözülecek rezervasyon yok."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Reservations freed: %(docs)s."
+msgstr "Çözülen rezervasyonlar: %(docs)s."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Reservations freed on %(freed)s line(s), skipped %(skipped)s line(s)."
+msgstr "%(freed)s satırda rezervasyon çözüldü, %(skipped)s satır atlandı."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
+msgid "Unreserve"
+msgstr "Rezervi Kaldır"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
+msgid "Forecast"
+msgstr "Tahmin"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
+msgid "Unreserve Selected"
+msgstr "Seçilenlerin Rezervini Kaldır"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
+msgid "Unreserve blocking reservations for the selected lines? Reserved stock of other documents will be freed."
+msgstr "Seçili satırların bloke eden rezervasyonları çözülsün mü? Diğer belgelerin rezerve stoğu serbest kalır."

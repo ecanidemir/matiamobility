@@ -10,7 +10,7 @@
                         <p>Lines show stock under the rule arrival location that is not at the putaway destination. Only free (unreserved) quantities are transferred, one internal transfer per location pair, with lot, package and owner preserved. Reserved quantities stay and are reported per line.</p>
                     </div>
                     <field name="line_ids">
-                        <list>
+                        <list editable="bottom" create="0" delete="0">
                             <field name="selected"/>
                             <field name="product_id"/>
                             <field name="lot_id" optional="show"/>
@@ -21,10 +21,29 @@
                             <field name="reserved_quantity" optional="show"/>
                             <field name="state"/>
                             <field name="message" optional="show"/>
+                            <button
+                                name="action_unreserve"
+                                string="Unreserve"
+                                type="object"
+                                icon="fa-history"
+                                confirm="Unreserve blocking reservations for the selected lines? Reserved stock of other documents will be freed."
+                            />
+                            <button
+                                name="action_open_forecast"
+                                string="Forecast"
+                                type="object"
+                                icon="fa-area-chart"
+                            />
                         </list>
                     </field>
                 </sheet>
                 <footer>
+                    <button
+                        name="action_unreserve_selected"
+                        string="Unreserve Selected"
+                        type="object"
+                        confirm="Unreserve blocking reservations for the selected lines? Reserved stock of other documents will be freed."
+                    />
                     <button
                         name="action_transfer"
                         string="Transfer to Putaway"

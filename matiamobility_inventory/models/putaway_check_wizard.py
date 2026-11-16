@@ -6,13 +6,17 @@ The check step only reports on-hand quants under each rule's
 ``location_in_id`` that sit outside the ``location_out_id`` subtree.
 Transfer moves only free (unreserved) quantities: one internal picking per
 (company, source, dest) with lot/package/owner preserved. Reserved
-quantities stay where they are and are reported per line. No reservation
-of other documents is touched.
+quantities stay where they are and are reported per line.
+
+An explicit per-line (or bulk) Unreserve button frees blocking
+reservations at that exact source position first, so a follow-up
+Transfer can move everything. Forecast opens the standard product
+report read-only. No automatic unreserve ever runs inside Transfer.
 """
 
 from collections import defaultdict
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -67,6 +71,159 @@ class PutawayCheckWizardLine(models.TransientModel):
         "stock.picking", string="Transfer", readonly=True
     )
 
+    @api.depends(
+        "product_id",
+        "source_location_id",
+        "dest_location_id",
+        "lot_id",
+        "quantity",
+    )
+    def _compute_display_name(self):
+        """Human-readable line name instead of ``model,id`` fallback.
+
+        Used anywhere the line is referenced (logs, messages); the check
+        list itself does not open a form, so this is a safety net.
+
+        @return: None (writes display names).
+        """
+        for line in self:
+            product = line.product_id.display_name or _("Putaway Line")
+            source = line.source_location_id.display_name or ""
+            dest = line.dest_location_id.display_name or ""
+            if source and dest:
+                line.display_name = "%s: %s -> %s" % (product, source, dest)
+            else:
+                line.display_name = product
+
+    def action_unreserve(self):
+        """Free blocking reservations at this line's source position.
+
+        Candidate moves are in ``assigned`` or ``partially_available``
+        state holding the same product at the same source location
+        (move-line level) for the same company. Lot, package and owner
+        narrow the search to this exact position, but Odoo has no
+        partial unreserve: a move is only freed when ALL its
+        non-picked reserving lines sit at the same product and source
+        location (otherwise the move is skipped, so other positions
+        are never touched). The line totals are then refreshed from
+        live quants so Transfer can move the freed quantity.
+
+        @return: client notification with the freed documents.
+        """
+        self.ensure_one()
+        if self.state == "done":
+            raise UserError(_("This line is already transferred."))
+        source = self.source_location_id
+        company = self.company_id
+        lot = self.lot_id
+        package = self.package_id
+        owner = self.owner_id
+        freed = []
+        for _attempt in range(50):
+            candidates = self.env["stock.move"].search(
+                [
+                    ("state", "in", ("assigned", "partially_available")),
+                    ("product_id", "=", self.product_id.id),
+                    ("company_id", "=", company.id),
+                    ("move_line_ids.location_id", "=", source.id),
+                ],
+                order="id",
+                limit=50,
+            )
+            target = None
+            for move in candidates:
+                reserving = move.move_line_ids.filtered(
+                    lambda ml: (ml.quantity or 0.0) > 0 and not ml.picked
+                )
+                if not reserving:
+                    continue
+                if any(
+                    ml.location_id.id != source.id
+                    or ml.product_id.id != self.product_id.id
+                    or (ml.company_id and ml.company_id.id != company.id)
+                    for ml in reserving
+                ):
+                    continue
+                if not reserving.filtered(
+                    lambda ml: ml.location_id.id == source.id
+                    and ml.product_id.id == self.product_id.id
+                    and (ml.lot_id.id if ml.lot_id else False)
+                    == (lot.id if lot else False)
+                    and (ml.package_id.id if ml.package_id else False)
+                    == (package.id if package else False)
+                    and (ml.owner_id.id if ml.owner_id else False)
+                    == (owner.id if owner else False)
+                ):
+                    continue
+                target = move
+                break
+            if not target:
+                break
+            target._do_unreserve()
+            name = target.picking_id.display_name or "#%s" % target.id
+            if name not in freed:
+                freed.append(name)
+        if not freed:
+            raise UserError(
+                _("No reservations to free for %(product)s in %(loc)s.")
+                % {
+                    "product": self.product_id.display_name,
+                    "loc": source.display_name,
+                }
+            )
+        self._refresh_quant_totals()
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": _("Unreserved"),
+                "message": _("Reservations freed: %(docs)s.")
+                % {"docs": ", ".join(sorted(freed))},
+                "type": "success",
+                "sticky": False,
+            },
+        }
+
+    def action_open_forecast(self):
+        """Open the standard product forecast report for this line.
+
+        Read-only: the user inspects which documents hold the stock,
+        then decides whether to unreserve.
+
+        @return: forecast window action.
+        """
+        self.ensure_one()
+        return self.product_id.action_product_forecast_report()
+
+    def _refresh_quant_totals(self):
+        """Re-sum on-hand and reserved amounts for this line position.
+
+        Mirrors the scan domain (product, exact source, lot, package,
+        owner, company) so the list shows live values after unreserve.
+
+        @return: None.
+        """
+        self.ensure_one()
+        domain = [
+            ("product_id", "=", self.product_id.id),
+            ("location_id", "=", self.source_location_id.id),
+            ("lot_id", "=", self.lot_id.id if self.lot_id else False),
+            (
+                "package_id",
+                "=",
+                self.package_id.id if self.package_id else False,
+            ),
+            ("owner_id", "=", self.owner_id.id if self.owner_id else False),
+        ]
+        quantity = 0.0
+        reserved = 0.0
+        for quant in self.env["stock.quant"].search(domain):
+            if quant.company_id and quant.company_id.id != self.company_id.id:
+                continue
+            quantity += quant.quantity or 0.0
+            reserved += quant.reserved_quantity or 0.0
+        self.write({"quantity": quantity, "reserved_quantity": reserved})
+
 
 class PutawayCheckWizard(models.TransientModel):
     """Review misplaced lines and transfer them to putaway locations."""
@@ -82,6 +239,61 @@ class PutawayCheckWizard(models.TransientModel):
         "wizard_id",
         string="Misplaced Stock",
     )
+
+    @api.depends("line_ids")
+    def _compute_display_name(self):
+        """Readable wizard title instead of ``model,id`` fallback.
+
+        @return: None (writes display names).
+        """
+        for wizard in self:
+            wizard.display_name = _("Putaway Check (%(count)s lines)") % {
+                "count": len(wizard.line_ids)
+            }
+
+    def action_unreserve_selected(self):
+        """Unreserve blocking reservations for all selected pending lines.
+
+        Each line frees only moves fully contained in its own source
+        position (same scope as the per-line button). Lines with
+        nothing to free are counted as skipped; at least one freed
+        line is required.
+
+        @return: client notification with freed/skipped counts.
+        """
+        self.ensure_one()
+        lines = self.line_ids.filtered(
+            lambda l: l.selected and l.state != "done"
+        )
+        if not lines:
+            raise UserError(_("Select at least one pending line first."))
+        freed_count = 0
+        skipped_count = 0
+        for line in lines:
+            try:
+                line.action_unreserve()
+                freed_count += 1
+            except UserError:
+                skipped_count += 1
+                continue
+        if not freed_count:
+            raise UserError(
+                _("No reservations to free for the selected lines.")
+            )
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": _("Unreserved"),
+                "message": _(
+                    "Reservations freed on %(freed)s line(s), "
+                    "skipped %(skipped)s line(s)."
+                )
+                % {"freed": freed_count, "skipped": skipped_count},
+                "type": "success",
+                "sticky": False,
+            },
+        }
 
     def action_transfer(self):
         """Create and validate internal transfers for selected lines.
