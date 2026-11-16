@@ -102,8 +102,8 @@
                                         <span t-field="o.product_uom_id"/>
                                     </td>
                                     <td>
-                                        <span t-if="o.lot_producing_ids" t-field="o.lot_producing_ids"/>
-                                        <span t-if="not o.lot_producing_ids">N/A</span>
+                                        <span t-if="o.product_id.tracking == 'none'">N/A</span>
+                                        <span t-elif="o.lot_producing_ids" t-field="o.lot_producing_ids"/>
                                     </td>
                                     <td><span t-out="o._matia_header_workcenters()"/></td>
                                     <td class="num">
