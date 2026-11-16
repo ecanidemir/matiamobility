@@ -2172,6 +2172,30 @@ msgid "NCR %(ncr)s returned %(lines)s to %(loc)s."
 msgstr "NCR %(ncr)s, %(lines)s miktarını %(loc)s konumuna iade etti."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Returned %(lines)s to %(loc)s; complete the vendor return from receipt %(receipt)s (Return / Return for Exchange)."
+msgstr "%(lines)s %(loc)s konumuna iade edildi; satıcı iadesini %(receipt)s fişinden tamamlayın (İade / Değişimli İade)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR %(ncr)s returned %(lines)s to %(loc)s; complete the vendor return from this receipt."
+msgstr "NCR %(ncr)s, %(lines)s miktarını %(loc)s konumuna iade etti; satıcı iadesini bu fişten tamamlayın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No completed return covers %(qty)s x %(product)s of receipt %(receipt)s; validate the vendor return in Inventory first."
+msgstr "%(receipt)s fişinin %(product)s ürününden %(qty)s adedini karşılayan tamamlanmış iade yok; önce Envanterde satıcı iadesini onaylayın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Return"
+msgstr "İade"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__product_uom_qty
 msgid "Segregated quantity in the line unit."
 msgstr "Satır birimiyle ayrılan miktar."
@@ -2391,7 +2415,14 @@ msgid "Vendor Return"
 msgstr "Tedarikçiye İade"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__return_picking_count
+msgid "Linked decision transfer (1), or the receipt's return count for receipt-based vendor returns."
+msgstr "Bağlı karar transferi (1) veya makbuz bazlı satıcı iadelerinde fişin iade sayısı."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_picking_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_picking_count
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Decision Transfer"
 msgstr "Karar Transferi"
 

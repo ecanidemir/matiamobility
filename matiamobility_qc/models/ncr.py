@@ -596,6 +596,12 @@ class Ncr(models.Model):
         help="Draft transfer created at decision, completed at closing. "
         "Stays visible in Inventory until executed.",
     )
+    return_picking_count = fields.Integer(
+        string="Decision Transfer",
+        compute="_compute_return_picking_count",
+        help="Linked decision transfer (1), or the receipt's return "
+        "count for receipt-based vendor returns.",
+    )
     close_date = fields.Date(
         string="Closing Date",
         readonly=True,
@@ -1480,6 +1486,15 @@ class Ncr(models.Model):
             }
         ):
             return
+        # Receipt-based vendor returns move stock back to source at
+        # decision time (decision execution); the flag follows the
+        # stock, so it is exempt the same way.
+        if (
+            self.env.context.get("ncr_execution")
+            and self.state == "decided"
+            and changed <= {"segregated"}
+        ):
+            return
         if self.state == "draft":
             if changed & (self._PHASE2_FIELDS | self._PHASE3_FIELDS):
                 raise UserError(
@@ -1750,6 +1765,11 @@ class Ncr(models.Model):
             for rec in self:
                 new_val = vals["segregated"]
                 if rec.segregated and not new_val:
+                    if self.env.context.get("ncr_execution"):
+                        # Decision execution moved the quantity back to
+                        # source (receipt-based vendor return); the flag
+                        # follows the stock.
+                        continue
                     raise UserError(
                         _(
                             "Segregation of %(ncr)s cannot be unticked by "
@@ -2721,6 +2741,60 @@ class Ncr(models.Model):
         if self.production_id:
             self.production_id.message_post(body=body)
 
+    @api.depends("return_picking_id", "picking_id", "state")
+    def _compute_return_picking_count(self):
+        """Count the linked execution transfer for the stat button.
+
+        Direct decisions link one transfer; receipt-based vendor
+        returns count the receipt's standard returns instead.
+
+        :return: None (writes computed fields).
+        """
+        for rec in self:
+            if rec.return_picking_id:
+                rec.return_picking_count = 1
+            elif rec.picking_id and rec.state in ("decided", "closed"):
+                rec.return_picking_count = self.env[
+                    "stock.picking"
+                ].search_count(
+                    [("return_id", "=", rec.picking_id.id)]
+                )
+            else:
+                rec.return_picking_count = 0
+
+    def action_open_return_picking(self):
+        """Open the linked vendor-return transfer(s).
+
+        Direct decisions open their transfer form; receipt-based
+        returns open the receipt's return list instead.
+
+        :return: window action for the transfer or the return list.
+        """
+        self.ensure_one()
+        if self.return_picking_id:
+            return {
+                "name": _("Decision Transfer"),
+                "type": "ir.actions.act_window",
+                "res_model": "stock.picking",
+                "res_id": self.return_picking_id.id,
+                "view_mode": "form",
+            }
+        if not self.picking_id:
+            raise UserError(
+                _(
+                    "No decision transfer on %(ncr)s; record it "
+                    "again.",
+                    ncr=self.name,
+                )
+            )
+        return {
+            "name": _("Decision Transfer"),
+            "type": "ir.actions.act_window",
+            "res_model": "stock.picking",
+            "view_mode": "list,form",
+            "domain": [("return_id", "=", self.picking_id.id)],
+        }
+
     def _segregate_stock(self):
         """Move the batch quantities to the NCR location (submit step).
 
@@ -2911,9 +2985,13 @@ class Ncr(models.Model):
 
         Locks containment and evaluation, and creates the draft
         execution documents (transfer, scraps, rework jobs) so no
-        decision stays unexecuted.
+        decision stays unexecuted. A receipt-based vendor return
+        instead opens the receipt's standard Return wizard: stock is
+        already back on the shelf, and the Return / Return for
+        Exchange choice lives there.
 
-        :return: True.
+        :return: True, or the Return wizard action for receipt-based
+            vendor returns.
         """
         self.ensure_one()
         self._check_ncr_stock()
@@ -2930,24 +3008,52 @@ class Ncr(models.Model):
         except Exception:
             pass
         self._notify_stage("decide")
+        if (
+            self.decision == "vendor_return"
+            and self._use_receipt_return()
+            and not self.return_picking_id
+        ):
+            return {
+                "name": _("Return"),
+                "type": "ir.actions.act_window",
+                "res_model": "stock.return.picking",
+                "view_mode": "form",
+                "target": "new",
+                "context": {
+                    "active_id": self.picking_id.id,
+                    "active_ids": [self.picking_id.id],
+                    "active_model": "stock.picking",
+                    "default_picking_id": self.picking_id.id,
+                },
+            }
         return True
 
     def action_close(self):
         """Complete the draft execution documents and close the NCR.
 
+        Receipt-based vendor returns skip the NCR-location check (stock
+        already moved back at decision) and verify the receipt's done
+        returns instead; the user validates those in Inventory.
+
         :return: True.
         :raises UserError: when any stock operation fails.
         """
         self.ensure_one()
-        self._check_ncr_stock()
+        receipt_flow = self._is_receipt_return_flow()
+        if not receipt_flow:
+            self._check_ncr_stock()
         closable = self.with_context(ncr_execution=True)
         try:
             if closable.decision in (
                 "return_stock",
                 "rework",
-                "vendor_return",
+            ) or (
+                closable.decision == "vendor_return"
+                and closable.return_picking_id
             ):
                 closable._close_execution_picking()
+            elif closable.decision == "vendor_return":
+                closable._receipt_return_coverage()
             elif closable.decision == "scrap":
                 closable._close_scrap()
             elif closable.decision == "split":
@@ -3073,6 +3179,85 @@ class Ncr(models.Model):
                     )
                 )
 
+    def _is_receipt_return_flow(self):
+        """Whether vendor return runs through the source receipt.
+
+        True for vendor returns from a done incoming transfer without a
+        standalone decision transfer: execution and closing follow the
+        receipt's standard returns instead of ``return_picking_id``.
+
+        :return: True when the receipt flow applies.
+        """
+        self.ensure_one()
+        return bool(
+            self._use_receipt_return() and not self.return_picking_id
+        )
+
+    def _receipt_return_coverage(self):
+        """Require done receipt returns covering every batch.
+
+        Runs for the receipt flow at closing (button and write gate
+        alike): sums done return moves of the source receipt per
+        product/lot and requires them to cover this NCR plus every
+        other decided or closed vendor-return NCR on the same receipt,
+        so two NCRs can never close on the same returned units.
+        Returns are pooled per receipt/product/lot: an unrelated
+        return of the same product also counts, so keep vendor
+        returns NCR-tracked.
+
+        :raises UserError: naming the first short product.
+        """
+        self.ensure_one()
+        receipt = self.picking_id
+        done = {}
+        returns = self.env["stock.picking"].search(
+            [("return_id", "=", receipt.id), ("state", "=", "done")]
+        )
+        for ret in returns:
+            for move in ret.move_ids:
+                if move.state != "done":
+                    continue
+                for line in move.move_line_ids:
+                    key = (line.product_id.id, line.lot_id.id or False)
+                    done[key] = done.get(key, 0.0) + (
+                        line.product_uom_id._compute_quantity(
+                            line.quantity, line.product_id.uom_id
+                        )
+                    )
+        required = {}
+        claimants = self.env["matiamobility.ncr"].search(
+            [
+                ("picking_id", "=", receipt.id),
+                ("decision", "=", "vendor_return"),
+                ("state", "in", ("decided", "closed")),
+            ]
+        )
+        for ncr in claimants:
+            for batch in ncr.line_ids:
+                key = (
+                    batch.product_id.id,
+                    batch.lot_id.id or False,
+                )
+                required[key] = required.get(key, 0.0) + (
+                    batch.uom_id._compute_quantity(
+                        batch.product_uom_qty,
+                        batch.product_id.uom_id,
+                    )
+                )
+        for (product_id, lot_id), qty in sorted(required.items()):
+            if done.get((product_id, lot_id), 0.0) < qty:
+                product = self.env["product.product"].browse(product_id)
+                raise UserError(
+                    _(
+                        "No completed return covers %(qty)s x %(product)s "
+                        "of receipt %(receipt)s; validate the vendor "
+                        "return in Inventory first.",
+                        qty=qty,
+                        product=product.display_name,
+                        receipt=receipt.display_name,
+                    )
+                )
+
     def _check_close_execution(self):
         """Require the decision transfer to be completed before closing.
 
@@ -3083,6 +3268,9 @@ class Ncr(models.Model):
         :raises UserError: when the transfer is missing or not done.
         """
         self.ensure_one()
+        if self._is_receipt_return_flow():
+            self._receipt_return_coverage()
+            return
         picking = self.return_picking_id
         if not picking.exists():
             raise UserError(
@@ -3278,18 +3466,89 @@ class Ncr(models.Model):
                 }
             ).id
 
+    def _use_receipt_return(self):
+        """Whether vendor return runs through the source receipt.
+
+        True when this NCR came from a done incoming transfer: the
+        vendor return is executed with the receipt's standard Return
+        flow instead of a standalone NCR transfer, so vendor paperwork
+        stays tied to the purchase receipt.
+
+        :return: True for decided vendor returns from a done receipt.
+        """
+        self.ensure_one()
+        picking = self.picking_id
+        return bool(
+            self.decision == "vendor_return"
+            and picking.exists()
+            and picking.state == "done"
+            and picking.picking_type_id.code == "incoming"
+        )
+
+    def _prepare_receipt_return(self):
+        """Move batches back to source for a receipt-based vendor return.
+
+        Runs at decision instead of creating a standalone outgoing
+        transfer: stock returns to the shelf it was segregated from,
+        and the vendor return itself is completed with the receipt's
+        standard Return flow (Return / Return for Exchange). The draft
+        receipt return stays the user's job in Inventory, so closing
+        this NCR later only verifies it.
+
+        :raises UserError: when a batch is short on NCR stock.
+        """
+        self.ensure_one()
+        self._check_ncr_stock()
+        for line in self.line_ids:
+            self._make_internal_move(
+                line.product_id,
+                line.product_uom_qty,
+                line.uom_id,
+                line.lot_id,
+                self.ncr_location_id,
+                line.origin_location_id,
+                self.name,
+                origin_returned_move=line.segregate_move_id,
+            )
+        self.write({"segregated": False})
+        self.message_post(
+            body=_(
+                "Returned %(lines)s to %(loc)s; complete the vendor "
+                "return from receipt %(receipt)s (Return / Return for "
+                "Exchange).",
+                lines=self._batch_summary(),
+                loc=self.source_location_id.display_name,
+                receipt=self.picking_id.display_name,
+            )
+        )
+        self._post_source_note(
+            _(
+                "NCR %(ncr)s returned %(lines)s to %(loc)s; complete "
+                "the vendor return from this receipt.",
+                ncr=self.name,
+                lines=self._batch_summary(),
+                loc=self.source_location_id.display_name,
+            )
+        )
+
     def _prepare_execution_picking(self):
         """Create the draft decision transfer (internal or vendor return).
 
         Return, concession, and rework share one internal transfer
         (NCR location to each line's origin); vendor return uses one
-        outgoing transfer to the vendor location.
+        outgoing transfer to the vendor location, unless the NCR came
+        from a done receipt — then stock first moves back to source
+        and the receipt's standard Return flow takes over (see
+        :meth:`_prepare_receipt_return`).
 
         :raises UserError: when the operation type or vendor location
             is missing.
         """
         self.ensure_one()
         if self.return_picking_id:
+            return
+        if self.decision == "vendor_return" and self._use_receipt_return():
+            self._prepare_receipt_return()
             return
         vendor_return = self.decision == "vendor_return"
         picking_type = self.env["stock.picking.type"].search(
