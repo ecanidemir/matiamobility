@@ -584,19 +584,44 @@ class MrpProduction(models.Model):
         truth are left alone, so repeated presses cause no line churn.
         Moves with done lines, manual lines or lots are left untouched to
         protect real work and selections, as are full runs; Produce still
-        blocks on any shortfall.
+        blocks on any shortfall. A cleared run (Quantity Producing set back
+        to zero after a partial reservation) is rebuilt too: the smaller
+        reservation stays flagged ``assigned``, which core assign skips.
 
         @return: the standard action result.
         """
-        partial = self.filtered(
-            lambda m: m._matia_has_partial_run()
-            and not ("subcontractor_id" in m._fields and m.subcontractor_id)
+        in_house = self.filtered(
+            lambda m: not ("subcontractor_id" in m._fields and m.subcontractor_id)
+        )
+        partial = in_house.filtered(
+            lambda m: m._matia_has_partial_run() or m._matia_stale_full_run()
         )
         rest = self - partial
         res = super(MrpProduction, rest).action_assign() if rest else True
         for mo in partial:
             mo._matia_assign_partial_run()
         return res
+
+    def _matia_stale_full_run(self):
+        """Whether a partial run left a smaller reservation marked assigned.
+
+        Core assign only touches moves in ``confirmed``, ``waiting`` or
+        ``partially_available``; a forced reservation floors at the run
+        need and core still flags it ``assigned``. Clearing Quantity
+        Producing back to the full order would then leave the smaller
+        reservation in place, so such moves must be rebuilt explicitly.
+
+        @return: True when a full-order rebuild is needed.
+        """
+        self.ensure_one()
+        for move in self.move_raw_ids:
+            if move.state != "assigned" or move.picked:
+                continue
+            if any(line.picked for line in move.move_line_ids):
+                continue
+            if move.product_uom.compare(move.quantity, move.product_uom_qty) < 0:
+                return True
+        return False
 
     def _matia_assign_partial_run(self):
         """(Re)serve one partial run, capped at its need.

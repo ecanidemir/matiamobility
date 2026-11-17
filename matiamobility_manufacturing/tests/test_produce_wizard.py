@@ -667,9 +667,9 @@ class TestProduceWizard(TransactionCase):
         mo = self._make_mo()
         move = mo.move_raw_ids
         mo.action_confirm()
-        self.env["stock.quant"]._update_available_quantity(
-            move.product_id, move.location_id, 1.0
-        )
+        # Confirm the second order before the shelf holds anything:
+        # ``at_confirm`` would otherwise reserve the whole quantity and a
+        # forced partial reservation could no longer be set up.
         other = self.env["mrp.production"].create(
             {
                 "product_id": mo.product_id.id,
@@ -679,6 +679,9 @@ class TestProduceWizard(TransactionCase):
         )
         other.action_confirm()
         other_move = other.move_raw_ids
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, move.location_id, 1.0
+        )
         other_move._action_assign(force_qty=0.4)
         self.assertAlmostEqual(
             sum(other_move.move_line_ids.mapped("quantity")), 0.4
