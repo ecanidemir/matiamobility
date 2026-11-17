@@ -252,21 +252,25 @@ class StockMove(models.Model):
             free, self.product_uom, rounding_method="HALF-UP"
         )
 
-    def _matia_own_shelf_qty(self):
-        """Own reservation sitting on shelves, in the move UoM.
+    def _matia_own_reserved_qty(self):
+        """This run's reserved share, in the move UoM.
 
-        Sums this move's lines placed off the source location (reservation
-        lines carry their quant's shelf; planned-only lines sit at the
-        source and are excluded). Combined with free stock this tells how
-        much of the run is really secured, without counting other orders'
-        reservations.
+        Sums this move's UNPICKED lines: assignment creates lines only for
+        actually reserved quantities (and never picks them), while the
+        Quantity Producing form writes planned lines as picked. Location
+        does not discriminate (reserved stock may sit right at the source
+        location); tracked serial placeholders without lots are a known
+        over-count edge. Manual (picked) lines are this run's explicit
+        plan, not proof of stock, and stay excluded.
 
         @return: own reserved quantity as float.
         """
         self.ensure_one()
         total = 0.0
         for line in self.move_line_ids:
-            if not line.location_id or line.location_id == self.location_id:
+            if line.picked:
+                continue
+            if line.product_uom_id.compare(line.quantity, 0.0) <= 0:
                 continue
             total += line.product_uom_id._compute_quantity(
                 line.quantity, self.product_uom, rounding_method="HALF-UP"
@@ -276,14 +280,13 @@ class StockMove(models.Model):
     def _matia_covered_run_qty(self):
         """Run need covered by shelf stock, in the move UoM.
 
-        ``min(run need, free shelf + own shelf reservation)`` clamped at
-        zero. Free stock is shared (other orders' reservations excluded);
-        own shelf lines are this run's already-secured share, so assigning
-        first never lowers the figure. Example: run need 30, shelf total
-        29 with 5 held by another order and 24 secured by this run -> 24
-        covered / 6 open (a pure totals view would wrongly show 29 / 1).
-        Planned-only lines (no stock behind them) never inflate this
-        figure.
+        ``min(run need, free shelf + own reserved lines)`` clamped at
+        zero: free stock is what a new reservation could still take, own
+        lines are this run's already-secured share (assignment only
+        creates lines for taken quantities). Reserved stock of other
+        orders is never counted; planned (picked) lines never inflate
+        this figure. Example: run need 30, shelf total 29 with 5 held by
+        another order and 24 secured by this run -> 24 covered / 6 open.
 
         @return: covered quantity as float.
         """
@@ -292,7 +295,7 @@ class StockMove(models.Model):
             0.0,
             min(
                 self._matia_needed_run_qty(),
-                self._matia_shelf_free_qty() + self._matia_own_shelf_qty(),
+                self._matia_shelf_free_qty() + self._matia_own_reserved_qty(),
             ),
         )
 
