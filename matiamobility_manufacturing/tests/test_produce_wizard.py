@@ -537,3 +537,31 @@ class TestProduceWizard(TransactionCase):
         mo.action_confirm()
         move.invalidate_recordset(["forecast_availability"])
         self.assertEqual(move.forecast_availability, 0.0)
+
+    def test_22_producing_flow_quantity_allowed(self):
+        """Producing-derived consumption saves without stock; inflation beyond it stays blocked."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        mo.action_confirm()
+        # No stock anywhere: typing consumption with no producing qty stays blocked.
+        with self.assertRaises(ValidationError):
+            move.write({"quantity": 1.0})
+        # Real form save: qty_producing + component lines in ONE write (core
+        # _change_producing shape). Parent-first ordering makes the new
+        # producing qty visible to the line guard in the same transaction.
+        mo.write(
+            {
+                "qty_producing": 1.0,
+                "move_raw_ids": [(1, move.id, {"quantity": 1.0})],
+            }
+        )
+        self.assertEqual(move.quantity, 1.0)
+        # Manual inflation beyond the producing-derived amount stays blocked,
+        # in a single write too.
+        with self.assertRaises(ValidationError):
+            mo.write(
+                {
+                    "qty_producing": 1.0,
+                    "move_raw_ids": [(1, move.id, {"quantity": 2.0})],
+                }
+            )

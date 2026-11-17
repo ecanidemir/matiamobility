@@ -9,6 +9,14 @@ raises immediately. Only increases are checked (decreases always pass);
 creation is skipped so orders can still be confirmed without stock (the
 shortage is then caught by the produce wizard).
 
+Carve-out (locked 2026-11-17): the standard partial-production flow sets
+each component's ``quantity`` from
+``(qty_producing - qty_produced) * unit_factor`` (core ``_change_producing``,
+triggered by the Quantity Producing field). Blocking that write would make a
+partial run unsavable without stock, so quantities within the
+producing-derived amount skip the on-hand check; only manual inflation
+beyond it stays blocked.
+
 A second fix clears the ``picked`` flag when the quantity is set back to
 zero. Core ``_onchange_quantity`` sets ``picked=True`` on any manual edit but
 never clears it, so a zero-quantity line stays ``picked`` and disappears from
@@ -53,11 +61,47 @@ class StockMove(models.Model):
             return True
         return move.state in ("done", "cancel")
 
+    @api.model
+    def _matia_qty_within_producing(self, move, need, uom):
+        """Return True when a consumed quantity follows the MO producing flow.
+
+        The standard MO form sets each component's ``quantity`` from
+        ``(qty_producing - qty_produced) * unit_factor`` (core
+        ``_change_producing``); the parent columns are written before the
+        component lines in the same save, so the current ``qty_producing``
+        already reflects the form (covered by a single-write test, not just
+        by convention). Blocking that write would make partial production
+        unsavable without stock.
+
+        The producing amount is capped at the remaining order quantity, so
+        inflating ``qty_producing`` itself cannot smuggle arbitrary
+        consumption past the check; the final stock gate stays at Produce.
+
+        @param move: ``stock.move`` (single).
+        @param need: new consumed quantity in the product UoM.
+        @param uom: effective move UoM (the write's new UoM when the same
+            save also changes it, else the move's current UoM).
+        @return: True to skip the on-hand check.
+        """
+        mo = move.raw_material_production_id
+        remaining = mo.product_qty - mo.qty_produced
+        producing = min(mo.qty_producing - mo.qty_produced, remaining)
+        if mo.product_uom_id.compare(producing, 0.0) <= 0:
+            return False
+        expected_move_uom = uom.round(producing * move.unit_factor)
+        expected = uom._compute_quantity(
+            expected_move_uom, move.product_id.uom_id, rounding_method="HALF-UP"
+        )
+        return move.product_id.uom_id.compare(need, expected) <= 0
+
     def _check_matiamobility_consume_increase(self, vals):
         """Raise when vals raise a demand beyond on-hand stock.
 
         Old values are read here, before super().write(), so increases are
-        detected reliably.
+        detected reliably. The ``quantity`` (Consumed) branch skips writes
+        that follow the MO producing flow
+        (``_matia_qty_within_producing``); only manual inflation beyond the
+        producing-derived amount is stock-checked.
 
         @param vals: write values.
         @raises ValidationError: on any increase beyond on-hand stock.
@@ -94,7 +138,9 @@ class StockMove(models.Model):
                 eff = uom._compute_quantity(
                     new_qty, product.uom_id, rounding_method="HALF-UP"
                 )
-                if product.uom_id.compare(eff, old_qty) > 0:
+                if product.uom_id.compare(eff, old_qty) > 0 and not self._matia_qty_within_producing(
+                    move, eff, uom
+                ):
                     checks.append(eff)
             if not checks:
                 continue
