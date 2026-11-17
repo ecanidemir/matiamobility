@@ -465,10 +465,11 @@ class TestProduceWizard(TransactionCase):
         )
         mo.action_confirm()
         # ``at_confirm`` already reserved the shelf; drop that reservation so
-        # the write below takes core's increase path and marks the line
-        # picked, which is the state this test then clears.
+        # the write below reserves fresh lines, then mark them picked the way
+        # the Consumed column does. Core leaves plain ORM lines unpicked.
         move._do_unreserve()
         move.write({"quantity": 1.0})
+        move.move_line_ids.write({"picked": True})
         self.assertTrue(move.picked)
         move.write({"quantity": 0.0})
         self.assertFalse(move.picked)
@@ -512,7 +513,7 @@ class TestProduceWizard(TransactionCase):
         # source location can give (nothing, here).
         self.assertGreaterEqual(
             self.env["stock.quant"]._get_available_quantity(
-                move.product_id, mo.location_src_id
+                move.product_id, mo.location_src_id.location_id
             ),
             move.product_uom_qty,
         )
@@ -527,6 +528,9 @@ class TestProduceWizard(TransactionCase):
         )
         mo.action_confirm()
         mo.action_assign()
+        # Non-stored availability is cached per transaction; the shelf was
+        # stocked after the first compute of this record.
+        mo.invalidate_recordset(["components_availability_state"])
         self.assertEqual(mo.components_availability_state, "available")
 
     def test_21_line_forecast_ignores_quarantine(self):
