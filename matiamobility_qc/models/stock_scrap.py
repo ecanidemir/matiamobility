@@ -1,0 +1,93 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Notify the source NCR when its scrap order is validated."""
+
+import logging
+
+from odoo import _, models
+from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
+
+
+class StockScrap(models.Model):
+    """Tell the NCR when the warehouse completes its scrap order.
+
+    The decision creates the scrap order as a draft and the warehouse
+    validates it later; the manager closes the NCR only afterwards. This
+    hook keeps the NCR informed (chatter note + stored execution badge)
+    without ever disturbing the scrap validation: every failure is
+    logged and swallowed. The note only promises "can be closed" when
+    the closing coverage check really passes.
+    """
+
+    _inherit = "stock.scrap"
+
+    def do_scrap(self):
+        """Post on the linked NCR after the scrap is validated.
+
+        Only a scrap that actually moved from draft to done notifies, so
+        repeated calls never duplicate the note.
+
+        :return: super result.
+        """
+        was_draft = {
+            scrap.id: scrap.state == "draft" for scrap in self
+        }
+        res = super().do_scrap()
+        for scrap in self:
+            if scrap.state != "done" or not was_draft.get(scrap.id):
+                continue
+            try:
+                ncrs = self.env["matiamobility.ncr"].sudo().search(
+                    [
+                        ("line_ids.scrap_id", "=", scrap.id),
+                        ("state", "=", "decided"),
+                    ]
+                )
+                for ncr in ncrs:
+                    ncr._compute_execution_status()
+                    if self._ncr_scrap_ready(ncr):
+                        ncr.message_post(
+                            body=_(
+                                "Scrap %(scrap)s was validated by %(user)s; "
+                                "%(ncr)s can be closed.",
+                                scrap=scrap.name,
+                                user=self.env.user.display_name,
+                                ncr=ncr.name,
+                            )
+                        )
+                    else:
+                        ncr.message_post(
+                            body=_(
+                                "Scrap %(scrap)s was validated by %(user)s; "
+                                "%(ncr)s still has open execution "
+                                "documents.",
+                                scrap=scrap.name,
+                                user=self.env.user.display_name,
+                                ncr=ncr.name,
+                            )
+                        )
+            except Exception:
+                _logger.warning(
+                    "NCR scrap notification skipped for %s",
+                    scrap.name,
+                    exc_info=True,
+                )
+        return res
+
+    def _ncr_scrap_ready(self, ncr):
+        """Tell whether the NCR's scrap coverage check would pass.
+
+        Only used to choose the chatter wording; the real gate always
+        runs at closing.
+
+        :param ncr: the linked NCR (sudo recordset).
+        :return: True when every batch's scrap order is done and covers
+            the batch.
+        """
+        try:
+            ncr._check_close_scrap()
+        except UserError:
+            return False
+        return True

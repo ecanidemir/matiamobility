@@ -613,8 +613,52 @@ class Ncr(models.Model):
         string="Decision Transfer",
         comodel_name="stock.picking",
         readonly=True,
-        help="Draft transfer created at decision, completed at closing. "
-        "Stays visible in Inventory until executed.",
+        help="Draft transfer created at decision; the warehouse validates "
+        "it in Inventory and closing only verifies it is done.",
+    )
+    return_picking_state = fields.Selection(
+        string="Transfer Status",
+        related="return_picking_id.state",
+        readonly=True,
+        help="Status of the decision transfer (done once the warehouse "
+        "validates it in Inventory).",
+    )
+    x_document_line_ids = fields.Many2many(
+        string="Decision Documents",
+        comodel_name="matiamobility.ncr.line",
+        compute="_compute_x_document_lines",
+        store=False,
+        readonly=True,
+        help="Read-only copy of the batches for the traceability tab: "
+        "every batch with its segregation move, decision move and scrap "
+        "order, so the document chain can be followed from one screen.",
+    )
+    x_receipt_return_ids = fields.Many2many(
+        string="Vendor Return Documents",
+        comodel_name="stock.picking",
+        compute="_compute_x_receipt_returns",
+        store=False,
+        readonly=True,
+        help="Returns created on the source receipt for a receipt-based "
+        "vendor return; the warehouse completes them with the receipt's "
+        "standard Return flow.",
+    )
+    x_rework_job_ids = fields.Many2many(
+        string="Repair Jobs",
+        comodel_name="matiamobility.ncr.rework",
+        compute="_compute_x_rework_job_ids",
+        store=False,
+        readonly=True,
+        help="Read-only copy of the repair jobs for the traceability tab; "
+        "the job form stays the work record.",
+    )
+    x_child_ncr_ids = fields.Many2many(
+        string="Child NCRs",
+        comodel_name="matiamobility.ncr",
+        compute="_compute_x_child_ncr_ids",
+        store=False,
+        readonly=True,
+        help="Read-only copy of the child NCRs for the traceability tab.",
     )
     return_picking_count = fields.Integer(
         string="Decision Transfer",
@@ -982,6 +1026,57 @@ class Ncr(models.Model):
                     rec.execution_status = "awaiting_children"
                 continue
             rec.execution_status = "in_execution"
+
+    @api.depends("line_ids")
+    def _compute_x_document_lines(self):
+        """Expose the batches read-only for the traceability tab.
+
+        The same ``line_ids`` field already renders on the Description
+        page; a non-stored copy keeps the Closure list independent (no
+        duplicate-widget binding) while always showing current data.
+
+        :return: None (writes the computed field).
+        """
+        for rec in self:
+            rec.x_document_line_ids = rec.line_ids
+
+    @api.depends("picking_id", "decision")
+    def _compute_x_receipt_returns(self):
+        """List the receipt's returns for a receipt-based vendor return.
+
+        The warehouse completes the return on the source receipt; these
+        are the documents the closing verifies, so the traceability tab
+        shows them as links.
+
+        :return: None (writes the computed field).
+        """
+        for rec in self:
+            if not rec.picking_id or rec.decision != "vendor_return":
+                rec.x_receipt_return_ids = False
+                continue
+            rec.x_receipt_return_ids = (
+                rec.picking_id.sudo().return_ids.filtered(
+                    lambda picking: picking.state != "cancel"
+                )
+            )
+
+    @api.depends("rework_job_ids")
+    def _compute_x_rework_job_ids(self):
+        """Expose the repair jobs read-only for the traceability tab.
+
+        :return: None (writes the computed field).
+        """
+        for rec in self:
+            rec.x_rework_job_ids = rec.rework_job_ids
+
+    @api.depends("child_ids")
+    def _compute_x_child_ncr_ids(self):
+        """Expose the child NCRs read-only for the traceability tab.
+
+        :return: None (writes the computed field).
+        """
+        for rec in self:
+            rec.x_child_ncr_ids = rec.child_ids
 
     @api.model
     def _derive_source_location_id(self, warehouse, line_cmds):
@@ -2418,7 +2513,7 @@ class Ncr(models.Model):
             need("decision", _("Decision Result"))
             decision = val("decision")
             if decision == "split":
-                self._close_split()
+                self._check_close_split()
             elif val("track_stock"):
                 if decision in (
                     "return_stock",
@@ -2707,8 +2802,8 @@ class Ncr(models.Model):
             "context": {"default_ncr_id": self.id},
         }
 
-    def _close_split(self):
-        """Close a split parent: verify children, move no stock.
+    def _check_close_split(self):
+        """Verify a split parent may close: children done, quantities match.
 
         The children already moved their own quantities at their closings.
 
@@ -3129,21 +3224,27 @@ class Ncr(models.Model):
         return True
 
     def action_close(self):
-        """Complete the draft execution documents and close the NCR.
+        """Verify the decision's execution documents and close the NCR.
 
-        Receipt-based vendor returns skip the NCR-location check (stock
-        already moved back at decision) and verify the receipt's done
-        returns instead; the user validates those in Inventory.
+        Closing never moves stock. The decision already created its
+        documents as drafts, and the warehouse completes them in
+        Inventory (scrap orders, the decision transfer, or the
+        receipt's standard return), so the decider and the executor stay
+        separate people. Closing only verifies that everything is done:
+        an unexecuted decision can never close.
+
+        A missing document (deleted draft, or a record decided before
+        this flow existed) is recreated as a draft here, never executed,
+        so the warehouse still has the work and the next close verifies
+        it.
 
         :return: True.
-        :raises UserError: when any stock operation fails.
+        :raises UserError: when a document is missing or still open.
         """
         self.ensure_one()
-        receipt_flow = self._is_receipt_return_flow()
-        if not receipt_flow:
-            self._check_ncr_stock()
         closable = self.with_context(ncr_execution=True)
         try:
+            closable._prepare_missing_execution_documents()
             if closable.decision in (
                 "return_stock",
                 "rework",
@@ -3151,18 +3252,18 @@ class Ncr(models.Model):
                 closable.decision == "vendor_return"
                 and closable.return_picking_id
             ):
-                closable._close_execution_picking()
+                closable._check_close_execution()
             elif closable.decision == "vendor_return":
                 closable._receipt_return_coverage()
             elif closable.decision == "scrap":
-                closable._close_scrap()
+                closable._check_close_scrap()
             elif closable.decision == "split":
-                closable._close_split()
+                closable._check_close_split()
             else:
                 raise UserError(_("No decision set; cannot close."))
-        except (UserError, ValidationError):
-            raise
         except AccessError:
+            # AccessError subclasses UserError, so this clause must come
+            # first to keep the friendly inventory message.
             raise UserError(
                 _(
                     "Inventory access is required to close %(ncr)s. "
@@ -3170,7 +3271,12 @@ class Ncr(models.Model):
                     ncr=self.name,
                 )
             )
+        except (UserError, ValidationError):
+            raise
         except Exception as exc:
+            _logger.exception(
+                "Closing NCR %s failed unexpectedly", self.name
+            )
             raise UserError(
                 _("Closing %(ncr)s failed: %(error)s",
                   ncr=self.name, error=exc)
@@ -3379,12 +3485,16 @@ class Ncr(models.Model):
         """Require the decision transfer to be completed before closing.
 
         Runs in the ``closed`` gate (``write()``), so a forged close
-        without the button's completion step is rejected with the same
-        message as the button path.
+        without the warehouse's validation is rejected with the same
+        message as the button path. Coverage is checked per batch: a
+        transfer validated with a backorder (or with a reduced quantity)
+        does not cover the decision, so closing stops here.
 
-        :raises UserError: when the transfer is missing or not done.
+        :raises UserError: when the transfer is missing, open, or short.
         """
         self.ensure_one()
+        if not self.track_stock:
+            return
         if self._is_receipt_return_flow():
             self._receipt_return_coverage()
             return
@@ -3400,22 +3510,71 @@ class Ncr(models.Model):
         if picking.state != "done":
             raise UserError(
                 _(
-                    "Decision transfer %(picking)s must be completed in "
-                    "Inventory before closing %(ncr)s.",
+                    "Decision transfer %(picking)s is still open; validate"
+                    " it in Inventory, then close %(ncr)s.",
                     picking=picking.name,
                     ncr=self.name,
                 )
             )
+        seen = set()
+        for line in self.line_ids:
+            move = line.closing_move_id
+            if not move.exists():
+                raise UserError(
+                    _(
+                        "No decision move for %(product)s on %(ncr)s; "
+                        "record the decision again.",
+                        product=line.product_id.display_name,
+                        ncr=self.name,
+                    )
+                )
+            if move.id in seen:
+                raise UserError(
+                    _(
+                        "Decision move %(move)s is linked to more than one "
+                        "batch on %(ncr)s; link one move per batch.",
+                        move=move.name or move.id,
+                        ncr=self.name,
+                    )
+                )
+            seen.add(move.id)
+            done = move.quantity
+            if move.product_uom != line.uom_id:
+                done = move.product_uom._compute_quantity(
+                    done, line.uom_id
+                )
+            if float_compare(
+                done,
+                line.product_uom_qty,
+                precision_rounding=line.uom_id.rounding,
+            ) < 0:
+                raise UserError(
+                    _(
+                        "Decision transfer %(picking)s covers %(done)s of "
+                        "%(needed)s %(product)s; complete the transfer "
+                        "before closing %(ncr)s.",
+                        picking=picking.name,
+                        done=done,
+                        needed=line.product_uom_qty,
+                        product=line.product_id.display_name,
+                        ncr=self.name,
+                    )
+                )
 
     def _check_close_scrap(self):
         """Require every batch scrap order to be done before closing.
 
         Runs in the ``closed`` gate (``write()``), mirroring the button
-        path so a forged close cannot skip scrapping.
+        path so a forged close cannot skip scrapping. The scrapped
+        quantity must cover the batch: a scrap validated with a smaller
+        quantity leaves nonconforming stock behind, so closing stops.
 
-        :raises UserError: when a scrap order is missing or not done.
+        :raises UserError: when a scrap order is missing, open, or short.
         """
         self.ensure_one()
+        if not self.track_stock:
+            return
+        seen = set()
         for line in self.line_ids:
             scrap = line.scrap_id
             if not scrap.exists():
@@ -3427,15 +3586,75 @@ class Ncr(models.Model):
                         ncr=self.name,
                     )
                 )
-            if scrap.state != "done":
+            if scrap.id in seen:
                 raise UserError(
                     _(
-                        "Scrap %(scrap)s must be validated before closing "
-                        "%(ncr)s.",
+                        "Scrap %(scrap)s is linked to more than one batch "
+                        "on %(ncr)s; link one scrap order per batch.",
                         scrap=scrap.name,
                         ncr=self.name,
                     )
                 )
+            seen.add(scrap.id)
+            if scrap.state != "done":
+                raise UserError(
+                    _(
+                        "Scrap %(scrap)s is still a draft; validate it in "
+                        "Inventory > Scrap Orders, then close %(ncr)s.",
+                        scrap=scrap.name,
+                        ncr=self.name,
+                    )
+                )
+            done = scrap.scrap_qty
+            if scrap.product_uom_id != line.uom_id:
+                done = scrap.product_uom_id._compute_quantity(
+                    done, line.uom_id
+                )
+            if float_compare(
+                done,
+                line.product_uom_qty,
+                precision_rounding=line.uom_id.rounding,
+            ) < 0:
+                raise UserError(
+                    _(
+                        "Scrap %(scrap)s covers %(done)s of %(needed)s "
+                        "%(product)s; scrap the full batch before closing "
+                        "%(ncr)s.",
+                        scrap=scrap.name,
+                        done=done,
+                        needed=line.product_uom_qty,
+                        product=line.product_id.display_name,
+                        ncr=self.name,
+                    )
+                )
+
+    def _prepare_missing_execution_documents(self):
+        """Recreate execution documents that are missing (never execute).
+
+        Decision-time creation is the normal path; this rescue covers a
+        draft that was deleted, or a record decided before the flow
+        existed. The documents land as drafts again: the warehouse
+        completes them in Inventory and closing keeps verifying them, so
+        closing still moves no stock.
+
+        :return: None.
+        """
+        self.ensure_one()
+        if self.state != "decided" or not self.track_stock:
+            return
+        if self.decision == "scrap":
+            self._prepare_scrap()
+        elif self.decision in ("return_stock", "rework", "vendor_return"):
+            if self._is_receipt_return_flow():
+                return
+            if (
+                self.return_picking_id
+                and self.return_picking_id.state == "cancel"
+            ):
+                # A cancelled transfer can never be validated; unlock a
+                # fresh draft so the warehouse still has the work.
+                self.return_picking_id = False
+            self._prepare_execution_picking()
 
     def _check_cancel_reversal(self):
         """Require the segregated quantity to be moved back before cancel.
@@ -3879,86 +4098,6 @@ class Ncr(models.Model):
         )
         return True
 
-    def _close_execution_picking(self):
-        """Confirm, assign, and validate the draft decision transfer.
-
-        :raises UserError: when the transfer needs manual completion.
-        """
-        self.ensure_one()
-        if not self.track_stock:
-            return
-        picking = self.return_picking_id
-        if not picking:
-            raise UserError(
-                _(
-                    "No decision transfer on %(ncr)s; record it "
-                        "again.",
-                    ncr=self.name,
-                )
-            )
-        if picking.state == "done":
-            return
-        if picking.state == "cancel":
-            raise UserError(
-                _(
-                    "Decision transfer %(picking)s is cancelled; redo it "
-                    "manually in Inventory.",
-                    picking=picking.name,
-                )
-            )
-        picking.action_confirm()
-        picking.action_assign()
-        for move in picking.move_ids:
-            for move_line in move.move_line_ids:
-                move_line.quantity = move.product_uom_qty
-        result = picking.button_validate()
-        if isinstance(result, dict):
-            raise UserError(
-                _(
-                    "Decision transfer %(picking)s needs manual completion in Inventory.",
-                    picking=picking.name,
-                )
-            )
-
-    def _close_scrap(self):
-        """Validate the draft scrap orders created at decision.
-
-        Falls back to immediate scrapping when a draft is missing
-        (records decided before this flow existed).
-
-        :raises UserError: when Odoo asks for manual completion.
-        """
-        self.ensure_one()
-        if not self.track_stock:
-            return
-        scrap_model = self.env["stock.scrap"]
-        for line in self.line_ids:
-            scrap = line.scrap_id
-            if not scrap:
-                scrap = scrap_model.create(
-                    {
-                        "product_id": line.product_id.id,
-                        "product_uom_id": line.uom_id.id,
-                        "scrap_qty": line.product_uom_qty,
-                        "lot_id": line.lot_id.id or False,
-                        "location_id": self.ncr_location_id.id,
-                        "origin": self.name,
-                        "company_id": self.company_id.id,
-                    }
-                )
-                line.scrap_id = scrap.id
-            if scrap.state == "done":
-                continue
-            result = scrap.action_validate()
-            if isinstance(result, dict):
-                raise UserError(
-                    _(
-                        "Not enough quantity in %(loc)s for %(product)s; "
-                        "complete the scrap manually.",
-                        loc=self.ncr_location_id.display_name,
-                        product=line.product_id.display_name,
-                    )
-                )
     def _make_internal_move(
         self, product, qty, uom, lot, source, dest, origin,
         origin_returned_move=None,

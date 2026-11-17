@@ -173,7 +173,22 @@ class NcrLine(models.Model):
         string="Scrap Order",
         comodel_name="stock.scrap",
         readonly=True,
-        help="Scrap order created at decision and validated at closing.",
+        help="Scrap order created at decision; the warehouse validates it "
+        "in Inventory, and closing only verifies it is done.",
+    )
+    scrap_state = fields.Selection(
+        string="Scrap Status",
+        related="scrap_id.state",
+        readonly=True,
+        help="Status of this batch's scrap order (draft until the "
+        "warehouse validates it in Inventory).",
+    )
+    closing_move_state = fields.Selection(
+        string="Decision Move Status",
+        related="closing_move_id.state",
+        readonly=True,
+        help="Status of this batch's decision move (done once the "
+        "decision transfer is validated in Inventory).",
     )
 
     _qty_positive = models.Constraint(

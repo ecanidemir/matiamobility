@@ -59,7 +59,7 @@
                     <field name="x_splittable" invisible="1"/>
                     <div class="alert alert-info" role="alert" invisible="state != 'draft'">This NCR is a draft. Complete the Description, then submit it for review.</div>
                     <div class="alert alert-warning" role="alert" invisible="state != 'submitted'">This NCR is under review. Only NCR Managers can edit it now.</div>
-                    <div class="alert alert-warning" role="alert" invisible="state != 'decided'">The decision is recorded. Only NCR Managers can close this NCR.</div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'decided'">The decision is recorded. The warehouse completes the documents in Inventory (scrap order or decision transfer); only NCR Managers can close this NCR afterwards.</div>
                     <div class="alert alert-secondary" role="alert" invisible="state != 'closed'">This NCR is closed. Read-only history.</div>
                     <div class="alert alert-secondary" role="alert" invisible="state != 'cancelled'">This NCR is cancelled. Read-only history.</div>
                     <div class="oe_title">
@@ -335,8 +335,15 @@
                             </group>
                         </page>
                         <page string="Closure &amp; Traceability" invisible="state in ('draft', 'submitted')">
-                            <group col="4">
-                                <field name="return_picking_id"/>
+                            <!-- Closing never moves stock: it verifies the
+                                 documents the decision created and the
+                                 warehouse completed in Inventory. This tab is
+                                 the document chain, so a later reader can
+                                 follow every created order from one screen
+                                 (links open the actual records). -->
+                            <group col="4" name="closure_summary">
+                                <field name="return_picking_id" readonly="1"/>
+                                <field name="return_picking_state" readonly="1"/>
                                 <field name="close_date"/>
                                 <field name="closed_by"/>
                                 <field name="days_open"/>
@@ -344,6 +351,52 @@
                                 <field name="legacy_id"/>
                                 <field name="legacy_note_parsed"/>
                             </group>
+                            <group name="vendor_return_docs" invisible="not x_receipt_return_ids">
+                                <separator string="Vendor Return Documents" colspan="2"/>
+                                <field name="x_receipt_return_ids" nolabel="1" colspan="2" readonly="1">
+                                    <list string="Vendor Return Documents" create="0" delete="0" edit="0">
+                                        <field name="name"/>
+                                        <field name="picking_type_id"/>
+                                        <field name="date_done"/>
+                                        <field name="state"/>
+                                        <field name="origin"/>
+                                    </list>
+                                </field>
+                            </group>
+                            <separator string="Decision Documents"/>
+                            <field name="x_document_line_ids" nolabel="1" readonly="1">
+                                <list string="Decision Documents" create="0" delete="0" edit="0">
+                                    <field name="product_id"/>
+                                    <field name="lot_id"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="origin_location_id"/>
+                                    <field name="segregate_move_id"/>
+                                    <field name="closing_move_id"/>
+                                    <field name="closing_move_state"/>
+                                    <field name="scrap_id"/>
+                                    <field name="scrap_state"/>
+                                </list>
+                            </field>
+                            <separator string="Repair Jobs" invisible="not x_rework_job_ids"/>
+                            <field name="x_rework_job_ids" nolabel="1" readonly="1" invisible="not x_rework_job_ids">
+                                <list string="Repair Jobs" create="0" delete="0" edit="0">
+                                    <field name="name"/>
+                                    <field name="state"/>
+                                    <field name="product_id"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="lot_id"/>
+                                </list>
+                            </field>
+                            <separator string="Child NCRs" invisible="not x_child_ncr_ids"/>
+                            <field name="x_child_ncr_ids" nolabel="1" readonly="1" invisible="not x_child_ncr_ids">
+                                <list string="Child NCRs" create="0" delete="0" edit="0">
+                                    <field name="name"/>
+                                    <field name="state"/>
+                                    <field name="decision"/>
+                                    <field name="execution_status"/>
+                                </list>
+                            </field>
                             <group>
                                 <label for="legacy_html" invisible="not legacy_html"/>
                                 <field name="legacy_html" nolabel="1" invisible="not legacy_html"/>

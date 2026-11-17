@@ -80,7 +80,7 @@ function gateConfirmText(button, data) {
         );
     }
     return _t(
-        "Close this NCR? This completes the execution documents and locks the record."
+        "Close this NCR? Closing verifies that the decision's documents are completed in Inventory (scrap order / decision transfer); it moves no stock. The record locks after closing."
     );
 }
 

@@ -1,16 +1,17 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Open an NCR from any stock transfer."""
+"""Open an NCR from any stock transfer and refresh it on validation."""
 
 import logging
 
 from odoo import _, models
+from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
 
 class StockPicking(models.Model):
-    """Add the NCR button to stock transfers."""
+    """Add the NCR button to stock transfers and refresh linked NCRs."""
 
     _inherit = "stock.picking"
 
@@ -51,38 +52,135 @@ class StockPicking(models.Model):
         }
 
     def _action_done(self):
-        """Refresh linked NCR badges after validation.
+        """Refresh linked NCRs after validation.
 
-        Receipt-based vendor returns complete outside the NCR (standard
-        Return button), so their stored execution badge would stay
-        stale. After any return picking validates, recompute the NCRs
-        linked to its receipt. Never breaks the validation itself.
+        The decision's documents complete outside the NCR: the
+        warehouse validates the decision transfer, or the receipt's
+        standard Return flow for a receipt-based vendor return. In both
+        cases the stored execution badge would stay stale, so after
+        validation we refresh it and leave a chatter note. The note only
+        promises "can be closed" when the coverage check really passes;
+        a short transfer (backorder, reduced quantity) gets a neutral
+        note instead. Never breaks the validation itself (failures are
+        logged and swallowed).
 
         :return: super result.
         """
         res = super()._action_done()
         for picking in self:
-            receipt = picking.return_id
-            if (
-                not receipt.exists()
-                or receipt.state != "done"
-                or receipt.picking_type_id.code != "incoming"
-            ):
-                continue
-            try:
-                ncrs = self.env["matiamobility.ncr"].search(
-                    [
-                        ("picking_id", "=", receipt.id),
-                        ("decision", "=", "vendor_return"),
-                        ("state", "=", "decided"),
-                    ]
-                )
-                if ncrs:
-                    ncrs._compute_execution_status()
-            except Exception:
-                _logger.warning(
-                    "NCR badge refresh skipped for %s",
-                    picking.name,
-                    exc_info=True,
-                )
+            self._notify_decision_transfer(picking)
+            self._notify_receipt_return(picking)
         return res
+
+    def _notify_decision_transfer(self, picking):
+        """Refresh the NCR that owns this decision transfer.
+
+        :param picking: the just validated transfer.
+        :return: None.
+        """
+        try:
+            ncrs = self.env["matiamobility.ncr"].sudo().search(
+                [
+                    ("return_picking_id", "=", picking.id),
+                    ("state", "=", "decided"),
+                ]
+            )
+            for ncr in ncrs:
+                ncr._compute_execution_status()
+                if self._ncr_documents_done(ncr, "_check_close_execution"):
+                    ncr.message_post(
+                        body=_(
+                            "Decision transfer %(picking)s was validated by "
+                            "%(user)s; %(ncr)s can be closed.",
+                            picking=picking.name,
+                            user=self.env.user.display_name,
+                            ncr=ncr.name,
+                        )
+                    )
+                else:
+                    ncr.message_post(
+                        body=_(
+                            "Decision transfer %(picking)s was validated by "
+                            "%(user)s; %(ncr)s still has open execution "
+                            "documents.",
+                            picking=picking.name,
+                            user=self.env.user.display_name,
+                            ncr=ncr.name,
+                        )
+                    )
+        except Exception:
+            _logger.warning(
+                "NCR decision transfer notification skipped for %s",
+                picking.name,
+                exc_info=True,
+            )
+
+    def _notify_receipt_return(self, picking):
+        """Refresh the receipt-based vendor return NCRs.
+
+        A return picking carries ``return_id`` pointing at its source
+        receipt; only incoming receipts run the NCR vendor-return flow.
+
+        :param picking: the just validated transfer.
+        :return: None.
+        """
+        receipt = picking.return_id
+        if (
+            not receipt.exists()
+            or receipt.state != "done"
+            or receipt.picking_type_id.code != "incoming"
+        ):
+            return
+        try:
+            ncrs = self.env["matiamobility.ncr"].sudo().search(
+                [
+                    ("picking_id", "=", receipt.id),
+                    ("decision", "=", "vendor_return"),
+                    ("state", "=", "decided"),
+                ]
+            )
+            for ncr in ncrs:
+                ncr._compute_execution_status()
+                if self._ncr_documents_done(ncr, "_receipt_return_coverage"):
+                    ncr.message_post(
+                        body=_(
+                            "Vendor return %(picking)s was validated by "
+                            "%(user)s; %(ncr)s can be closed.",
+                            picking=picking.name,
+                            user=self.env.user.display_name,
+                            ncr=ncr.name,
+                        )
+                    )
+                else:
+                    ncr.message_post(
+                        body=_(
+                            "Vendor return %(picking)s was validated by "
+                            "%(user)s; %(ncr)s still has open execution "
+                            "documents.",
+                            picking=picking.name,
+                            user=self.env.user.display_name,
+                            ncr=ncr.name,
+                        )
+                    )
+        except Exception:
+            _logger.warning(
+                "NCR vendor return notification skipped for %s",
+                picking.name,
+                exc_info=True,
+            )
+
+    def _ncr_documents_done(self, ncr, check_method):
+        """Tell whether the NCR's closing coverage check would pass.
+
+        Only used to choose between the "can be closed" and the neutral
+        chatter text; the real gate always runs at closing.
+
+        :param ncr: the linked NCR (sudo recordset).
+        :param check_method: name of the coverage check to run.
+        :return: True when the check does not raise.
+        """
+        try:
+            getattr(ncr, check_method)()
+        except UserError:
+            return False
+        return True

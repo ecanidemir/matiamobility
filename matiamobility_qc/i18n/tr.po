@@ -1594,12 +1594,6 @@ msgstr "Karar seçilmeden kapatılamaz."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "No outgoing operation type in warehouse %(wh)s."
-msgstr "%(wh)s depoda giden operasyon tipi yok."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "No vendor location found; set a vendor with a vendor location first."
 msgstr ""
 "Tedarikçi lokasyonu bulunamadı; önce tedarikçi lokasyonu olan bir tedarikçi "
@@ -1639,14 +1633,6 @@ msgstr "Uygunsuzluk Tanımı"
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check_line__result__unset
 msgid "Not Checked"
 msgstr "Bakılmadı"
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid ""
-"Not enough quantity in %(loc)s for %(product)s; complete the scrap manually."
-msgstr ""
-"%(loc)s konumunda %(product)s için yetersiz miktar; hurdayı elle tamamlayın."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__note
@@ -1745,12 +1731,6 @@ msgstr ""
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Only the NCR Manager group can move %(ncr)s forward."
 msgstr "%(ncr)s kaydını yalnızca NCR Yönetici grubu ilerletebilir."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Only the reporter or a manager can cancel %(ncr)s."
-msgstr "%(ncr)s kaydını yalnızca raporlayan veya yönetici iptal edebilir."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2110,12 +2090,6 @@ msgid "Return to Vendor"
 msgstr "Tedarikçiye İade"
 
 #. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Return transfer %(picking)s needs manual completion in Inventory."
-msgstr "%(picking)s iade transferi Stok menüsünde elle tamamlanmalı."
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__version
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 msgid "Revision"
@@ -2188,11 +2162,6 @@ msgstr "Hurda"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__scrap_id
 msgid "Scrap Order"
 msgstr "Hurda Emri"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__scrap_id
-msgid "Scrap order created at decision and validated at closing."
-msgstr "Kararda oluşturulup kapanışta onaylanan hurda emri."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_search
@@ -2820,6 +2789,8 @@ msgstr "Bu kaydın bölündüğü üst NCR (her biri tek karar)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__child_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_child_ncr_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Child NCRs"
 msgstr "Alt NCR'ler"
 
@@ -2835,6 +2806,7 @@ msgstr "Bu NCR'nin karar bölünmeleri, her karar için bir alt NCR."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_list
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_rework_job_ids
 msgid "Repair Jobs"
 msgstr "Tamir İşleri"
 
@@ -2857,11 +2829,6 @@ msgstr "Bu NCR'deki fotoğraf ve dosyalar, yeniden eskiye. Fotoğraf Ekle düğm
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__legacy_note_parsed
 msgid "Legacy note table was cleaned into the description field."
 msgstr "Eski not tablosu tanım alanına temizlendi."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__return_picking_id
-msgid "Draft transfer created at decision, completed at closing. Stays visible in Inventory until executed."
-msgstr "Kararda oluşturulan taslak transfer, kapanışta tamamlanır. İcra edilene kadar Stokta görünür."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__split
@@ -3005,18 +2972,6 @@ msgstr "iç"
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "No decision transfer on %(ncr)s; record it again."
 msgstr "%(ncr)s üzerinde karar transferi yok; yeniden kaydedin."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Decision transfer %(picking)s is cancelled; redo it manually in Inventory."
-msgstr "Karar transferi %(picking)s iptal edilmiş; Stokta elle yeniden yapın."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Decision transfer %(picking)s needs manual completion in Inventory."
-msgstr "Karar transferi %(picking)s Stokta elle tamamlanmalı."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -3702,8 +3657,8 @@ msgstr "Yeni tamir turu başlatılsın mı? Yeni işler açılır, doğrulama te
 #. module: matiamobility_qc
 #. odoo-javascript
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
-msgid "Close this NCR? This completes the execution documents and locks the record."
-msgstr "Bu NCR kapatılsın mı? İcra belgeleri tamamlanır, kayıt kilitlenir."
+msgid "Close this NCR? Closing verifies that the decision's documents are completed in Inventory (scrap order / decision transfer); it moves no stock. The record locks after closing."
+msgstr "Bu NCR kapatılsın mı? Kapatma, kararın belgelerinin Stok'ta tamamlandığını doğrular (hurda emri / karar transferi); stok hareketi yapmaz. Kapatma sonrası kayıt kilitlenir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -4878,18 +4833,8 @@ msgstr "Taviz onaylayanı karar verenden farklı olmalıdır (bağımsızlık)."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Decision transfer %(picking)s must be completed in Inventory before closing %(ncr)s."
-msgstr "Kapanıştan önce karar transferi %(picking)s Envanter'de tamamlanmalıdır (%(ncr)s)."
-
-#. module: matiamobility_qc
-#: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "No scrap order for %(product)s on %(ncr)s; record the decision again."
 msgstr "%(ncr)s kaydında %(product)s için hurda emri yok; kararı yeniden kaydedin."
-
-#. module: matiamobility_qc
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Scrap %(scrap)s must be validated before closing %(ncr)s."
-msgstr "Kapanıştan önce hurda %(scrap)s onaylanmalıdır (%(ncr)s)."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr.py:0
@@ -4958,8 +4903,8 @@ msgstr "Bu NCR incelemede. Düzenleme yalnızca NCR yöneticisi tarafından yap�
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "The decision is recorded. Only NCR Managers can close this NCR."
-msgstr "Karar kaydedildi. Bu NCR'yi yalnızca NCR yöneticisi kapatabilir."
+msgid "The decision is recorded. The warehouse completes the documents in Inventory (scrap order or decision transfer); only NCR Managers can close this NCR afterwards."
+msgstr "Karar kaydedildi. Belgeler depoda Stok'ta tamamlanır (hurda emri veya karar transferi); bu NCR'yi sonrasında yalnızca NCR yöneticisi kapatabilir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -5185,3 +5130,153 @@ msgstr "%(ncr)s kaydında karar zaten yazıldı; taviz onayı sonradan değişti
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Concession approved by %(user)s."
 msgstr "%(user)s tavizi onayladı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_picking_state
+msgid "Transfer Status"
+msgstr "Transfer Durumu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__return_picking_state
+msgid "Status of the decision transfer (done once the warehouse validates it in Inventory)."
+msgstr "Karar transferinin durumu (depo Stok'ta onaylayınca tamamlanır)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__closing_move_state
+msgid "Status of this batch's decision move (done once the decision transfer is validated in Inventory)."
+msgstr "Bu partinin karar hareketinin durumu (karar transferi Stok'ta onaylanınca tamamlanır)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__scrap_state
+msgid "Scrap Status"
+msgstr "Hurda Durumu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__scrap_state
+msgid "Status of this batch's scrap order (draft until the warehouse validates it in Inventory)."
+msgstr "Bu partinin hurda emrinin durumu (depo Stok'ta onaylayana kadar taslak)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_document_line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Decision Documents"
+msgstr "Karar Belgeleri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_document_line_ids
+msgid "Read-only copy of the batches for the traceability tab: every batch with its segregation move, decision move and scrap order, so the document chain can be followed from one screen."
+msgstr "İz sekmesi için partilerin salt-okunur kopyası: her parti, ayırma hareketi, karar hareketi ve hurda emriyle birlikte; belge zinciri tek ekrandan izlenir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_receipt_return_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Vendor Return Documents"
+msgstr "Tedarikçi İade Belgeleri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_receipt_return_ids
+msgid "Returns created on the source receipt for a receipt-based vendor return; the warehouse completes them with the receipt's standard Return flow."
+msgstr "Fişe dayalı tedarikçi iadesinde kaynak fiş üzerinde oluşturulan iadeler; depo bunları fişin standart İade akışıyla tamamlar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_rework_job_ids
+msgid "Read-only copy of the repair jobs for the traceability tab; the job form stays the work record."
+msgstr "İz sekmesi için tamir işlerinin salt-okunur kopyası; iş formu çalışma kaydı olarak kalır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_child_ncr_ids
+msgid "Read-only copy of the child NCRs for the traceability tab."
+msgstr "İz sekmesi için alt NCR'ların salt-okunur kopyası."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__scrap_id
+msgid "Scrap order created at decision; the warehouse validates it in Inventory, and closing only verifies it is done."
+msgstr "Kararda oluşturulan hurda emri; depo Stok'ta onaylar, kapanış yalnızca onaylandığını doğrular."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__return_picking_id
+msgid "Draft transfer created at decision; the warehouse validates it in Inventory and closing only verifies it is done."
+msgstr "Kararda oluşturulan taslak transfer; depo Stok'ta onaylar, kapanış yalnızca onaylandığını doğrular."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Scrap %(scrap)s is still a draft; validate it in Inventory > Scrap Orders, then close %(ncr)s."
+msgstr "%(scrap)s hâlâ taslak; Stok > Hurda Emirleri'nde onaylayın, sonra %(ncr)s kaydını kapatın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Decision transfer %(picking)s is still open; validate it in Inventory, then close %(ncr)s."
+msgstr "%(picking)s karar transferi hâlâ açık; Stok'ta onaylayın, sonra %(ncr)s kaydını kapatın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_scrap.py:0
+msgid "Scrap %(scrap)s was validated by %(user)s; %(ncr)s can be closed."
+msgstr "%(scrap)s hurda emri %(user)s tarafından onaylandı; %(ncr)s kapatılabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Decision transfer %(picking)s was validated by %(user)s; %(ncr)s can be closed."
+msgstr "%(picking)s karar transferi %(user)s tarafından onaylandı; %(ncr)s kapatılabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Vendor return %(picking)s was validated by %(user)s; %(ncr)s can be closed."
+msgstr "%(picking)s tedarikçi iadesi %(user)s tarafından onaylandı; %(ncr)s kapatılabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No decision move for %(product)s on %(ncr)s; record the decision again."
+msgstr "%(ncr)s üzerinde %(product)s için karar hareketi yok; kararı yeniden kaydedin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Decision transfer %(picking)s covers %(done)s of %(needed)s %(product)s; complete the transfer before closing %(ncr)s."
+msgstr "%(picking)s karar transferi %(product)s için %(needed)s miktarın %(done)s kadarını kapsıyor; kapatmadan önce transferi tamamlayın (%(ncr)s)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Scrap %(scrap)s covers %(done)s of %(needed)s %(product)s; scrap the full batch before closing %(ncr)s."
+msgstr "%(scrap)s hurda emri %(product)s için %(needed)s miktarın %(done)s kadarını kapsıyor; kapatmadan önce partinin tamamını hurdaya ayırın (%(ncr)s)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__closing_move_state
+msgid "Decision Move Status"
+msgstr "Karar Hareketi Durumu"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Decision move %(move)s is linked to more than one batch on %(ncr)s; link one move per batch."
+msgstr "%(move)s karar hareketi %(ncr)s üzerinde birden fazla partiye bağlı; her partiye bir hareket bağlayın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Scrap %(scrap)s is linked to more than one batch on %(ncr)s; link one scrap order per batch."
+msgstr "%(scrap)s hurda emri %(ncr)s üzerinde birden fazla partiye bağlı; her partiye bir hurda emri bağlayın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Decision transfer %(picking)s was validated by %(user)s; %(ncr)s still has open execution documents."
+msgstr "%(picking)s karar transferi %(user)s tarafından onaylandı; %(ncr)s üzerinde hâlâ açık icra belgeleri var."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Vendor return %(picking)s was validated by %(user)s; %(ncr)s still has open execution documents."
+msgstr "%(picking)s tedarikçi iadesi %(user)s tarafından onaylandı; %(ncr)s üzerinde hâlâ açık icra belgeleri var."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_scrap.py:0
+msgid "Scrap %(scrap)s was validated by %(user)s; %(ncr)s still has open execution documents."
+msgstr "%(scrap)s hurda emri %(user)s tarafından onaylandı; %(ncr)s üzerinde hâlâ açık icra belgeleri var."

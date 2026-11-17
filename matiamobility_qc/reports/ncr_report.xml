@@ -147,12 +147,57 @@
                         </t>
                         <h4>Closure &amp; Traceability</h4>
                         <table class="table table-sm">
-                            <tr><td>Decision Transfer</td><td><span t-field="doc.return_picking_id"/></td></tr>
+                            <tr>
+                                <td>Decision Transfer</td>
+                                <td>
+                                    <span t-field="doc.return_picking_id"/>
+                                    <t t-if="doc.return_picking_id"> (<span t-field="doc.return_picking_state"/>)</t>
+                                </td>
+                            </tr>
+                            <tr t-if="doc.x_receipt_return_ids">
+                                <td>Vendor Return Documents</td>
+                                <td>
+                                    <t t-foreach="doc.x_receipt_return_ids" t-as="ret">
+                                        <div><span t-out="ret.name"/> (<span t-field="ret.state"/>)</div>
+                                    </t>
+                                </td>
+                            </tr>
                             <tr><td>Closing Date</td><td><span t-field="doc.close_date"/></td></tr>
                             <tr><td>Closed By</td><td><span t-field="doc.closed_by"/></td></tr>
                             <tr><td>Days Open</td><td><span t-field="doc.days_open"/></td></tr>
                             <tr><td>Days to Decide</td><td><span t-field="doc.days_to_decide"/></td></tr>
                         </table>
+                        <t t-if="doc.line_ids">
+                            <h4>Decision Documents</h4>
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Lot/Serial</th>
+                                        <th>Quantity</th>
+                                        <th>Segregation Move</th>
+                                        <th>Decision Move</th>
+                                        <th>Status</th>
+                                        <th>Scrap Order</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="doc.line_ids" t-as="line">
+                                        <tr>
+                                            <td><span t-field="line.product_id"/></td>
+                                            <td><span t-field="line.lot_id"/></td>
+                                            <td><span t-field="line.product_uom_qty"/> <span t-field="line.uom_id"/></td>
+                                            <td><span t-out="line.segregate_move_id.name or ''"/></td>
+                                            <td><span t-out="line.closing_move_id.name or ''"/></td>
+                                            <td><span t-field="line.closing_move_state"/></td>
+                                            <td><span t-out="line.scrap_id.name or ''"/></td>
+                                            <td><span t-field="line.scrap_state"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
                         <h4>Evidence</h4>
                         <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id)], limit=100)"/>
                         <ul>

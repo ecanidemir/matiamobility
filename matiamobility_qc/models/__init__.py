@@ -13,4 +13,5 @@ from . import ncr_notify_rule
 from . import ncr_notify
 from . import res_users_qc
 from . import stock_picking
+from . import stock_scrap
 from . import mrp_production
