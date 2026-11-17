@@ -457,6 +457,12 @@ class StockMove(models.Model):
         source location. Dated expectations, reservations (assigned), picks
         and non-component moves are untouched.
 
+        Partial runs (locked 2026-11-17): when the run need is covered by
+        shelf stock, report full availability so the row badge, the header
+        status and availability searches treat the run as ready. Produce
+        still gates on the real stock; move states are untouched (they are
+        line-driven, not forecast-driven).
+
         @return: None (writes computed fields).
         """
         super()._compute_forecast_information()
@@ -470,6 +476,14 @@ class StockMove(models.Model):
                 continue
             if self._matia_consume_guard_skips(move):
                 continue
+            mo = move.raw_material_production_id
+            if mo._matia_has_partial_run():
+                need = move._matia_needed_run_qty()
+                if move.product_uom.compare(need, 0.0) > 0 and move.product_uom.compare(
+                    move._matia_covered_run_qty(), need
+                ) >= 0:
+                    move.forecast_availability = move.product_qty
+                    continue
             product = move.product_id
             demand = move.product_uom._compute_quantity(
                 move.product_uom_qty, product.uom_id, rounding_method="HALF-UP"

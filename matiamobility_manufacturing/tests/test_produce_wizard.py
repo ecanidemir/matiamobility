@@ -637,3 +637,22 @@ class TestProduceWizard(TransactionCase):
         self.assertAlmostEqual(
             sum(move.move_line_ids.mapped("quantity")), 0.4
         )
+
+    def test_25_partial_run_forecast_badge(self):
+        """Row badge and header follow run coverage, not full demand."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        mo.action_confirm()
+        mo.write({"qty_producing": 1.0})
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, move.location_id, 1.0
+        )
+        move.invalidate_recordset(["forecast_availability"])
+        mo.invalidate_recordset(["components_availability_state"])
+        self.assertAlmostEqual(move.forecast_availability, move.product_qty)
+        self.assertEqual(mo.components_availability_state, "available")
+        mo.write({"qty_producing": 0.0})
+        move.invalidate_recordset(["forecast_availability"])
+        mo.invalidate_recordset(["components_availability_state"])
+        self.assertAlmostEqual(move.forecast_availability, 1.0)
+        self.assertEqual(mo.components_availability_state, "unavailable")

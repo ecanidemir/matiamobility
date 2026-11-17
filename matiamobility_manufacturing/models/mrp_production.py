@@ -100,6 +100,11 @@ class MrpProduction(models.Model):
         indirectly through the core forecast fields above. Lot-level detail is
         intentionally coarse here; the produce wizard enforces per-lot cover.
 
+        Partial runs (locked 2026-11-17): judge each move by run coverage
+        (shelf-backed run need) instead of full-demand free stock, so the
+        header status matches the run the sheet shows. Produce still gates
+        on the real stock.
+
         @return: None (writes computed fields).
         """
         super()._compute_components_availability()
@@ -120,6 +125,14 @@ class MrpProduction(models.Model):
                 if move.is_inventory:
                     continue
                 if not move.location_id or move.location_id.usage != "internal":
+                    continue
+                if mo._matia_has_partial_run():
+                    if move.product_uom.compare(
+                        move._matia_covered_run_qty(), move._matia_needed_run_qty()
+                    ) < 0:
+                        mo.components_availability_state = "unavailable"
+                        mo.components_availability = _("Not Available")
+                        break
                     continue
                 need = move.product_uom._compute_quantity(
                     move.product_uom_qty, product.uom_id, rounding_method="HALF-UP"
