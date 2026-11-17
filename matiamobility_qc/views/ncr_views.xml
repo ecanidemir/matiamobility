@@ -75,11 +75,11 @@
                             <label for="detected_at_location" class="matia-ncr-required"/>
                             <field name="detected_at_location" nolabel="1" readonly="state != 'draft'"/>
                             <label for="severity" class="matia-ncr-required"/>
-                            <field name="severity" nolabel="1" readonly="state != 'draft'"/>
+                            <field name="severity" nolabel="1" readonly="state not in ('draft', 'submitted') or (state == 'submitted' and not x_is_ncr_manager)"/>
                         </group>
                         <group string="Source">
                             <field name="source_type" readonly="1"/>
-                            <field name="picking_id" readonly="state != 'draft' or source_type != 'standalone'" options="{'no_create': True}" help="Link the incoming transfer this NCR belongs to (manual NCRs only, draft). Vendor answer prefills from it; the vendor return runs through its standard Return flow."/>
+                            <field name="picking_id" readonly="state not in ('draft', 'submitted') or source_type != 'standalone' or (state == 'submitted' and not x_is_ncr_manager)" options="{'no_create': True}" help="Link the incoming transfer this NCR belongs to (manual NCRs only, draft or manager correction). Vendor answer prefills from it; the vendor return runs through its standard Return flow."/>
                             <field name="production_id" readonly="1"/>
                             <field name="qc_check_id" readonly="1"/>
                             <label for="supplier_related" class="matia-ncr-required"/>

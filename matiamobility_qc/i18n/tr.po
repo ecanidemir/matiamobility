@@ -208,8 +208,8 @@ msgstr "Salt okunur yürütme rozeti (yalnızca görünüm). Karara bağlanmış
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Link the incoming transfer this NCR belongs to (manual NCRs only, draft). Vendor answer prefills from it; the vendor return runs through its standard Return flow."
-msgstr "Bu NCR'nin ait olduğu giriş transferini bağlayın (yalnızca manuel NCR'ler, taslak). Satıcı cevabı buradan ön-doldurulur; satıcı iadesi bunun standart İade akışıyla yürür."
+msgid "Link the incoming transfer this NCR belongs to (manual NCRs only, draft or manager correction). Vendor answer prefills from it; the vendor return runs through its standard Return flow."
+msgstr "Bu NCR'nin ait olduğu giriş transferini bağlayın (yalnızca manuel NCR'ler, taslak veya yönetici düzeltmesi). Satıcı cevabı buradan ön-doldurulur; satıcı iadesi bunun standart İade akışıyla yürür."
 
 #. module: matiamobility_qc
 #. odoo-python

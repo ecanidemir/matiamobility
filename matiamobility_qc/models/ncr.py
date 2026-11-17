@@ -1580,7 +1580,12 @@ class Ncr(models.Model):
                 # split); only these two fields open, everything else in
                 # phase 1 stays locked.
                 phase1_changed -= {"vendor_id", "supplier_related"}
-            if phase1_changed <= {"vendor_id", "supplier_related"} and (
+            if phase1_changed <= {
+                "vendor_id",
+                "supplier_related",
+                "severity",
+                "picking_id",
+            } and (
                 not phase1_changed
                 or (
                     target is None
@@ -1590,11 +1595,17 @@ class Ncr(models.Model):
                 )
             ):
                 # Narrow manager correction: a reporter may submit with the
-                # supplier question wrong; the manager fixes only those two
-                # fields on the submitted record (plain edit, no transition).
+                # supplier question, the severity, or the receipt link
+                # wrong; the manager fixes only those fields on the
+                # submitted record (plain edit, no transition).
                 # Anything beyond them stays locked; vendor consistency is
                 # still enforced by _check_supplier_vendor on every write.
-                phase1_changed -= {"vendor_id", "supplier_related"}
+                phase1_changed -= {
+                    "vendor_id",
+                    "supplier_related",
+                    "severity",
+                    "picking_id",
+                }
             if phase1_changed:
                 raise UserError(
                     _(
@@ -1856,10 +1867,18 @@ class Ncr(models.Model):
             if not (
                 set(vals) <= {"picking_id"}
                 and all(
-                    rec.state == "draft"
-                    and rec.source_type == "standalone"
+                    rec.source_type == "standalone"
                     and not rec.production_id
                     and not rec.qc_check_id
+                    and (
+                        rec.state == "draft"
+                        or (
+                            rec.state == "submitted"
+                            and self.env.user.has_group(
+                                "matiamobility_qc.group_ncr_manager"
+                            )
+                        )
+                    )
                     for rec in self
                 )
             ):
