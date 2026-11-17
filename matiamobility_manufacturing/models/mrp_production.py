@@ -554,3 +554,46 @@ class MrpProduction(models.Model):
             "target": "new",
             "context": {"default_mo_id": self.id},
         }
+
+    def action_assign(self):
+        """Reserve for partial runs too (locked 2026-11-17).
+
+        Core ``_action_assign`` skips picked moves, so pressing Check
+        availability after Quantity Producing silently reserves nothing
+        and Consumed keeps showing the planned (not found) quantities.
+        For a partial run with picked, non-manual, lot-free component
+        lines, rebuild the reservation capped at the run need: drop the
+        planned lines, reserve what the shelf holds, and leave the rest
+        open. Consumed then shows only what was actually found, like the
+        no-run flow (move ``quantity`` is computed from the lines, so no
+        explicit write is needed). Moves carrying lots are left untouched
+        to protect real lot selections; full runs and manual lines are
+        untouched (plain super behavior); Produce still blocks on any
+        shortfall.
+
+        @return: the standard action result.
+        """
+        res = super().action_assign()
+        move_model = self.env["stock.move"]
+        for mo in self.filtered(lambda m: m._matia_has_partial_run()):
+            todo = mo.move_raw_ids.filtered(
+                lambda m: m.state not in ("done", "cancel")
+                and m.picked
+                and not m.manual_consumption
+                and not move_model._matia_consume_guard_skips(m)
+                and not any(
+                    line.lot_id
+                    and line.product_uom_id.compare(line.quantity, 0.0) > 0
+                    for line in m.move_line_ids
+                )
+            )
+            if not todo:
+                continue
+            todo.write({"picked": False})
+            todo.move_line_ids.write({"picked": False})
+            todo._do_unreserve()
+            for move in todo:
+                need = move._matia_needed_run_qty()
+                if move.product_uom.compare(need, 0.0) > 0:
+                    move._action_assign(force_qty=need)
+        return res

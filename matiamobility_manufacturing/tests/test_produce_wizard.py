@@ -593,3 +593,47 @@ class TestProduceWizard(TransactionCase):
             self.assertEqual(mo._matia_run_factor(), 1.0)
         self.assertAlmostEqual(move._matia_covered_run_qty(), 0.4)
         self.assertAlmostEqual(move._matia_open_run_qty(), 1.6)
+
+    def test_24_assign_after_qp_rebuilds_found_only(self):
+        """Check availability after Quantity Producing shows found amounts."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        mo.action_confirm()
+        mo.write({"qty_producing": 1.0})
+        move.write({"quantity": 1.0})
+        self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": move.product_id.id,
+                "product_uom_id": move.product_uom.id,
+                "location_id": move.location_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "quantity": 1.0,
+                "picked": True,
+            }
+        )
+        move.write({"picked": True})
+        mo.action_assign()
+        self.assertEqual(move.quantity, 0.0)
+        self.assertFalse(move.move_line_ids)
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, move.location_id, 0.4
+        )
+        move.write({"quantity": 1.0})
+        self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": move.product_id.id,
+                "product_uom_id": move.product_uom.id,
+                "location_id": move.location_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "quantity": 1.0,
+                "picked": True,
+            }
+        )
+        move.write({"picked": True})
+        mo.action_assign()
+        self.assertAlmostEqual(move.quantity, 0.4)
+        self.assertAlmostEqual(
+            sum(move.move_line_ids.mapped("quantity")), 0.4
+        )
