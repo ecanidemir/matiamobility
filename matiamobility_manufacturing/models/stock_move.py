@@ -470,10 +470,6 @@ class StockMove(models.Model):
         for move in self:
             if not move.raw_material_production_id:
                 continue
-            if move.forecast_expected_date:
-                continue
-            if move.state not in ("confirmed", "waiting"):
-                continue
             if self._matia_consume_guard_skips(move):
                 continue
             mo = move.raw_material_production_id
@@ -484,6 +480,10 @@ class StockMove(models.Model):
                 ) >= 0:
                     move.forecast_availability = move.product_qty
                     continue
+            if move.forecast_expected_date:
+                continue
+            if move.state not in ("confirmed", "waiting"):
+                continue
             product = move.product_id
             demand = move.product_uom._compute_quantity(
                 move.product_uom_qty, product.uom_id, rounding_method="HALF-UP"

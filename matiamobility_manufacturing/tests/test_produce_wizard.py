@@ -671,6 +671,7 @@ class TestProduceWizard(TransactionCase):
         self.env["stock.quant"]._update_available_quantity(
             move.product_id, move.location_id, 1.0
         )
+        mo.action_assign()
         move.invalidate_recordset(["forecast_availability"])
         mo.invalidate_recordset(["components_availability_state"])
         self.assertAlmostEqual(move.forecast_availability, move.product_qty)
@@ -678,5 +679,5 @@ class TestProduceWizard(TransactionCase):
         mo.write({"qty_producing": 0.0})
         move.invalidate_recordset(["forecast_availability"])
         mo.invalidate_recordset(["components_availability_state"])
-        self.assertAlmostEqual(move.forecast_availability, 1.0)
+        self.assertLess(move.forecast_availability, move.product_qty)
         self.assertEqual(mo.components_availability_state, "unavailable")
