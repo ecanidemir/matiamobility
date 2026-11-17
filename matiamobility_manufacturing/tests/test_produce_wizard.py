@@ -464,6 +464,10 @@ class TestProduceWizard(TransactionCase):
             move.product_id, mo.location_src_id, 2.0
         )
         mo.action_confirm()
+        # ``at_confirm`` already reserved the shelf; drop that reservation so
+        # the write below takes core's increase path and marks the line
+        # picked, which is the state this test then clears.
+        move._do_unreserve()
         move.write({"quantity": 1.0})
         self.assertTrue(move.picked)
         move.write({"quantity": 0.0})
@@ -504,10 +508,15 @@ class TestProduceWizard(TransactionCase):
         mo.action_confirm()
         self.assertEqual(mo.components_availability_state, "unavailable")
         # Prove the test is meaningful: core forecast DOES see the sibling
-        # stock (otherwise the test would pass without the override).
+        # stock, while the line forecast is capped at what the move's own
+        # source location can give (nothing, here).
         self.assertGreaterEqual(
-            move.forecast_availability, move.product_uom_qty
+            self.env["stock.quant"]._get_available_quantity(
+                move.product_id, mo.location_src_id
+            ),
+            move.product_uom_qty,
         )
+        self.assertEqual(move.forecast_availability, 0.0)
 
     def test_20_stocked_mo_stays_available(self):
         """A fully stocked order keeps the core available verdict."""
