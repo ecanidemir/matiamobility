@@ -212,6 +212,12 @@ msgid "Link the incoming transfer this NCR belongs to (manual NCRs only, draft).
 msgstr "Bu NCR'nin ait olduğu giriş transferini bağlayın (yalnızca manuel NCR'ler, taslak). Satıcı cevabı buradan ön-doldurulur; satıcı iadesi bunun standart İade akışıyla yürür."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No receipt linked, so a standalone vendor return %(picking)s was created. Link the incoming transfer on the draft next time to run the return through the receipt instead."
+msgstr "Makbuz bağlı olmadığı için bağımsız satıcı iadesi %(picking)s oluşturuldu. Bir dahaki sefere iadeyi makbuz üzerinden yürütmek için taslakta giriş transferini bağlayın."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_type
 msgid "Return Type"
 msgstr "İade Tipi"

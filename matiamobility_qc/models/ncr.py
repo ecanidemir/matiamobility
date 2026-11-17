@@ -3633,12 +3633,11 @@ class Ncr(models.Model):
     def _prepare_execution_picking(self):
         """Create the draft decision transfer (internal or vendor return).
 
-        Return, concession, and rework share one internal transfer
-        (NCR location to each line's origin); vendor return uses one
-        outgoing transfer to the vendor location, unless the NCR came
-        from a done receipt — then stock first moves back to source
-        and the receipt's standard Return flow takes over (see
-        :meth:`_prepare_receipt_return`).
+        Internal decisions move NCR stock back to its origin. Vendor
+        returns from a done incoming receipt instead move stock back
+        to source and leave the return to the receipt's standard flow
+        (see :meth:`_prepare_receipt_return`); all other vendor
+        returns get a standalone outgoing transfer here.
 
         :raises UserError: when the operation type or vendor location
             is missing.
@@ -3739,6 +3738,16 @@ class Ncr(models.Model):
         self.return_picking_id = picking.id
         for line, move in zip(self.line_ids, picking.move_ids):
             line.closing_move_id = move.id
+        if self.decision == "vendor_return" and not self._use_receipt_return():
+            self.message_post(
+                body=_(
+                    "No receipt linked, so a standalone vendor return "
+                    "%(picking)s was created. Link the incoming "
+                    "transfer on the draft next time to run the return "
+                    "through the receipt instead.",
+                    picking=picking.display_name,
+                )
+            )
 
     def _prepare_rework_jobs(self):
         """Create one open rework job per batch (ISO 13485 §8.3.4).
