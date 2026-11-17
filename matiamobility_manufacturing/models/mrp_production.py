@@ -93,8 +93,9 @@ class MrpProduction(models.Model):
 
         Core trusts reservations and warehouse-wide forecasts, which count
         quarantine (NCR) locations and stale incoming receipts. Recheck every
-        open storable move against free stock (on-hand minus reserved) under
-        the move's own source location — NCR siblings are naturally excluded.
+        open storable move against free stock (on-hand minus reserved, plus
+        this order's own reservation) under the move's own source location —
+        NCR siblings are naturally excluded.
         Only bare 'available' is downgraded; dated 'expected'/'late' and
         empty states are left to core. Quant changes reach this compute
         indirectly through the core forecast fields above. Lot-level detail is
@@ -148,7 +149,15 @@ class MrpProduction(models.Model):
                 free = sum(quants.mapped("quantity")) - sum(
                     quants.mapped("reserved_quantity")
                 )
-                if product.uom_id.compare(free - need, 0.0) < 0:
+                # Free stock excludes every reservation, this order's own
+                # included; add its share back or a fully reserved order
+                # would read Not Available (locked 2026-11-17).
+                own = move.product_uom._compute_quantity(
+                    move._matia_own_reserved_qty(),
+                    product.uom_id,
+                    rounding_method="HALF-UP",
+                )
+                if product.uom_id.compare(free + own - need, 0.0) < 0:
                     mo.components_availability_state = "unavailable"
                     mo.components_availability = _("Not Available")
                     break
