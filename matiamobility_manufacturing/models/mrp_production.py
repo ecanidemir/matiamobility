@@ -588,7 +588,10 @@ class MrpProduction(models.Model):
 
         @return: the standard action result.
         """
-        partial = self.filtered(lambda m: m._matia_has_partial_run())
+        partial = self.filtered(
+            lambda m: m._matia_has_partial_run()
+            and not ("subcontractor_id" in m._fields and m.subcontractor_id)
+        )
         rest = self - partial
         res = super(MrpProduction, rest).action_assign() if rest else True
         for mo in partial:

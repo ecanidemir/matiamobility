@@ -235,36 +235,66 @@ class StockMove(models.Model):
             )
         )
 
-    def _matia_shelf_qty(self):
-        """Physical on-hand on the shelf, in the move UoM.
+    def _matia_shelf_free_qty(self):
+        """Unreserved shelf stock, in the move UoM.
 
-        Quant totals (reserved stock included): what physically sits under
-        the source location for this run, regardless of which lines or
-        orders hold reservations on it. Shared-product double counting
-        across moves is a known limitation (same class as the guard's).
-        Totals sum in the product UoM with a single conversion so
-        multi-quant rounding never accumulates.
+        On-hand minus all reservations (own lines and other orders alike):
+        what a new reservation could still take. May go negative when
+        reservations exceed physical stock.
 
-        @return: on-hand quantity as float.
+        @return: free quantity as float.
         """
         self.ensure_one()
-        total = sum(self._matia_shelf_quants().mapped("quantity"))
-        return self.product_id.uom_id._compute_quantity(
-            total, self.product_uom, rounding_method="HALF-UP"
+        free = sum(self._matia_shelf_quants().mapped("quantity")) - sum(
+            self._matia_shelf_quants().mapped("reserved_quantity")
         )
+        return self.product_id.uom_id._compute_quantity(
+            free, self.product_uom, rounding_method="HALF-UP"
+        )
+
+    def _matia_own_shelf_qty(self):
+        """Own reservation sitting on shelves, in the move UoM.
+
+        Sums this move's lines placed off the source location (reservation
+        lines carry their quant's shelf; planned-only lines sit at the
+        source and are excluded). Combined with free stock this tells how
+        much of the run is really secured, without counting other orders'
+        reservations.
+
+        @return: own reserved quantity as float.
+        """
+        self.ensure_one()
+        total = 0.0
+        for line in self.move_line_ids:
+            if not line.location_id or line.location_id == self.location_id:
+                continue
+            total += line.product_uom_id._compute_quantity(
+                line.quantity, self.product_uom, rounding_method="HALF-UP"
+            )
+        return total
 
     def _matia_covered_run_qty(self):
         """Run need covered by shelf stock, in the move UoM.
 
-        ``min(run need, shelf on-hand)`` clamped at zero (negative shelf
-        totals never inflate the open remainder): 20 needed with 10 on the
-        shelf prints 10 covered / 10 open. Planned-only lines (no stock
-        behind them) never inflate this figure.
+        ``min(run need, free shelf + own shelf reservation)`` clamped at
+        zero. Free stock is shared (other orders' reservations excluded);
+        own shelf lines are this run's already-secured share, so assigning
+        first never lowers the figure. Example: run need 30, shelf total
+        29 with 5 held by another order and 24 secured by this run -> 24
+        covered / 6 open (a pure totals view would wrongly show 29 / 1).
+        Planned-only lines (no stock behind them) never inflate this
+        figure.
 
         @return: covered quantity as float.
         """
         self.ensure_one()
-        return max(0.0, min(self._matia_needed_run_qty(), self._matia_shelf_qty()))
+        return max(
+            0.0,
+            min(
+                self._matia_needed_run_qty(),
+                self._matia_shelf_free_qty() + self._matia_own_shelf_qty(),
+            ),
+        )
 
     def _matia_open_run_qty(self):
         """Run-scaled open remainder (run need minus shelf cover).

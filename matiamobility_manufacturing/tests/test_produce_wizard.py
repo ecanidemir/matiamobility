@@ -662,6 +662,32 @@ class TestProduceWizard(TransactionCase):
         mo.action_assign()
         self.assertEqual(sorted(move.move_line_ids.ids), before)
 
+    def test_26_covered_ignores_other_mo_reservation(self):
+        """Another order's reservation never counts as this run's cover."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        mo.action_confirm()
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, move.location_id, 1.0
+        )
+        other = self.env["mrp.production"].create(
+            {
+                "product_id": mo.product_id.id,
+                "product_qty": 1.0,
+                "bom_id": mo.bom_id.id,
+            }
+        )
+        other.action_confirm()
+        other_move = other.move_raw_ids
+        other_move._action_assign(force_qty=0.4)
+        self.assertAlmostEqual(
+            sum(other_move.move_line_ids.mapped("quantity")), 0.4
+        )
+        mo.write({"qty_producing": 1.0})
+        self.assertTrue(mo._matia_has_partial_run())
+        self.assertAlmostEqual(move._matia_covered_run_qty(), 0.6)
+        self.assertAlmostEqual(move._matia_open_run_qty(), 0.4)
+
     def test_25_partial_run_forecast_badge(self):
         """Row badge and header follow run coverage, not full demand."""
         mo = self._make_mo()
