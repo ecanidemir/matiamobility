@@ -215,13 +215,27 @@ class StockMove(models.Model):
             )
         return total
 
-    def _matia_open_qty(self):
-        """Unreserved remainder (demand minus reserved) in the move UoM.
+    def _matia_needed_run_qty(self):
+        """Component need for this print run, in the move UoM.
+
+        Scales the order demand by the MO run factor (locked 2026-11-17):
+        with a partial Quantity Producing the sheet shows the run's need,
+        otherwise the full demand.
+
+        @return: needed quantity as float.
+        """
+        self.ensure_one()
+        mo = self.raw_material_production_id
+        factor = mo._matia_run_factor() if mo else 1.0
+        return self.product_uom_qty * factor
+
+    def _matia_open_run_qty(self):
+        """Run-scaled open remainder (run need minus reserved).
 
         @return: open quantity as float (negative clamped to zero).
         """
         self.ensure_one()
-        return max(self.product_uom_qty - self._matia_reserved_qty(), 0.0)
+        return max(self._matia_needed_run_qty() - self._matia_reserved_qty(), 0.0)
 
     def _matia_strip_root(self, location):
         """Strip the warehouse root from a location name, company-aware.

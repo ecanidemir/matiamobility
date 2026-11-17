@@ -565,3 +565,34 @@ class TestProduceWizard(TransactionCase):
                     "move_raw_ids": [(1, move.id, {"quantity": 2.0})],
                 }
             )
+
+    def test_23_run_scaled_print_numbers(self):
+        """Print math follows Quantity Producing; full order unchanged."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        mo.action_confirm()
+        self.assertEqual(mo._matia_run_factor(), 1.0)
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 2.0)
+        self.assertAlmostEqual(move._matia_open_run_qty(), 2.0)
+        mo.write({"qty_producing": 1.0})
+        self.assertTrue(mo._matia_has_partial_run())
+        self.assertAlmostEqual(mo._matia_run_factor(), 0.5)
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 1.0)
+        self.assertAlmostEqual(move._matia_open_run_qty(), 1.0)
+        self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": move.product_id.id,
+                "product_uom_id": move.product_uom.id,
+                "location_id": move.location_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "quantity": 0.4,
+            }
+        )
+        self.assertAlmostEqual(move._matia_reserved_qty(), 0.4)
+        self.assertAlmostEqual(move._matia_open_run_qty(), 0.6)
+        for qty in (0.0, 2.0, 5.0):
+            mo.write({"qty_producing": qty})
+            self.assertFalse(mo._matia_has_partial_run())
+            self.assertEqual(mo._matia_run_factor(), 1.0)
+        self.assertAlmostEqual(move._matia_open_run_qty(), 1.6)

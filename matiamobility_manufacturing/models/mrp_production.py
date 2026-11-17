@@ -391,14 +391,16 @@ class MrpProduction(models.Model):
         field, verified via live ``fields_get``); reserved is the sum of
         the move lines in the move UoM. Order (locked 2026-11-13):
         reserved-complete first, then by short location, then by
-        product code.
+        product code. Open is run-scaled (locked 2026-11-17) so a partial
+        Quantity Producing sorts its own shortfalls last; with no partial
+        run the order matches the full-order figure exactly.
 
         @return: ``stock.move`` recordset, open-shortfall lines last.
         """
         self.ensure_one()
         return self.move_raw_ids.sorted(
             key=lambda m: (
-                m.product_uom.compare(m._matia_open_qty(), 0.0) > 0,
+                m.product_uom.compare(m._matia_open_run_qty(), 0.0) > 0,
                 m._matia_short_location() or "",
                 m.product_id.default_code or "",
             )
@@ -467,6 +469,43 @@ class MrpProduction(models.Model):
         if (self.company_id.country_id.code or "") == "TR":
             return "Matia Robotics A.Ş."
         return self.company_id.name or ""
+
+    def _matia_has_partial_run(self):
+        """Whether a partial producing run is set (locked 2026-11-17).
+
+        True only when the run addition (target minus already produced)
+        sits strictly inside the remaining order quantity. Used by the
+        print to switch between run and full-order figures.
+
+        @return: True for a partial run.
+        """
+        self.ensure_one()
+        if self.product_uom_id.compare(self.product_qty, 0.0) <= 0:
+            return False
+        remaining = self.product_qty - self.qty_produced
+        if self.product_uom_id.compare(remaining, 0.0) <= 0:
+            return False
+        run = self.qty_producing - self.qty_produced
+        if self.product_uom_id.compare(run, 0.0) <= 0:
+            return False
+        return self.product_uom_id.compare(run, remaining) < 0
+
+    def _matia_run_factor(self):
+        """Share of the order this print run covers (locked 2026-11-17).
+
+        Scales component needs by (producing - produced) / order, the same
+        run-consumption formula core ``_change_producing`` and the consume
+        guard use, so the sheet follows the written quantity. Otherwise
+        (no run set, full run, nothing remaining) the factor is 1 and every
+        number matches the full order exactly as before. Mid-production
+        sheets (produced > 0) show the run addition against full demand.
+
+        @return: factor as float.
+        """
+        self.ensure_one()
+        if not self._matia_has_partial_run():
+            return 1.0
+        return (self.qty_producing - self.qty_produced) / self.product_qty
 
     def button_mark_done(self):
         """Open the slim duration window instead of closing directly.
