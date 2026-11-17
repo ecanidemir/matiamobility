@@ -1865,7 +1865,10 @@ class Ncr(models.Model):
                     )
         if set(vals) & {"source_type", "picking_id", "production_id"}:
             if not (
-                set(vals) <= {"picking_id"}
+                "source_type" not in vals
+                and "production_id" not in vals
+                and set(vals) - {"picking_id"}
+                <= {"vendor_id", "supplier_related", "severity"}
                 and all(
                     rec.source_type == "standalone"
                     and not rec.production_id
