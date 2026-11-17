@@ -198,23 +198,6 @@ class StockMove(models.Model):
                     )
         return super().write(vals)
 
-    def _matia_reserved_qty(self):
-        """Reserved quantity for the compact MO print, in the move UoM.
-
-        Sums the move lines (``stock.move`` carries no reserved total in
-        19). Lines in another UoM are converted; zero-quantity lines add
-        nothing.
-
-        @return: reserved quantity as float.
-        """
-        self.ensure_one()
-        total = 0.0
-        for line in self.move_line_ids:
-            total += line.product_uom_id._compute_quantity(
-                line.quantity, self.product_uom, rounding_method="HALF-UP"
-            )
-        return total
-
     def _matia_needed_run_qty(self):
         """Component need for this print run, in the move UoM.
 
@@ -229,13 +212,69 @@ class StockMove(models.Model):
         factor = mo._matia_run_factor() if mo else 1.0
         return self.product_uom_qty * factor
 
+    def _matia_shelf_quants(self):
+        """On-hand quants under the move source location (locked 2026-11-17).
+
+        Same scope as the consume guard and the produce wizard (product +
+        ``child_of`` source). Sudo on purpose: quantity totals only,
+        location hierarchy already scopes the company.
+
+        @return: ``stock.quant`` recordset (may be empty).
+        """
+        self.ensure_one()
+        if not self.product_id or not self.location_id:
+            return self.env["stock.quant"].browse()
+        return (
+            self.env["stock.quant"]
+            .sudo()
+            .search(
+                [
+                    ("product_id", "=", self.product_id.id),
+                    ("location_id", "child_of", self.location_id.id),
+                ]
+            )
+        )
+
+    def _matia_shelf_qty(self):
+        """Physical on-hand on the shelf, in the move UoM.
+
+        Quant totals (reserved stock included): what physically sits under
+        the source location for this run, regardless of which lines or
+        orders hold reservations on it. Shared-product double counting
+        across moves is a known limitation (same class as the guard's).
+        Totals sum in the product UoM with a single conversion so
+        multi-quant rounding never accumulates.
+
+        @return: on-hand quantity as float.
+        """
+        self.ensure_one()
+        total = sum(self._matia_shelf_quants().mapped("quantity"))
+        return self.product_id.uom_id._compute_quantity(
+            total, self.product_uom, rounding_method="HALF-UP"
+        )
+
+    def _matia_covered_run_qty(self):
+        """Run need covered by shelf stock, in the move UoM.
+
+        ``min(run need, shelf on-hand)`` clamped at zero (negative shelf
+        totals never inflate the open remainder): 20 needed with 10 on the
+        shelf prints 10 covered / 10 open. Planned-only lines (no stock
+        behind them) never inflate this figure.
+
+        @return: covered quantity as float.
+        """
+        self.ensure_one()
+        return max(0.0, min(self._matia_needed_run_qty(), self._matia_shelf_qty()))
+
     def _matia_open_run_qty(self):
-        """Run-scaled open remainder (run need minus reserved).
+        """Run-scaled open remainder (run need minus shelf cover).
 
         @return: open quantity as float (negative clamped to zero).
         """
         self.ensure_one()
-        return max(self._matia_needed_run_qty() - self._matia_reserved_qty(), 0.0)
+        return max(
+            self._matia_needed_run_qty() - self._matia_covered_run_qty(), 0.0
+        )
 
     def _matia_strip_root(self, location):
         """Strip the warehouse root from a location name, company-aware.
@@ -335,19 +374,35 @@ class StockMove(models.Model):
         return self._matia_strip_root(rule.location_out_id)
 
     def _matia_short_location(self):
-        """Source locations for the compact MO print.
+        """Stock locations for the compact MO print.
 
-        Shows where the stock is actually reserved (the move lines),
-        not the move's generic source. For TR, a bare ``Stock``
-        segment is never shown: mixed locations drop it
-        (``Stock, OTS Storage/17D`` -> ``OTS Storage/17D``). Moves
-        without any reservation fall back to the product's putaway
-        shelf, then to the move source location.
+        Shows where the component physically sits (stocked quant
+        locations), not the move's generic source and not planned-only
+        lines: with a partial run the planned lines sit at the source
+        while the stock waits on its shelf. For TR, a bare ``Stock``
+        segment is never shown. Moves with no stocked quants fall back
+        to the product's putaway shelf, then to line locations, then to
+        the move source location.
 
         @return: shortened location name(s), comma-separated.
         """
         self.ensure_one()
         country = (self.company_id.country_id.code or "")
+        stocked = []
+        for quant in self._matia_shelf_quants():
+            if self.product_id.uom_id.compare(quant.quantity, 0.0) <= 0:
+                continue
+            if quant.location_id not in stocked:
+                stocked.append(quant.location_id)
+        names = [self._matia_strip_root(loc) for loc in stocked]
+        if country == "TR":
+            names = [name for name in names if name != "Stock"]
+        if names:
+            return ", ".join(names)
+        if self.location_id:
+            putaway = self._matia_putaway_location()
+            if putaway and not (country == "TR" and putaway == "Stock"):
+                return putaway
         locations = []
         for line in self.move_line_ids:
             if line.location_id and line.location_id not in locations:
@@ -358,10 +413,7 @@ class StockMove(models.Model):
             names = [name for name in names if name != "Stock"]
         if names:
             return ", ".join(names)
-        if not locations and self.location_id:
-            putaway = self._matia_putaway_location()
-            if putaway and not (country == "TR" and putaway == "Stock"):
-                return putaway
+        if self.location_id:
             fallback = self._matia_strip_root(self.location_id)
             if country == "TR" and fallback == "Stock":
                 return ""
