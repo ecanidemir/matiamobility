@@ -637,6 +637,30 @@ class TestProduceWizard(TransactionCase):
         self.assertAlmostEqual(
             sum(move.move_line_ids.mapped("quantity")), 0.4
         )
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, move.location_id, 1.6
+        )
+        mo.action_assign()
+        self.assertAlmostEqual(move.quantity, 1.0)
+        self.assertAlmostEqual(
+            sum(move.move_line_ids.mapped("quantity")), 1.0
+        )
+        # Assign-first flow: full reservation first, then the run caps it.
+        mo.write({"qty_producing": 0.0})
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, move.location_id, 2.0
+        )
+        mo.action_assign()
+        self.assertAlmostEqual(move.quantity, 2.0)
+        mo.write({"qty_producing": 1.0})
+        mo.action_assign()
+        self.assertAlmostEqual(move.quantity, 1.0)
+        self.assertAlmostEqual(
+            sum(move.move_line_ids.mapped("quantity")), 1.0
+        )
+        before = sorted(move.move_line_ids.ids)
+        mo.action_assign()
+        self.assertEqual(sorted(move.move_line_ids.ids), before)
 
     def test_25_partial_run_forecast_badge(self):
         """Row badge and header follow run coverage, not full demand."""

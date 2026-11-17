@@ -572,41 +572,55 @@ class MrpProduction(models.Model):
         """Reserve for partial runs too (locked 2026-11-17).
 
         Core ``_action_assign`` skips picked moves, so pressing Check
-        availability after Quantity Producing silently reserves nothing
-        and Consumed keeps showing the planned (not found) quantities.
-        For a partial run with picked, non-manual, lot-free component
-        lines, rebuild the reservation capped at the run need: drop the
-        planned lines, reserve what the shelf holds, and leave the rest
-        open. Consumed then shows only what was actually found, like the
-        no-run flow (move ``quantity`` is computed from the lines, so no
-        explicit write is needed). Moves carrying lots are left untouched
-        to protect real lot selections; full runs and manual lines are
-        untouched (plain super behavior); Produce still blocks on any
-        shortfall.
+        availability after Quantity Producing silently reserves nothing;
+        and reservations made before Quantity Producing cover the full
+        demand, so Consumed keeps showing more than the run need. Partial
+        runs therefore take a fully custom path instead of core assign:
+        drop the existing lines, reserve what the shelf holds up to the
+        run need, and leave the rest open. Consumed then shows only what
+        was actually found for the run, like the no-run flow (move
+        ``quantity`` is computed from the lines, so no explicit write is
+        needed). The path is idempotent: moves already showing shelf
+        truth are left alone, so repeated presses cause no line churn.
+        Moves with done lines, manual lines or lots are left untouched to
+        protect real work and selections, as are full runs; Produce still
+        blocks on any shortfall.
 
         @return: the standard action result.
         """
-        res = super().action_assign()
-        move_model = self.env["stock.move"]
-        for mo in self.filtered(lambda m: m._matia_has_partial_run()):
-            todo = mo.move_raw_ids.filtered(
-                lambda m: m.state not in ("done", "cancel")
-                and m.picked
-                and not m.manual_consumption
-                and not move_model._matia_consume_guard_skips(m)
-                and not any(
-                    line.lot_id
-                    and line.product_uom_id.compare(line.quantity, 0.0) > 0
-                    for line in m.move_line_ids
-                )
-            )
-            if not todo:
-                continue
-            todo.write({"picked": False})
-            todo.move_line_ids.write({"picked": False})
-            todo._do_unreserve()
-            for move in todo:
-                need = move._matia_needed_run_qty()
-                if move.product_uom.compare(need, 0.0) > 0:
-                    move._action_assign(force_qty=need)
+        partial = self.filtered(lambda m: m._matia_has_partial_run())
+        rest = self - partial
+        res = super(MrpProduction, rest).action_assign() if rest else True
+        for mo in partial:
+            mo._matia_assign_partial_run()
         return res
+
+    def _matia_assign_partial_run(self):
+        """(Re)serve one partial run, capped at its need.
+
+        Drops existing component lines, then reserves shelf stock up to
+        the run need via forced assign (core assign would skip picked
+        lines or top up to the full demand). Unpicking first is required
+        because ``_do_unreserve`` skips picked moves and lines.
+
+        @return: None.
+        """
+        self.ensure_one()
+        move_model = self.env["stock.move"]
+        for move in self.move_raw_ids.filtered(
+            lambda m: m.state not in ("done", "cancel")
+            and not m.manual_consumption
+            and not any(line.state == "done" for line in m.move_line_ids)
+            and not any(line.lot_id for line in m.move_line_ids)
+            and not move_model._matia_consume_guard_skips(m)
+        ):
+            if move.product_uom.compare(
+                move.quantity, move._matia_covered_run_qty()
+            ) == 0 and not any(line.picked for line in move.move_line_ids):
+                continue
+            move.write({"picked": False})
+            move.move_line_ids.write({"picked": False})
+            move._do_unreserve()
+            need = move._matia_needed_run_qty()
+            if move.product_uom.compare(need, 0.0) > 0:
+                move._action_assign(force_qty=need)
