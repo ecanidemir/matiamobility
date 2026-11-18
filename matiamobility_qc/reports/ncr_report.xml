@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="paperformat_ncr_compact" model="report.paperformat">
         <field name="name">Matia NCR Compact A4</field>
@@ -37,7 +37,7 @@
         <div class="footer">
             <div class="row">
                 <div class="col-6 matia-foot">
-                    <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                    <span t-out="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
                 </div>
                 <div class="col-6 text-end matia-foot">
                     <span class="page"/> / <span class="topage"/>
@@ -86,7 +86,7 @@
                                 <tr><td class="matia-label">Warehouse</td><td><span t-field="doc.warehouse_id"/></td><td class="matia-label">Detection Stage</td><td><span t-field="doc.detected_at_location"/></td></tr>
                                 <tr><td class="matia-label">Source</td><td><span t-field="doc.source_type"/></td><td class="matia-label">Supplier Related</td><td><span t-field="doc.supplier_related"/></td></tr>
                                 <tr t-if="doc.vendor_id"><td class="matia-label">Vendor</td><td colspan="3"><span t-field="doc.vendor_id"/></td></tr>
-                                <tr><td class="matia-label">Requirement Categories</td><td colspan="3"><span t-if="doc.requirement_category_ids" t-esc="', '.join(doc.requirement_category_ids.mapped('display_name'))"/><span t-if="not doc.requirement_category_ids">N/A</span></td></tr>
+                                <tr><td class="matia-label">Requirement Categories</td><td colspan="3"><span t-if="doc.requirement_category_ids" t-out="', '.join(doc.requirement_category_ids.mapped('display_name'))"/><span t-if="not doc.requirement_category_ids">N/A</span></td></tr>
                                 <tr t-if="doc.plan_id"><td class="matia-label">Inspection Plan</td><td><span t-field="doc.plan_id"/></td><td class="matia-label">Plan Revision</td><td><span t-field="doc.plan_version"/></td></tr>
                             </tbody>
                         </table>
@@ -141,7 +141,7 @@
                             </colgroup>
                             <tbody>
                                 <tr><td class="matia-label">NCR Location</td><td><span t-if="doc.ncr_location_id" t-field="doc.ncr_location_id"/><span t-if="not doc.ncr_location_id">N/A</span></td></tr>
-                                <tr><td class="matia-label">Containment Actions</td><td><span t-if="doc.containment_actions" t-esc="', '.join(doc.containment_actions.mapped('display_name'))"/><span t-if="not doc.containment_actions">N/A</span></td></tr>
+                                <tr><td class="matia-label">Containment Actions</td><td><span t-if="doc.containment_actions" t-out="', '.join(doc.containment_actions.mapped('display_name'))"/><span t-if="not doc.containment_actions">N/A</span></td></tr>
                                 <tr t-if="doc.containment_actions_note"><td class="matia-label">Containment Details</td><td><span t-field="doc.containment_actions_note"/></td></tr>
                                 <tr t-if="doc.distributed_affected"><td class="matia-label">Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
                                 <tr t-if="doc.customer_notification_required"><td class="matia-label">Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>

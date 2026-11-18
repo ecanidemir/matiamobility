@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Printable TR/US stock-count sheets (Count List buttons).
          QWeb page + per-scope xlsx download.
@@ -10,7 +10,7 @@
         <html t-att-lang="sheet.get('lang', 'en')">
             <head>
                 <meta charset="utf-8"/>
-                <title><t t-esc="sheet.get('title', '')"/></title>
+                <title><t t-out="sheet.get('title', '')"/></title>
                 <style>
                     @page { size: A4 landscape; margin: 8mm; }
                     body { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; color: #111; margin: 0; padding: 8px; }
@@ -58,37 +58,37 @@
             </head>
             <body>
                 <div class="toolbar">
-                    <button class="primary" onclick="window.print()"><t t-esc="sheet.get('print_label', '')"/></button>
-                    <a id="msp-excel-btn" class="btn" t-attf-href="/matiamobility_planning/count_sheet/#{sheet.get('company', '')}/xlsx/tekrmd" t-att-data-company="sheet.get('company', '')"><t t-esc="sheet.get('excel_label', '')"/></a>
+                    <button class="primary" onclick="window.print()"><t t-out="sheet.get('print_label', '')"/></button>
+                    <a id="msp-excel-btn" class="btn" t-attf-href="/matiamobility_planning/count_sheet/#{sheet.get('company', '')}/xlsx/tekrmd" t-att-data-company="sheet.get('company', '')"><t t-out="sheet.get('excel_label', '')"/></a>
                 </div>
-                <h1><t t-esc="sheet.get('title', '')"/></h1>
-                <p class="sub"><t t-esc="sheet.get('subtitle', '')"/></p>
+                <h1><t t-out="sheet.get('title', '')"/></h1>
+                <p class="sub"><t t-out="sheet.get('subtitle', '')"/></p>
                 <div class="tabs">
-                    <button t-foreach="sheet.get('scopes', [])" t-as="s" t-attf-class="tab#{' active' if s_first else ''}" t-att-data-scope="s.get('key')" t-attf-onclick="mspShowScope('#{s.get('key')}')"><t t-esc="s.get('label')"/> (<t t-esc="s.get('count')"/>)</button>
+                    <button t-foreach="sheet.get('scopes', [])" t-as="s" t-attf-class="tab#{' active' if s_first else ''}" t-att-data-scope="s.get('key')" t-attf-onclick="mspShowScope('#{s.get('key')}')"><t t-out="s.get('label')"/> (<t t-out="s.get('count')"/>)</button>
                 </div>
                 <div t-foreach="sheet.get('lists', [])" t-as="lst">
                     <section class="msp-scope" t-attf-id="msp-scope-#{lst.get('key')}" t-att-style="'display:none;' if not lst_first else ''">
-                        <h2><t t-esc="lst.get('title', '')"/> (<t t-esc="lst.get('count')"/>)</h2>
+                        <h2><t t-out="lst.get('title', '')"/> (<t t-out="lst.get('count')"/>)</h2>
                         <table>
                             <thead>
                                 <tr>
-                                    <th><t t-esc="sheet.get('no_label', '')"/></th>
-                                    <th t-foreach="lst.get('headers', [])" t-as="h"><t t-esc="h"/></th>
+                                    <th><t t-out="sheet.get('no_label', '')"/></th>
+                                    <th t-foreach="lst.get('headers', [])" t-as="h"><t t-out="h"/></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr t-foreach="lst.get('rows', [])" t-as="r">
-                                    <td class="n"><t t-esc="r.get('no', '')"/></td>
-                                    <td class="c"><t t-esc="r.get('code', '')"/></td>
-                                    <td><t t-esc="r.get('name', '')"/></td>
-                                    <td t-if="lst.get('show_type')" class="t"><t t-esc="r.get('type_label', '')"/></td>
-                                    <td class="l"><t t-foreach="r.get('locs', [])" t-as="ln"><t t-esc="ln"/><t t-if="not ln_last"><br/></t></t></td>
-                                    <td class="q"><t t-esc="r.get('qty_text', '')"/></td>
-                                    <td class="lot"><t t-esc="r.get('lots', '')"/></td>
+                                    <td class="n"><t t-out="r.get('no', '')"/></td>
+                                    <td class="c"><t t-out="r.get('code', '')"/></td>
+                                    <td><t t-out="r.get('name', '')"/></td>
+                                    <td t-if="lst.get('show_type')" class="t"><t t-out="r.get('type_label', '')"/></td>
+                                    <td class="l"><t t-foreach="r.get('locs', [])" t-as="ln"><t t-out="ln"/><t t-if="not ln_last"><br/></t></t></td>
+                                    <td class="q"><t t-out="r.get('qty_text', '')"/></td>
+                                    <td class="lot"><t t-out="r.get('lots', '')"/></td>
                                 </tr>
                             </tbody>
                         </table>
-                        <p t-if="not lst.get('rows')" class="empty"><t t-esc="sheet.get('empty_label', '')"/></p>
+                        <p t-if="not lst.get('rows')" class="empty"><t t-out="sheet.get('empty_label', '')"/></p>
                     </section>
                 </div>
             </body>

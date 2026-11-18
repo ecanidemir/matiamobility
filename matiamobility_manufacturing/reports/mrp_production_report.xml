@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="paperformat_mo_compact" model="report.paperformat">
         <field name="name">Matia MO Compact A4</field>
@@ -31,7 +31,7 @@
         <div class="footer">
             <div class="row">
                 <div class="col-6 matia-foot">
-                    <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                    <span t-out="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
                 </div>
                 <div class="col-6 text-end matia-foot">
                     <span class="page"/> / <span class="topage"/>
@@ -99,13 +99,13 @@
                                     <td><span t-field="o.product_id"/></td>
                                     <td class="num">
                                         <t t-if="o._matia_has_partial_run()">
-                                            <span t-esc="o._matia_format_qty(o.qty_producing, o.product_uom_id)"/>
+                                            <span t-out="o._matia_format_qty(o.qty_producing, o.product_uom_id)"/>
                                             <span> / </span>
-                                            <span t-esc="o._matia_format_qty(o.product_qty, o.product_uom_id)"/>
+                                            <span t-out="o._matia_format_qty(o.product_qty, o.product_uom_id)"/>
                                             <span t-field="o.product_uom_id"/>
                                         </t>
                                         <t t-else="">
-                                            <span t-esc="o._matia_format_qty(o.product_qty, o.product_uom_id)"/>
+                                            <span t-out="o._matia_format_qty(o.product_qty, o.product_uom_id)"/>
                                             <span t-field="o.product_uom_id"/>
                                         </t>
                                     </td>
@@ -115,7 +115,7 @@
                                     </td>
                                     <td><span t-out="o._matia_header_workcenters()"/></td>
                                     <td class="num">
-                                        <span t-esc="int(round(o._matia_header_duration()))"/>
+                                        <span t-out="int(round(o._matia_header_duration()))"/>
                                     </td>
                                 </tr>
                             </tbody>
@@ -152,13 +152,13 @@
                                         </td>
                                         <td class="num">
                                             <t t-if="move.product_uom.compare(res_qty, 0.0) > 0">
-                                                <span t-esc="o._matia_format_qty(res_qty, move.product_uom)"/>
+                                                <span t-out="o._matia_format_qty(res_qty, move.product_uom)"/>
                                                 <span t-field="move.product_uom"/>
                                             </t>
                                         </td>
                                         <td class="num">
                                             <t t-if="move.product_uom.compare(open_qty, 0.0) > 0">
-                                                <span t-esc="o._matia_format_qty(open_qty, move.product_uom)"/>
+                                                <span t-out="o._matia_format_qty(open_qty, move.product_uom)"/>
                                                 <span t-field="move.product_uom"/>
                                             </t>
                                         </td>

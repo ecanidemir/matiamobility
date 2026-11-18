@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <menuitem id="menu_qc_root" name="Quality" groups="matiamobility_qc.group_ncr_user" web_icon="matiamobility_qc,static/description/icon.png" sequence="90"/>
     <menuitem id="menu_qc_check_list" name="Inspection Checks" parent="menu_qc_root" action="action_qc_check" sequence="10" groups="matiamobility_qc.group_ncr_user"/>

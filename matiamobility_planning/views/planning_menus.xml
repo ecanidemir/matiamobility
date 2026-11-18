@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Single app, three dashboards (same as the 15 module), visible to ALL
          internal users. Price edits stay open to all users by design

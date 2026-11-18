@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Plan list/form -->
     <record id="view_qc_plan_list" model="ir.ui.view">

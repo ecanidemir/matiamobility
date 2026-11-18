@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Putaway check: list server action on stock.putaway.rule.
          Core ships only an editable list + search for this model, so the

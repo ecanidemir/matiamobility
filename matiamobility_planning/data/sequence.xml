@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo noupdate="0">
     <!-- Plan numbers: shared across companies (origin ties RFQs/MOs).
          Missing sequence -> plans fall back to 'MPP' and collide in

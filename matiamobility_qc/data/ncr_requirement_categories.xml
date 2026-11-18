@@ -1,30 +1,30 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <data noupdate="0">
         <record id="reqcat_visual" model="matiamobility.ncr.requirement.category">
             <field name="name">Visual</field>
             <field name="code">visual</field>
-            <field name="sequence">10</field>
+            <field name="sequence" eval="10" />
         </record>
         <record id="reqcat_dimensional" model="matiamobility.ncr.requirement.category">
             <field name="name">Dimensional</field>
             <field name="code">dimensional</field>
-            <field name="sequence">20</field>
+            <field name="sequence" eval="20" />
         </record>
         <record id="reqcat_functional" model="matiamobility.ncr.requirement.category">
             <field name="name">Functional</field>
             <field name="code">functional</field>
-            <field name="sequence">30</field>
+            <field name="sequence" eval="30" />
         </record>
         <record id="reqcat_documentation" model="matiamobility.ncr.requirement.category">
             <field name="name">Documentation</field>
             <field name="code">documentation</field>
-            <field name="sequence">40</field>
+            <field name="sequence" eval="40" />
         </record>
         <record id="reqcat_off_drawing" model="matiamobility.ncr.requirement.category">
             <field name="name">Off-Drawing</field>
             <field name="code">off_drawing</field>
-            <field name="sequence">50</field>
+            <field name="sequence" eval="50" />
         </record>
     </data>
 </odoo>

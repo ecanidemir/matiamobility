@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Missing putaway: global scan, no selection needed.
          Rule-less products have no row on the putaway screen, so this runs
