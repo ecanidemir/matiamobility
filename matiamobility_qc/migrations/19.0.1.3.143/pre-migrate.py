@@ -28,7 +28,7 @@ def migrate(cr, version):
     cr.execute(
         """
         DELETE FROM rule_group_rel
-        WHERE rule_id IN (
+        WHERE rule_group_id IN (  -- live column is rule_group_id, not rule_id
             SELECT res_id FROM ir_model_data
             WHERE module = 'matiamobility_qc'
               AND model = 'ir.rule'
