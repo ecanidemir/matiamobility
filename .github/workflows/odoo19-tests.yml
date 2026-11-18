@@ -57,10 +57,8 @@ jobs:
           PGUSER: odoo
           PGPASSWORD: odoo
         run: |
-          mkdir -p "$HOME/addons"
-          ln -s "$GITHUB_WORKSPACE" "$HOME/addons/matiamobility"
           "$HOME/odoo/odoo-bin" \
-            --addons-path "$HOME/odoo/addons,$HOME/addons" \
+            --addons-path "$HOME/odoo/addons,$GITHUB_WORKSPACE" \
             --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
             -d ci_matiamobility \
             -i matiamobility_base,matiamobility_qc,matiamobility_manufacturing,matiamobility_inventory,matiamobility_purchase,matiamobility_intercompany \
@@ -115,10 +113,8 @@ jobs:
           PGUSER: odoo
           PGPASSWORD: odoo
         run: |
-          mkdir -p "$HOME/addons"
-          ln -s "$GITHUB_WORKSPACE" "$HOME/addons/matiamobility"
           "$HOME/odoo/odoo-bin" \
-            --addons-path "$HOME/odoo/addons,$HOME/addons" \
+            --addons-path "$HOME/odoo/addons,$GITHUB_WORKSPACE" \
             --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
             -d ci_planning \
             -i matiamobility_planning \
