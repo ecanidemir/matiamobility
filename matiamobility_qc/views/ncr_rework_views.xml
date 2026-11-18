@@ -41,20 +41,20 @@
                             <field name="product_id"/>
                             <field name="product_uom_qty"/>
                             <field name="uom_id"/>
-                            <field name="lot_id"/>
-                            <field name="operator_id" readonly="state not in ('open', 'in_progress')"/>
-                            <field name="labor_hours" readonly="state not in ('open', 'in_progress')"/>
+                            <field name="lot_id" invisible="not lot_id"/>
+                            <field name="operator_id" readonly="state not in ('open', 'in_progress')" invisible="not operator_id and state not in ('open', 'in_progress')"/>
+                            <field name="labor_hours" readonly="state not in ('open', 'in_progress')" invisible="not labor_hours and state not in ('open', 'in_progress')"/>
                         </group>
                     </group>
-                    <label for="work_note"/>
-                    <field name="work_note" nolabel="1" placeholder="What was done: ... / Result: ..." readonly="state not in ('open', 'in_progress')"/>
+                    <label for="work_note" invisible="not work_note and state not in ('open', 'in_progress')"/>
+                    <field name="work_note" nolabel="1" placeholder="What was done: ... / Result: ..." readonly="state not in ('open', 'in_progress')" invisible="not work_note and state not in ('open', 'in_progress')"/>
                     <separator string="Bill of Materials" invisible="not bom_name"/>
-                    <p class="text-muted" invisible="not bom_name">Structure list only; stock always leaves the job company.</p>
+                    <p class="text-muted" invisible="not bom_name or state in ('done', 'cancelled')">Structure list only; stock always leaves the job company.</p>
                     <field name="bom_name" readonly="1" invisible="not bom_name"/>
                     <field name="bom_lines_html" readonly="1" nolabel="1" invisible="not bom_name"/>
                     <field name="bom_product_ids" invisible="1"/>
                     <separator string="Consumed Parts" invisible="not bom_name"/>
-                    <p class="text-muted" invisible="not bom_name">New components taken from stock; executed when the job finishes. Use Add Consumed Part to record what happens to the replaced part.</p>
+                    <p class="text-muted" invisible="not bom_name or state in ('done', 'cancelled')">New components taken from stock; executed when the job finishes. Use Add Consumed Part to record what happens to the replaced part.</p>
                     <button name="action_open_consume" string="Add Consumed Part" type="object" invisible="state not in ('open', 'in_progress') or not bom_name"/>
                     <field name="consumption_ids" readonly="state not in ('open', 'in_progress')" invisible="not bom_name">
                         <list string="Consumed Parts" editable="bottom" create="0">
@@ -63,8 +63,8 @@
                             <field name="uom_id"/>
                             <field name="lot_id"/>
                             <field name="source_location_id"/>
-                            <field name="removed_product_id" optional="show"/>
-                            <field name="child_ncr_id" readonly="1" optional="show"/>
+                            <field name="removed_product_id" optional="hide"/>
+                            <field name="child_ncr_id" readonly="1" optional="hide"/>
                             <field name="move_id" readonly="1" optional="hide"/>
                         </list>
                     </field>
