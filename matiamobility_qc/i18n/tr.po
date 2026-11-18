@@ -409,6 +409,13 @@ msgid "Cancelled before segregation; no stock to move back."
 msgstr "Ayırmadan önce iptal edildi; geri alınacak stok yok."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Cannot open an NCR from a cancelled manufacturing order."
+msgstr "İptal edilmiş bir üretim emrinden NCR açılamaz."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__check_id
 msgid "Check"
 msgstr "Kontrol"
@@ -477,11 +484,6 @@ msgstr "Kapanış & İzlenebilirlik"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__company_id
 msgid "Company"
 msgstr "Şirket"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_wizard__mo_scope__component
-msgid "Components (Consumption)"
-msgstr "Bileşenler (Tüketim)"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -827,11 +829,6 @@ msgstr "Final Kontrol"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
 msgid "Finish Check"
 msgstr "Kontrolü Bitir"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_wizard__mo_scope__finished
-msgid "Finished Product (Receipt)"
-msgstr "Mamul (Girdi)"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -1229,16 +1226,6 @@ msgid "Linked Manufacturing Order"
 msgstr "Bağlı Üretim Emri"
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
-msgid "Load Components"
-msgstr "Bileşenleri Yükle"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
-msgid "Load Finished Product"
-msgstr "Mamulü Yükle"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__source_location_id
 msgid "Location the quantity was segregated from."
 msgstr "Miktarın alındığı lokasyon."
@@ -1312,6 +1299,22 @@ msgid "Reservations freed automatically to cover the NCR quantity: %(docs)s."
 msgstr "NCR miktarını karşılamak için rezervasyonlar otomatik çözüldü: %(docs)s."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__lot_prefilled
+msgid "Lot Prefilled"
+msgstr "Hazır Lot"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard_line__lot_prefilled
+msgid "Lot comes from the source move line; the cell stays read-only. Reopen the wizard to correct it."
+msgstr "Lot, kaynak hareket satırından gelir; hücre salt okunur kalır. Düzeltmek için sihirbazı kapatıp yeniden açın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Lot is prefilled from the manufacturing order line; reopen the wizard to correct it."
+msgstr "Lot, üretim emri satırından hazır geldi; düzeltmek için sihirbazı kapatıp yeniden açın."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__lot_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__lot_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__lot_id
@@ -1335,11 +1338,6 @@ msgstr "Takipli %(product)s ürünü için lot/seri zorunlu."
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__risk_level__low
 msgid "Low"
 msgstr "Düşük"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__mo_scope
-msgid "Manufacturing Order Content"
-msgstr "Üretim Emri İçeriği"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__severity__major
@@ -2510,11 +2508,6 @@ msgstr ""
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__containment_actions
 msgid "What was done to prevent further distribution or use."
 msgstr "Dağıtımı/kullanımı önlemek için yapılanlar."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__mo_scope
-msgid "Which manufacturing order lines to load."
-msgstr "Hangi üretim emri satırlarının yükleneceği."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__wizard_id

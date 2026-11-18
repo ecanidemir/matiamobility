@@ -13,13 +13,8 @@
                     <field name="warehouse_id"/>
                     <field name="source_location_id" domain="[('id', 'in', available_source_location_ids)]"/>
                     <field name="vendor_id"/>
-                    <field name="mo_scope" invisible="source_type != 'production'"/>
                     <field name="available_product_ids" invisible="1"/>
                     <field name="available_source_location_ids" invisible="1"/>
-                </group>
-                <group invisible="source_type != 'production'">
-                    <button name="action_load_finished" string="Load Finished Product" type="object"/>
-                    <button name="action_load_components" string="Load Components" type="object"/>
                 </group>
                 <separator string="Batches to Segregate"/>
                 <group>
@@ -35,8 +30,9 @@
                         <field name="available_qty" readonly="1"/>
                         <field name="onhand_qty" readonly="1"/>
                         <field name="uom_id" readonly="1" force_save="1"/>
-                        <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
+                        <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}" readonly="lot_prefilled" force_save="1"/>
                         <field name="available_lot_ids" column_invisible="1"/>
+                        <field name="lot_prefilled" column_invisible="1"/>
                     </list>
                 </field>
                 <footer>

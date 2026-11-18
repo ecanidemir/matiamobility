@@ -3,6 +3,7 @@
 """Open an NCR from a manufacturing order."""
 
 from odoo import _, models
+from odoo.exceptions import UserError
 
 
 class MrpProduction(models.Model):
@@ -13,9 +14,20 @@ class MrpProduction(models.Model):
     def action_open_ncr(self):
         """Open the NCR wizard prefilled from this order.
 
+        The button is hidden on cancelled orders; the guard below
+        closes the RPC remainder with a concrete message.
+
         :return: wizard window action.
+        :raises UserError: on a cancelled manufacturing order.
         """
         self.ensure_one()
+        if self.state == "cancel":
+            raise UserError(
+                _(
+                    "Cannot open an NCR from a cancelled manufacturing "
+                    "order."
+                )
+            )
         return {
             "type": "ir.actions.act_window",
             "name": _("Open NCR"),

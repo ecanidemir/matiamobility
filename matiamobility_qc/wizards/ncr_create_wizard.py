@@ -58,6 +58,13 @@ class NcrCreateWizardLine(models.TransientModel):
         comodel_name="stock.lot",
         domain="[('product_id', '=', product_id)]",
     )
+    lot_prefilled = fields.Boolean(
+        string="Lot Prefilled",
+        default=False,
+        readonly=True,
+        help="Lot comes from the source move line; the cell stays "
+        "read-only. Reopen the wizard to correct it.",
+    )
     available_lot_ids = fields.Many2many(
         string="Available Lots",
         comodel_name="stock.lot",
@@ -181,6 +188,9 @@ class NcrCreateWizardLine(models.TransientModel):
             if line.product_id:
                 line.uom_id = line.product_id.uom_id
                 line.lot_id = False
+                # A new product means a new choice: the old prefill lock
+                # must not keep the cleared cell read-only.
+                line.lot_prefilled = False
 
 
 class NcrCreateWizard(models.TransientModel):
@@ -209,15 +219,6 @@ class NcrCreateWizard(models.TransientModel):
         string="Source Manufacturing Order",
         comodel_name="mrp.production",
         readonly=True,
-    )
-    mo_scope = fields.Selection(
-        string="Manufacturing Order Content",
-        selection=[
-            ("finished", "Finished Product (Receipt)"),
-            ("component", "Components (Consumption)"),
-        ],
-        default="finished",
-        help="Which manufacturing order lines to load.",
     )
     warehouse_id = fields.Many2one(
         string="Warehouse",
@@ -326,7 +327,7 @@ class NcrCreateWizard(models.TransientModel):
         if source_type == "picking":
             self._default_from_picking(defaults)
         elif source_type == "production":
-            self._default_from_production(defaults, scope="finished")
+            self._default_from_production(defaults)
         else:
             self._default_standalone(defaults)
         if explicit_lines:
@@ -454,15 +455,23 @@ class NcrCreateWizard(models.TransientModel):
         if lines:
             defaults["line_ids"] = lines
 
-    def _default_from_production(self, defaults, scope):
-        """Prefill from the manufacturing order (finished or components).
+    def _default_from_production(self, defaults):
+        """Prefill from the manufacturing order (scope follows MO state).
 
-        Quantities start at zero; the user types only the suspect
-        quantity per batch (product and unit come prefilled). The source
-        follows the actual move line shelves, same rule as transfers.
+        Draft and confirmed orders load components; in-progress orders
+        load only the not-yet-consumed component moves (done and
+        cancelled moves left the shelf or never will); to-close and done
+        orders load the finished product, byproducts included (they live
+        inside ``move_finished_ids``). Cancelled orders cannot open the
+        wizard at all. Quantities start at zero; the user types only the
+        suspect quantity per batch (product, lot, and unit come
+        prefilled). The source follows the actual move line shelves,
+        same rule as transfers. Each move becomes one row per move line
+        ((product, lot, unit) split); moves without usable lines fall
+        back to one row per move.
 
         :param defaults: defaults dict being built (updated in place).
-        :param scope: 'finished' or 'component'.
+        :raises UserError: on a cancelled manufacturing order.
         """
         production = self.env["mrp.production"].browse(
             defaults.get("production_id")
@@ -470,26 +479,71 @@ class NcrCreateWizard(models.TransientModel):
         )
         if not production.exists():
             return
+        if production.state == "cancel":
+            raise UserError(
+                _(
+                    "Cannot open an NCR from a cancelled manufacturing "
+                    "order."
+                )
+            )
         defaults["production_id"] = production.id
         defaults["warehouse_id"] = production.picking_type_id.warehouse_id.id
-        if scope == "component":
-            moves = production.move_raw_ids
-            fallback = production.location_src_id.id
-            line_locs = moves.move_line_ids.mapped("location_id")
-            if not line_locs:
-                line_locs = moves.mapped("location_id")
-        else:
-            moves = production.move_finished_ids
+        if production.state in ("to_close", "done"):
+            moves = production.move_finished_ids.filtered(
+                lambda move: move.state != "cancel"
+            )
             fallback = production.location_dest_id.id
             line_locs = moves.move_line_ids.mapped("location_dest_id")
             if not line_locs:
                 line_locs = moves.mapped("location_dest_id")
+        else:
+            moves = production.move_raw_ids.filtered(
+                lambda move: move.state not in ("done", "cancel")
+            )
+            fallback = production.location_src_id.id
+            line_locs = moves.move_line_ids.mapped("location_id")
+            if not line_locs:
+                line_locs = moves.mapped("location_id")
         defaults["source_location_id"] = (
             self._most_common_location_id(line_locs) or fallback
         )
         lines = []
         for move in moves:
-            lines.append(
+            lines.extend(self._mo_move_wizard_lines(move))
+        if lines:
+            defaults["line_ids"] = lines
+
+    @api.model
+    def _mo_move_wizard_lines(self, move):
+        """Build wizard rows for one MO move (one row per move line).
+
+        A move line carries the real lot and unit, so each usable line
+        becomes its own row with the lot locked. Moves without usable
+        lines (before reservation) fall back to one row per move.
+
+        :param move: stock.move record (single).
+        :return: list of (0, 0, values) commands.
+        """
+        rows = []
+        for move_line in move.move_line_ids:
+            if not move_line.product_id or not move_line.quantity:
+                continue
+            rows.append(
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": move_line.product_id.id,
+                        "product_uom_qty": 0.0,
+                        "full_qty": move_line.quantity,
+                        "uom_id": move_line.product_uom_id.id,
+                        "lot_id": move_line.lot_id.id or False,
+                        "lot_prefilled": bool(move_line.lot_id),
+                    },
+                )
+            )
+        if not rows:
+            rows.append(
                 (
                     0,
                     0,
@@ -501,8 +555,7 @@ class NcrCreateWizard(models.TransientModel):
                     },
                 )
             )
-        if lines:
-            defaults["line_ids"] = lines
+        return rows
 
     def _default_standalone(self, defaults):
         """Default warehouse/source for a standalone NCR.
@@ -534,34 +587,6 @@ class NcrCreateWizard(models.TransientModel):
             "view_mode": "form",
             "target": "new",
         }
-
-    def action_load_finished(self):
-        """Reload wizard lines from the MO finished product.
-
-        :return: action reopening this wizard.
-        """
-        self.ensure_one()
-        defaults = {}
-        self._default_from_production(defaults, scope="finished")
-        self.mo_scope = "finished"
-        if defaults.get("source_location_id"):
-            self.source_location_id = defaults["source_location_id"]
-        self.line_ids = [(5, 0, 0)] + defaults.get("line_ids", [])
-        return self._reopen()
-
-    def action_load_components(self):
-        """Reload wizard lines from the MO components.
-
-        :return: action reopening this wizard.
-        """
-        self.ensure_one()
-        defaults = {}
-        self._default_from_production(defaults, scope="component")
-        self.mo_scope = "component"
-        if defaults.get("source_location_id"):
-            self.source_location_id = defaults["source_location_id"]
-        self.line_ids = [(5, 0, 0)] + defaults.get("line_ids", [])
-        return self._reopen()
 
     def action_fill_all(self):
         """Set every row quantity to its prefilled full value.
@@ -792,6 +817,13 @@ class NcrCreateWizard(models.TransientModel):
                         "Lot %(lot)s does not belong to product %(product)s.",
                         lot=line.lot_id.display_name,
                         product=line.product_id.display_name,
+                    )
+                )
+            if line.lot_prefilled and not line.lot_id:
+                raise UserError(
+                    _(
+                        "Lot is prefilled from the manufacturing order "
+                        "line; reopen the wizard to correct it."
                     )
                 )
             domain = [
