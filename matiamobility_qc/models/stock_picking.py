@@ -4,7 +4,7 @@
 
 import logging
 
-from odoo import _, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -14,6 +14,14 @@ class StockPicking(models.Model):
     """Add the NCR button to stock transfers and refresh linked NCRs."""
 
     _inherit = "stock.picking"
+
+    x_has_qc_plan = fields.Boolean(
+        string="Has QC Plan",
+        compute="_compute_x_has_qc_plan",
+        store=False,
+        help="Whether the product template has an active inspection plan. "
+        "Technical view aid for the QC button; never stored.",
+    )
 
     def action_open_ncr(self):
         """Open the NCR wizard prefilled from this transfer.
@@ -36,6 +44,9 @@ class StockPicking(models.Model):
     def action_open_qc_checks(self):
         """Open the inspection checks of this transfer (create from list).
 
+        The button is hidden when no line has an active plan; the check
+        guards stay the enforcing fallback for direct RPC creates.
+
         :return: checks list action with creation defaults.
         """
         self.ensure_one()
@@ -50,6 +61,30 @@ class StockPicking(models.Model):
                 "default_picking_id": self.id,
             },
         }
+
+    @api.depends("move_ids.product_id", "move_line_ids.product_id")
+    def _compute_x_has_qc_plan(self):
+        """Flag transfers with at least one planned product line.
+
+        The QC button shows when any move or move line product has an
+        active plan; hiding is display-only, the check guards stay the
+        enforcing fallback.
+
+        :return: None (writes computed fields).
+        """
+        plan_model = self.env["matiamobility.qc.plan"].sudo()
+        for picking in self:
+            templates = (
+                picking.move_ids.mapped("product_id.product_tmpl_id")
+                | picking.move_line_ids.mapped("product_id.product_tmpl_id")
+            )
+            picking.x_has_qc_plan = bool(
+                templates
+                and plan_model.search(
+                    [("product_tmpl_id", "in", templates.ids), ("active", "=", True)],
+                    limit=1,
+                )
+            )
 
     def _action_done(self):
         """Refresh linked NCRs after validation.

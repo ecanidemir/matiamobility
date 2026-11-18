@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Open an NCR from a manufacturing order."""
 
-from odoo import _, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -10,6 +10,14 @@ class MrpProduction(models.Model):
     """Add the NCR button to manufacturing orders."""
 
     _inherit = "mrp.production"
+
+    x_has_qc_plan = fields.Boolean(
+        string="Has QC Plan",
+        compute="_compute_x_has_qc_plan",
+        store=False,
+        help="Whether the product template has an active inspection plan. "
+        "Technical view aid for the QC button; never stored.",
+    )
 
     def action_open_ncr(self):
         """Open the NCR wizard prefilled from this order.
@@ -43,6 +51,9 @@ class MrpProduction(models.Model):
     def action_open_qc_check(self):
         """Open the inspection check of this order (create if missing).
 
+        The button is hidden without an active plan; the guard below
+        closes the RPC remainder with a concrete message.
+
         :return: check form action.
         """
         self.ensure_one()
@@ -68,3 +79,23 @@ class MrpProduction(models.Model):
             "res_id": check.id,
             "view_mode": "form",
         }
+
+    @api.depends("product_id", "product_tmpl_id")
+    def _compute_x_has_qc_plan(self):
+        """Flag orders whose template has an active inspection plan.
+
+        The QC button shows only when a plan exists; hiding is
+        display-only, the check guards stay the enforcing fallback.
+
+        :return: None (writes computed fields).
+        """
+        plan_model = self.env["matiamobility.qc.plan"].sudo()
+        for order in self:
+            template = order.product_tmpl_id or order.product_id.product_tmpl_id
+            order.x_has_qc_plan = bool(
+                template
+                and plan_model.search(
+                    [("product_tmpl_id", "=", template.id), ("active", "=", True)],
+                    limit=1,
+                )
+            )

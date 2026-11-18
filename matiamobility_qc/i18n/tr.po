@@ -4874,6 +4874,18 @@ msgid "Whether this NCR holds more than one unit in total and can be split by de
 msgstr "Bu NCR'nin toplamda birden fazla birim içerip karara göre bölünebilirliği. Teknik görünüm desteği; saklanmaz."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_has_qc_plan
+#: model:ir.model.fields,field_description:matiamobility_qc.field_stock_picking__x_has_qc_plan
+msgid "Has QC Plan"
+msgstr "QC Planı Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_has_qc_plan
+#: model:ir.model.fields,help:matiamobility_qc.field_stock_picking__x_has_qc_plan
+msgid "Whether the product template has an active inspection plan. Technical view aid for the QC button; never stored."
+msgstr "Ürün şablonunun aktif kontrol planı olup olmadığı. QC düğmesi için teknik görünüm desteği; saklanmaz."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_product_label
 msgid "Single product of this NCR as code and name; lots stay on the batch lines."
 msgstr "Bu NCR'nin tek ürünü, kod ve ad olarak; lotlar parti satırlarında kalır."
