@@ -29,6 +29,7 @@ prosedür ve pin tablosu `docs/thirdparty.md`'de. Kaynak yoksa ihtiyaç
 - **Memory ritüeli:** hata ayıklamadan önce `search_memories` + `.agents/memory/HOT.md`;
   her düzeltilen hatayı `log_error` ile kaydet (secret asla).
 - **Discovery:** her seans `docs/discovery.md` oku; kalıcı bulguyu sona ekle.
+  Eski kayıtlar `docs/discovery/archive-<tarih aralığı>.md` altında (append-only); güncel dosya son 15 bölümü tutar.
 - **Yıkıcı işlem öncesi onay:** veri silme, toplu update, canlı write.
 - **Çift dil (EN + TR) — DEĞİŞMEZ KURAL:** kullanıcının ekranda gördüğü HER metin
   (buton, alan etiketi, `help`, wizard, hata/uyarı, chatter, bildirim, menü, rapor,
