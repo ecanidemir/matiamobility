@@ -5,8 +5,18 @@
 > Kaynak proje (Odoo 15 arşiv + export): `C:\work\20-projects\odoo\matia`
 > Göç planı: `../matia/plans/odoo19_migration.md`
 
-## Server (CloudPepper, 2026-11-04)
+## Kalite kapıları (otomatik)
 
+| Kapı | Nerede | Ne yapar |
+| --- | --- | --- |
+| i18n | pre-commit + CI | `scripts/lint_i18n.py --strict`: kaynak İngilizce, `i18n/tr.po` Türkçe tam |
+| Manifest bump | pre-commit | `scripts/check_manifest_bump.py`: `models/` değişip `__manifest__.py` version aynı kalırsa commit durur (`SKIP_MANIFEST_BUMP=1` acil kaçış) |
+| Convention testi | CI | `matiamobility_base/tests/test_conventions.py`: `<tree>`, `attrs=`, `states=`, gerçek `_sql_constraints`, `tr.po` varlığı |
+| Testler | CI | Odoo 19 + PostgreSQL 16, `--test-tags /matiamobility_base,/matiamobility_qc,/matiamobility_manufacturing`; `planning` ayrı job |
+
+CI: `.github/workflows/odoo19-tests.yml` — `push` (`main`, `qc-*`), PR ve manuel tetikleme.
+
+## Server (CloudPepper, 2026-11-04)
 - IP: 199.247.4.124 (fra), Debian 13, sistem Python 3.13.5
 - Site: `matia.cloudpepper.site` (CloudPepper site adı; proje klasörü `matiamobility`)
 - SSH: `ssh -i .ssh\id_ed25519 root@199.247.4.124` (repo kökünden; key ACL kilitli, `.env`'de `SSH_*` ile aynı)
