@@ -19,6 +19,15 @@ Göç planı: `../matia/plans/odoo19_migration.md`
 prosedür ve pin tablosu `docs/thirdparty.md`'de. Kaynak yoksa ihtiyaç
 `matiamobility_*` yazılır. Projetgrup kapsam dışı (karar saklı). Auto-toggle'lar OFF.
 
+## Otomatik akis secimi (komut adi hatirlamak yok)
+
+Kullanici "yeni modul", "ozellik ekle", "modulumuze ekle", "alan/wizard ekle" gibi bir istek verdiginde
+komut adi bekleme; `modul-gelistirme` skill'ini yukle ve uygula:
+- **Yeni modul** -> `.opencode/commands/new-module.md` kurallariyla iskelet.
+- **Mevcut modul** -> plan + `odoo_19` MCP `fields_get` dogrulamasi + degisiklik.
+- Kapilar: `python scripts/lint_i18n.py --strict`, `python scripts/check_manifest_bump.py` (schema degisikliginde),
+  ilgili testler. Deploy kullaniciya aittir (CloudPepper "Update now" + Apps Upgrade).
+
 ## Critical Workflow
 
 - **Infra-as-code:** tüm temel ayar `matiamobility_base` modülünde, `noupdate="0"`.
@@ -29,6 +38,7 @@ prosedür ve pin tablosu `docs/thirdparty.md`'de. Kaynak yoksa ihtiyaç
 - **Memory ritüeli:** hata ayıklamadan önce `search_memories` + `.agents/memory/HOT.md`;
   her düzeltilen hatayı `log_error` ile kaydet (secret asla).
 - **Discovery:** her seans `docs/discovery.md` oku; kalıcı bulguyu sona ekle.
+  Eski kayıtlar `docs/discovery/archive-<tarih aralığı>.md` altında (append-only); güncel dosya son 15 bölümü tutar.
 - **Yıkıcı işlem öncesi onay:** veri silme, toplu update, canlı write.
 - **Çift dil (EN + TR) — DEĞİŞMEZ KURAL:** kullanıcının ekranda gördüğü HER metin
   (buton, alan etiketi, `help`, wizard, hata/uyarı, chatter, bildirim, menü, rapor,
