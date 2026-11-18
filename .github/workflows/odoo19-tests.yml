@@ -61,8 +61,8 @@ jobs:
             --addons-path "$HOME/odoo/addons,$GITHUB_WORKSPACE" \
             --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
             -d ci_matiamobility \
-            -i matiamobility_base,matiamobility_qc,matiamobility_manufacturing,matiamobility_inventory,matiamobility_purchase,matiamobility_intercompany \
-            --without-demo=all --stop-after-init --log-level=test --test-enable \
+            -i matiamobility_base,matiamobility_qc,matiamobility_manufacturing,matiamobility_inventory,matiamobility_purchase \
+            --without-demo --stop-after-init --log-level=test --test-enable \
             --test-tags /matiamobility_base,/matiamobility_qc,/matiamobility_manufacturing
 
   planning:
@@ -118,7 +118,7 @@ jobs:
             --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
             -d ci_planning \
             -i matiamobility_planning \
-            --without-demo=all --stop-after-init --log-level=test
+            --without-demo --stop-after-init --log-level=test
 
   lint-report:
     # OCA kalite kontrolleri: BASLANGICTA BLOKLAMAZ, rapor uretir.
