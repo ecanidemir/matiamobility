@@ -1185,6 +1185,13 @@ msgstr "Satır miktarı pozitif olmalı."
 
 #. module: matiamobility_qc
 #. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+#: model:ir.model.constraint,message:matiamobility_qc.constraint_matiamobility_ncr_rework_line_qty_positive
+msgid "Line quantity cannot be negative."
+msgstr "Satır miktarı negatif olamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "Lines can only be deleted while the NCR is a draft."
 msgstr "Satırlar yalnız NCR taslakken silinebilir."
@@ -2729,8 +2736,8 @@ msgstr "Tamir Tipi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__rework_type
-msgid "Derived automatically from the consumed parts below: with material when at least one consumed part is recorded, without material otherwise."
-msgstr "Aşağıdaki harcanan parçalardan otomatik türetilir: en az bir harcanan parça varsa malzemeli, yoksa malzemesiz."
+msgid "Derived automatically from the consumed parts below: with material when at least one line carries a positive quantity, without material otherwise."
+msgstr "Aşağıdaki harcanan parçalardan otomatik türetilir: en az bir satır pozitif miktar taşıyorsa malzemeli, yoksa malzemesiz."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_rework__rework_type__no_material
@@ -3706,8 +3713,8 @@ msgstr "Taslak %(ncr)s kaydını yalnızca raporlayan veya yönetici değiştire
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Repair jobs created: %s"
-msgstr "Açılan tamir işleri: %s"
+msgid "Repair jobs created: %(jobs)s (consumption prefilled from BOM; later BOM changes do not affect jobs)"
+msgstr "Açılan tamir işleri: %(jobs)s (tüketim BOM'dan hazır kuruldu; sonraki BOM değişiklikleri işleri etkilemez)"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -4281,8 +4288,8 @@ msgstr "Yok — parça üst NCR içinde izlenir"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "One row per BOM row: pick the row, enter the changed quantity and the consumed lot, then record what happens to the replaced part. Executed when the job finishes. Use Add Consumed Part for guided entry."
-msgstr "Ürün ağacı satırı başına bir satır: satırı seçin, değişen miktarı ve tüketilen lotu girin, sonra değiştirilen parçaya ne olacağını kaydedin. İş bitince yürütülür. Yönlendirmeli giriş için Harcanan Parça Ekle'yi kullanın."
+msgid "One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Executed when the job finishes. Delete rows that need no material."
+msgstr "Ürün ağacı satırı başına bir satır: değişen miktarı ve tüketilen lotu girin, sonra değiştirilen parçaya ne olacağını kaydedin. İş bitince yürütülür. Malzeme gerekmeyen satırları silin."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -5356,7 +5363,6 @@ msgid "Bill of materials of the repaired product as plain text (name and owning 
 msgstr "Tamir edilen ürünün ürün ağacı, düz metin olarak (ad ve sahibi şirket). Ağaç yalnız yapı listesidir; stok her zaman işin şirketinden çıkar."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__bom_lines_html
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__bom_line_ids
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__bom_line_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
@@ -5364,9 +5370,9 @@ msgid "BOM Lines"
 msgstr "Ürün Ağacı Satırları"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__bom_lines_html
-msgid "First-level components of the bill of materials above (reference only; consumed quantities are entered by hand)."
-msgstr "Yukarıdaki ürün ağacının birinci-seviye bileşenleri (yalnız bilgi; harcanan miktarlar elle girilir)."
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__bom_qty
+msgid "BOM Quantity"
+msgstr "BOM Miktarı"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -5407,11 +5413,6 @@ msgstr "%(product)s ürünü %(job)s tamir işinin %(bom)s ürün ağacında yok
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 msgid "Bill of Materials"
 msgstr "Ürün Ağacı"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "Structure list only; stock always leaves the job company."
-msgstr "Yalnız yapı listesi; stok her zaman işin şirketinden çıkar."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -5795,6 +5796,12 @@ msgstr "%(job)s işinin her harcanan parçası için ürün ağacı satırı zor
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Changed quantity must be positive for every consumed part of %(job)s: enter the consumed amount."
 msgstr "%(job)s işinin her harcanan parçası için değişen miktar pozitif olmalı: harcanan miktarı girin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Zero-quantity row of %(job)s carries removed-part data: enter a changed quantity or clear the removed part."
+msgstr "%(job)s işinin sıfır miktarlı satırında çıkan parça bilgisi var: değişen miktar girin ya da çıkan parçayı temizleyin."
 
 #. module: matiamobility_qc
 #. odoo-python
