@@ -1,54 +1,130 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="paperformat_ncr_compact" model="report.paperformat">
+        <field name="name">Matia NCR Compact A4</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">10</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_spacing">5</field>
+    </record>
+
     <record id="action_report_ncr" model="ir.actions.report">
         <field name="name">NCR Form</field>
         <field name="model">matiamobility.ncr</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">matiamobility_qc.report_ncr</field>
         <field name="print_report_name">'NCR-%s' % object.name</field>
-        <!-- Without a binding the report never shows up in the form's
-             Print menu, so users cannot reach the PDF at all. -->
+        <!-- Binding keeps the report in the form's Print menu; the form
+             header also carries a one-click Print button (same action). -->
         <field name="binding_model_id" ref="model_matiamobility_ncr"/>
         <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_ncr_compact"/>
     </record>
+
+    <!-- Compact internal layout (MO compact pattern): the company block
+         lives in the article flow so it prints ONCE on the first page.
+         The wkhtmltopdf header stays empty (never repeated); the footer
+         carries timestamp + page numbers on every page. -->
+    <template id="internal_layout_ncr_compact">
+        <t t-if="not o" t-set="o" t-value="doc"/>
+        <div class="header"/>
+        <div class="article" t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id" t-att-data-oe-lang="o and o.env.context.get('lang')">
+          <t t-out="0"/>
+        </div>
+        <div class="footer">
+            <div class="row">
+                <div class="col-6 matia-foot">
+                    <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                </div>
+                <div class="col-6 text-end matia-foot">
+                    <span class="page"/> / <span class="topage"/>
+                </div>
+            </div>
+        </div>
+    </template>
 
     <template id="report_ncr">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="doc">
-                <t t-call="web.external_layout">
-                    <div class="page">
+                <t t-call="matiamobility_qc.internal_layout_ncr_compact">
+                    <div class="page matia-ncr">
+                        <style>
+                            .matia-ncr h2 { font-size: 20px; margin: 0 0 6px; }
+                            .matia-ncr h3 { font-size: 13px; margin: 8px 0 3px; font-weight: bold; }
+                            .matia-ncr table.matia-compact { font-size: 8pt; table-layout: fixed; width: 100%; }
+                            .matia-ncr table.matia-compact th,
+                            .matia-ncr table.matia-compact td { padding: 1px 3px; line-height: 1.25; vertical-align: top; word-wrap: break-word; }
+                            .matia-ncr table.matia-compact thead th { border-bottom: 2px solid #444; font-weight: bold; }
+                            .matia-ncr table.matia-frame { border: 2px solid #444; }
+                            .matia-ncr table.matia-frame th + th,
+                            .matia-ncr table.matia-frame td + td { border-left: 2px solid #444; }
+                            .matia-ncr .matia-label { font-weight: bold; }
+                            .matia-ncr .num { text-align: right; white-space: nowrap; }
+                            .matia-foot { font-size: 7pt; color: #666; }
+                            .matia-co { font-weight: bold; font-size: 12px; }
+                            .matia-ncr .matia-gallery { margin: 4px 0; }
+                            .matia-ncr .matia-photo { display: inline-block; width: 48%; vertical-align: top; margin: 0 1% 8px 0; page-break-inside: avoid; border: 1px solid #ccc; padding: 4px; }
+                            .matia-ncr .matia-photo img { max-width: 100%; max-height: 180px; display: block; margin: 0 auto; }
+                            .matia-ncr .matia-cap { font-size: 7pt; color: #333; word-wrap: break-word; text-align: center; margin-top: 2px; }
+                        </style>
+                        <div class="text-center matia-co"><span t-field="doc.company_id"/></div>
                         <h2>NCR <t t-out="doc.name"/></h2>
-                        <table class="table table-sm">
-                            <tr><td>Status</td><td><span t-field="doc.state"/></td><td>Severity</td><td><span t-field="doc.severity"/></td></tr>
-                            <tr><td>Reported By</td><td><span t-field="doc.reporter_id"/></td><td>Report Date</td><td><span t-field="doc.report_date"/></td></tr>
-                            <tr><td>Submitted By</td><td><span t-field="doc.submitted_by"/></td><td>Submission Date</td><td><span t-field="doc.submit_date"/></td></tr>
-                            <tr><td>Warehouse</td><td><span t-field="doc.warehouse_id"/></td><td>Detection Stage</td><td><span t-field="doc.detected_at_location"/></td></tr>
-                            <tr><td>Source</td><td><span t-field="doc.source_type"/></td><td>Vendor</td><td><span t-field="doc.vendor_id"/></td></tr>
-                            <tr><td>Requirement Categories</td><td colspan="3"><t t-esc="', '.join(doc.requirement_category_ids.mapped('display_name'))"/></td></tr>
-                            <tr t-if="doc.plan_id"><td>Inspection Plan</td><td><span t-field="doc.plan_id"/></td><td>Plan Revision</td><td><span t-field="doc.plan_version"/></td></tr>
+                        <table class="table table-sm matia-compact matia-frame">
+                            <colgroup>
+                                <col style="width: 22%"/>
+                                <col style="width: 28%"/>
+                                <col style="width: 22%"/>
+                                <col style="width: 28%"/>
+                            </colgroup>
+                            <tbody>
+                                <tr><td class="matia-label">Status</td><td><span t-field="doc.state"/></td><td class="matia-label">Severity</td><td><span t-field="doc.severity"/></td></tr>
+                                <tr><td class="matia-label">Reported By</td><td><span t-field="doc.reporter_id"/></td><td class="matia-label">Report Date</td><td><span t-field="doc.report_date"/></td></tr>
+                                <tr><td class="matia-label">Submitted By</td><td><span t-field="doc.submitted_by"/></td><td class="matia-label">Submission Date</td><td><span t-field="doc.submit_date"/></td></tr>
+                                <tr><td class="matia-label">Warehouse</td><td><span t-field="doc.warehouse_id"/></td><td class="matia-label">Detection Stage</td><td><span t-field="doc.detected_at_location"/></td></tr>
+                                <tr><td class="matia-label">Source</td><td><span t-field="doc.source_type"/></td><td class="matia-label">Supplier Related</td><td><span t-field="doc.supplier_related"/></td></tr>
+                                <tr t-if="doc.vendor_id"><td class="matia-label">Vendor</td><td colspan="3"><span t-field="doc.vendor_id"/></td></tr>
+                                <tr><td class="matia-label">Requirement Categories</td><td colspan="3"><span t-if="doc.requirement_category_ids" t-esc="', '.join(doc.requirement_category_ids.mapped('display_name'))"/><span t-if="not doc.requirement_category_ids">N/A</span></td></tr>
+                                <tr t-if="doc.plan_id"><td class="matia-label">Inspection Plan</td><td><span t-field="doc.plan_id"/></td><td class="matia-label">Plan Revision</td><td><span t-field="doc.plan_version"/></td></tr>
+                            </tbody>
                         </table>
                         <t t-if="doc.parent_id">
-                            <table class="table table-sm">
-                                <tr><td>Parent NCR</td><td><span t-field="doc.parent_id"/></td></tr>
+                            <table class="table table-sm matia-compact matia-frame">
+                                <colgroup>
+                                    <col style="width: 22%"/>
+                                    <col style="width: 78%"/>
+                                </colgroup>
+                                <tbody>
+                                    <tr><td class="matia-label">Parent NCR</td><td><span t-field="doc.parent_id"/></td></tr>
+                                </tbody>
                             </table>
                         </t>
-                        <h4>Requirement Not Met</h4>
-                        <p><span t-field="doc.spec_not_met"/></p>
-                        <h4>Nonconformity Description</h4>
-                        <div style="white-space: pre-line"><span t-field="doc.defect_description"/></div>
+                        <h3>Requirement Not Met</h3>
+                        <div><span t-if="doc.spec_not_met" t-field="doc.spec_not_met"/><span t-if="not doc.spec_not_met">N/A</span></div>
+                        <h3>Nonconformity Description</h3>
+                        <div style="white-space: pre-line"><span t-if="doc.defect_description" t-field="doc.defect_description"/><span t-if="not doc.defect_description">N/A</span></div>
                         <t t-if="doc.corrective_proposal_preset or doc.corrective_proposal">
-                            <h4>Reporter Suggestion</h4>
-                            <p t-if="doc.corrective_proposal_preset"><span t-field="doc.corrective_proposal_preset"/></p>
-                            <p t-if="doc.corrective_proposal"><span t-field="doc.corrective_proposal"/></p>
+                            <h3>Reporter Suggestion</h3>
+                            <div t-if="doc.corrective_proposal_preset"><span t-field="doc.corrective_proposal_preset"/></div>
+                            <div t-if="doc.corrective_proposal"><span t-field="doc.corrective_proposal"/></div>
                         </t>
-                        <h4>Affected Products</h4>
-                        <table class="table table-sm">
+                        <h3>Affected Products</h3>
+                        <table t-if="doc.line_ids" class="table table-sm matia-compact matia-frame">
+                            <colgroup>
+                                <col style="width: 30%"/>
+                                <col style="width: 12%"/>
+                                <col style="width: 12%"/>
+                                <col style="width: 16%"/>
+                                <col style="width: 30%"/>
+                            </colgroup>
                             <thead><tr><th>Product</th><th>Quantity</th><th>Unit</th><th>Lot/Serial</th><th>Source Location</th></tr></thead>
                             <tbody>
                                 <t t-foreach="doc.line_ids" t-as="line">
                                     <tr>
                                         <td><span t-field="line.product_id"/></td>
-                                        <td><span t-field="line.product_uom_qty"/></td>
+                                        <td class="num"><span t-field="line.product_uom_qty"/></td>
                                         <td><span t-field="line.uom_id"/></td>
                                         <td><span t-field="line.lot_id"/></td>
                                         <td><span t-field="line.origin_location_id"/></td>
@@ -56,56 +132,82 @@
                                 </t>
                             </tbody>
                         </table>
-                        <h4>Containment &amp; Segregation</h4>
-                        <table class="table table-sm">
-                            <tr><td>NCR Location</td><td><span t-field="doc.ncr_location_id"/></td></tr>
-                            <tr><td>Containment Actions</td><td><t t-esc="', '.join(doc.containment_actions.mapped('display_name'))"/></td></tr>
-                            <tr t-if="doc.containment_actions_note"><td>Containment Details</td><td><span t-field="doc.containment_actions_note"/></td></tr>
-                            <tr t-if="doc.distributed_affected"><td>Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
-                            <tr t-if="doc.customer_notification_required"><td>Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>
-                            <tr t-if="doc.advisory_required"><td>Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
-                            <tr t-if="not doc.advisory_required and doc.advisory_no_reason"><td>No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
-                            <tr t-if="doc.supplier_notified"><td>External Party Notification Date</td><td><span t-field="doc.supplier_notify_date"/></td></tr>
-                            <tr t-if="doc.supplier_notified and doc.notify_channel"><td>Notification Channel</td><td><span t-field="doc.notify_channel"/></td></tr>
-                            <tr t-if="doc.supplier_notified"><td>External Party Notification Notes</td><td><span t-field="doc.external_party_note"/></td></tr>
+                        <div t-if="not doc.line_ids">N/A</div>
+                        <h3>Containment &amp; Segregation</h3>
+                        <table class="table table-sm matia-compact matia-frame">
+                            <colgroup>
+                                <col style="width: 32%"/>
+                                <col style="width: 68%"/>
+                            </colgroup>
+                            <tbody>
+                                <tr><td class="matia-label">NCR Location</td><td><span t-if="doc.ncr_location_id" t-field="doc.ncr_location_id"/><span t-if="not doc.ncr_location_id">N/A</span></td></tr>
+                                <tr><td class="matia-label">Containment Actions</td><td><span t-if="doc.containment_actions" t-esc="', '.join(doc.containment_actions.mapped('display_name'))"/><span t-if="not doc.containment_actions">N/A</span></td></tr>
+                                <tr t-if="doc.containment_actions_note"><td class="matia-label">Containment Details</td><td><span t-field="doc.containment_actions_note"/></td></tr>
+                                <tr t-if="doc.distributed_affected"><td class="matia-label">Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
+                                <tr t-if="doc.customer_notification_required"><td class="matia-label">Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>
+                                <tr t-if="doc.advisory_required"><td class="matia-label">Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
+                                <tr t-if="not doc.advisory_required and doc.advisory_no_reason"><td class="matia-label">No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
+                                <tr t-if="doc.supplier_notified"><td class="matia-label">External Party Notification Date</td><td><span t-field="doc.supplier_notify_date"/></td></tr>
+                                <tr t-if="doc.supplier_notified and doc.notify_channel"><td class="matia-label">Notification Channel</td><td><span t-field="doc.notify_channel"/></td></tr>
+                                <tr t-if="doc.supplier_notified"><td class="matia-label">External Party Notification Notes</td><td><span t-field="doc.external_party_note"/></td></tr>
+                            </tbody>
                         </table>
-                        <h4>Evaluation &amp; Decision</h4>
-                        <table class="table table-sm">
-                            <tr><td>Risk Level</td><td><span t-field="doc.risk_level"/></td></tr>
-                            <tr><td>Risk Assessment</td><td><span t-field="doc.risk_assessment"/></td></tr>
-                            <tr><td>Scope of Nonconformity</td><td><span t-field="doc.scope_note"/></td></tr>
-                            <tr t-if="doc.investigation_required"><td>Investigation Notes</td><td><span t-field="doc.investigation_note"/></td></tr>
-                            <tr t-if="doc.regulatory_reporting"><td>Regulatory Reference</td><td><span t-field="doc.regulatory_ref"/></td></tr>
+                        <h3>Evaluation &amp; Decision</h3>
+                        <table class="table table-sm matia-compact matia-frame">
+                            <colgroup>
+                                <col style="width: 32%"/>
+                                <col style="width: 68%"/>
+                            </colgroup>
+                            <tbody>
+                                <tr><td class="matia-label">Risk Level</td><td><span t-if="doc.risk_level" t-field="doc.risk_level"/><span t-if="not doc.risk_level">N/A</span></td></tr>
+                                <tr><td class="matia-label">Risk Assessment</td><td><span t-if="doc.risk_assessment" t-field="doc.risk_assessment"/><span t-if="not doc.risk_assessment">N/A</span></td></tr>
+                                <tr><td class="matia-label">Scope of Nonconformity</td><td><span t-if="doc.scope_note" t-field="doc.scope_note"/><span t-if="not doc.scope_note">N/A</span></td></tr>
+                                <tr t-if="doc.investigation_required"><td class="matia-label">Investigation Notes</td><td><span t-field="doc.investigation_note"/></td></tr>
+                                <tr t-if="doc.regulatory_reporting"><td class="matia-label">Regulatory Reference</td><td><span t-field="doc.regulatory_ref"/></td></tr>
+                            </tbody>
                         </table>
-                        <h4>Decision Result</h4>
-                        <table class="table table-sm">
-                            <tr><td>Decision Result</td><td><span t-field="doc.decision"/></td></tr>
-                            <tr t-if="not doc.track_stock"><td>Stock Movement</td><td>None — part tracked inside parent NCR</td></tr>
-                            <tr><td>Decision Rationale</td><td><span t-field="doc.decision_note"/></td></tr>
-                            <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td>Concession Justification</td><td><span t-field="doc.concession_justification"/></td></tr>
-                            <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td>Concession Approved By</td><td><span t-field="doc.concession_approved_by"/></td></tr>
-                            <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional') and doc.customer_regulatory_ok"><td>Customer / Regulatory Approval Confirmed</td><td>Confirmed</td></tr>
-                            <tr t-if="doc.decision == 'rework'"><td>Repair Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
-                            <tr t-if="doc.decision == 'rework' and doc.rework_adverse_effect_preset"><td>Adverse Effect Type</td><td><span t-field="doc.rework_adverse_effect_preset"/></td></tr>
-                            <tr t-if="doc.decision == 'rework'"><td>Repair Adverse Effects</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
-                            <tr t-if="doc.decision == 'rework' and doc.linked_mo_id"><td>Linked Manufacturing Order</td><td><span t-field="doc.linked_mo_id"/></td></tr>
-                            <tr t-if="doc.decision == 'rework'"><td>Re-Verification Findings</td><td><span t-field="doc.rework_verification"/></td></tr>
-                            <tr t-if="doc.decision == 'rework'"><td>Re-Verification Verdict</td><td><span t-field="doc.rework_verdict"/></td></tr>
-                            <tr t-if="doc.decision == 'rework'"><td>Re-Verified By</td><td><span t-field="doc.rework_verified_by"/></td></tr>
-                            <tr t-if="doc.decision == 'rework'"><td>Re-Verification Date</td><td><span t-field="doc.rework_verify_date"/></td></tr>
-                            <tr><td>Decided By</td><td><span t-field="doc.decider_id"/></td></tr>
-                            <tr><td>Decision Date</td><td><span t-field="doc.decide_date"/></td></tr>
+                        <table class="table table-sm matia-compact matia-frame">
+                            <colgroup>
+                                <col style="width: 32%"/>
+                                <col style="width: 68%"/>
+                            </colgroup>
+                            <tbody>
+                                <tr><td class="matia-label">Decision Result</td><td><span t-field="doc.decision"/></td></tr>
+                                <tr t-if="not doc.track_stock"><td class="matia-label">Stock Movement</td><td>None — part tracked inside parent NCR</td></tr>
+                                <tr><td class="matia-label">Decision Rationale</td><td><span t-if="doc.decision_note" t-field="doc.decision_note"/><span t-if="not doc.decision_note">N/A</span></td></tr>
+                                <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td class="matia-label">Concession Justification</td><td><span t-field="doc.concession_justification"/></td></tr>
+                                <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td class="matia-label">Concession Approved By</td><td><span t-field="doc.concession_approved_by"/></td></tr>
+                                <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional') and doc.customer_regulatory_ok"><td class="matia-label">Customer / Regulatory Approval Confirmed</td><td>Confirmed</td></tr>
+                                <tr t-if="doc.decision == 'rework'"><td class="matia-label">Repair Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
+                                <tr t-if="doc.decision == 'rework' and doc.rework_adverse_effect_preset"><td class="matia-label">Adverse Effect Type</td><td><span t-field="doc.rework_adverse_effect_preset"/></td></tr>
+                                <tr t-if="doc.decision == 'rework'"><td class="matia-label">Repair Adverse Effects</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
+                                <tr t-if="doc.decision == 'rework' and doc.linked_mo_id"><td class="matia-label">Linked Manufacturing Order</td><td><span t-field="doc.linked_mo_id"/></td></tr>
+                                <tr t-if="doc.decision == 'rework'"><td class="matia-label">Re-Verification Findings</td><td><span t-field="doc.rework_verification"/></td></tr>
+                                <tr t-if="doc.decision == 'rework'"><td class="matia-label">Re-Verification Verdict</td><td><span t-field="doc.rework_verdict"/></td></tr>
+                                <tr t-if="doc.decision == 'rework'"><td class="matia-label">Re-Verified By</td><td><span t-field="doc.rework_verified_by"/></td></tr>
+                                <tr t-if="doc.decision == 'rework'"><td class="matia-label">Re-Verification Date</td><td><span t-field="doc.rework_verify_date"/></td></tr>
+                                <tr><td class="matia-label">Decided By</td><td><span t-field="doc.decider_id"/></td></tr>
+                                <tr><td class="matia-label">Decision Date</td><td><span t-field="doc.decide_date"/></td></tr>
+                            </tbody>
                         </table>
                         <t t-if="doc.rework_job_ids">
-                            <h4>Repair Jobs</h4>
-                            <table class="table table-sm">
+                            <h3>Repair Jobs</h3>
+                            <table class="table table-sm matia-compact matia-frame">
+                                <colgroup>
+                                    <col style="width: 18%"/>
+                                    <col style="width: 24%"/>
+                                    <col style="width: 10%"/>
+                                    <col style="width: 12%"/>
+                                    <col style="width: 14%"/>
+                                    <col style="width: 22%"/>
+                                </colgroup>
                                 <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Status</th><th>Technician</th><th>Work Performed &amp; Result</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.rework_job_ids" t-as="job">
                                         <tr>
                                             <td><span t-field="job.name"/></td>
                                             <td><span t-field="job.product_id"/></td>
-                                            <td><span t-field="job.product_uom_qty"/></td>
+                                            <td class="num"><span t-field="job.product_uom_qty"/></td>
                                             <td><span t-field="job.state"/></td>
                                             <td><span t-field="job.operator_id"/></td>
                                             <td><span t-field="job.work_note"/></td>
@@ -115,8 +217,16 @@
                             </table>
                         </t>
                         <t t-if="doc.rework_job_ids.mapped('consumption_ids')">
-                            <h4>Consumed Parts</h4>
-                            <table class="table table-sm">
+                            <h3>Consumed Parts</h3>
+                            <table class="table table-sm matia-compact matia-frame">
+                                <colgroup>
+                                    <col style="width: 16%"/>
+                                    <col style="width: 24%"/>
+                                    <col style="width: 10%"/>
+                                    <col style="width: 14%"/>
+                                    <col style="width: 18%"/>
+                                    <col style="width: 18%"/>
+                                </colgroup>
                                 <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Lot/Serial</th><th>Removed Part</th><th>Follow-up NCR</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.rework_job_ids" t-as="job">
@@ -124,7 +234,7 @@
                                             <tr>
                                                 <td><span t-field="job.name"/></td>
                                                 <td><span t-field="cline.product_id"/></td>
-                                                <td><span t-field="cline.product_uom_qty"/></td>
+                                                <td class="num"><span t-field="cline.product_uom_qty"/></td>
                                                 <td><span t-field="cline.lot_id"/></td>
                                                 <td><span t-field="cline.removed_product_id"/></td>
                                                 <td><span t-field="cline.child_ncr_id"/></td>
@@ -135,8 +245,13 @@
                             </table>
                         </t>
                         <t t-if="doc.child_ids">
-                            <h4>Child NCRs</h4>
-                            <table class="table table-sm">
+                            <h3>Child NCRs</h3>
+                            <table class="table table-sm matia-compact matia-frame">
+                                <colgroup>
+                                    <col style="width: 40%"/>
+                                    <col style="width: 30%"/>
+                                    <col style="width: 30%"/>
+                                </colgroup>
                                 <thead><tr><th>NCR Number</th><th>Decision Result</th><th>Status</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.child_ids" t-as="child">
@@ -149,31 +264,46 @@
                                 </tbody>
                             </table>
                         </t>
-                        <h4>Closure &amp; Traceability</h4>
-                        <table class="table table-sm">
-                            <tr>
-                                <td>Decision Transfer</td>
-                                <td>
-                                    <span t-field="doc.return_picking_id"/>
-                                    <t t-if="doc.return_picking_id"> (<span t-field="doc.return_picking_state"/>)</t>
-                                </td>
-                            </tr>
-                            <tr t-if="doc.x_receipt_return_ids">
-                                <td>Vendor Return Documents</td>
-                                <td>
-                                    <t t-foreach="doc.x_receipt_return_ids" t-as="ret">
-                                        <div><span t-out="ret.name"/> (<span t-field="ret.state"/>)</div>
-                                    </t>
-                                </td>
-                            </tr>
-                            <tr><td>Closing Date</td><td><span t-field="doc.close_date"/></td></tr>
-                            <tr><td>Closed By</td><td><span t-field="doc.closed_by"/></td></tr>
-                            <tr><td>Days Open</td><td><span t-field="doc.days_open"/></td></tr>
-                            <tr><td>Days to Decide</td><td><span t-field="doc.days_to_decide"/></td></tr>
+                        <h3>Closure &amp; Traceability</h3>
+                        <table class="table table-sm matia-compact matia-frame">
+                            <colgroup>
+                                <col style="width: 32%"/>
+                                <col style="width: 68%"/>
+                            </colgroup>
+                            <tbody>
+                                <tr>
+                                    <td class="matia-label">Decision Transfer</td>
+                                    <td>
+                                        <span t-field="doc.return_picking_id"/>
+                                        <t t-if="doc.return_picking_id"> (<span t-field="doc.return_picking_state"/>)</t>
+                                    </td>
+                                </tr>
+                                <tr t-if="doc.x_receipt_return_ids">
+                                    <td class="matia-label">Vendor Return Documents</td>
+                                    <td>
+                                        <t t-foreach="doc.x_receipt_return_ids" t-as="ret">
+                                            <div><span t-out="ret.name"/> (<span t-field="ret.state"/>)</div>
+                                        </t>
+                                    </td>
+                                </tr>
+                                <tr><td class="matia-label">Closing Date</td><td><span t-field="doc.close_date"/></td></tr>
+                                <tr><td class="matia-label">Closed By</td><td><span t-field="doc.closed_by"/></td></tr>
+                                <tr><td class="matia-label">Days Open</td><td><span t-field="doc.days_open"/></td></tr>
+                                <tr><td class="matia-label">Days to Decide</td><td><span t-field="doc.days_to_decide"/></td></tr>
+                            </tbody>
                         </table>
                         <t t-if="doc.line_ids">
-                            <h4>Decision Documents</h4>
-                            <table class="table table-sm">
+                            <h3>Decision Documents</h3>
+                            <table class="table table-sm matia-compact matia-frame">
+                                <colgroup>
+                                    <col style="width: 20%"/>
+                                    <col style="width: 13%"/>
+                                    <col style="width: 9%"/>
+                                    <col style="width: 17%"/>
+                                    <col style="width: 17%"/>
+                                    <col style="width: 14%"/>
+                                    <col style="width: 10%"/>
+                                </colgroup>
                                 <thead>
                                     <tr>
                                         <th>Product</th>
@@ -181,7 +311,6 @@
                                         <th>Quantity</th>
                                         <th>Segregation Move</th>
                                         <th>Decision Move</th>
-                                        <th>Status</th>
                                         <th>Scrap Order</th>
                                         <th>Status</th>
                                     </tr>
@@ -191,39 +320,39 @@
                                         <tr>
                                             <td><span t-field="line.product_id"/></td>
                                             <td><span t-field="line.lot_id"/></td>
-                                            <td><span t-field="line.product_uom_qty"/> <span t-field="line.uom_id"/></td>
+                                            <td class="num"><span t-field="line.product_uom_qty"/></td>
                                             <td><span t-out="line.segregate_move_id.reference or line.segregate_move_id.origin or ''"/></td>
                                             <td><span t-out="line.closing_move_id.reference or line.closing_move_id.origin or ''"/></td>
-                                            <td><span t-field="line.closing_move_state"/></td>
                                             <td><span t-out="line.scrap_id.name or ''"/></td>
-                                            <td><span t-field="line.scrap_state"/></td>
+                                            <td><span t-if="line.closing_move_id" t-field="line.closing_move_state"/><span t-if="not line.closing_move_id and line.scrap_id" t-field="line.scrap_state"/></td>
                                         </tr>
                                     </t>
                                 </tbody>
                             </table>
                         </t>
-                        <h4>Evidence</h4>
+                        <h3>Evidence</h3>
                         <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id)], limit=100)"/>
-                        <ul>
+                        <div t-if="attachments" class="matia-gallery">
                             <t t-foreach="attachments" t-as="att">
-                                <li><t t-out="att.name"/> (<span t-field="att.create_date"/>)</li>
+                                <t t-if="att.datas and (att.mimetype == 'image/jpeg' or att.mimetype == 'image/png')">
+                                    <div class="matia-photo">
+                                        <img t-att-src="image_data_uri(att.datas)" t-att-alt="att.name"/>
+                                        <div class="matia-cap"><t t-out="att.name"/></div>
+                                    </div>
+                                </t>
+                            </t>
+                        </div>
+                        <ul t-if="attachments">
+                            <t t-foreach="attachments" t-as="att">
+                                <li t-if="att.mimetype != 'image/jpeg' and att.mimetype != 'image/png'"><t t-out="att.name"/> (<span t-field="att.create_date"/>)</li>
                             </t>
                         </ul>
+                        <div t-if="not attachments">N/A</div>
                     </div>
                 </t>
             </t>
         </t>
     </template>
-
-    <record id="action_report_ncr_label" model="ir.actions.report">
-        <field name="name">NCR Label</field>
-        <field name="model">matiamobility.ncr</field>
-        <field name="report_type">qweb-pdf</field>
-        <field name="report_name">matiamobility_qc.report_ncr_label</field>
-        <field name="print_report_name">'NCR-Label-%s' % object.name</field>
-        <field name="binding_model_id" ref="model_matiamobility_ncr"/>
-        <field name="binding_type">report</field>
-    </record>
 
     <record id="action_report_qc_plan" model="ir.actions.report">
         <field name="name">Inspection Plan</field>
@@ -258,18 +387,4 @@
         </t>
     </template>
 
-    <template id="report_ncr_label">
-        <t t-call="web.html_container">
-            <t t-foreach="docs" t-as="doc">
-                <t t-foreach="doc.line_ids" t-as="line">
-                    <div class="page" style="border: 2px solid black; padding: 12px; margin-bottom: 12px;">
-                        <h3>NCR <t t-out="doc.name"/></h3>
-                        <p><span t-field="line.product_id"/> — <span t-field="line.product_uom_qty"/> <span t-field="line.uom_id"/></p>
-                        <p>Lot/Serial: <span t-field="line.lot_id"/></p>
-                        <p><span t-field="doc.warehouse_id"/></p>
-                    </div>
-                </t>
-            </t>
-        </t>
-    </template>
 </odoo>

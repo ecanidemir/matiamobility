@@ -56,6 +56,8 @@
                     <button name="action_open_redecide" string="Record New Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'"/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
+                    <!-- One-click PDF: same action as the Print menu, no cog-menu needed. -->
+                    <button name="%(matiamobility_qc.action_report_ncr)d" string="Print NCR Form" type="action"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>
                     <field name="execution_status" readonly="1" invisible="not execution_status"/>
                 </header>

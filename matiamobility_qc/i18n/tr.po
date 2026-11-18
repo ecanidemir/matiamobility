@@ -21,11 +21,6 @@ msgid "'NCR-%s' % object.name"
 msgstr ""
 
 #. module: matiamobility_qc
-#: model:ir.actions.report,print_report_name:matiamobility_qc.action_report_ncr_label
-msgid "'NCR-Label-%s' % object.name"
-msgstr "'NCR-Etiket-%s' % object.name"
-
-#. module: matiamobility_qc
 #: model:ir.actions.report,print_report_name:matiamobility_qc.action_report_qc_plan
 msgid ""
 "'Plan-%s-Rev%s' % ((object.product_tmpl_id.default_code or ''), "
@@ -616,11 +611,6 @@ msgid "Customer notification requires delivered product to be flagged."
 msgstr "Müşteri bildirimi için teslim edilmiş ürün işaretlenmeli."
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Date"
-msgstr "Tarih"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__days_open
 msgid "Days Open"
 msgstr "Açık Kalma (gün)"
@@ -668,11 +658,6 @@ msgid "Decided By"
 msgstr "Karar Veren"
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Decided by"
-msgstr "Karar veren"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decide_date
 msgid "Decision Date"
 msgstr "Karar Tarihi"
@@ -681,11 +666,6 @@ msgstr "Karar Tarihi"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__detected_at_location
 msgid "Detection Stage"
 msgstr "Tespit Aşaması"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Detected at"
-msgstr "Tespit yeri"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
@@ -1324,11 +1304,6 @@ msgid "Lot/Serial"
 msgstr "Lot/Seri"
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr_label
-msgid "Lot/Serial:"
-msgstr "Lot/Seri:"
-
-#. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
@@ -1414,9 +1389,13 @@ msgid "My Activity Deadline"
 msgstr ""
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "N/A"
+msgstr "N/A"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__ncr_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr_label
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__ncr_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_search
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard__ncr_id
@@ -1453,11 +1432,6 @@ msgstr "NCR Açma Satırı"
 #: model:ir.actions.report,name:matiamobility_qc.action_report_ncr
 msgid "NCR Form"
 msgstr "NCR Formu"
-
-#. module: matiamobility_qc
-#: model:ir.actions.report,name:matiamobility_qc.action_report_ncr_label
-msgid "NCR Label"
-msgstr "NCR Etiketi"
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_line
@@ -1877,6 +1851,11 @@ msgid "Prepared By"
 msgstr "Hazırlayan"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Print NCR Form"
+msgstr "NCR Formunu Yazdır"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__detected_at_location
 msgid "Process stage where the nonconformity was found."
 msgstr "Uygunsuzluğun bulunduğu proses aşaması."
@@ -1928,11 +1907,6 @@ msgstr "QC Kontrol Planı"
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_qc_plan_line
 msgid "QC Plan Criterion"
 msgstr "QC Plan Kriteri"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Qty"
-msgstr "Miktar"
 
 #. module: matiamobility_qc
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_root
@@ -2137,11 +2111,6 @@ msgstr "Risk Değerlendirmesi"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__risk_level
 msgid "Risk Level"
 msgstr "Risk Düzeyi"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Risk:"
-msgstr "Risk:"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__message_has_sms_error
