@@ -2058,6 +2058,11 @@ msgid "Responsible vendor (incoming source or vendor-return target)."
 msgstr "Sorumlu tedarikçi (gelen kaynak veya iade hedefi)."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard_line__source_location_id
+msgid "Reserved shelf this batch comes from; each batch moves from its own shelf."
+msgstr "Partinin geldiği rezerve raf; her parti kendi rafından ayrılır."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__result
 msgid "Result"
 msgstr "Sonuç"
@@ -2285,6 +2290,7 @@ msgstr "Kaynak"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__source_location_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__origin_location_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__source_location_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__source_location_id
 msgid "Source Location"
 msgstr "Kaynak Lokasyon"
 
@@ -2313,6 +2319,12 @@ msgstr "Kaynak Transfer"
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
 msgid "Source location %(loc)s belongs to another company."
 msgstr "%(loc)s kaynak lokasyonu başka şirkete ait."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
+msgid "Source location is missing for %(product)s; reopen the wizard."
+msgstr "%(product)s için kaynak lokasyon eksik; sihirbazı yeniden açın."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__source_type__standalone
@@ -2382,6 +2394,15 @@ msgid ""
 msgstr ""
 "Aşağıdaki partiler NCR alanına taşınacak ve taslak NCR oluşturulacak. "
 "Yalnızca uygunsuzluk kesinse devam edin."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+msgid ""
+"The list below shows only reserved components. If the suspect product is "
+"not listed, reserve it on the manufacturing order first."
+msgstr ""
+"Aşağıdaki liste yalnızca rezerve edilmiş bileşenleri gösterir. Şüpheli "
+"ürün listede yoksa, önce üretim emrinde rezerve edin."
 
 #. module: matiamobility_qc
 #. odoo-python

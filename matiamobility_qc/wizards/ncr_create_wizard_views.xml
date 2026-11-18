@@ -8,11 +8,14 @@
                 <div class="alert alert-warning" role="alert">
                     The batches below will be moved to the NCR location and a draft NCR will be created. Continue only if the nonconformity is confirmed.
                 </div>
+                <div class="alert alert-info" role="alert" invisible="source_type != 'production' or line_ids">
+                    The list below shows only reserved components. If the suspect product is not listed, reserve it on the manufacturing order first.
+                </div>
                 <group>
                     <field name="source_type"/>
-                    <field name="warehouse_id"/>
-                    <field name="source_location_id" domain="[('id', 'in', available_source_location_ids)]"/>
-                    <field name="vendor_id"/>
+                    <field name="warehouse_id" invisible="source_type == 'production'"/>
+                    <field name="source_location_id" domain="[('id', 'in', available_source_location_ids)]" invisible="source_type == 'production'"/>
+                    <field name="vendor_id" invisible="source_type == 'production'"/>
                     <field name="available_product_ids" invisible="1"/>
                     <field name="available_source_location_ids" invisible="1"/>
                 </group>
@@ -25,6 +28,7 @@
                     <!-- force_save on readonly prefill: the web client drops readonly fields from the save payload, losing the transfer quantities -->
                     <list string="Batches to Segregate" editable="bottom" create="0">
                         <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
+                        <field name="source_location_id" readonly="1" force_save="1"/>
                         <field name="product_uom_qty"/>
                         <field name="full_qty" readonly="1" force_save="1"/>
                         <field name="available_qty" readonly="1"/>

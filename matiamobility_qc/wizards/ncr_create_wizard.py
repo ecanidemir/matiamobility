@@ -53,6 +53,14 @@ class NcrCreateWizardLine(models.TransientModel):
         comodel_name="uom.uom",
         required=True,
     )
+    source_location_id = fields.Many2one(
+        string="Source Location",
+        comodel_name="stock.location",
+        required=True,
+        readonly=True,
+        help="Reserved shelf this batch comes from; each batch moves "
+        "from its own shelf.",
+    )
     lot_id = fields.Many2one(
         string="Lot/Serial",
         comodel_name="stock.lot",
@@ -93,11 +101,12 @@ class NcrCreateWizardLine(models.TransientModel):
     )
 
     @api.depends(
-        "product_id", "wizard_id.warehouse_id",
-        "wizard_id.source_location_id", "lot_id",
+        "product_id", "source_location_id",
+        "wizard_id.warehouse_id", "wizard_id.source_location_id",
+        "lot_id",
     )
     def _compute_available_lots(self):
-        """List lots selectable for this batch (wizard source first).
+        """List lots selectable for this batch (batch source first).
 
         Same rule as the NCR batch rows, so manual wizard rows and form
         rows always agree. Batches prefilled from a transfer or MO keep
@@ -110,11 +119,15 @@ class NcrCreateWizardLine(models.TransientModel):
         """
         for line in self:
             warehouse = line.wizard_id.warehouse_id
+            source = (
+                line.source_location_id
+                or line.wizard_id.source_location_id
+            )
             avail = stocked_lot_ids(
                 self.env,
                 warehouse,
                 line.product_id,
-                line.wizard_id.source_location_id,
+                source,
             )
             own = line.lot_id.id if line.lot_id else False
             ids = set(avail)
@@ -122,9 +135,12 @@ class NcrCreateWizardLine(models.TransientModel):
                 ids.add(own)
             line.available_lot_ids = self.env["stock.lot"].browse(sorted(ids))
 
-    @api.depends("product_id", "wizard_id.source_location_id", "lot_id")
+    @api.depends(
+        "product_id", "source_location_id",
+        "wizard_id.source_location_id", "lot_id",
+    )
     def _compute_available_qty(self):
-        """Show the free quantity at the wizard source (lot-aware).
+        """Show the free quantity at the batch source (lot-aware).
 
         Same rule as the NCR batch rows (:func:`available_qty_at`), so
         the number shown is the number the confirm guard enforces.
@@ -134,14 +150,20 @@ class NcrCreateWizardLine(models.TransientModel):
         :return: None (writes computed fields).
         """
         for line in self:
-            source = line.wizard_id.source_location_id
+            source = (
+                line.source_location_id
+                or line.wizard_id.source_location_id
+            )
             line.available_qty = available_qty_at(
                 self.env, line.product_id, source, line.lot_id
             )
 
-    @api.depends("product_id", "wizard_id.source_location_id", "lot_id")
+    @api.depends(
+        "product_id", "source_location_id",
+        "wizard_id.source_location_id", "lot_id",
+    )
     def _compute_onhand_qty(self):
-        """Show the depot total at the wizard source (lot-aware).
+        """Show the depot total at the batch source (lot-aware).
 
         Same scope as the free quantity above, but including reserved
         stock, so the user sees "free / depot / transfer" side by side.
@@ -151,7 +173,10 @@ class NcrCreateWizardLine(models.TransientModel):
         :return: None (writes computed fields).
         """
         for line in self:
-            source = line.wizard_id.source_location_id
+            source = (
+                line.source_location_id
+                or line.wizard_id.source_location_id
+            )
             line.onhand_qty = onhand_qty_at(
                 self.env, line.product_id, source, line.lot_id
             )
@@ -180,7 +205,9 @@ class NcrCreateWizardLine(models.TransientModel):
         """Default the unit from the product; drop the previous lot.
 
         The lot belonged to the previous product, so keeping it would
-        fail at confirm ("lot does not belong to product").
+        fail at confirm ("lot does not belong to product"). The source
+        shelf is reset to the header source for the same reason: the
+        prefilled shelf belonged to the previous product's reservation.
 
         :return: None (updates the transient line only).
         """
@@ -191,6 +218,9 @@ class NcrCreateWizardLine(models.TransientModel):
                 # A new product means a new choice: the old prefill lock
                 # must not keep the cleared cell read-only.
                 line.lot_prefilled = False
+                line.source_location_id = (
+                    line.wizard_id.source_location_id
+                )
 
 
 class NcrCreateWizard(models.TransientModel):
@@ -331,8 +361,37 @@ class NcrCreateWizard(models.TransientModel):
         else:
             self._default_standalone(defaults)
         if explicit_lines:
-            defaults["line_ids"] = explicit_lines
+            defaults["line_ids"] = self._backfill_line_sources(
+                explicit_lines, defaults.get("source_location_id")
+            )
         return defaults
+
+    @api.model
+    def _backfill_line_sources(self, line_cmds, source_location_id):
+        """Fill a missing batch source on explicit wizard lines.
+
+        QC-check batches carry no source (product, quantity, unit, lot
+        only); they come from the same shelf the header source points
+        at, so the header source is a safe default. Lines that already
+        carry a source keep it.
+
+        :param line_cmds: (0, 0, values) commands from the context.
+        :param source_location_id: header source id (or False).
+        :return: new list of (0, 0, values) commands.
+        """
+        fixed = []
+        for cmd in line_cmds or []:
+            if (
+                cmd[0] == 0
+                and isinstance(cmd[2], dict)
+                and not cmd[2].get("source_location_id")
+            ):
+                vals = dict(cmd[2])
+                vals["source_location_id"] = source_location_id
+                fixed.append((0, 0, vals))
+            else:
+                fixed.append(cmd)
+        return fixed
 
     @api.model
     def _most_common_location_id(self, locations):
@@ -421,6 +480,7 @@ class NcrCreateWizard(models.TransientModel):
         )
         if picking.picking_type_id.code == "incoming" and picking.partner_id:
             defaults["vendor_id"] = picking.partner_id.id
+        header_source = defaults["source_location_id"]
         lines = []
         for move_line in picking.move_line_ids:
             if not move_line.product_id or not move_line.quantity:
@@ -435,6 +495,7 @@ class NcrCreateWizard(models.TransientModel):
                         "full_qty": move_line.quantity,
                         "uom_id": move_line.product_uom_id.id,
                         "lot_id": move_line.lot_id.id or False,
+                        "source_location_id": header_source,
                     },
                 )
             )
@@ -449,6 +510,7 @@ class NcrCreateWizard(models.TransientModel):
                             "product_uom_qty": 0.0,
                             "full_qty": move.product_uom_qty,
                             "uom_id": move.product_uom.id,
+                            "source_location_id": header_source,
                         },
                     )
                 )
@@ -466,9 +528,12 @@ class NcrCreateWizard(models.TransientModel):
         wizard at all. Quantities start at zero; the user types only the
         suspect quantity per batch (product, lot, and unit come
         prefilled). The source follows the actual move line shelves,
-        same rule as transfers. Each move becomes one row per move line
-        ((product, lot, unit) split); moves without usable lines fall
-        back to one row per move.
+        same rule as transfers. Each move becomes one row per reserved
+        move line ((product, lot, unit) split); component moves without
+        reserved lines stay unlisted (only reserved components can
+        segregate), finished moves without usable lines fall back to
+        one row per move. An order with no reserved components opens
+        with an empty list and a banner explaining how to reserve.
 
         :param defaults: defaults dict being built (updated in place).
         :raises UserError: on a cancelled manufacturing order.
@@ -507,27 +572,47 @@ class NcrCreateWizard(models.TransientModel):
         defaults["source_location_id"] = (
             self._most_common_location_id(line_locs) or fallback
         )
+        finished = production.state in ("to_close", "done")
         lines = []
         for move in moves:
-            lines.extend(self._mo_move_wizard_lines(move))
+            lines.extend(
+                self._mo_move_wizard_lines(
+                    move,
+                    (
+                        "location_dest_id"
+                        if finished
+                        else "location_id"
+                    ),
+                    allow_fallback=finished,
+                )
+            )
         if lines:
             defaults["line_ids"] = lines
 
     @api.model
-    def _mo_move_wizard_lines(self, move):
+    def _mo_move_wizard_lines(self, move, location_field, allow_fallback):
         """Build wizard rows for one MO move (one row per move line).
 
-        A move line carries the real lot and unit, so each usable line
-        becomes its own row with the lot locked. Moves without usable
-        lines (before reservation) fall back to one row per move.
+        A move line carries the real lot and shelf, so each usable line
+        becomes its own row with the lot locked and the shelf prefilled.
+        Usable means reserved for a component (``quantity > 0`` on
+        ``stock.move.line``, the reserved amount — an unreserved move
+        has no lines, so it stays unlisted) and produced for a finished
+        move. Moves without usable lines fall back to one row per move
+        only when the caller allows it (finished product, which sits in
+        stock); component moves never fall back.
 
         :param move: stock.move record (single).
+        :param location_field: move line shelf field (``location_id``
+            for components, ``location_dest_id`` for finished moves).
+        :param allow_fallback: one row per move when no usable lines.
         :return: list of (0, 0, values) commands.
         """
         rows = []
         for move_line in move.move_line_ids:
             if not move_line.product_id or not move_line.quantity:
                 continue
+            shelf = move_line[location_field]
             rows.append(
                 (
                     0,
@@ -539,10 +624,14 @@ class NcrCreateWizard(models.TransientModel):
                         "uom_id": move_line.product_uom_id.id,
                         "lot_id": move_line.lot_id.id or False,
                         "lot_prefilled": bool(move_line.lot_id),
+                        "source_location_id": (
+                            shelf.id if shelf else False
+                        ),
                     },
                 )
             )
-        if not rows:
+        if not rows and allow_fallback:
+            fallback_shelf = move[location_field]
             rows.append(
                 (
                     0,
@@ -552,6 +641,11 @@ class NcrCreateWizard(models.TransientModel):
                         "product_uom_qty": 0.0,
                         "full_qty": move.product_uom_qty,
                         "uom_id": move.product_uom.id,
+                        "source_location_id": (
+                            fallback_shelf.id
+                            if fallback_shelf
+                            else False
+                        ),
                     },
                 )
             )
@@ -626,7 +720,9 @@ class NcrCreateWizard(models.TransientModel):
         Stock never moves here: the draft only records the suspect
         batches and waits for Submit, which segregates to the NCR
         location in the same transaction. Cancelling a draft therefore
-        touches no stock at all.
+        touches no stock at all. In the manufacturing path each batch
+        segregates from its own reserved shelf (the header keeps the
+        first batch origin).
 
         :return: action opening the created NCR(s).
         :raises UserError: on missing data or on quantities no depot
@@ -660,6 +756,17 @@ class NcrCreateWizard(models.TransientModel):
             groups.setdefault(wizard_line.product_id.id, []).append(
                 wizard_line
             )
+        if self.source_type == "production":
+            # Batches may come from several shelves; the header keeps
+            # the first batch origin (same first-wins rule the NCR form
+            # sync uses). Every batch still segregates from its own
+            # shelf below.
+            header_source_id = (
+                active_lines[0].source_location_id
+                or self.source_location_id
+            ).id
+        else:
+            header_source_id = self.source_location_id.id
         # Button flow: the wizard — opened from a transfer, MO, or check —
         # is the only path allowed to set a linked source (see NCR create).
         ncr_model = self.env["matiamobility.ncr"].with_context(
@@ -676,7 +783,7 @@ class NcrCreateWizard(models.TransientModel):
                         "company_id": company.id,
                         "warehouse_id": self.warehouse_id.id,
                         "ncr_location_id": ncr_location.id,
-                        "source_location_id": self.source_location_id.id,
+                        "source_location_id": header_source_id,
                         "source_type": self.source_type,
                         "picking_id": self.picking_id.id or False,
                         "production_id": self.production_id.id or False,
@@ -697,7 +804,10 @@ class NcrCreateWizard(models.TransientModel):
                                     "product_uom_qty": line.product_uom_qty,
                                     "uom_id": line.uom_id.id,
                                     "lot_id": line.lot_id.id or False,
-                                    "origin_location_id": self.source_location_id.id,
+                                    "origin_location_id": (
+                                        line.source_location_id
+                                        or self.source_location_id
+                                    ).id,
                                 },
                             )
                             for line in group_lines
@@ -770,7 +880,9 @@ class NcrCreateWizard(models.TransientModel):
         depot total (reserved included): asking for more than physically
         sits on the shelf is rejected here. Free-stock shortages are
         NOT handled here — nothing moves at creation, so reservations
-        are freed later, atomically with segregation at Submit.
+        are freed later, atomically with segregation at Submit. Each
+        batch is checked against its own shelf (the wizard header
+        source is only the fallback for older rows).
 
         :param company: res.company of the warehouse.
         :param lines: wizard lines with a nonzero quantity.
@@ -778,6 +890,22 @@ class NcrCreateWizard(models.TransientModel):
             could ever cover.
         """
         for line in lines:
+            source = line.source_location_id or self.source_location_id
+            if not line.source_location_id:
+                raise UserError(
+                    _(
+                        "Source location is missing for %(product)s; "
+                        "reopen the wizard.",
+                        product=line.product_id.display_name,
+                    )
+                )
+            if source.company_id not in (False, company):
+                raise UserError(
+                    _(
+                        "Source location %(loc)s belongs to another company.",
+                        loc=source.display_name,
+                    )
+                )
             tracking = line.product_id.tracking
             if tracking in ("lot", "serial") and not line.lot_id:
                 raise UserError(
@@ -828,7 +956,7 @@ class NcrCreateWizard(models.TransientModel):
                 )
             domain = [
                 ("product_id", "=", line.product_id.id),
-                ("location_id", "=", self.source_location_id.id),
+                ("location_id", "=", source.id),
             ]
             if line.lot_id:
                 domain.append(("lot_id", "=", line.lot_id.id))
@@ -838,7 +966,7 @@ class NcrCreateWizard(models.TransientModel):
             total = onhand_qty_at(
                 self.env,
                 line.product_id,
-                self.source_location_id,
+                source,
                 line.lot_id,
             )
             if total < needed:
@@ -848,7 +976,7 @@ class NcrCreateWizard(models.TransientModel):
                         "(transfer %(transfer)s); %(needed)s requested.",
                         total=total,
                         product=line.product_id.display_name,
-                        loc=self.source_location_id.display_name,
+                        loc=source.display_name,
                         transfer=line.full_qty,
                         needed=line.product_uom_qty,
                     )
