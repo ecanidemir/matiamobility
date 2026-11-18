@@ -5700,3 +5700,9 @@ msgstr "%(label)s: %(check)s kontrolü kaldı (önce tavizli bir NCR kapatın)"
 #: code:addons/matiamobility_qc/models/qc_gate.py:0
 msgid "QC gate bypassed by %(user)s (NCR Manager). Units without a passing inspection: %(details)s"
 msgstr "QC kapısı %(user)s (NCR Yöneticisi) tarafından aşıldı. Geçer kontrolü olmayan birimler: %(details)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "%(label)s: only %(covered)s of %(required)s %(uom)s inspected (%(missing)s %(uom)s still waiting)"
+msgstr "%(label)s: %(required)s %(uom)s adetten yalnızca %(covered)s kontrol edildi (%(missing)s %(uom)s bekliyor)"

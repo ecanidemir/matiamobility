@@ -3,12 +3,14 @@
 """Mandatory QC gate: block receipt validation / MO close without a finished QC.
 
 A planned line (its template owns an active inspection plan) validates or
-closes only with a finished, passing inspection. A failed inspection passes
-through a closed concession NCR (return to stock, or a repair closed with a
-pass / conditional pass); anything else blocks with a concrete message naming
-the product (and lot) plus the missing step. Lines without a plan pass freely;
-outgoing transfers are out of scope. NCR managers may pass anyway; the bypass
-leaves a chatter note listing the unbypassed units (fixed text, no new UI).
+closes only with a finished, passing inspection whose inspected quantity
+covers the document quantity (same product, same lot, UoM-converted). A
+failed inspection passes through a closed concession NCR (return to stock,
+or a repair closed with a pass / conditional pass); anything else blocks
+with a concrete message naming the product (and lot) plus the missing step.
+Lines without a plan pass freely; outgoing transfers are out of scope. NCR
+managers may pass anyway; the bypass leaves a chatter note listing the
+unbypassed units (fixed text, no new UI).
 """
 
 from odoo import _, models
@@ -42,6 +44,59 @@ def _decide_unit(checks, bridged_check_ids):
     if checks:
         return ("open", checks[0][0])
     return ("missing", None)
+
+
+def _covered_qty(checks_qty, bridged_check_ids):
+    """Sum the covering inspection quantity of one unit (base UoM).
+
+    Pure helper (no Odoo access): only finished passes and bridged
+    (concession) failures count; drafts and unbridged failures count zero.
+    Quantities must already be converted to a common UoM by the caller.
+
+    :param checks_qty: list of ``(check_id, state, verdict, qty_base)``.
+    :param bridged_check_ids: failed checks resolved by a closed NCR.
+    :return: covered quantity as float.
+    """
+    total = 0.0
+    for cid, state, verdict, qty in checks_qty:
+        if state != "done":
+            continue
+        if verdict == "pass":
+            total += qty or 0.0
+        elif cid in bridged_check_ids:
+            total += qty or 0.0
+    return total
+
+
+def _decide_unit_qty(checks_qty, bridged_check_ids, required_qty, rounding):
+    """Decide one planned unit with quantity coverage (pure, no Odoo access).
+
+    Presence comes from :func:`_decide_unit`; a passing presence still
+    blocks with ``short`` when the covered quantity is below the required
+    document quantity. Partial receipts pass naturally because the required
+    quantity is the validated (done) amount, so a backorder carries its own
+    remainder with its own new check.
+
+    :param checks_qty: list of ``(check_id, state, verdict, qty_base)``.
+    :param bridged_check_ids: failed checks resolved by a closed NCR.
+    :param required_qty: document quantity in the same base UoM.
+    :param rounding: UoM rounding for the near-equal tolerance.
+    :return: ``(status, check_id_or_None, covered_qty, missing_qty)`` with
+        status one of ``pass``, ``concession``, ``short``, ``open``,
+        ``missing`` or ``failed``.
+    """
+    presence = [(cid, state, verdict) for cid, state, verdict, _qty in checks_qty]
+    status, ref = _decide_unit(presence, bridged_check_ids)
+    covered = _covered_qty(checks_qty, bridged_check_ids)
+    rounding = rounding or 0.01
+    if status in ("pass", "concession"):
+        if covered >= required_qty or float_is_zero(
+            required_qty - covered, precision_rounding=rounding
+        ):
+            return (status, ref, covered, 0.0)
+        return ("short", ref, covered, required_qty - covered)
+    missing = required_qty - covered if required_qty > covered else 0.0
+    return (status, ref, covered, missing)
 
 
 class StockPickingQcGate(models.Model):
@@ -83,10 +138,14 @@ class StockPickingQcGate(models.Model):
         """List the planned received units still missing a passing QC.
 
         One plan search, one check search and (only when failed checks
-        exist) one NCR search per transfer; no per-line queries.
+        exist) one NCR search per transfer; no per-line queries. Quantity
+        coverage is enforced per unit: finished passes (plus bridged
+        concessions, UoM-converted) must cover the validated quantity,
+        otherwise the unit blocks with ``short``.
 
-        :return: list of ``(label, check_name_or_None, status)`` for the
-            units that block validation (empty when the transfer may pass).
+        :return: list of ``(label, check_name_or_None, status, covered_qty,
+            required_qty, uom_name)`` for the units that block validation
+            (empty when the transfer may pass).
         """
         self.ensure_one()
         if self.state in ("done", "cancel"):
@@ -123,16 +182,30 @@ class StockPickingQcGate(models.Model):
             .sudo()
             .search_read(
                 [("picking_id", "=", self.id)],
-                ["product_id", "lot_id", "state", "verdict", "name"],
+                [
+                    "product_id",
+                    "lot_id",
+                    "state",
+                    "verdict",
+                    "name",
+                    "product_uom_qty",
+                    "uom_id",
+                ],
             )
+        )
+        check_uom_ids = {
+            row["uom_id"][0] for row in check_rows if row.get("uom_id")
+        }
+        check_uoms = (
+            {u.id: u for u in self.env["uom.uom"].browse(list(check_uom_ids))}
+            if check_uom_ids
+            else {}
         )
         by_unit = {}
         names = {}
         for row in check_rows:
             key = (row["product_id"][0], row["lot_id"][0] if row["lot_id"] else False)
-            by_unit.setdefault(key, []).append(
-                (row["id"], row["state"], row["verdict"])
-            )
+            by_unit.setdefault(key, []).append(row)
             names[row["id"]] = row["name"]
         failed_ids = [
             row["id"]
@@ -158,6 +231,25 @@ class StockPickingQcGate(models.Model):
                     ["qc_check_id"],
                 )
             }
+        base_by_product = {p.id: p.uom_id for p in planned}
+        move_req = {}
+        for move in moves:
+            base = base_by_product.get(move.product_id.id)
+            if not base:
+                continue
+            qty_base = move.product_uom._compute_quantity(move.quantity, base)
+            move_req[move.product_id.id] = move_req.get(move.product_id.id, 0.0) + qty_base
+        line_req = {}
+        for line in moves.mapped("move_line_ids").filtered(
+            lambda ml: ml.lot_id
+            and not float_is_zero(ml.quantity, precision_rounding=ml.product_uom_id.rounding)
+        ):
+            base = base_by_product.get(line.product_id.id)
+            if not base:
+                continue
+            qty_base = line.product_uom_id._compute_quantity(line.quantity, base)
+            key = (line.product_id.id, line.lot_id.id)
+            line_req[key] = line_req.get(key, 0.0) + qty_base
         line_lots = {}
         for line in moves.mapped("move_line_ids").filtered(
             lambda ml: ml.lot_id
@@ -167,6 +259,8 @@ class StockPickingQcGate(models.Model):
         display = {p.id: p.display_name for p in planned}
         blockers = []
         for product in planned:
+            base = product.uom_id
+            rounding = base.rounding or 0.01
             tracked = product.tracking in ("lot", "serial")
             lots = line_lots.get(product.id, {}) if tracked else {}
             units = (
@@ -177,14 +271,30 @@ class StockPickingQcGate(models.Model):
             for lot_id, lot_name in units:
                 if lot_id:
                     label = "%s / %s" % (display[product.id], lot_name)
+                    required = line_req.get((product.id, lot_id), 0.0)
                 else:
                     label = display[product.id]
-                status, ref = _decide_unit(
-                    by_unit.get((product.id, lot_id), []), bridged
+                    required = move_req.get(product.id, 0.0)
+                checks_qty = []
+                for row in by_unit.get((product.id, lot_id), []):
+                    check_uom = check_uoms.get(row["uom_id"][0] if row.get("uom_id") else False)
+                    if check_uom:
+                        qty_base = check_uom._compute_quantity(
+                            row["product_uom_qty"] or 0.0, base
+                        )
+                    else:
+                        qty_base = row["product_uom_qty"] or 0.0
+                    checks_qty.append(
+                        (row["id"], row["state"], row["verdict"], qty_base)
+                    )
+                status, ref, covered, _missing = _decide_unit_qty(
+                    checks_qty, bridged, required, rounding
                 )
                 if status in ("pass", "concession"):
                     continue
-                blockers.append((label, names.get(ref), status))
+                blockers.append(
+                    (label, names.get(ref), status, covered, required, base.name)
+                )
         return blockers
 
     def _check_qc_gate(self, notify_bypass=False):
@@ -235,8 +345,21 @@ class StockPickingQcGate(models.Model):
         """
         self.ensure_one()
         fragments = []
-        for label, check_name, status in blockers:
-            if status == "missing":
+        for label, check_name, status, covered, required, uom_name in blockers:
+            if status == "short":
+                missing = required - covered
+                fragments.append(
+                    _(
+                        "%(label)s: only %(covered)s of %(required)s %(uom)s "
+                        "inspected (%(missing)s %(uom)s still waiting)",
+                        label=label,
+                        covered="%g" % (covered or 0.0),
+                        required="%g" % (required or 0.0),
+                        missing="%g" % (missing or 0.0),
+                        uom=uom_name or "",
+                    )
+                )
+            elif status == "missing":
                 fragments.append(
                     _(
                         "%(label)s: no finished inspection (open QC Checks "
@@ -273,9 +396,13 @@ class MrpProductionQcGate(models.Model):
         """List the missing QC of this order (empty when it may close).
 
         One plan search plus one check search (plus one NCR search only
-        when a failed check exists).
+        when a failed check exists). Quantity coverage is enforced: the
+        finished passes (plus bridged concessions, UoM-converted) must
+        cover the produced quantity. A backorder remainder carries its own
+        check, symmetric with partial receipts.
 
-        :return: list of ``(label, check_name_or_None, status)``.
+        :return: list of ``(label, check_name_or_None, status, covered_qty,
+            required_qty, uom_name)``.
         """
         self.ensure_one()
         if self.state in ("done", "cancel"):
@@ -296,12 +423,31 @@ class MrpProductionQcGate(models.Model):
             .sudo()
             .search_read(
                 [("production_id", "=", self.id)],
-                ["state", "verdict", "name"],
+                ["state", "verdict", "name", "product_uom_qty", "uom_id"],
             )
         )
-        checks = [(row["id"], row["state"], row["verdict"]) for row in check_rows]
+        base = self.product_id.uom_id
+        rounding = base.rounding or 0.01
+        check_uom_ids = {
+            row["uom_id"][0] for row in check_rows if row.get("uom_id")
+        }
+        check_uoms = (
+            {u.id: u for u in self.env["uom.uom"].browse(list(check_uom_ids))}
+            if check_uom_ids
+            else {}
+        )
+        checks_qty = []
+        for row in check_rows:
+            check_uom = check_uoms.get(row["uom_id"][0] if row.get("uom_id") else False)
+            if check_uom:
+                qty_base = check_uom._compute_quantity(
+                    row["product_uom_qty"] or 0.0, base
+                )
+            else:
+                qty_base = row["product_uom_qty"] or 0.0
+            checks_qty.append((row["id"], row["state"], row["verdict"], qty_base))
         names = {row["id"]: row["name"] for row in check_rows}
-        failed_ids = [cid for cid, state, verdict in checks if state == "done" and verdict != "pass"]
+        failed_ids = [cid for cid, state, verdict, _qty in checks_qty if state == "done" and verdict != "pass"]
         bridged = set()
         if failed_ids:
             bridged = {
@@ -321,10 +467,22 @@ class MrpProductionQcGate(models.Model):
                     ["qc_check_id"],
                 )
             }
-        status, ref = _decide_unit(checks, bridged)
+        required = self.product_uom_id._compute_quantity(self.qty_produced, base)
+        status, ref, covered, _missing = _decide_unit_qty(
+            checks_qty, bridged, required, rounding
+        )
         if status in ("pass", "concession"):
             return []
-        return [(self.product_id.display_name, names.get(ref), status)]
+        return [
+            (
+                self.product_id.display_name,
+                names.get(ref),
+                status,
+                covered,
+                required,
+                base.name,
+            )
+        ]
 
     def _check_qc_gate(self, notify_bypass=True):
         """Raise unless the order's QC finished with a pass (or concession).
@@ -366,8 +524,21 @@ class MrpProductionQcGate(models.Model):
         """
         self.ensure_one()
         fragments = []
-        for label, check_name, status in blockers:
-            if status == "missing":
+        for label, check_name, status, covered, required, uom_name in blockers:
+            if status == "short":
+                missing = required - covered
+                fragments.append(
+                    _(
+                        "%(label)s: only %(covered)s of %(required)s %(uom)s "
+                        "inspected (%(missing)s %(uom)s still waiting)",
+                        label=label,
+                        covered="%g" % (covered or 0.0),
+                        required="%g" % (required or 0.0),
+                        missing="%g" % (missing or 0.0),
+                        uom=uom_name or "",
+                    )
+                )
+            elif status == "missing":
                 fragments.append(
                     _(
                         "%(label)s: no finished inspection (open QC Checks "
