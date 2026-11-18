@@ -8,6 +8,7 @@ access_ncr_wizard_manager,NCR Wizard (manager),model_matiamobility_ncr_wizard,ma
 access_ncr_wizard_line_user,NCR Wizard Line (reporter),model_matiamobility_ncr_wizard_line,matiamobility_qc.group_ncr_user,1,1,1,1
 access_ncr_wizard_line_manager,NCR Wizard Line (manager),model_matiamobility_ncr_wizard_line,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_ncr_split_wizard_manager,NCR Split Wizard (manager),model_matiamobility_ncr_split_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_redecide_wizard_manager,NCR Redecide Wizard (manager),model_matiamobility_ncr_redecide_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_split_wizard_line_manager,NCR Split Wizard Line (manager),model_matiamobility_ncr_split_wizard_line,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_evidence_wizard_user,NCR Evidence (reporter),model_matiamobility_ncr_evidence_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_evidence_wizard_manager,NCR Evidence (manager),model_matiamobility_ncr_evidence_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0

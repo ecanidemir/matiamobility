@@ -27,6 +27,7 @@ ISO 13485 quality control for medical devices (no OCA/standard Quality app).
         "security/ncr_rules.xml",
         "wizards/ncr_create_wizard_views.xml",
         "wizards/ncr_split_wizard_views.xml",
+        "wizards/ncr_redecide_wizard_views.xml",
         "wizards/ncr_evidence_wizard_views.xml",
         "wizards/ncr_location_audit_wizard_views.xml",
         "wizards/ncr_rework_consume_wizard_views.xml",

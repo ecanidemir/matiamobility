@@ -689,6 +689,7 @@ msgstr "Tespit yeri"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
 msgid "Discard"
 msgstr "Vazgeç"
 
@@ -2100,6 +2101,7 @@ msgstr "Revizyon"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__rework
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_rework
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
 msgid "Repair"
 msgstr "Tamir"
 
@@ -2444,6 +2446,7 @@ msgstr "Tedarikçi"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__return_vendor
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
 msgid "Vendor Return"
 msgstr "Tedarikçiye İade"
 
@@ -4937,6 +4940,7 @@ msgstr "Tamirin ne tür etkisi olabileceği. Seçim aşağıdaki notu asla doldu
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__conditional
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
 msgid "Concession"
 msgstr "Taviz"
 
@@ -4967,6 +4971,7 @@ msgstr "Azalmış Ömür (kısıtlı)"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
 msgid "Facts: ... / Options considered: ... / Why this decision: ..."
 msgstr "Olgular: ... / Değerlendirilen seçenekler: ... / Bu kararın nedeni: ..."
 
@@ -4987,16 +4992,19 @@ msgstr "Önerim ... çünkü ... / Beklenen sonuç: ..."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
 msgid "Affected feature: ... / Why it matters: ..."
 msgstr "Etkilenen özellik: ... / Neden önemli: ..."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
 msgid "Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."
 msgstr "Olduğu gibi kullanım neden güvenli: ... / Kanıt (test, geçmiş): ... / Müşteri etkisi: ..."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
 msgid "Step 1: ... / Step 2: ... / Verify: ..."
 msgstr "Adım 1: ... / Adım 2: ... / Doğrulama: ..."
 
@@ -5402,3 +5410,255 @@ msgstr "Ürün Ağacı"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 msgid "Structure list only; stock always leaves the job company."
 msgstr "Yalnız yapı listesi; stok her zaman işin şirketinden çıkar."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only the NCR Manager group can record a new decision on %(ncr)s."
+msgstr "Yalnızca NCR Yöneticisi grubu %(ncr)s üzerinde yeni karar yazabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "A new decision needs a decided repair NCR (current: %(state)s)."
+msgstr "Yeni karar için kararı yazılmış bir tamir NCR'si gerekir (mevcut: %(state)s)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Before recording a new decision, fill in: %(fields)s."
+msgstr "Yeni kararı yazmadan önce şunları doldurun: %(fields)s."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Decision changed from %(old)s to %(new)s by %(user)s."
+msgstr "Karar %(user)s tarafından %(old)s -> %(new)s olarak değiştirildi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Previously decided by %(decider)s on %(date)s: %(note)s."
+msgstr "Önceden %(decider)s tarafından %(date)s tarihinde karar verilmişti: %(note)s."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Split cannot be recorded as a new decision."
+msgstr "Bölme yeni karar olarak yazılamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Decision transfer %(picking)s is already validated; a new decision cannot reuse it. Open a new NCR if a correction is needed."
+msgstr "Karar transferi %(picking)s zaten doğrulandı; yeni karar onu yeniden kullanamaz. Düzeltme gerekiyorsa yeni bir NCR açın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Inventory access is required to record a new decision on %(ncr)s. Ask your administrator for stock rights."
+msgstr "Yeni karar için stok erişimi gerekir (%(ncr)s). Stok yetkisi için yöneticinize danışın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Recording a new decision on %(ncr)s failed: %(error)s"
+msgstr "%(ncr)s üzerinde yeni karar yazılamadı: %(error)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The new decision of %(ncr)s can only be recorded by its button."
+msgstr "%(ncr)s yeni kararı yalnızca kendi düğmesiyle yazılabilir."
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_redecide_wizard
+msgid "NCR Record New Decision"
+msgstr "NCR Yeni Karar Kaydı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__ncr_id
+msgid "NCR"
+msgstr "NCR"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__ncr_id
+msgid "Decided repair NCR receiving a new decision."
+msgstr "Yeni karar alacak, kararı yazılmış tamir NCR'si."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__new_decision
+msgid "New Decision"
+msgstr "Yeni Karar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__new_decision
+msgid "New decision for the decided NCR. Repair starts a fresh round; any other decision rebuilds its draft execution documents."
+msgstr "Kararı yazılmış NCR için yeni karar. Tamir yeni tur başlatır; diğer kararlar taslak icra belgelerini yeniden oluşturur."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__decision_note
+msgid "New Decision Rationale"
+msgstr "Yeni Karar Gerekçesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__decision_note
+msgid "Why the new decision replaces the repair outcome. Guide: Facts / Options considered / Why this decision: ... Fill in the template or delete it."
+msgstr "Yeni kararın tamir sonucunun yerini neden aldığı. Şablon: Olgular / Değerlendirilen seçenekler / Bu kararın nedeni: ... (doldurun ya da silin)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__return_type
+msgid "Return Type"
+msgstr "İade Tipi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__return_type
+msgid "Vendor return mode: a plain return, or a return whose replacement is expected separately."
+msgstr "Satıcı iade modu: düz iade veya yerine ürün beklenen iade."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__supplier_related
+msgid "Supplier Related"
+msgstr "Tedarikçi Bağlantılı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__supplier_related
+msgid "Choose Yes when the fault comes from a supplier; the vendor below becomes mandatory."
+msgstr "Hata tedarikçiden geliyorsa Evet'i seçin; aşağıdaki tedarikçi zorunlu olur."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__vendor_id
+msgid "Vendor"
+msgstr "Tedarikçi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__vendor_id
+msgid "Responsible vendor (mandatory for a vendor return)."
+msgstr "Sorumlu tedarikçi (tedarikçi iadesinde zorunlu)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__concession_justification
+msgid "Concession Justification"
+msgstr "Taviz Gerekçesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__concession_justification
+msgid "Why the nonconforming product may still be used without repair (concession). Guide: Why use-as-is is safe / Evidence (test, history): ... / Customer impact: ... Fill in the template or delete it."
+msgstr "Onarım olmadan uygunsuz ürünün neden kullanılabileceği (taviz). Şablon: Olduğu gibi kullanım neden güvenli / Kanıt (test, geçmiş): ... / Müşteri etkisi: ... (doldurun ya da silin)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__customer_regulatory_ok
+msgid "Customer / Regulatory Approval Confirmed"
+msgstr "Müşteri / Mevzuat Onayı Alındı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__rework_instructions
+msgid "Repair Instructions"
+msgstr "Tamir Talimatı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__rework_adverse_effect_preset
+msgid "Adverse Effect Type"
+msgstr "Olumsuz Etki Türü"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__rework_adverse_effect_preset
+msgid "What kind of effect the repair may have."
+msgstr "Tamirin ne tür etkisi olabileceği."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__rework_adverse_effect
+msgid "Repair Adverse Effects"
+msgstr "Tamirin Olumsuz Etkileri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__rework_adverse_effect
+msgid "Potential adverse effects of the repair on safety, performance, or compliance (ISO 13485 §8.3.4)."
+msgstr "Tamirin güvenlik, performans veya uygunluk üzerindeki olası olumsuz etkileri (ISO 13485 §8.3.4)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__new_decision__return_stock
+msgid "Return to Stock (Concession)"
+msgstr "Stoğa İade (Tavizli)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__new_decision__scrap
+msgid "Scrap"
+msgstr "Hurda"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__new_decision__vendor_return
+msgid "Return to Vendor"
+msgstr "Tedarikçiye İade"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__new_decision__rework
+msgid "Repair"
+msgstr "Tamir"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__supplier_related__yes
+msgid "Yes"
+msgstr "Evet"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__supplier_related__no
+msgid "No"
+msgstr "Hayır"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__return_type__return
+msgid "Return"
+msgstr "İade"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__return_type__exchange
+msgid "Return for Exchange"
+msgstr "Değişimli İade"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__rework_adverse_effect_preset__none
+msgid "No Adverse Effect"
+msgstr "Olumsuz Etki Yok"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__rework_adverse_effect_preset__cosmetic
+msgid "Cosmetic Only"
+msgstr "Yalnız Kozmetik"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__rework_adverse_effect_preset__dimensional
+msgid "Within Tolerance"
+msgstr "Tolerans İçinde"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__rework_adverse_effect_preset__limited
+msgid "Reduced Life (restricted)"
+msgstr "Azalmış Ömür (kısıtlı)"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Record New Decision"
+msgstr "Yeni Kararı Kaydet"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
+msgid "The NCR stays decided; only the decision changes. History stays: consumed parts, labor, and finished repair jobs are kept, and the previous decision stays in chatter. A new repair decision starts a fresh round; any other decision rebuilds its draft execution documents."
+msgstr "NCR kararı yazılmış olarak kalır; yalnızca karar değişir. Geçmiş korunur: tüketilen parçalar, işçilik ve bitmiş tamir işleri saklanır, önceki karar chatter'da kalır. Yeni tamir kararı yeni tur başlatır; diğer kararlar taslak icra belgelerini yeniden oluşturur."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
+msgid "Confirm New Decision"
+msgstr "Yeni Kararı Onayla"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
+msgid "Record the new decision? The previous decision stays in chatter; draft execution documents are rebuilt, never executed."
+msgstr "Yeni karar yazılsın mı? Önceki karar chatter'da kalır; taslak icra belgeleri yeniden oluşturulur, asla otomatik yürütülmez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Record New Decision on %s"
+msgstr "%s için Yeni Karar Kaydet"

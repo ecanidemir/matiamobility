@@ -44,6 +44,16 @@
                     <button name="action_open_split" string="Split by Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids or not x_splittable"/>
                     <button name="action_decide" string="Record Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
                     <button name="action_rework_round" string="Start Next Repair Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'" confirm="Start a new repair round? This opens fresh jobs and clears the verification."/>
+                    <!-- Re-decision (user-locked): a decided repair NCR can
+                         receive a new decision (scrap / return to stock /
+                         vendor return / another repair round) through the
+                         wizard. The decision fields stay readonly: the
+                         client saves with a plain context before a button
+                         runs, so editable fields would need a plain-write
+                         allowance that forged RPC could reuse. The wizard
+                         carries the button context instead; the server
+                         re-verifies everything in write(). -->
+                    <button name="action_open_redecide" string="Record New Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided' or decision != 'rework'"/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'decided'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>

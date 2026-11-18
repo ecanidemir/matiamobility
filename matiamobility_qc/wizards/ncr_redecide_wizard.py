@@ -1,0 +1,175 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Re-decision wizard: a new decision on a decided repair NCR.
+
+The NCR stays decided; the wizard collects the new decision plus its
+inputs (rationale, return type, concession record, repair instructions,
+vendor answer) and the confirm calls the NCR's re-decision with the
+manager's button context. History (consumed parts, labor, finished
+jobs, previous stamps in chatter) is never touched here.
+"""
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+
+
+class NcrRedecideWizard(models.TransientModel):
+    """Collect the new decision for a decided repair NCR."""
+
+    _name = "matiamobility.ncr.redecide.wizard"
+    _description = "NCR Record New Decision"
+
+    ncr_id = fields.Many2one(
+        string="NCR",
+        comodel_name="matiamobility.ncr",
+        required=True,
+        readonly=True,
+        help="Decided repair NCR receiving a new decision.",
+    )
+    new_decision = fields.Selection(
+        string="New Decision",
+        selection=[
+            ("return_stock", "Return to Stock (Concession)"),
+            ("scrap", "Scrap"),
+            ("vendor_return", "Return to Vendor"),
+            ("rework", "Repair"),
+        ],
+        required=True,
+        help="New decision for the decided NCR. Repair starts a fresh "
+        "round; any other decision rebuilds its draft execution "
+        "documents.",
+    )
+    decision_note = fields.Text(
+        string="New Decision Rationale",
+        required=True,
+        help="Why the new decision replaces the repair outcome. "
+        "Guide: Facts / Options considered / Why this decision: ... "
+        "Fill in the template or delete it.",
+    )
+    return_type = fields.Selection(
+        string="Return Type",
+        selection=[
+            ("return", "Return"),
+            ("exchange", "Return for Exchange"),
+        ],
+        help="Vendor return mode: a plain return, or a return whose "
+        "replacement is expected separately.",
+    )
+    supplier_related = fields.Selection(
+        string="Supplier Related",
+        selection=[("yes", "Yes"), ("no", "No")],
+        help="Choose Yes when the fault comes from a supplier; the "
+        "vendor below becomes mandatory.",
+    )
+    vendor_id = fields.Many2one(
+        string="Vendor",
+        comodel_name="res.partner",
+        domain="[('is_company', '=', True)]",
+        help="Responsible vendor (mandatory for a vendor return).",
+    )
+    concession_justification = fields.Text(
+        string="Concession Justification",
+        help="Why the nonconforming product may still be used "
+        "without repair (concession). "
+        "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
+        "Customer impact: ... Fill in the template or delete it.",
+    )
+    customer_regulatory_ok = fields.Boolean(
+        string="Customer / Regulatory Approval Confirmed",
+        default=False,
+        help="Confirmed: no customer contract or regulatory rule forbids concession (use-as-is).",
+    )
+    rework_instructions = fields.Text(
+        string="Repair Instructions",
+        help="Step-by-step repair instructions for the shop floor. "
+        "Guide: Step 1 / Step 2 / Verify: ... "
+        "Fill in the template or delete it.",
+    )
+    rework_adverse_effect_preset = fields.Selection(
+        string="Adverse Effect Type",
+        selection=[
+            ("none", "No Adverse Effect"),
+            ("cosmetic", "Cosmetic Only"),
+            ("dimensional", "Within Tolerance"),
+            ("limited", "Reduced Life (restricted)"),
+        ],
+        help="What kind of effect the repair may have.",
+    )
+    rework_adverse_effect = fields.Text(
+        string="Repair Adverse Effects",
+        help="Potential adverse effects of the repair on safety, "
+        "performance, or compliance (ISO 13485 §8.3.4).",
+    )
+
+    @api.model
+    def default_get(self, fields_list):
+        """Prefill contextual answers from the NCR (rationale stays empty).
+
+        Vendor, supplier answer, and repair instructions carry over so
+        the manager only corrects what changes; the new rationale and
+        the concession justification must always be written fresh.
+
+        :param fields_list: fields to compute defaults for.
+        :return: defaults dict.
+        """
+        defaults = super().default_get(fields_list)
+        parent = self.env["matiamobility.ncr"].browse(
+            defaults.get("ncr_id") or self.env.context.get("default_ncr_id")
+        )
+        if parent.exists():
+            defaults["ncr_id"] = parent.id
+            defaults["supplier_related"] = parent.supplier_related
+            defaults["vendor_id"] = parent.vendor_id.id or False
+            defaults["rework_instructions"] = parent.rework_instructions
+            defaults["rework_adverse_effect_preset"] = (
+                parent.rework_adverse_effect_preset
+            )
+            defaults["rework_adverse_effect"] = parent.rework_adverse_effect
+        return defaults
+
+    def action_confirm_redecide(self):
+        """Record the new decision through the NCR's re-decision.
+
+        :return: action opening the re-decided NCR.
+        :raises UserError: on missing rights, wrong state, open jobs,
+            missing verification, or missing new inputs.
+        """
+        self.ensure_one()
+        if not self.env.user.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        ):
+            raise UserError(
+                _(
+                    "Only the NCR Manager group can record a new "
+                    "decision on %(ncr)s.",
+                    ncr=self.ncr_id.name,
+                )
+            )
+        options = {
+            "decision_note": self.decision_note,
+        }
+        if self.new_decision == "vendor_return":
+            options["return_type"] = self.return_type or False
+            options["supplier_related"] = self.supplier_related or False
+            options["vendor_id"] = self.vendor_id.id or False
+        if self.new_decision == "return_stock":
+            options["concession_justification"] = (
+                self.concession_justification
+            )
+            options["customer_regulatory_ok"] = (
+                self.customer_regulatory_ok
+            )
+        if self.new_decision == "rework":
+            options["rework_instructions"] = self.rework_instructions
+            options["rework_adverse_effect_preset"] = (
+                self.rework_adverse_effect_preset or False
+            )
+            options["rework_adverse_effect"] = self.rework_adverse_effect
+        self.ncr_id.action_redecide(self.new_decision, options)
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.ncr_id.name,
+            "res_model": "matiamobility.ncr",
+            "res_id": self.ncr_id.id,
+            "view_mode": "form",
+        }

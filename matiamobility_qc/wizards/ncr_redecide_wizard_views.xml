@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ncr_redecide_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.redecide.wizard.form</field>
+        <field name="model">matiamobility.ncr.redecide.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Record New Decision">
+                <div class="alert alert-warning" role="alert">
+                    The NCR stays decided; only the decision changes. History stays: consumed parts, labor, and finished repair jobs are kept, and the previous decision stays in chatter. A new repair decision starts a fresh round; any other decision rebuilds its draft execution documents.
+                </div>
+                <group>
+                    <field name="ncr_id" readonly="1"/>
+                    <field name="new_decision" required="1"/>
+                    <field name="decision_note" required="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..."/>
+                </group>
+                <group string="Vendor Return" invisible="new_decision != 'vendor_return'">
+                    <field name="supplier_related" required="new_decision == 'vendor_return'"/>
+                    <field name="vendor_id" required="new_decision == 'vendor_return'"/>
+                    <field name="return_type" required="new_decision == 'vendor_return'"/>
+                </group>
+                <group string="Concession" invisible="new_decision != 'return_stock'">
+                    <field name="concession_justification" required="new_decision == 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."/>
+                    <field name="customer_regulatory_ok"/>
+                </group>
+                <group string="Repair" invisible="new_decision != 'rework'">
+                    <field name="rework_instructions" required="new_decision == 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..."/>
+                    <field name="rework_adverse_effect_preset"/>
+                    <field name="rework_adverse_effect" required="new_decision == 'rework'" placeholder="Affected feature: ... / Why it matters: ..."/>
+                </group>
+                <footer>
+                    <button name="action_confirm_redecide" string="Confirm New Decision" type="object" class="btn-primary" confirm="Record the new decision? The previous decision stays in chatter; draft execution documents are rebuilt, never executed."/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

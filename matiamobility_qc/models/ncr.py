@@ -1747,6 +1747,60 @@ class Ncr(models.Model):
         "cancelled": "cancel",
     }
 
+    # -- Re-decision (new decision on a decided rework NCR) --------------------
+    # A decided repair NCR may receive ONE new decision after the repair:
+    # scrap, return to stock, vendor return, or another repair round. The
+    # NCR stays decided; the decision, its rationale, and the stamps move
+    # while history (consumed parts, labor, finished jobs, old stamps in
+    # chatter) stays. Split is not a re-decision target (children already
+    # carry their own decisions). All writes below run under the
+    # ``ncr_redecide`` context and are re-verified in :meth:`write`, so a
+    # forged context with invalid content is rejected the same way.
+    _REDECIDE_TARGETS = ("return_stock", "scrap", "vendor_return", "rework")
+    # Fields the re-decision flow may write on a decided rework NCR
+    # (manager only; stamps are verified against the actor in write()).
+    _REDECIDE_WRITABLE = frozenset(
+        {
+            "decision",
+            "decision_note",
+            "return_type",
+            "concession_justification",
+            "concession_approved_by",
+            "customer_regulatory_ok",
+            "rework_instructions",
+            "rework_adverse_effect",
+            "rework_adverse_effect_preset",
+            "vendor_id",
+            "supplier_related",
+            "decider_id",
+            "decide_date",
+        }
+    )
+
+    def _is_redecide_write(self, vals):
+        """Whether this write is the manager's re-decision on rework.
+
+        Narrow carve-out for the re-decision flow only: decided state,
+        current decision repair, manager caller, explicit re-decision
+        context, and nothing outside the re-decision field set. Content
+        itself is verified by :meth:`_check_redecide_requirements` in
+        :meth:`write`, so a forged context cannot smuggle other fields
+        or skip the gates.
+
+        :param vals: values being written.
+        :return: True when the re-decision carve-out applies.
+        """
+        return (
+            self.env.context.get("ncr_redecide")
+            and "decision" in vals
+            and self.state == "decided"
+            and self.decision == "rework"
+            and self.env.user.has_group(
+                "matiamobility_qc.group_ncr_manager"
+            )
+            and set(vals) <= self._REDECIDE_WRITABLE
+        )
+
     def _state_label(self, state_key):
         """Return the translated selection label for a state key.
 
@@ -1772,6 +1826,10 @@ class Ncr(models.Model):
                 "decided": self._DECIDE_STAMP,
                 "closed": self._CLOSE_STAMP,
             }.get(target, frozenset())
+            if self._is_redecide_write(vals):
+                # The re-decision restamps the decision itself (actor and
+                # date are verified against the caller in write()).
+                allowed = allowed | self._DECIDE_STAMP
             if not (set(vals) & self._STAMP_FIELDS) <= allowed:
                 raise UserError(
                     _(
@@ -1864,6 +1922,11 @@ class Ncr(models.Model):
                     )
                 )
         elif self.state == "decided":
+            if self._is_redecide_write(vals):
+                # The re-decision flow owns these fields (manager,
+                # decided rework NCR, explicit context). Content is
+                # verified by _check_redecide_requirements in write().
+                return
             if changed & self._PHASE1_FIELDS:
                 raise UserError(
                     _(
@@ -2041,6 +2104,12 @@ class Ncr(models.Model):
                 and self.env.user.has_group(
                     "matiamobility_qc.group_ncr_manager"
                 )
+            ) and not (
+                self.env.context.get("ncr_redecide")
+                and self.env.user.has_group(
+                    "matiamobility_qc.group_ncr_manager"
+                )
+                and not vals["concession_approved_by"]
             ):
                 raise UserError(
                     _(
@@ -2204,6 +2273,34 @@ class Ncr(models.Model):
                 )
             rec._check_supplier_vendor(vals)
             rec._check_phase_lock(vals, target)
+            if self.env.context.get("ncr_redecide") and "decision" in vals:
+                # Re-decision content fallback (RPC): the button path
+                # already validated, but a forged context with invalid
+                # content must fail here too. Stamps must name the
+                # caller and today, like the phase buttons.
+                if (
+                    vals.get("decider_id", rec.decider_id.id)
+                    != self.env.user.id
+                ):
+                    raise UserError(
+                        _(
+                            "The new decision of %(ncr)s can only be "
+                            "recorded by its button.",
+                            ncr=rec.name,
+                        )
+                    )
+                today = fields.Date.context_today(self)
+                if str(
+                    vals.get("decide_date", rec.decide_date or today)
+                ) != str(today):
+                    raise UserError(
+                        _(
+                            "The new decision of %(ncr)s can only be "
+                            "recorded by its button.",
+                            ncr=rec.name,
+                        )
+                    )
+                rec._check_redecide_requirements(vals["decision"], vals)
             if target:
                 stamps = {
                     "submitted": self._SUBMIT_STAMP,
@@ -2673,6 +2770,13 @@ class Ncr(models.Model):
                     "rework",
                     "vendor_return",
                 ):
+                    if decision == "return_stock":
+                        # The concession record is enforced at decide;
+                        # re-verify at close so a re-decided return to
+                        # stock (approved after the new decision) can
+                        # never close unapproved. Old records already
+                        # carry a valid approval, so they pass again.
+                        self._check_concession(val, val_id, target)
                     self._check_close_execution()
                 elif decision == "scrap":
                     self._check_close_scrap()
@@ -3374,6 +3478,351 @@ class Ncr(models.Model):
         except Exception:
             pass
         self._notify_stage("decide")
+        return True
+
+    def action_open_redecide(self):
+        """Open the new-decision wizard on a decided repair NCR.
+
+        Manager only; the NCR must be decided with a repair decision.
+        The wizard collects the new decision and its inputs — the
+        decision itself can only change through the wizard confirm
+        (a forged direct write is rejected in :meth:`write`).
+
+        :return: wizard window action.
+        :raises UserError: when the caller is not a manager, or the
+            NCR is not a decided repair.
+        """
+        self.ensure_one()
+        if not self.env.user.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        ):
+            raise UserError(
+                _(
+                    "Only the NCR Manager group can record a new "
+                    "decision on %(ncr)s.",
+                    ncr=self.name,
+                )
+            )
+        if self.state != "decided" or self.decision != "rework":
+            raise UserError(
+                _(
+                    "A new decision needs a decided repair NCR "
+                    "(current: %(state)s).",
+                    state=self._state_label(self.state),
+                )
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Record New Decision on %s", self.name),
+            "res_model": "matiamobility.ncr.redecide.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_ncr_id": self.id},
+        }
+
+    def _check_redecide_requirements(self, new_decision, vals):
+        """Validate a re-decision (preconditions plus new inputs).
+
+        Runs before the re-decision writes (button path) and again in
+        :meth:`write` for the same context (RPC fallback), so a forged
+        context with invalid content fails the same way. Unspecified
+        fields fall back to the stored record, except the new
+        rationale, which must always be written fresh.
+
+        :param new_decision: the requested decision key.
+        :param vals: new values being written.
+        :raises UserError: naming the first blocker or every missing
+            verification item.
+        """
+        self.ensure_one()
+
+        def eff(field):
+            """Resolve a field from new values or the stored record."""
+            if field in vals:
+                return vals[field]
+            current = self[field]
+            if isinstance(current, models.Model):
+                if self._fields[field].type == "many2one":
+                    return current.id or False
+                return current
+            return current
+
+        if not self.env.user.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        ):
+            raise UserError(
+                _(
+                    "Only the NCR Manager group can record a new "
+                    "decision on %(ncr)s.",
+                    ncr=self.name,
+                )
+            )
+        if self.state != "decided" or self.decision != "rework":
+            raise UserError(
+                _(
+                    "A new decision needs a decided repair NCR "
+                    "(current: %(state)s).",
+                    state=self._state_label(self.state),
+                )
+            )
+        if self.child_ids:
+            raise UserError(
+                _(
+                    "NCR %(ncr)s already has child NCRs; its decision "
+                    "must stay Split.",
+                    ncr=self.name,
+                )
+            )
+        open_jobs = self.rework_job_ids.filtered(
+            lambda job: job.state in ("open", "in_progress")
+        )
+        if open_jobs:
+            raise UserError(
+                _(
+                    "Finish or cancel the open repair jobs first: %(jobs)s.",
+                    jobs=", ".join(open_jobs.mapped("name")),
+                )
+            )
+        missing = []
+        if self._is_empty_text(eff("rework_verification")):
+            missing.append(_("Re-Verification Findings"))
+        if not eff("rework_verified_by"):
+            missing.append(_("Re-Verified By"))
+        if not eff("rework_verify_date"):
+            missing.append(_("Re-Verification Date"))
+        if not eff("rework_verdict"):
+            missing.append(_("Re-Verification Verdict"))
+        if missing:
+            raise UserError(
+                _(
+                    "Before recording a new decision, fill in: %(fields)s.",
+                    fields=", ".join(missing),
+                )
+            )
+        if new_decision not in self._REDECIDE_TARGETS:
+            raise UserError(
+                _("Split cannot be recorded as a new decision.")
+            )
+        if new_decision in ("return_stock", "vendor_return") and not eff(
+            "track_stock"
+        ):
+            raise UserError(
+                _(
+                    "Stock-free NCRs (removed part) can only be "
+                    "scrapped or repaired; no stock moves exist."
+                )
+            )
+        note = vals.get("decision_note")
+        if self._is_empty_text(note):
+            raise UserError(
+                _(
+                    "Before recording a new decision, fill in: %(fields)s.",
+                    fields=_("Decision Rationale"),
+                )
+            )
+        if new_decision == "return_stock":
+            if self._is_empty_text(eff("concession_justification")):
+                raise UserError(
+                    _(
+                        "Before recording a new decision, fill in: %(fields)s.",
+                        fields=_("Concession Justification"),
+                    )
+                )
+            if not eff("customer_regulatory_ok"):
+                raise UserError(
+                    _(
+                        "Before recording a new decision, fill in: %(fields)s.",
+                        fields=_("Customer / Regulatory Approval Confirmed"),
+                    )
+                )
+        if new_decision == "vendor_return":
+            if eff("supplier_related") != "yes" or not eff("vendor_id"):
+                raise UserError(
+                    _(
+                        "Before recording a new decision, fill in: %(fields)s.",
+                        fields=_("Vendor"),
+                    )
+                )
+            if not eff("return_type"):
+                raise UserError(
+                    _(
+                        "Before recording a new decision, fill in: %(fields)s.",
+                        fields=_("Return Type"),
+                    )
+                )
+        if new_decision == "rework":
+            if self._is_empty_text(eff("rework_instructions")):
+                raise UserError(
+                    _(
+                        "Before recording a new decision, fill in: %(fields)s.",
+                        fields=_("Repair Instructions"),
+                    )
+                )
+            if self._is_empty_text(eff("rework_adverse_effect")):
+                raise UserError(
+                    _(
+                        "Before recording a new decision, fill in: %(fields)s.",
+                        fields=_("Repair Adverse Effects"),
+                    )
+                )
+        if new_decision != "rework" and self.track_stock:
+            self._check_ncr_stock()
+            if (
+                self.return_picking_id
+                and self.return_picking_id.exists()
+                and self.return_picking_id.state == "done"
+            ):
+                raise UserError(
+                    _(
+                        "Decision transfer %(picking)s is already "
+                        "validated; a new decision cannot reuse it. Open "
+                        "a new NCR if a correction is needed.",
+                        picking=self.return_picking_id.name,
+                    )
+                )
+            for line in self.line_ids:
+                if (
+                    line.closing_move_id
+                    and line.closing_move_id.exists()
+                    and line.closing_move_id.state == "done"
+                ):
+                    raise UserError(
+                        _(
+                            "Decision transfer %(picking)s is already "
+                            "validated; a new decision cannot reuse it. "
+                            "Open a new NCR if a correction is needed.",
+                            picking=self.return_picking_id.name
+                            or line.closing_move_id.reference
+                            or "",
+                        )
+                    )
+
+    def action_redecide(self, new_decision, options=None):
+        """Record a new decision on a decided repair NCR (manager only).
+
+        The NCR stays decided; the decision, its rationale, and the
+        decision stamps move while history stays: consumed parts,
+        labor, and finished repair jobs are never touched, and the
+        previous decider stays in chatter. A new repair decision
+        starts a fresh round (same pattern as the round button, so no
+        job opens twice); any other new decision rebuilds its draft
+        execution documents through the same helpers the decision
+        uses — drafts are created, never executed.
+
+        :param new_decision: one of return_stock, scrap,
+            vendor_return, or rework (another repair round).
+        :param options: decision inputs (new rationale plus the new
+            decision's fields: return type, concession record,
+            repair instructions, vendor answer).
+        :return: True.
+        :raises UserError: on missing rights, wrong state, open jobs,
+            missing verification, missing new inputs, or an already
+            validated execution transfer.
+        """
+        self.ensure_one()
+        options = dict(options or {})
+        labels = dict(
+            self._fields["decision"]._description_selection(self.env)
+        )
+        old_decision = self.decision
+        today = fields.Date.context_today(self)
+        redecider = self.env.user
+        old_decider = self.decider_id
+        old_date = self.decide_date
+        old_note = self.decision_note
+        self._check_redecide_requirements(
+            new_decision,
+            dict(options, decision=new_decision),
+        )
+        try:
+            if new_decision != "rework" and self.return_picking_id:
+                picking = self.return_picking_id
+                if picking.exists() and picking.state != "cancel":
+                    picking.action_cancel()
+                self.with_context(ncr_execution=True).write(
+                    {"return_picking_id": False}
+                )
+                for line in self.line_ids:
+                    if line.closing_move_id:
+                        line.with_context(ncr_execution=True).write(
+                            {"closing_move_id": False}
+                        )
+            redecide_vals = {
+                "decision": new_decision,
+                "decision_note": options.get("decision_note"),
+                "decider_id": redecider.id,
+                "decide_date": today,
+                "concession_approved_by": False,
+            }
+            for field in (
+                "return_type",
+                "concession_justification",
+                "customer_regulatory_ok",
+                "rework_instructions",
+                "rework_adverse_effect",
+                "rework_adverse_effect_preset",
+                "supplier_related",
+                "vendor_id",
+            ):
+                if field in options:
+                    redecide_vals[field] = options[field]
+            if new_decision != "vendor_return":
+                redecide_vals["return_type"] = False
+            # The decision write comes BEFORE the round reset: the
+            # write-path re-validation must still see the filled
+            # verification (clearing first would fail the same gate
+            # and roll the whole transaction back).
+            self.with_context(ncr_redecide=True).write(redecide_vals)
+            if new_decision == "rework":
+                self.with_context(ncr_rework_round=True).write(
+                    {
+                        "rework_round": self.rework_round + 1,
+                        "rework_verification": False,
+                        "rework_verified_by": False,
+                        "rework_verify_date": False,
+                        "rework_verdict": False,
+                    }
+                )
+            self.with_context(ncr_execution=True)._prepare_decision_moves()
+        except AccessError:
+            raise UserError(
+                _(
+                    "Inventory access is required to record a new "
+                    "decision on %(ncr)s. Ask your administrator for "
+                    "stock rights.",
+                    ncr=self.name,
+                )
+            )
+        except (UserError, ValidationError):
+            raise
+        except Exception as exc:
+            _logger.exception(
+                "Re-deciding NCR %s failed unexpectedly", self.name
+            )
+            raise UserError(
+                _("Recording a new decision on %(ncr)s failed: %(error)s",
+                  ncr=self.name, error=exc)
+            )
+        self.message_post(
+            body=_(
+                "Decision changed from %(old)s to %(new)s by %(user)s.",
+                old=labels.get(old_decision, old_decision),
+                new=labels.get(new_decision, new_decision),
+                user=redecider.display_name,
+            )
+        )
+        if old_decider.exists() or old_date or old_note:
+            self.message_post(
+                body=_(
+                    "Previously decided by %(decider)s on %(date)s: "
+                    "%(note)s.",
+                    decider=old_decider.display_name
+                    if old_decider.exists()
+                    else "-",
+                    date=old_date or "-",
+                    note=old_note or "-",
+                )
+            )
         return True
 
     def action_close(self):
