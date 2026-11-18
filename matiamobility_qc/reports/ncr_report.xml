@@ -6,6 +6,10 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">matiamobility_qc.report_ncr</field>
         <field name="print_report_name">'NCR-%s' % object.name</field>
+        <!-- Without a binding the report never shows up in the form's
+             Print menu, so users cannot reach the PDF at all. -->
+        <field name="binding_model_id" ref="model_matiamobility_ncr"/>
+        <field name="binding_type">report</field>
     </record>
 
     <template id="report_ncr">
@@ -217,6 +221,8 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">matiamobility_qc.report_ncr_label</field>
         <field name="print_report_name">'NCR-Label-%s' % object.name</field>
+        <field name="binding_model_id" ref="model_matiamobility_ncr"/>
+        <field name="binding_type">report</field>
     </record>
 
     <record id="action_report_qc_plan" model="ir.actions.report">
@@ -225,6 +231,8 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">matiamobility_qc.report_qc_plan</field>
         <field name="print_report_name">'Plan-%s-Rev%s' % ((object.product_tmpl_id.default_code or ''), object.version)</field>
+        <field name="binding_model_id" ref="model_matiamobility_qc_plan"/>
+        <field name="binding_type">report</field>
     </record>
 
     <template id="report_qc_plan">
