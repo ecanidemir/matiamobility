@@ -27,9 +27,9 @@ jobs:
           --health-retries 5
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -68,11 +68,9 @@ jobs:
             --test-tags /matiamobility_base,/matiamobility_qc,/matiamobility_manufacturing
 
   planning:
-    # matiamobility_planning (722 KB) ayri ve henuz blocking degil.
-    # Yesile geldiginde continue-on-error kaldirilir.
+    # matiamobility_planning ayri job olarak kosar; yesil oldugu icin blocking.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    continue-on-error: true
 
     services:
       postgres:
@@ -90,9 +88,9 @@ jobs:
           --health-retries 5
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
