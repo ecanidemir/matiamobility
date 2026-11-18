@@ -337,13 +337,30 @@
                         <page string="Closure &amp; Traceability" invisible="state in ('draft', 'submitted')">
                             <!-- Closing never moves stock: it verifies the
                                  documents the decision created and the
-                                 warehouse completed in Inventory. This tab is
-                                 the document chain, so a later reader can
-                                 follow every created order from one screen
-                                 (links open the actual records). -->
-                            <group col="4" name="closure_summary">
-                                <field name="return_picking_id" readonly="1"/>
-                                <field name="return_picking_state" readonly="1"/>
+                                 warehouse completed in Inventory. The tab is
+                                 the document chain; each document is a plain
+                                 form field, so it renders as a clickable link.
+                                 Only a multi-batch split (one product, several
+                                 lots) falls back to the compact per-batch
+                                 table, where a single link per document type
+                                 would be ambiguous. -->
+                            <field name="x_batch_count" invisible="1"/>
+                            <group string="Source Documents" col="2" name="trace_source">
+                                <field name="production_id" readonly="1" invisible="not production_id"/>
+                                <field name="picking_id" readonly="1" invisible="not picking_id"/>
+                                <field name="x_purchase_order_id" readonly="1" invisible="not x_purchase_order_id"/>
+                                <field name="vendor_id" readonly="1" invisible="not vendor_id"/>
+                            </group>
+                            <group string="Decision Documents" col="2" name="trace_documents">
+                                <field name="x_batch_summary" readonly="1"/>
+                                <field name="x_segregation_move_id" readonly="1" invisible="not x_segregation_move_id"/>
+                                <field name="return_picking_id" readonly="1" invisible="not return_picking_id"/>
+                                <field name="return_picking_state" readonly="1" invisible="not return_picking_id"/>
+                                <field name="x_decision_move_id" readonly="1" invisible="not x_decision_move_id"/>
+                                <field name="x_scrap_order_id" readonly="1" invisible="not x_scrap_order_id"/>
+                                <field name="x_receipt_return_id" readonly="1" invisible="not x_receipt_return_id"/>
+                            </group>
+                            <group string="Closure" col="2" name="trace_closure">
                                 <field name="close_date"/>
                                 <field name="closed_by"/>
                                 <field name="days_open"/>
@@ -351,20 +368,7 @@
                                 <field name="legacy_id"/>
                                 <field name="legacy_note_parsed"/>
                             </group>
-                            <group name="vendor_return_docs" invisible="not x_receipt_return_ids">
-                                <separator string="Vendor Return Documents" colspan="2"/>
-                                <field name="x_receipt_return_ids" nolabel="1" colspan="2" readonly="1">
-                                    <list string="Vendor Return Documents" create="0" delete="0" edit="0">
-                                        <field name="name"/>
-                                        <field name="picking_type_id"/>
-                                        <field name="date_done"/>
-                                        <field name="state"/>
-                                        <field name="origin"/>
-                                    </list>
-                                </field>
-                            </group>
-                            <separator string="Decision Documents"/>
-                            <field name="x_document_line_ids" nolabel="1" readonly="1">
+                            <field name="x_document_line_ids" nolabel="1" readonly="1" invisible="x_batch_count &lt;= 1">
                                 <list string="Decision Documents" create="0" delete="0" edit="0">
                                     <field name="product_id"/>
                                     <field name="lot_id"/>

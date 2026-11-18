@@ -660,6 +660,68 @@ class Ncr(models.Model):
         readonly=True,
         help="Read-only copy of the child NCRs for the traceability tab.",
     )
+    x_batch_count = fields.Integer(
+        string="Batches",
+        compute="_compute_x_batch_count",
+        store=False,
+        readonly=True,
+        help="Number of batches (lines). The per-batch document table only "
+        "appears when a split makes a single link per document type "
+        "ambiguous.",
+    )
+    x_batch_summary = fields.Text(
+        string="Batch Summary",
+        compute="_compute_x_batch_summary",
+        store=False,
+        readonly=True,
+        help="One line per batch: product, quantity, lot and source "
+        "location (data only, not translated).",
+    )
+    x_segregation_move_id = fields.Many2one(
+        string="Segregation Move",
+        comodel_name="stock.move",
+        compute="_compute_x_document_links",
+        store=False,
+        readonly=True,
+        help="Segregation move of the single batch, as a direct link. "
+        "With several batches the table below lists one row per batch.",
+    )
+    x_decision_move_id = fields.Many2one(
+        string="Decision Move",
+        comodel_name="stock.move",
+        compute="_compute_x_document_links",
+        store=False,
+        readonly=True,
+        help="Decision move of the single batch, as a direct link. With "
+        "several batches the table below lists one row per batch.",
+    )
+    x_scrap_order_id = fields.Many2one(
+        string="Scrap Order",
+        comodel_name="stock.scrap",
+        compute="_compute_x_document_links",
+        store=False,
+        readonly=True,
+        help="Scrap order of the single batch, as a direct link. With "
+        "several batches the table below lists one row per batch.",
+    )
+    x_purchase_order_id = fields.Many2one(
+        string="Purchase Order",
+        comodel_name="purchase.order",
+        compute="_compute_x_purchase_order",
+        store=False,
+        readonly=True,
+        help="Purchase order behind the linked receipt, when known. The "
+        "receipt link above always reaches the same documents.",
+    )
+    x_receipt_return_id = fields.Many2one(
+        string="Vendor Return Document",
+        comodel_name="stock.picking",
+        compute="_compute_x_receipt_returns",
+        store=False,
+        readonly=True,
+        help="Return created on the source receipt (receipt-based vendor "
+        "return), as a direct link.",
+    )
     return_picking_count = fields.Integer(
         string="Decision Transfer",
         compute="_compute_return_picking_count",
@@ -1053,12 +1115,13 @@ class Ncr(models.Model):
         for rec in self:
             if not rec.picking_id or rec.decision != "vendor_return":
                 rec.x_receipt_return_ids = False
+                rec.x_receipt_return_id = False
                 continue
-            rec.x_receipt_return_ids = (
-                rec.picking_id.sudo().return_ids.filtered(
-                    lambda picking: picking.state != "cancel"
-                )
+            returns = rec.picking_id.sudo().return_ids.filtered(
+                lambda picking: picking.state != "cancel"
             )
+            rec.x_receipt_return_ids = returns
+            rec.x_receipt_return_id = returns[:1]
 
     @api.depends("rework_job_ids")
     def _compute_x_rework_job_ids(self):
@@ -1077,6 +1140,96 @@ class Ncr(models.Model):
         """
         for rec in self:
             rec.x_child_ncr_ids = rec.child_ids
+
+    @api.depends("line_ids")
+    def _compute_x_batch_count(self):
+        """Count the batches so the fallback table stays hidden when one
+        row is enough.
+
+        :return: None (writes the computed field).
+        """
+        for rec in self:
+            rec.x_batch_count = len(rec.line_ids)
+
+    @api.depends(
+        "line_ids.product_id",
+        "line_ids.product_id.default_code",
+        "line_ids.product_uom_qty",
+        "line_ids.uom_id",
+        "line_ids.lot_id",
+        "line_ids.origin_location_id",
+    )
+    def _compute_x_batch_summary(self):
+        """One text line per batch (product, quantity, lot, shelf).
+
+        Data only (codes, numbers, lot names), so nothing here needs a
+        translation.
+
+        :return: None (writes the computed field).
+        """
+        for rec in self:
+            parts = []
+            for line in rec.line_ids:
+                label = (
+                    line.product_id.default_code
+                    or line.product_id.display_name
+                )
+                text = "%s x %g %s" % (
+                    label,
+                    line.product_uom_qty,
+                    line.uom_id.name or "",
+                )
+                if line.lot_id:
+                    text += " (%s)" % line.lot_id.name
+                if line.origin_location_id:
+                    text += " - %s" % line.origin_location_id.display_name
+                parts.append(text.strip())
+            rec.x_batch_summary = "\n".join(parts) or False
+
+    @api.depends(
+        "line_ids.segregate_move_id",
+        "line_ids.closing_move_id",
+        "line_ids.scrap_id",
+    )
+    def _compute_x_document_links(self):
+        """Expose each document type as a direct link for a single batch.
+
+        With one batch the tab shows plain links (the usual case, since
+        an NCR holds one product). With several batches the handful of
+        documents is no longer one per type, so the caller hides these
+        links and the compact per-batch table takes over.
+
+        :return: None (writes the computed fields).
+        """
+        for rec in self:
+            single = len(rec.line_ids) == 1
+            line = rec.line_ids[:1]
+            rec.x_segregation_move_id = (
+                line.segregate_move_id if single else False
+            )
+            rec.x_decision_move_id = (
+                line.closing_move_id if single else False
+            )
+            rec.x_scrap_order_id = line.scrap_id if single else False
+
+    @api.depends("picking_id")
+    def _compute_x_purchase_order(self):
+        """Reach the receipt's purchase order, when there is one.
+
+        :return: None (writes the computed field).
+        """
+        for rec in self:
+            if not rec.picking_id or not self.env.user.has_group(
+                "purchase.group_purchase_user"
+            ):
+                # Reading a purchase order needs purchase rights; a
+                # reporter without them must still open the NCR.
+                rec.x_purchase_order_id = False
+                continue
+            orders = (
+                rec.picking_id.sudo().move_ids.purchase_line_id.order_id
+            )
+            rec.x_purchase_order_id = orders[:1]
 
     @api.model
     def _derive_source_location_id(self, warehouse, line_cmds):

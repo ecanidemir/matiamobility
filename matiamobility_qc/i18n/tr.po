@@ -274,6 +274,7 @@ msgstr "Kapanışa Hazır"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_batch_count
 msgid "Batches"
 msgstr "Partiler"
 
@@ -5280,3 +5281,64 @@ msgstr "%(picking)s tedarikçi iadesi %(user)s tarafından onaylandı; %(ncr)s �
 #: code:addons/matiamobility_qc/models/stock_scrap.py:0
 msgid "Scrap %(scrap)s was validated by %(user)s; %(ncr)s still has open execution documents."
 msgstr "%(scrap)s hurda emri %(user)s tarafından onaylandı; %(ncr)s üzerinde hâlâ açık icra belgeleri var."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Source Documents"
+msgstr "Kaynak Belgeler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_purchase_order_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Purchase Order"
+msgstr "Satın Alma Siparişi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_purchase_order_id
+msgid "Purchase order behind the linked receipt, when known. The receipt link above always reaches the same documents."
+msgstr "Bağlı fişin arkasındaki satın alma siparişi (biliniyorsa). Yukarıdaki fiş bağı aynı belgelere her zaman ulaşır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_receipt_return_id
+msgid "Vendor Return Document"
+msgstr "Tedarikçi İade Belgesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_receipt_return_id
+msgid "Return created on the source receipt (receipt-based vendor return), as a direct link."
+msgstr "Kaynak fiş üzerinde oluşturulan iade (fişe dayalı tedarikçi iadesi), doğrudan bağlantı olarak."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_batch_summary
+msgid "Batch Summary"
+msgstr "Parti Özeti"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_batch_summary
+msgid "One line per batch: product, quantity, lot and source location (data only, not translated)."
+msgstr "Parti başına bir satır: ürün, miktar, lot ve kaynak lokasyon (yalnızca veri, çevrilmez)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_batch_count
+msgid "Number of batches (lines). The per-batch document table only appears when a split makes a single link per document type ambiguous."
+msgstr "Parti (satır) sayısı. Parti bazlı belge tablosu yalnızca bölünme tek belge bağını belirsiz kıldığında görünür."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_segregation_move_id
+msgid "Segregation move of the single batch, as a direct link. With several batches the table below lists one row per batch."
+msgstr "Tek partinin ayırma hareketi, doğrudan bağlantı olarak. Birden çok partide aşağıdaki tablo parti başına bir satır gösterir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_decision_move_id
+msgid "Decision move of the single batch, as a direct link. With several batches the table below lists one row per batch."
+msgstr "Tek partinin karar hareketi, doğrudan bağlantı olarak. Birden çok partide aşağıdaki tablo parti başına bir satır gösterir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_scrap_order_id
+msgid "Scrap order of the single batch, as a direct link. With several batches the table below lists one row per batch."
+msgstr "Tek partinin hurda emri, doğrudan bağlantı olarak. Birden çok partide aşağıdaki tablo parti başına bir satır gösterir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Closure"
+msgstr "Kapanış"
