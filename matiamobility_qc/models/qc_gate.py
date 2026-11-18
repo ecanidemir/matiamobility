@@ -61,7 +61,11 @@ class StockPickingQcGate(models.Model):
         self.ensure_one()
         ncr_model = self.env["matiamobility.ncr"].sudo()
         if ncr_model.search_count(
-            [("return_picking_id", "=", self.id)], limit=1
+            [
+                ("return_picking_id", "=", self.id),
+                ("state", "in", ("decided", "closed")),
+            ],
+            limit=1,
         ):
             return True
         if self.return_id and ncr_model.search_count(
