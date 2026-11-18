@@ -85,10 +85,17 @@ class MrpProduction(models.Model):
 
         Runs before the controlled-produce wizard path, so both the wizard
         confirm and direct closes pass the same server-side gate (RPC-safe).
+        The manager bypass note lands only on the real close: the first
+        click (which opens the wizard) checks silently, while the wizard
+        confirm re-enters with ``skip_produce_wizard`` in context and is
+        the single notifying call. Direct closes without that context keep
+        the block but post no note.
 
         :return: super result.
         """
-        self._check_qc_gate()
+        self._check_qc_gate(
+            notify_bypass=self.env.context.get("skip_produce_wizard", False)
+        )
         return super().button_mark_done()
 
     @api.depends("product_id", "product_tmpl_id")
