@@ -16,7 +16,28 @@ import html
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..ncr_stock import is_trusted_migration
+from ..ncr_stock import available_qty_at, is_trusted_migration
+
+
+def round_suffix(round_no):
+    """Return the round letter suffix for a repair round (pure).
+
+    Round 1 takes ``A``, 2 takes ``B``, ..., 26 takes ``Z``, 27 takes
+    ``AA`` and so on (bijective base-26), so ``251200`` becomes
+    ``251200A`` on the first repair.
+
+    :param round_no: repair round number (1-based).
+    :return: letter suffix string.
+    :raises ValueError: when the round number is below 1.
+    """
+    if round_no < 1:
+        raise ValueError("Repair round must be 1 or higher.")
+    letters = ""
+    rest = round_no
+    while rest > 0:
+        rest, rem = divmod(rest - 1, 26)
+        letters = chr(65 + rem) + letters
+    return letters
 
 
 def resolve_job_bom(env, product, company):
@@ -100,6 +121,104 @@ def assert_job_bom_product(env, job, product):
                 job=job.name,
             )
         )
+
+
+def assert_job_bom_line(env, job, bom_line):
+    """Raise unless the BOM line belongs to the job's own BOM.
+
+    :param env: Odoo environment.
+    :param job: ``matiamobility.ncr.rework`` record.
+    :param bom_line: ``mrp.bom.line`` record (may be empty).
+    :raises UserError: when the line is missing or from another BOM.
+    """
+    bom = resolve_job_bom(env, job.product_id, job.company_id)
+    if not bom:
+        raise UserError(
+            _(
+                "Repair job %(job)s has no bill of materials for "
+                "%(product)s, so material cannot be consumed (repairs "
+                "without a BOM use no material).",
+                job=job.name,
+                product=job.product_id.display_name,
+            )
+        )
+    if not bom_line or not bom_line.exists() or bom_line.bom_id.id != bom.id:
+        raise UserError(
+            _(
+                "BOM line %(line)s is not in the bill of materials "
+                "%(bom)s of repair job %(job)s; only BOM rows can be "
+                "consumed as material.",
+                line=bom_line.display_name if bom_line else False,
+                bom=bom.display_name,
+                job=job.name,
+            )
+        )
+
+
+def free_lot_ids(env, product, company, location=None):
+    """Return lot ids with free stock for a product (read-only).
+
+    Free means on-hand minus reserved, summed across quants. With a
+    location given, only that shelf counts; without one, every
+    internal location of the company counts. Used for the consumed
+    lot dropdown so a fully reserved lot can never be picked.
+
+    :param env: Odoo environment.
+    :param product: ``product.product`` record (single, may be empty).
+    :param company: ``res.company`` record (single, may be empty).
+    :param location: optional ``stock.location`` record (single).
+    :return: sorted list of lot ids (may be empty).
+    """
+    if not product or not product.exists():
+        return []
+    Quant = env["stock.quant"].sudo()
+    if location and location.exists():
+        location_ids = [location.id]
+    else:
+        location_ids = (
+            env["stock.location"]
+            .sudo()
+            .search(
+                [
+                    ("usage", "=", "internal"),
+                    "|",
+                    ("company_id", "=", False),
+                    (
+                        "company_id",
+                        "=",
+                        company.id if company and company.exists() else False,
+                    ),
+                ]
+            )
+            .ids
+        )
+        if not location_ids:
+            return []
+    if len(location_ids) == 1:
+        domain = [
+            ("product_id", "=", product.id),
+            ("lot_id", "!=", False),
+            ("location_id", "=", location_ids[0]),
+            ("quantity", ">", 0),
+        ]
+    else:
+        domain = [
+            ("product_id", "=", product.id),
+            ("lot_id", "!=", False),
+            ("location_id", "in", location_ids),
+            ("quantity", ">", 0),
+        ]
+    free_by_lot = {}
+    for quant in Quant.search(domain):
+        if not quant.lot_id:
+            continue
+        free_by_lot.setdefault(quant.lot_id.id, 0.0)
+        free_by_lot[quant.lot_id.id] += (
+            quant.quantity - quant.reserved_quantity
+        )
+    return sorted(
+        lot_id for lot_id, free in free_by_lot.items() if free > 0
+    )
 
 
 class NcrRework(models.Model):
@@ -244,6 +363,28 @@ class NcrRework(models.Model):
         help="Products allowed as consumed parts: the first-level "
         "components of the bill of materials above.",
     )
+    bom_line_ids = fields.Many2many(
+        string="BOM Lines",
+        comodel_name="mrp.bom.line",
+        compute="_compute_rework_bom",
+        store=False,
+        help="First-level BOM rows of the bill of materials above; "
+        "consumption rows are picked from these rows only.",
+    )
+    repaired_lot_id = fields.Many2one(
+        string="Repaired Lot",
+        comodel_name="stock.lot",
+        readonly=True,
+        help="New lot opened for the repaired quantity at finish "
+        "(lot-tracked finished products only).",
+    )
+    lot_move_id = fields.Many2one(
+        string="Lot Rotation Move",
+        comodel_name="stock.move",
+        readonly=True,
+        help="Internal move documenting the old-to-new lot rotation "
+        "in the NCR location at finish.",
+    )
 
     _name_unique = models.Constraint(
         "UNIQUE(name)",
@@ -278,6 +419,7 @@ class NcrRework(models.Model):
         for job in self:
             bom = resolve_job_bom(self.env, job.product_id, job.company_id)
             job.bom_product_ids = bom_allowed_products(bom)
+            job.bom_line_ids = bom.bom_line_ids if bom else False
             if not bom:
                 job.bom_name = False
                 job.bom_lines_html = False
@@ -504,8 +646,54 @@ class NcrRework(models.Model):
             raise UserError(
                 _("Describe the work result of %s first.", self.name)
             )
+        if self.product_id.tracking == "lot":
+            if not self.lot_id.exists():
+                raise UserError(
+                    _(
+                        "Lot-tracked %(product)s needs its repaired lot to "
+                        "finish %(job)s; record the source lot on the job "
+                        "first.",
+                        product=self.product_id.display_name,
+                        job=self.name,
+                    )
+                )
+            if (
+                not self.repaired_lot_id.exists()
+                or not self.lot_move_id.exists()
+                or self.lot_move_id.state != "done"
+            ):
+                raise UserError(
+                    _(
+                        "The repaired lot of %(job)s is not rotated yet; "
+                        "finish through the button of %(job)s.",
+                        job=self.name,
+                    )
+                )
         if not self.consumption_ids:
             return
+        for line in self.consumption_ids:
+            line._check_complete()
+        self._check_consumption_stock()
+        for line in self.consumption_ids:
+            if not line.move_id.exists() or line.move_id.state != "done":
+                raise UserError(
+                    _(
+                        "Consumption of %(product)s is not executed yet; "
+                        "finish through the button of %(job)s.",
+                        product=line.product_id.display_name,
+                        job=self.name,
+                    )
+                )
+            if line.removed_mode == "ncr" and not line.child_ncr_id:
+                raise UserError(
+                    _(
+                        "The follow-up NCR for %(product)s is missing; "
+                        "finish through the button of %(job)s.",
+                        product=(line.removed_product_id.display_name
+                                 or line.product_id.display_name),
+                        job=self.name,
+                    )
+                )
         for line in self.consumption_ids:
             line._check_complete()
         self._check_consumption_stock()
@@ -569,13 +757,18 @@ class NcrRework(models.Model):
         return True
 
     def action_finish(self):
-        """Validate, execute consumption, open follow-up NCRs, and finish.
+        """Validate, execute consumption, rotate the lot, and finish.
+
+        Lot-tracked finished products move to a new round-suffixed
+        lot in the NCR location (serials keep theirs, untracked need
+        none). Everything runs in one transaction, so a failure rolls
+        back consumption, rotation, and closing together.
 
         :return: True.
         :raises UserError: on missing data or insufficient stock.
         """
         self.ensure_one()
-        if self.state == "open":
+        if self.state not in ("open", "in_progress"):
             raise UserError(
                 _("Start %s before finishing it.", self.name)
             )
@@ -583,9 +776,212 @@ class NcrRework(models.Model):
         for line in self.consumption_ids:
             line._check_complete()
         self._check_consumption_stock()
+        self._check_finished_lot_name()
         for line in self.consumption_ids:
             line._execute()
+        self._rotate_finished_lot()
         self.with_context(ncr_job_button="finish").write({"state": "done"})
+        return True
+
+    def _check_finished_lot_name(self):
+        """Pre-check the finished-lot rotation name (fail fast, no moves).
+
+        Runs the rotation validations without touching stock: a missing
+        source lot, an invalid round, and a colliding lot name raise
+        here, so the finish flow can fail before consuming any stock.
+        An already rotated job returns its own lot name (retry-safe);
+        serial or untracked products return False.
+
+        Uniqueness follows the core ``stock.lot`` rule
+        (``_check_unique_lot`` constrains name + product + company,
+        where a company-less lot also collides), so the search covers
+        the job company and company-less lots.
+
+        :return: new lot name, own lot name when already rotated, or
+            False when no rotation applies.
+        :raises UserError: on a missing source lot, an invalid round,
+            or a colliding lot name.
+        """
+        self.ensure_one()
+        if (
+            self.repaired_lot_id.exists()
+            and self.lot_move_id.exists()
+            and self.lot_move_id.state == "done"
+        ):
+            return self.repaired_lot_id.name
+        product = self.product_id
+        if product.tracking != "lot":
+            return False
+        old_lot = self.lot_id
+        if not old_lot.exists():
+            raise UserError(
+                _(
+                    "Lot-tracked %(product)s needs its repaired lot to "
+                    "finish %(job)s; record the source lot on the job "
+                    "first.",
+                    product=product.display_name,
+                    job=self.name,
+                )
+            )
+        if self.round < 1:
+            raise UserError(
+                _(
+                    "Repair round of %(job)s is invalid; rounds start "
+                    "at 1.",
+                    job=self.name,
+                )
+            )
+        new_name = "%s%s" % (old_lot.name, round_suffix(self.round))
+        company_id = self.company_id.id or False
+        if company_id:
+            domain = [
+                ("name", "=", new_name),
+                ("product_id", "=", product.id),
+                "|",
+                ("company_id", "=", company_id),
+                ("company_id", "=", False),
+            ]
+        else:
+            domain = [
+                ("name", "=", new_name),
+                ("product_id", "=", product.id),
+                ("company_id", "=", False),
+            ]
+        existing = self.env["stock.lot"].search(domain, limit=1)
+        if existing:
+            raise UserError(
+                _(
+                    "Lot %(lot)s already exists for %(product)s; refusing "
+                    "to overwrite it. Resolve the existing lot first, "
+                    "then finish %(job)s again.",
+                    lot=new_name,
+                    product=product.display_name,
+                    job=self.name,
+                )
+            )
+        return new_name
+
+    def _rotate_finished_lot(self):
+        """Rotate a lot-tracked product to its new round lot at finish.
+
+        Serial-tracked products keep their serial and untracked
+        products need no lot, so both return without touching stock.
+        A lot-tracked product opens ``<old lot><round letter>`` (round
+        1 takes ``A``), moves the repaired quantity from the old lot
+        to the new lot inside the NCR location, and leaves a chatter
+        trace (old to new). An existing lot name is never overwritten:
+        it stops with a concrete message instead.
+
+        A single internal move cannot change a lot (Odoo preserves the
+        lot on both ends), so the rotation itself runs as a quant pair
+        (old lot down, new lot up); a done NCR-location move under the
+        old lot documents the rotation next to the job origin.
+
+        :return: True when rotated (or already rotated), False when
+            no lot applies.
+        :raises UserError: on a missing source lot, an invalid round,
+            a colliding lot name, or short stock in the NCR location.
+        """
+        self.ensure_one()
+        if (
+            self.repaired_lot_id.exists()
+            and self.lot_move_id.exists()
+            and self.lot_move_id.state == "done"
+        ):
+            return True
+        product = self.product_id
+        if product.tracking != "lot":
+            return False
+        new_name = self._check_finished_lot_name()
+        old_lot = self.lot_id
+        new_lot = self.env["stock.lot"].create(
+            {
+                "name": new_name,
+                "product_id": product.id,
+                "company_id": self.company_id.id,
+            }
+        )
+        qty = self.uom_id._compute_quantity(
+            self.product_uom_qty, product.uom_id
+        )
+        if qty <= 0:
+            raise UserError(
+                _(
+                    "Quantity must be positive to rotate the lot of "
+                    "%(job)s: enter the repaired amount.",
+                    job=self.name,
+                )
+            )
+        ncr_location = self.ncr_id.ncr_location_id
+        available = available_qty_at(self.env, product, ncr_location, old_lot)
+        if available < qty:
+            raise UserError(
+                _(
+                    "Only %(avail)s available for %(product)s in "
+                    "%(loc)s.",
+                    avail=available,
+                    product=product.display_name,
+                    loc=ncr_location.display_name,
+                )
+            )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": self.product_uom_qty,
+                "quantity": self.product_uom_qty,
+                "product_uom": self.uom_id.id,
+                # Same guard as NCR segregation moves: never inherit a
+                # default_picking_id from the caller context.
+                "picking_id": False,
+                "location_id": ncr_location.id,
+                "location_dest_id": ncr_location.id,
+                "company_id": self.company_id.id,
+                "origin": self.name,
+                "picked": True,
+                "move_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": product.id,
+                            "product_uom_id": self.uom_id.id,
+                            "quantity": self.product_uom_qty,
+                            "location_id": ncr_location.id,
+                            "location_dest_id": ncr_location.id,
+                            "lot_id": old_lot.id,
+                        },
+                    )
+                ],
+            }
+        )
+        move._action_done()
+        Quant = self.env["stock.quant"]
+        Quant._update_available_quantity(
+            product, ncr_location, -qty, lot_id=old_lot
+        )
+        Quant._update_available_quantity(
+            product, ncr_location, qty, lot_id=new_lot
+        )
+        self.write(
+            {
+                "repaired_lot_id": new_lot.id,
+                "lot_move_id": move.id,
+            }
+        )
+        self.ncr_id.message_post(
+            body=_(
+                "Repair job %(job)s rotated %(qty)s %(unit)s from lot "
+                "%(old)s to new lot %(new)s (round %(round)d) in "
+                "%(loc)s.",
+                job=self.name,
+                qty=qty,
+                unit=product.uom_id.display_name,
+                old=old_lot.name,
+                new=new_name,
+                round=self.round,
+                loc=ncr_location.display_name,
+            )
+        )
         return True
 
     def action_cancel(self):
@@ -755,15 +1151,22 @@ class NcrReworkLine(models.Model):
         store=True,
         readonly=True,
     )
+    bom_line_id = fields.Many2one(
+        string="BOM Line",
+        comodel_name="mrp.bom.line",
+        help="BOM row this consumption comes from: the component and "
+        "its variant are taken from this row, never typed by hand.",
+    )
     product_id = fields.Many2one(
         string="Product",
         comodel_name="product.product",
         required=True,
+        readonly=True,
         check_company=True,
-        help="New component taken from stock.",
+        help="New component taken from stock (from the BOM row above).",
     )
     product_uom_qty = fields.Float(
-        string="Quantity",
+        string="Changed Quantity",
         required=True,
         digits="Product Unit",
         help="Consumed quantity in the line unit.",
@@ -772,13 +1175,23 @@ class NcrReworkLine(models.Model):
         string="Unit",
         comodel_name="uom.uom",
         required=True,
+        readonly=True,
     )
     lot_id = fields.Many2one(
-        string="Lot/Serial",
+        string="Consumed Lot",
         comodel_name="stock.lot",
-        domain="[('product_id', '=', product_id)]",
+        domain="[('id', 'in', available_lot_ids)]",
         check_company=True,
         help="Required for lot/serial tracked components.",
+    )
+    available_lot_ids = fields.Many2many(
+        string="Available Lots",
+        comodel_name="stock.lot",
+        compute="_compute_available_lots",
+        store=False,
+        help="Lots of this product with free stock at the source "
+        "location (or every company location before the source is "
+        "picked); the current lot stays selectable.",
     )
     source_location_id = fields.Many2one(
         string="Source Location",
@@ -793,7 +1206,7 @@ class NcrReworkLine(models.Model):
         help="Stock move executed when the job finished.",
     )
     removed_mode = fields.Selection(
-        string="Removed Part",
+        string="Removed Part Decision",
         selection=[
             ("scrap", "Scrap"),
             ("ncr", "Open Follow-up NCR"),
@@ -803,7 +1216,7 @@ class NcrReworkLine(models.Model):
         "for it (no separate stock; tracked inside the parent unit).",
     )
     removed_product_id = fields.Many2one(
-        string="Removed Product",
+        string="Removed Part",
         comodel_name="product.product",
         check_company=True,
         help="Defective part taken out of the repaired unit.",
@@ -819,7 +1232,7 @@ class NcrReworkLine(models.Model):
         help="Unit of the removed quantity.",
     )
     removed_lot_id = fields.Many2one(
-        string="Removed Lot/Serial",
+        string="Removed Lot",
         comodel_name="stock.lot",
         domain="[('product_id', '=', removed_product_id)]",
         check_company=True,
@@ -870,9 +1283,55 @@ class NcrReworkLine(models.Model):
                     )
                 )
 
+    @api.depends("product_id", "source_location_id", "lot_id")
+    def _compute_available_lots(self):
+        """List free-stock lots for the consumed component.
+
+        Only lots with free stock (on-hand minus reserved) at the
+        source location are offered; before the source is picked,
+        every company location counts. The current lot is always kept,
+        so reviewing older records never loses the stored value. The
+        field must stay in the view arch (even invisible): the web
+        client only computes fields present in the arch spec, otherwise
+        the dropdown sees an empty list.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            avail = free_lot_ids(
+                self.env,
+                line.product_id,
+                line.company_id,
+                line.source_location_id,
+            )
+            own = line.lot_id.id if line.lot_id else False
+            ids = set(avail)
+            if own:
+                ids.add(own)
+            line.available_lot_ids = self.env["stock.lot"].browse(sorted(ids))
+
+    @staticmethod
+    def _fill_from_bom_line(env, vals):
+        """Derive the component and unit from the BOM row in values.
+
+        :param env: Odoo environment.
+        :param vals: line values holding ``bom_line_id``.
+        :return: ``product.product`` record (possibly empty).
+        """
+        bom_line = env["mrp.bom.line"].browse(vals.get("bom_line_id"))
+        if bom_line.exists():
+            vals["product_id"] = bom_line.product_id.id
+            vals["uom_id"] = bom_line.product_id.uom_id.id
+            return bom_line.product_id
+        return env["product.product"].browse()
+
     @api.model_create_multi
     def create(self, vals_list):
-        """Block lines on finished or foreign jobs, and off-BOM products.
+        """Block lines on finished jobs, and off-BOM rows.
+
+        Every consumption row comes from a BOM row of the job's own
+        bill of materials; the component and unit follow that row, so
+        free product entry (including over RPC) is rejected.
 
         :param vals_list: list of value dicts.
         :return: created recordset.
@@ -889,6 +1348,19 @@ class NcrReworkLine(models.Model):
                         "Repair lines can only be added to an open job."
                     )
                 )
+            if not vals.get("bom_line_id"):
+                raise UserError(
+                    _(
+                        "Select the BOM line of %(job)s first: consumption "
+                        "rows come from the bill of materials.",
+                        job=job.name,
+                    )
+                )
+            bom_line = self.env["mrp.bom.line"].browse(
+                vals["bom_line_id"]
+            )
+            assert_job_bom_line(self.env, job, bom_line)
+            self._fill_from_bom_line(self.env, vals)
             product = self.env["product.product"].browse(
                 vals.get("product_id")
             )
@@ -898,7 +1370,11 @@ class NcrReworkLine(models.Model):
         return records
 
     def write(self, vals):
-        """Block edits on finished jobs, and off-BOM products.
+        """Block edits on finished jobs, and off-BOM rows.
+
+        The component and unit always follow the BOM row: changing the
+        row re-derives them, while a direct product or unit edit is
+        rejected (change the BOM row instead).
 
         :param vals: values to write.
         :return: True.
@@ -906,16 +1382,35 @@ class NcrReworkLine(models.Model):
         if is_trusted_migration(self.env):
             return super().write(vals)
         self._check_job_open()
-        if "product_id" in vals or "job_id" in vals:
+        if "bom_line_id" in vals or "job_id" in vals:
             Jobs = self.env["matiamobility.ncr.rework"]
-            Products = self.env["product.product"]
+            BomLines = self.env["mrp.bom.line"]
             for line in self:
-                job = Jobs.browse(vals.get("job_id", line.job_id.id))
-                product = Products.browse(
-                    vals.get("product_id", line.product_id.id)
+                job = (
+                    Jobs.browse(vals["job_id"])
+                    if "job_id" in vals
+                    else line.job_id
                 )
-                if job.exists() and product.exists():
-                    assert_job_bom_product(self.env, job, product)
+                if "job_id" in vals and not job.exists():
+                    continue
+                bom_line = (
+                    BomLines.browse(vals["bom_line_id"])
+                    if "bom_line_id" in vals
+                    else line.bom_line_id
+                )
+                assert_job_bom_line(self.env, job, bom_line)
+        if "bom_line_id" in vals:
+            fresh = dict(vals)
+            self._fill_from_bom_line(self.env, fresh)
+            vals = fresh
+        elif "product_id" in vals or "uom_id" in vals:
+            raise UserError(
+                _(
+                    "Product and unit of %(job)s follow its BOM line; "
+                    "change the BOM line instead.",
+                    job=self[:1].job_id.name,
+                )
+            )
         return super().write(vals)
 
     @api.ondelete(at_uninstall=False)
@@ -980,6 +1475,14 @@ class NcrReworkLine(models.Model):
         :raises UserError: on the first gap.
         """
         self.ensure_one()
+        if not self.bom_line_id:
+            raise UserError(
+                _(
+                    "BOM line is required for every consumed part of "
+                    "%(job)s: pick the BOM row being consumed.",
+                    job=self.job_id.name,
+                )
+            )
         if not self.product_id:
             raise UserError(
                 _(
@@ -996,11 +1499,13 @@ class NcrReworkLine(models.Model):
                     job=self.job_id.name,
                 )
             )
+        assert_job_bom_line(self.env, self.job_id, self.bom_line_id)
+        assert_job_bom_product(self.env, self.job_id, self.product_id)
         if not (self.product_uom_qty > 0):
             raise UserError(
                 _(
-                    "Quantity must be positive for every consumed part of "
-                    "%(job)s: enter the consumed amount.",
+                    "Changed quantity must be positive for every consumed "
+                    "part of %(job)s: enter the consumed amount.",
                     job=self.job_id.name,
                 )
             )
@@ -1033,7 +1538,7 @@ class NcrReworkLine(models.Model):
         elif self.removed_mode:
             raise UserError(
                 _(
-                    "Set the removed product of %s first.",
+                    "Set the removed part of %s first.",
                     self.job_id.name,
                 )
             )
@@ -1045,9 +1550,12 @@ class NcrReworkLine(models.Model):
         the child NCR is opened as well (stock-free, tracked inside the
         parent unit).
 
-        :return: created stock.move.
+        :return: executed stock.move (the existing one when already
+            done).
         """
         self.ensure_one()
+        if self.move_id.exists() and self.move_id.state == "done":
+            return self.move_id
         dest = self.job_id._production_location()
         move = self.env["stock.move"].create(
             {

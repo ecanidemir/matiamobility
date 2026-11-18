@@ -2,27 +2,30 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Guided consumed-part entry for a rework job.
 
-The wizard asks the two questions up front: which component is consumed,
-and what happens to the defective part it replaces (nothing, scrap, or
-a follow-up NCR). The consumed component must be a first-level line of
-the repaired product's manufacturing BOM (own company first, otherwise
-the other company's BOM); without any BOM no material can be consumed.
-The follow-up NCR is opened at job finish, stock-free (the part has no
-separate stock; it is tracked inside the parent unit).
+The wizard asks which BOM row is consumed, how much of it, and what
+happens to the defective part it replaces (nothing, scrap, or a
+follow-up NCR). The consumed row must be a first-level line of the
+repaired product's manufacturing BOM (own company first, otherwise
+the other company's BOM); without any BOM no material can be
+consumed. Free product entry is gone: the component and unit follow
+the picked BOM row. The follow-up NCR is opened at job finish,
+stock-free (the part has no separate stock; it is tracked inside the
+parent unit).
 """
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from ..models.ncr_rework import (
+    assert_job_bom_line,
     assert_job_bom_product,
-    bom_allowed_products,
+    free_lot_ids,
     resolve_job_bom,
 )
 
 
 class NcrReworkConsumeWizard(models.TransientModel):
-    """Add one consumed component (and its removed part, if any)."""
+    """Add one consumed BOM row (and its removed part, if any)."""
 
     _name = "matiamobility.ncr.rework.consume.wizard"
     _description = "NCR Repair Consume Part"
@@ -33,6 +36,21 @@ class NcrReworkConsumeWizard(models.TransientModel):
         required=True,
         readonly=True,
         help="Open job receiving this consumed part.",
+    )
+    bom_line_ids = fields.Many2many(
+        string="BOM Lines",
+        comodel_name="mrp.bom.line",
+        compute="_compute_wizard_bom",
+        store=False,
+        help="First-level BOM rows of the job's bill of materials; "
+        "consumption rows are picked from these rows only.",
+    )
+    bom_line_id = fields.Many2one(
+        string="BOM Line",
+        comodel_name="mrp.bom.line",
+        required=True,
+        help="BOM row being consumed: the component and its variant "
+        "come from this row.",
     )
     bom_product_ids = fields.Many2many(
         string="BOM Products",
@@ -46,11 +64,12 @@ class NcrReworkConsumeWizard(models.TransientModel):
         string="Product",
         comodel_name="product.product",
         required=True,
+        readonly=True,
         check_company=True,
-        help="New component taken from stock.",
+        help="New component taken from stock (from the BOM row above).",
     )
     product_uom_qty = fields.Float(
-        string="Quantity",
+        string="Changed Quantity",
         required=True,
         digits="Product Unit",
         help="Consumed quantity in the line unit.",
@@ -59,13 +78,23 @@ class NcrReworkConsumeWizard(models.TransientModel):
         string="Unit",
         comodel_name="uom.uom",
         required=True,
+        readonly=True,
     )
     lot_id = fields.Many2one(
-        string="Lot/Serial",
+        string="Consumed Lot",
         comodel_name="stock.lot",
-        domain="[('product_id', '=', product_id)]",
+        domain="[('id', 'in', available_lot_ids)]",
         check_company=True,
         help="Required for lot/serial tracked components.",
+    )
+    available_lot_ids = fields.Many2many(
+        string="Available Lots",
+        comodel_name="stock.lot",
+        compute="_compute_available_lots",
+        store=False,
+        help="Lots of this product with free stock at the source "
+        "location (or every company location before the source is "
+        "picked); the current lot stays selectable.",
     )
     source_location_id = fields.Many2one(
         string="Source Location",
@@ -74,7 +103,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
         help="Stock is taken from here into production.",
     )
     removed_mode = fields.Selection(
-        string="Removed Part",
+        string="Removed Part Decision",
         selection=[
             ("scrap", "Scrap Removed Part"),
             ("ncr", "Open Follow-up NCR"),
@@ -84,7 +113,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
         "a follow-up NCR for it.",
     )
     removed_product_id = fields.Many2one(
-        string="Removed Product",
+        string="Removed Part",
         comodel_name="product.product",
         check_company=True,
         help="Defective part taken out of the repaired unit.",
@@ -100,7 +129,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
         help="Unit of the removed quantity.",
     )
     removed_lot_id = fields.Many2one(
-        string="Removed Lot/Serial",
+        string="Removed Lot",
         comodel_name="stock.lot",
         domain="[('product_id', '=', removed_product_id)]",
         check_company=True,
@@ -109,7 +138,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
 
     @api.depends("job_id")
     def _compute_wizard_bom(self):
-        """List the job BOM's first-level components for the product domain.
+        """List the job BOM's rows and components for the row domain.
 
         :return: None (writes computed fields).
         """
@@ -117,7 +146,35 @@ class NcrReworkConsumeWizard(models.TransientModel):
             bom = resolve_job_bom(
                 self.env, wizard.job_id.product_id, wizard.job_id.company_id
             )
-            wizard.bom_product_ids = bom_allowed_products(bom)
+            wizard.bom_line_ids = bom.bom_line_ids if bom else False
+            wizard.bom_product_ids = bom.bom_line_ids.product_id if bom else False
+
+    @api.depends("product_id", "source_location_id")
+    def _compute_available_lots(self):
+        """List free-stock lots for the consumed component.
+
+        :return: None (writes computed fields).
+        """
+        for wizard in self:
+            wizard.available_lot_ids = self.env["stock.lot"].browse(
+                free_lot_ids(
+                    self.env,
+                    wizard.product_id,
+                    wizard.job_id.company_id,
+                    wizard.source_location_id,
+                )
+            )
+
+    @api.onchange("bom_line_id")
+    def _onchange_bom_line_id(self):
+        """Derive the component and unit from the picked BOM row.
+
+        :return: None (updates the form values).
+        """
+        for wizard in self:
+            if wizard.bom_line_id:
+                wizard.product_id = wizard.bom_line_id.product_id
+                wizard.uom_id = wizard.bom_line_id.product_id.uom_id
 
     @api.model
     def default_get(self, fields_list):
@@ -138,8 +195,8 @@ class NcrReworkConsumeWizard(models.TransientModel):
         """Validate and create the consumption line on the job.
 
         :return: close-window action.
-        :raises UserError: on wrong job state, missing rights, a product
-            outside the job BOM (or any product when the job has no BOM),
+        :raises UserError: on wrong job state, missing rights, a BOM row
+            outside the job BOM (or any row when the job has no BOM),
             or incomplete removed-part data.
         """
         self.ensure_one()
@@ -160,12 +217,26 @@ class NcrReworkConsumeWizard(models.TransientModel):
                     job.name,
                 )
             )
-        assert_job_bom_product(self.env, job, self.product_id)
+        if not self.bom_line_id:
+            raise UserError(
+                _(
+                    "Select the BOM line of %(job)s first: consumption "
+                    "rows come from the bill of materials.",
+                    job=job.name,
+                )
+            )
+        assert_job_bom_line(self.env, job, self.bom_line_id)
+        product = self.bom_line_id.product_id
+        if not self.product_id or self.product_id != product:
+            self.product_id = product
+        if not self.uom_id or self.uom_id != product.uom_id:
+            self.uom_id = product.uom_id
+        assert_job_bom_product(self.env, job, product)
         if not self.product_uom_qty or self.product_uom_qty <= 0:
             raise UserError(
                 _(
-                    "Enter a positive quantity for %s.",
-                    self.product_id.display_name,
+                    "Enter a positive changed quantity for %s.",
+                    product.display_name,
                 )
             )
         if self.removed_product_id and not self.removed_mode:
@@ -180,7 +251,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
             if not self.removed_product_id:
                 raise UserError(
                     _(
-                        "Set the removed product of %s first.",
+                        "Set the removed part of %s first.",
                         job.name,
                     )
                 )
@@ -197,7 +268,8 @@ class NcrReworkConsumeWizard(models.TransientModel):
         self.env["matiamobility.ncr.rework.line"].create(
             {
                 "job_id": job.id,
-                "product_id": self.product_id.id,
+                "bom_line_id": self.bom_line_id.id,
+                "product_id": product.id,
                 "product_uom_qty": self.product_uom_qty,
                 "uom_id": self.uom_id.id,
                 "lot_id": self.lot_id.id or False,

@@ -3149,12 +3149,6 @@ msgstr "%(job)s işinin her harcanan parçası için Birim zorunlu: ürünle oto
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Quantity must be positive for every consumed part of %(job)s: enter the consumed amount."
-msgstr "%(job)s işinin her harcanan parçası için Miktar pozitif olmalı: harcanan miktarı girin."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Set the source location of every consumed part of %s."
 msgstr "%s harcanan parçalarının kaynak konumunu belirleyin."
 
@@ -3490,8 +3484,9 @@ msgstr "NCR Konum Denetimi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__product_id
-msgid "New component taken from stock."
-msgstr "Stoktan alınan yeni bileşen."
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_id
+msgid "New component taken from stock (from the BOM row above)."
+msgstr "Stoktan alınan yeni bileşen (yukarıdaki ürün ağacı satırından)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__expected_qty
@@ -4114,14 +4109,14 @@ msgstr "Harcanan Parça Ekle"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_rework_consume_wizard.py:0
-msgid "Enter a positive quantity for %s."
-msgstr "%s için pozitif miktar girin."
+msgid "Enter a positive changed quantity for %s."
+msgstr "%s için pozitif değişen miktar girin."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_mode
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
-msgid "Removed Part"
-msgstr "Çıkan Parça"
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__removed_mode
+msgid "Removed Part Decision"
+msgstr "Çıkan Parça Kararı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_mode
@@ -4140,8 +4135,10 @@ msgstr "Takip NCR'ı Aç"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_product_id
-msgid "Removed Product"
-msgstr "Çıkan Ürün"
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__removed_product_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
+msgid "Removed Part"
+msgstr "Çıkan Parça"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_product_id
@@ -4170,8 +4167,9 @@ msgstr "Çıkan miktarın birimi."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_lot_id
-msgid "Removed Lot/Serial"
-msgstr "Çıkan Lot/Seri"
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__removed_lot_id
+msgid "Removed Lot"
+msgstr "Çıkan Lot"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_lot_id
@@ -4204,8 +4202,9 @@ msgstr "%(job)s işinin çıkan parçası için çıkarılan miktar ve birim zor
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Set the removed product of %s first."
-msgstr "Önce %s çıkan ürününü belirleyin."
+#: code:addons/matiamobility_qc/wizards/ncr_rework_consume_wizard.py:0
+msgid "Set the removed part of %s first."
+msgstr "Önce %s çıkan parçasını belirleyin."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -4224,14 +4223,10 @@ msgid "Product"
 msgstr "Ürün"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_id
-msgid "New component taken from stock."
-msgstr "Stoktan alınan yeni bileşen."
-
-#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__product_uom_qty
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_uom_qty
-msgid "Quantity"
-msgstr "Miktar"
+msgid "Changed Quantity"
+msgstr "Değişen Miktar"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_uom_qty
@@ -4244,9 +4239,10 @@ msgid "Unit"
 msgstr "Birim"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__lot_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__lot_id
-msgid "Lot/Serial"
-msgstr "Lot/Seri"
+msgid "Consumed Lot"
+msgstr "Tüketilen Lot"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__lot_id
@@ -4265,8 +4261,8 @@ msgstr "Bu bileşenin yerini aldığı arızalı parçaya ne olur: yoksa boş b�
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
-msgid "Record the consumed component and what happens to the defective part it replaces."
-msgstr "Tüketilen bileşeni ve yerini aldığı arızalı parçaya ne olacağını kaydedin."
+msgid "Pick the BOM row being consumed, enter the changed quantity and the consumed lot, then record what happens to the defective part it replaces."
+msgstr "Harcanan ürün ağacı satırını seçin, değişen miktarı ve tüketilen lotu girin, sonra yerini aldığı arızalı parçaya ne olacağını kaydedin."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
@@ -4285,8 +4281,8 @@ msgstr "Yok — parça üst NCR içinde izlenir"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "New components taken from stock; executed when the job finishes. Use Add Consumed Part to record what happens to the replaced part."
-msgstr "Stoktan alınan yeni bileşenler; iş bitince yürütülür. Değiştirilen parçaya ne olduğunu kaydetmek için Harcanan Parça Ekle'yi kullanın."
+msgid "One row per BOM row: pick the row, enter the changed quantity and the consumed lot, then record what happens to the replaced part. Executed when the job finishes. Use Add Consumed Part for guided entry."
+msgstr "Ürün ağacı satırı başına bir satır: satırı seçin, değişen miktarı ve tüketilen lotu girin, sonra değiştirilen parçaya ne olacağını kaydedin. İş bitince yürütülür. Yönlendirmeli giriş için Harcanan Parça Ekle'yi kullanın."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -4330,6 +4326,8 @@ msgstr "Bu deponun Stok ve Yedek Parça lokasyonlarında elinde stok bulunan ür
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__available_lot_ids
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_lot_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__available_lot_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__available_lot_ids
 msgid "Available Lots"
 msgstr "Mevcut Lotlar"
 
@@ -5359,6 +5357,8 @@ msgstr "Tamir edilen ürünün ürün ağacı, düz metin olarak (ad ve sahibi �
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__bom_lines_html
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__bom_line_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__bom_line_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 msgid "BOM Lines"
 msgstr "Ürün Ağacı Satırları"
@@ -5706,3 +5706,128 @@ msgstr "QC kapısı %(user)s (NCR Yöneticisi) tarafından aşıldı. Geçer kon
 #: code:addons/matiamobility_qc/models/qc_gate.py:0
 msgid "%(label)s: only %(covered)s of %(required)s %(uom)s inspected (%(missing)s %(uom)s still waiting)"
 msgstr "%(label)s: %(required)s %(uom)s adetten yalnızca %(covered)s kontrol edildi (%(missing)s %(uom)s bekliyor)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__bom_line_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__bom_line_id
+msgid "BOM Line"
+msgstr "Ürün Ağacı Satırı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__bom_line_id
+msgid "BOM row this consumption comes from: the component and its variant are taken from this row, never typed by hand."
+msgstr "Bu tüketimin geldiği ürün ağacı satırı: bileşen ve varyantı bu satırdan alınır, elle yazılmaz."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__bom_line_id
+msgid "BOM row being consumed: the component and its variant come from this row."
+msgstr "Harcanan ürün ağacı satırı: bileşen ve varyantı bu satırdan gelir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__bom_line_ids
+msgid "First-level BOM rows of the bill of materials above; consumption rows are picked from these rows only."
+msgstr "Yukarıdaki ürün ağacının birinci-seviye satırları; tüketim satırları yalnız bu satırlardan seçilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__bom_line_ids
+msgid "First-level BOM rows of the job's bill of materials; consumption rows are picked from these rows only."
+msgstr "İşin ürün ağacının birinci-seviye satırları; tüketim satırları yalnız bu satırlardan seçilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__available_lot_ids
+msgid "Lots of this product with free stock at the source location (or every company location before the source is picked); the current lot stays selectable."
+msgstr "Kaynak lokasyonda serbest stoku olan bu ürüne ait lotlar (kaynak seçilmeden önce tüm şirket lokasyonları); mevcut lot seçili kalır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__available_lot_ids
+msgid "Lots of this product with free stock at the source location (or every company location before the source is picked); the current lot stays selectable."
+msgstr "Kaynak lokasyonda serbest stoku olan bu ürüne ait lotlar (kaynak seçilmeden önce tüm şirket lokasyonları); mevcut lot seçili kalır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__repaired_lot_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "Repaired Lot"
+msgstr "Tamir Lotu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__repaired_lot_id
+msgid "New lot opened for the repaired quantity at finish (lot-tracked finished products only)."
+msgstr "Bitirirken tamir miktarı için açılan yeni lot (yalnızca lot takipli mamuller)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__lot_move_id
+msgid "Lot Rotation Move"
+msgstr "Lot Değişim Hareketi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__lot_move_id
+msgid "Internal move documenting the old-to-new lot rotation in the NCR location at finish."
+msgstr "Bitirirken NCR konumundaki eski-yeni lot dönüşümünü belgeleyen iç hareket."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+#: code:addons/matiamobility_qc/wizards/ncr_rework_consume_wizard.py:0
+msgid "Select the BOM line of %(job)s first: consumption rows come from the bill of materials."
+msgstr "Önce %(job)s işinin ürün ağacı satırını seçin: tüketim satırları ürün ağacından gelir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+#: code:addons/matiamobility_qc/wizards/ncr_rework_consume_wizard.py:0
+msgid "BOM line %(line)s is not in the bill of materials %(bom)s of repair job %(job)s; only BOM rows can be consumed as material."
+msgstr "%(line)s ürün ağacı satırı %(job)s tamir işinin %(bom)s ürün ağacında yok; harcanan malzeme olarak yalnız ağaç satırları kullanılabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Product and unit of %(job)s follow its BOM line; change the BOM line instead."
+msgstr "%(job)s işinin ürün ve birimi ürün ağacı satırını izler; bunun yerine ürün ağacı satırını değiştirin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "BOM line is required for every consumed part of %(job)s: pick the BOM row being consumed."
+msgstr "%(job)s işinin her harcanan parçası için ürün ağacı satırı zorunlu: harcanan ağaç satırını seçin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Changed quantity must be positive for every consumed part of %(job)s: enter the consumed amount."
+msgstr "%(job)s işinin her harcanan parçası için değişen miktar pozitif olmalı: harcanan miktarı girin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Lot-tracked %(product)s needs its repaired lot to finish %(job)s; record the source lot on the job first."
+msgstr "Lot takipli %(product)s ürününün %(job)s işini bitirmesi için tamir lotu gerekli; önce iş üzerindeki kaynak lotu kaydedin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Repair round of %(job)s is invalid; rounds start at 1."
+msgstr "%(job)s işinin tamir turu geçersiz; turlar 1'den başlar."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Lot %(lot)s already exists for %(product)s; refusing to overwrite it. Resolve the existing lot first, then finish %(job)s again."
+msgstr "%(lot)s lotu %(product)s ürünü için zaten var; üzerine yazılmayacak. Önce mevcut lotu çözün, sonra %(job)s işini yeniden bitirin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Quantity must be positive to rotate the lot of %(job)s: enter the repaired amount."
+msgstr "%(job)s işinin lotunu döndürmek için miktar pozitif olmalı: tamir edilen miktarı girin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "The repaired lot of %(job)s is not rotated yet; finish through the button of %(job)s."
+msgstr "%(job)s işinin tamir lotu henüz döndürülmedi; %(job)s işinin düğmesiyle bitirin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Repair job %(job)s rotated %(qty)s %(unit)s from lot %(old)s to new lot %(new)s (round %(round)d) in %(loc)s."
+msgstr "%(job)s tamir işi %(loc)s konumunda %(qty)s %(unit)s miktarı %(old)s lotundan yeni %(new)s lotuna döndürdü (%(round)d. tur)."

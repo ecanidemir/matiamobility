@@ -53,17 +53,27 @@
                     <field name="bom_name" readonly="1" invisible="not bom_name"/>
                     <field name="bom_lines_html" readonly="1" nolabel="1" invisible="not bom_name"/>
                     <field name="bom_product_ids" invisible="1"/>
+                    <field name="bom_line_ids" invisible="1"/>
+                    <separator string="Repaired Lot" invisible="not repaired_lot_id"/>
+                    <group invisible="not repaired_lot_id">
+                        <field name="repaired_lot_id"/>
+                        <field name="lot_move_id"/>
+                    </group>
                     <separator string="Consumed Parts" invisible="not bom_name"/>
-                    <p class="text-muted" invisible="not bom_name or state in ('done', 'cancelled')">New components taken from stock; executed when the job finishes. Use Add Consumed Part to record what happens to the replaced part.</p>
+                    <p class="text-muted" invisible="not bom_name or state in ('done', 'cancelled')">One row per BOM row: pick the row, enter the changed quantity and the consumed lot, then record what happens to the replaced part. Executed when the job finishes. Use Add Consumed Part for guided entry.</p>
                     <button name="action_open_consume" string="Add Consumed Part" type="object" invisible="state not in ('open', 'in_progress') or not bom_name"/>
                     <field name="consumption_ids" readonly="state not in ('open', 'in_progress')" invisible="not bom_name">
                         <list string="Consumed Parts" editable="bottom" create="0">
-                            <field name="product_id" domain="[('id', 'in', parent.bom_product_ids)]" options="{'no_create': True}"/>
+                            <field name="bom_line_id" domain="[('id', 'in', parent.bom_line_ids)]" options="{'no_create': True}"/>
+                            <field name="product_id" readonly="1"/>
                             <field name="product_uom_qty"/>
-                            <field name="uom_id"/>
-                            <field name="lot_id"/>
+                            <field name="uom_id" readonly="1"/>
+                            <field name="available_lot_ids" column_invisible="1"/>
+                            <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
                             <field name="source_location_id"/>
+                            <field name="removed_mode"/>
                             <field name="removed_product_id" optional="hide"/>
+                            <field name="removed_lot_id" optional="hide"/>
                             <field name="child_ncr_id" readonly="1" optional="hide"/>
                             <field name="move_id" readonly="1" optional="hide"/>
                         </list>
