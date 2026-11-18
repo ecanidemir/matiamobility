@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Users (internal only; manager toggles reporter rights here) -->
     <record id="view_qc_user_list" model="ir.ui.view">

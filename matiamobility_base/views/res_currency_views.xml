@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Manual TCMB rate refresh buttons on the currency form. -->
     <record id="view_currency_form_tcmb_button" model="ir.ui.view">

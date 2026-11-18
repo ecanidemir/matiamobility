@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Apps menu visible to system administrators only (infra-as-code). -->
     <data noupdate="0">

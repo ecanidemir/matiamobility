@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Show the TR tax office right after the VAT field on the partner form. -->
     <record id="view_res_partner_form_vergi_dairesi" model="ir.ui.view">

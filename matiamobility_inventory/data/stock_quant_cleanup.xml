@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Stray empty quant lines (tracked product, no lot, zero qty) cannot be
          deleted from the UI: core grants unlink to nobody on stock.quant.
