@@ -1,6 +1,8 @@
 #!/bin/sh
-# matiamobility pre-commit: cift dil (EN kaynak + TR ceviri) kapisi.
-# `python scripts/lint_i18n.py --strict` sifir disinda cikarsa commit durur.
+# matiamobility pre-commit: iki kapi.
+#  1) Cift dil (EN kaynak + TR ceviri): python scripts/lint_i18n.py --strict
+#  2) Schema/migration degisikliginde manifest version bump: scripts/check_manifest_bump.py
+# Herhangi biri sifir disinda cikarsa commit durur.
 # Atlatma (yalnizca acil durum): git commit --no-verify
 # (kural push oncesi denetimde gecerli kalir, lint yine kosmalidir).
 
@@ -22,4 +24,13 @@ if [ $status -ne 0 ]; then
     echo "pre-commit: once 'python scripts/lint_i18n.py --strict' ciktisindaki HATA satirlarini duzeltin." >&2
     exit 1
 fi
+
+# Kapi 2: schema degisikliginde __manifest__.py version bump zorunlu.
+python "$repo_root/scripts/check_manifest_bump.py"
+status=$?
+if [ $status -ne 0 ]; then
+    echo "pre-commit: manifest version kapisi GECMEDI -> commit durduruldu." >&2
+    exit 1
+fi
+
 exit 0

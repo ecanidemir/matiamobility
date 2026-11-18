@@ -32,6 +32,7 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her
 - **Dogrulama**: `odoo_19` MCP ile `search_read`/`fields_get` uzerinden veri dogrula (`aggregate_records` `__count` Fault verir — dagilim icin `search_records` kullan).
 - **Computed field kontrolu**: `stored=True` computed field degisti ise Server Action ile `modified()` tetikle.
 - **i18n kapisi**: `python scripts/lint_i18n.py` 0 hata verene kadar duzelt. (kaynak Ingilizce + `i18n/tr.po` Turkce tam).
+- **Manifest bump kapisi (otomatik)**: `scripts/check_manifest_bump.py` pre-commit'te ikinci kapi olarak kosar; `models/` veya `migrations/` degisip `__manifest__.py` version ayni kalirsa commit durur (acil durum: `SKIP_MANIFEST_BUMP=1`).
 - **Master veri (F2)**: 15'ten okuma `MATIA_*` User-env ile salt-okunur XML-RPC; 19'a yazma `odoo_19` MCP (preview -> validate -> execute, her yazma ayri onayli).
 
 ## 4. Dokumantasyon
