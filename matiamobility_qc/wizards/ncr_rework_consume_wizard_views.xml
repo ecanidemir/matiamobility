@@ -10,7 +10,8 @@
                 </div>
                 <group>
                     <field name="job_id"/>
-                    <field name="product_id" required="1"/>
+                    <field name="bom_product_ids" invisible="1"/>
+                    <field name="product_id" required="1" domain="[('id', 'in', bom_product_ids)]" options="{'no_create': True}"/>
                     <field name="product_uom_qty" required="1"/>
                     <field name="uom_id" required="1"/>
                     <field name="lot_id"/>

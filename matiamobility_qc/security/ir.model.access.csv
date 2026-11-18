@@ -19,6 +19,8 @@ access_ncr_rework_user,Repair Job (reporter),model_matiamobility_ncr_rework,mati
 access_ncr_rework_manager,Repair Job (manager),model_matiamobility_ncr_rework,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_ncr_rework_line_user,Consumed Part (reporter),model_matiamobility_ncr_rework_line,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_rework_line_manager,Consumed Part (manager),model_matiamobility_ncr_rework_line,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_mrp_bom_ncr_user,BOM (NCR read),model_mrp_bom,matiamobility_qc.group_ncr_user,1,0,0,0
+access_mrp_bom_line_ncr_user,BOM Line (NCR read),model_mrp_bom_line,matiamobility_qc.group_ncr_user,1,0,0,0
 access_ncr_consume_wizard_user,NCR Consume Wizard (reporter),model_matiamobility_ncr_rework_consume_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_consume_wizard_manager,NCR Consume Wizard (manager),model_matiamobility_ncr_rework_consume_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_qc_plan_user,QC Plan (reporter),model_matiamobility_qc_plan,matiamobility_qc.group_ncr_user,1,1,1,0

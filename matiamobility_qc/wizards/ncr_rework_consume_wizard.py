@@ -4,15 +4,21 @@
 
 The wizard asks the two questions up front: which component is consumed,
 and what happens to the defective part it replaces (nothing, scrap, or
-a follow-up NCR). The follow-up NCR is opened at job finish, stock-free
-(the part has no separate stock; it is tracked inside the parent unit).
-
-FUTURE (B): restrict the product to the job product's BoM (multi-level
-explode); for now any product is allowed (manual/paper flow).
+a follow-up NCR). The consumed component must be a first-level line of
+the repaired product's manufacturing BOM (own company first, otherwise
+the other company's BOM); without any BOM no material can be consumed.
+The follow-up NCR is opened at job finish, stock-free (the part has no
+separate stock; it is tracked inside the parent unit).
 """
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+
+from ..models.ncr_rework import (
+    assert_job_bom_product,
+    bom_allowed_products,
+    resolve_job_bom,
+)
 
 
 class NcrReworkConsumeWizard(models.TransientModel):
@@ -27,6 +33,14 @@ class NcrReworkConsumeWizard(models.TransientModel):
         required=True,
         readonly=True,
         help="Open job receiving this consumed part.",
+    )
+    bom_product_ids = fields.Many2many(
+        string="BOM Products",
+        comodel_name="product.product",
+        compute="_compute_wizard_bom",
+        store=False,
+        help="Products allowed as consumed parts: the first-level "
+        "components of the job's bill of materials.",
     )
     product_id = fields.Many2one(
         string="Product",
@@ -93,6 +107,18 @@ class NcrReworkConsumeWizard(models.TransientModel):
         help="Lot or serial of the removed part, if known.",
     )
 
+    @api.depends("job_id")
+    def _compute_wizard_bom(self):
+        """List the job BOM's first-level components for the product domain.
+
+        :return: None (writes computed fields).
+        """
+        for wizard in self:
+            bom = resolve_job_bom(
+                self.env, wizard.job_id.product_id, wizard.job_id.company_id
+            )
+            wizard.bom_product_ids = bom_allowed_products(bom)
+
     @api.model
     def default_get(self, fields_list):
         """Prefill the job from the context.
@@ -112,13 +138,11 @@ class NcrReworkConsumeWizard(models.TransientModel):
         """Validate and create the consumption line on the job.
 
         :return: close-window action.
-        :raises UserError: on wrong job state, missing rights, or
-            incomplete removed-part data.
+        :raises UserError: on wrong job state, missing rights, a product
+            outside the job BOM (or any product when the job has no BOM),
+            or incomplete removed-part data.
         """
         self.ensure_one()
-        # FUTURE (B): restrict product_id to the job product's BoM
-        # (multi-level explode); for now any product is allowed
-        # (manual/paper flow).
         job = self.job_id
         if job.state not in ("open", "in_progress"):
             raise UserError(
@@ -136,6 +160,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
                     job.name,
                 )
             )
+        assert_job_bom_product(self.env, job, self.product_id)
         if not self.product_uom_qty or self.product_uom_qty <= 0:
             raise UserError(
                 _(

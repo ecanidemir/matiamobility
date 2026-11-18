@@ -17,6 +17,89 @@ from odoo.exceptions import UserError, ValidationError
 from ..ncr_stock import is_trusted_migration
 
 
+def resolve_job_bom(env, product, company):
+    """Return the active manufacturing BOM for a repair job (read-only).
+
+    The job company's own BOM wins; when it has none, the first active
+    BOM of another company is used instead (TR<->US share structures).
+    Only the first level is ever read — no multi-level explosion. Reads
+    run sudoed (structure metadata, never a write).
+
+    :param env: Odoo environment.
+    :param product: ``product.product`` being repaired (may be empty).
+    :param company: ``res.company`` of the job (may be empty).
+    :return: ``mrp.bom`` record (possibly empty).
+    """
+    Bom = env["mrp.bom"].sudo()
+    if not product or not product.exists():
+        return Bom.browse()
+    own_id = company.id if company and company.exists() else False
+    if own_id:
+        found = Bom._bom_find(product, company_id=own_id)[product]
+        if found:
+            return found
+        others = (
+            env["res.company"]
+            .sudo()
+            .search([("id", "!=", own_id)], order="id")
+        )
+        for other in others:
+            found = Bom._bom_find(product, company_id=other.id)[product]
+            if found:
+                return found
+        return Bom.browse()
+    return Bom._bom_find(product)[product]
+
+
+def bom_allowed_products(bom):
+    """Return products consumable from one BOM (first level only).
+
+    Every BOM line carries its own variant (``product_id`` is required
+    in Odoo 19), so the line products are the consumable set.
+
+    :param bom: ``mrp.bom`` record (may be empty).
+    :return: ``product.product`` recordset (possibly empty).
+    """
+    return bom.bom_line_ids.product_id
+
+
+def assert_job_bom_product(env, job, product):
+    """Raise unless the product is a first-level BOM component of the job.
+
+    :param env: Odoo environment.
+    :param job: ``matiamobility.ncr.rework`` record.
+    :param product: ``product.product`` to consume (may be empty — then
+        only the no-BOM case raises and the required-field check owns
+        the rest).
+    :raises UserError: when the job product has no BOM at all, or the
+        product is not in it.
+    """
+    bom = resolve_job_bom(env, job.product_id, job.company_id)
+    if not bom:
+        raise UserError(
+            _(
+                "Repair job %(job)s has no bill of materials for "
+                "%(product)s, so material cannot be consumed (repairs "
+                "without a BOM use no material).",
+                job=job.name,
+                product=job.product_id.display_name,
+            )
+        )
+    if not product or not product.exists():
+        return
+    if product.id not in bom_allowed_products(bom).ids:
+        raise UserError(
+            _(
+                "Product %(product)s is not in the bill of materials "
+                "%(bom)s of repair job %(job)s; only BOM components can "
+                "be consumed as material.",
+                product=product.display_name,
+                bom=bom.display_name,
+                job=job.name,
+            )
+        )
+
+
 class NcrRework(models.Model):
     """One rework execution for a single batch (and round)."""
 
@@ -132,6 +215,42 @@ class NcrRework(models.Model):
         inverse_name="job_id",
         help="New components taken from stock (material repair).",
     )
+    bom_id = fields.Many2one(
+        string="Manufacturing BOM",
+        comodel_name="mrp.bom",
+        compute="_compute_rework_bom",
+        store=False,
+        readonly=True,
+        help="Active bill of materials of the repaired product: the job "
+        "company's own BOM first, otherwise the other company's BOM. The "
+        "BOM is only a structure list; stock always leaves the job company.",
+    )
+    bom_company_id = fields.Many2one(
+        string="BOM Company",
+        comodel_name="res.company",
+        compute="_compute_rework_bom",
+        store=False,
+        readonly=True,
+        help="Company owning the bill of materials above (empty means a "
+        "shared BOM). When it differs from the job company, the other "
+        "company's structure is used, but stock still leaves the job company.",
+    )
+    bom_line_ids = fields.Many2many(
+        string="BOM Lines",
+        comodel_name="mrp.bom.line",
+        compute="_compute_rework_bom",
+        store=False,
+        help="First-level components of the bill of materials above "
+        "(reference only; consumed quantities are entered by hand).",
+    )
+    bom_product_ids = fields.Many2many(
+        string="BOM Products",
+        comodel_name="product.product",
+        compute="_compute_rework_bom",
+        store=False,
+        help="Products allowed as consumed parts: the first-level "
+        "components of the bill of materials above.",
+    )
 
     _name_unique = models.Constraint(
         "UNIQUE(name)",
@@ -148,6 +267,24 @@ class NcrRework(models.Model):
             "round",
         }
     )
+
+    @api.depends("product_id", "company_id")
+    def _compute_rework_bom(self):
+        """Resolve the repaired product's active manufacturing BOM.
+
+        The job company's own BOM wins; without one, the first active
+        BOM of another company is used (shared structures). The BOM is
+        display-only structure: quantities stay hand-entered and stock
+        always leaves the job company.
+
+        :return: None (writes computed fields).
+        """
+        for job in self:
+            bom = resolve_job_bom(self.env, job.product_id, job.company_id)
+            job.bom_id = bom
+            job.bom_company_id = bom.company_id
+            job.bom_line_ids = bom.bom_line_ids
+            job.bom_product_ids = bom_allowed_products(bom)
 
     @api.depends("consumption_ids")
     def _compute_rework_type(self):
@@ -692,7 +829,7 @@ class NcrReworkLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Block lines on finished or foreign jobs.
+        """Block lines on finished or foreign jobs, and off-BOM products.
 
         :param vals_list: list of value dicts.
         :return: created recordset.
@@ -709,12 +846,16 @@ class NcrReworkLine(models.Model):
                         "Repair lines can only be added to an open job."
                     )
                 )
+            product = self.env["product.product"].browse(
+                vals.get("product_id")
+            )
+            assert_job_bom_product(self.env, job, product)
         records = super().create(vals_list)
         records._check_job_open()
         return records
 
     def write(self, vals):
-        """Block edits on finished jobs.
+        """Block edits on finished jobs, and off-BOM products.
 
         :param vals: values to write.
         :return: True.
@@ -722,6 +863,16 @@ class NcrReworkLine(models.Model):
         if is_trusted_migration(self.env):
             return super().write(vals)
         self._check_job_open()
+        if "product_id" in vals or "job_id" in vals:
+            Jobs = self.env["matiamobility.ncr.rework"]
+            Products = self.env["product.product"]
+            for line in self:
+                job = Jobs.browse(vals.get("job_id", line.job_id.id))
+                product = Products.browse(
+                    vals.get("product_id", line.product_id.id)
+                )
+                if job.exists() and product.exists():
+                    assert_job_bom_product(self.env, job, product)
         return super().write(vals)
 
     @api.ondelete(at_uninstall=False)

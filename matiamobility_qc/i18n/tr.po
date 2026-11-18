@@ -5335,3 +5335,75 @@ msgstr "Tek partinin hurda emri, doğrudan bağlantı olarak. Birden çok partid
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Closure"
 msgstr "Kapanış"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__bom_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "Manufacturing BOM"
+msgstr "Üretim Ürün Ağacı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__bom_id
+msgid "Active bill of materials of the repaired product: the job company's own BOM first, otherwise the other company's BOM. The BOM is only a structure list; stock always leaves the job company."
+msgstr "Tamir edilen ürünün aktif ürün ağacı: önce işin şirketinin ağacı, yoksa diğer şirketin ağacı. Ağaç yalnız yapı listesidir; stok her zaman işin şirketinden çıkar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__bom_company_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "BOM Company"
+msgstr "Ürün Ağacı Şirketi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__bom_company_id
+msgid "Company owning the bill of materials above (empty means a shared BOM). When it differs from the job company, the other company's structure is used, but stock still leaves the job company."
+msgstr "Yukarıdaki ürün ağacına sahip şirket (boşsa ortak ağaç). İşin şirketinden farklıysa diğer şirketin yapısı kullanılır, ama stok yine işin şirketinden çıkar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__bom_line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "BOM Lines"
+msgstr "Ürün Ağacı Satırları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__bom_line_ids
+msgid "First-level components of the bill of materials above (reference only; consumed quantities are entered by hand)."
+msgstr "Yukarıdaki ürün ağacının birinci-seviye bileşenleri (yalnız bilgi; harcanan miktarlar elle girilir)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__bom_product_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__bom_product_ids
+msgid "BOM Products"
+msgstr "Ürün Ağacı Ürünleri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__bom_product_ids
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__bom_product_ids
+msgid "Products allowed as consumed parts: the first-level components of the bill of materials above."
+msgstr "Harcanan parça olarak izinli ürünler: yukarıdaki ürün ağacının birinci-seviye bileşenleri."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__bom_product_ids
+msgid "Products allowed as consumed parts: the first-level components of the job's bill of materials."
+msgstr "Harcanan parça olarak izinli ürünler: işin ürün ağacının birinci-seviye bileşenleri."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Repair job %(job)s has no bill of materials for %(product)s, so material cannot be consumed (repairs without a BOM use no material)."
+msgstr "%(job)s tamir işinin %(product)s ürünü için ürün ağacı yok, bu yüzden malzeme harcanamaz (ağaçsız tamirlerde malzeme kullanılmaz)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Product %(product)s is not in the bill of materials %(bom)s of repair job %(job)s; only BOM components can be consumed as material."
+msgstr "%(product)s ürünü %(job)s tamir işinin %(bom)s ürün ağacında yok; harcanan malzeme olarak yalnız ağaç bileşenleri kullanılabilir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "Bill of Materials"
+msgstr "Ürün Ağacı"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "Structure list only; stock always leaves the job company."
+msgstr "Yalnız yapı listesi; stok her zaman işin şirketinden çıkar."
