@@ -11,6 +11,8 @@ NCR. The Quality Rework list shows every job; the NCR closes only
 after its current-round jobs are done and the re-verification passes.
 """
 
+import html
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -215,31 +217,22 @@ class NcrRework(models.Model):
         inverse_name="job_id",
         help="New components taken from stock (material repair).",
     )
-    bom_id = fields.Many2one(
+    bom_name = fields.Char(
         string="Manufacturing BOM",
-        comodel_name="mrp.bom",
         compute="_compute_rework_bom",
+        compute_sudo=True,
         store=False,
         readonly=True,
-        help="Active bill of materials of the repaired product: the job "
-        "company's own BOM first, otherwise the other company's BOM. The "
-        "BOM is only a structure list; stock always leaves the job company.",
+        help="Bill of materials of the repaired product as plain text "
+        "(name and owning company). The BOM is only a structure list; "
+        "stock always leaves the job company.",
     )
-    bom_company_id = fields.Many2one(
-        string="BOM Company",
-        comodel_name="res.company",
-        compute="_compute_rework_bom",
-        store=False,
-        readonly=True,
-        help="Company owning the bill of materials above (empty means a "
-        "shared BOM). When it differs from the job company, the other "
-        "company's structure is used, but stock still leaves the job company.",
-    )
-    bom_line_ids = fields.Many2many(
+    bom_lines_html = fields.Html(
         string="BOM Lines",
-        comodel_name="mrp.bom.line",
         compute="_compute_rework_bom",
+        compute_sudo=True,
         store=False,
+        readonly=True,
         help="First-level components of the bill of materials above "
         "(reference only; consumed quantities are entered by hand).",
     )
@@ -273,18 +266,68 @@ class NcrRework(models.Model):
         """Resolve the repaired product's active manufacturing BOM.
 
         The job company's own BOM wins; without one, the first active
-        BOM of another company is used (shared structures). The BOM is
-        display-only structure: quantities stay hand-entered and stock
-        always leaves the job company.
+        BOM of another company is used (shared structures). Only plain
+        values reach the view (name text + an escaped component table),
+        so company-scoped record rules on ``mrp.bom``/``mrp.bom.line``
+        cannot block the form; the product set stays a real recordset
+        (``product.product`` carries no record rule). Quantities stay
+        hand-entered and stock always leaves the job company.
 
         :return: None (writes computed fields).
         """
         for job in self:
             bom = resolve_job_bom(self.env, job.product_id, job.company_id)
-            job.bom_id = bom
-            job.bom_company_id = bom.company_id
-            job.bom_line_ids = bom.bom_line_ids
             job.bom_product_ids = bom_allowed_products(bom)
+            if not bom:
+                job.bom_name = False
+                job.bom_lines_html = False
+                continue
+            company = bom.company_id
+            job.bom_name = (
+                "%s (%s)" % (bom.display_name, company.display_name)
+                if company
+                else bom.display_name
+            )
+            job.bom_lines_html = self._render_bom_lines_html(bom)
+
+    @staticmethod
+    def _render_bom_lines_html(bom):
+        """Render first-level BOM components as an escaped HTML table.
+
+        Every user-controlled value (code, name, unit) is escaped up
+        front; the table skeleton is static. ``Html`` fields sanitize
+        on top, so a hostile product name cannot inject markup.
+
+        :param bom: ``mrp.bom`` record.
+        :return: HTML table string.
+        """
+        rows = []
+        for line in bom.bom_line_ids:
+            product = line.product_id
+            rows.append(
+                "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
+                % (
+                    html.escape(product.default_code or "", quote=False),
+                    html.escape(product.display_name or "", quote=False),
+                    "%g" % line.product_qty,
+                    html.escape(
+                        line.product_uom_id.display_name or "",
+                        quote=False,
+                    ),
+                )
+            )
+        return (
+            '<table class="table table-sm"><thead><tr>'
+            "<th>%s</th><th>%s</th><th>%s</th><th>%s</th>"
+            "</tr></thead><tbody>%s</tbody></table>"
+            % (
+                _("Code"),
+                _("Component"),
+                _("Quantity"),
+                _("Unit"),
+                "".join(rows),
+            )
+        )
 
     @api.depends("consumption_ids")
     def _compute_rework_type(self):
