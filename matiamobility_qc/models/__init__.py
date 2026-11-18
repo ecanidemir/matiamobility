@@ -15,3 +15,4 @@ from . import res_users_qc
 from . import stock_picking
 from . import stock_scrap
 from . import mrp_production
+from . import qc_gate

@@ -5664,3 +5664,39 @@ msgstr "Yeni karar yazılsın mı? Önceki karar chatter'da kalır; taslak icra 
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Record New Decision on %s"
 msgstr "%s için Yeni Karar Kaydet"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "Cannot validate %(picking)s: quality control is incomplete. %(details)s"
+msgstr "%(picking)s doğrulanamaz: kalite kontrol eksik. %(details)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "Cannot close %(order)s: quality control is incomplete. %(details)s"
+msgstr "%(order)s kapatılamaz: kalite kontrol eksik. %(details)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "%(label)s: no finished inspection (open QC Checks and finish it)"
+msgstr "%(label)s: bitmiş kontrol yok (QC Kontrollerini açıp tamamlayın)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "%(label)s: inspection %(check)s is still in progress"
+msgstr "%(label)s: %(check)s kontrolü hâlâ devam ediyor"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "%(label)s: inspection %(check)s failed (close a concession NCR first)"
+msgstr "%(label)s: %(check)s kontrolü kaldı (önce tavizli bir NCR kapatın)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "QC gate bypassed by %(user)s (NCR Manager). Units without a passing inspection: %(details)s"
+msgstr "QC kapısı %(user)s (NCR Yöneticisi) tarafından aşıldı. Geçer kontrolü olmayan birimler: %(details)s"

@@ -86,6 +86,18 @@ class StockPicking(models.Model):
                 )
             )
 
+    def button_validate(self):
+        """Block receipt validation while planned lines lack a passing QC.
+
+        Fail-fast before the backorder wizard: a partial validation moves
+        goods too, so the gate runs here as well as in ``_action_done``
+        (which also covers the wizard re-entry and direct RPC calls).
+
+        :return: super result.
+        """
+        self._check_qc_gate()
+        return super().button_validate()
+
     def _action_done(self):
         """Refresh linked NCRs after validation.
 
@@ -99,8 +111,13 @@ class StockPicking(models.Model):
         note instead. Never breaks the validation itself (failures are
         logged and swallowed).
 
+        The QC gate runs first: planned lines without a passing inspection
+        (or a closed concession NCR) never reach the moves below, and the
+        manager bypass note lands before the decision-transfer notes.
+
         :return: super result.
         """
+        self._check_qc_gate(notify_bypass=True)
         res = super()._action_done()
         for picking in self:
             self._notify_decision_transfer(picking)

@@ -80,6 +80,17 @@ class MrpProduction(models.Model):
             "view_mode": "form",
         }
 
+    def button_mark_done(self):
+        """Block closing while the order's QC lacks a pass (or concession).
+
+        Runs before the controlled-produce wizard path, so both the wizard
+        confirm and direct closes pass the same server-side gate (RPC-safe).
+
+        :return: super result.
+        """
+        self._check_qc_gate()
+        return super().button_mark_done()
+
     @api.depends("product_id", "product_tmpl_id")
     def _compute_x_has_qc_plan(self):
         """Flag orders whose template has an active inspection plan.
