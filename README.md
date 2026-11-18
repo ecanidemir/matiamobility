@@ -1,5 +1,7 @@
 # matiamobility — Odoo 19 CE (temiz proje)
 
+[![odoo19-tests](https://github.com/ecanidemir/matiamobility/actions/workflows/odoo19-tests.yml/badge.svg?branch=main)](https://github.com/ecanidemir/matiamobility/actions/workflows/odoo19-tests.yml)
+
 > Kaynak proje (Odoo 15 arşiv + export): `C:\work\20-projects\odoo\matia`
 > Göç planı: `../matia/plans/odoo19_migration.md`
 
