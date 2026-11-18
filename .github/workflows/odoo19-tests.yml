@@ -1,0 +1,127 @@
+name: odoo19-tests
+
+on:
+  push:
+    branches: [main, "qc-*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpq-dev libxml2-dev libxslt1-dev libldap2-dev libsasl2-dev \
+            libjpeg-dev zlib1g-dev libffi-dev
+
+      - name: Odoo 19 CE source
+        run: git clone --depth 1 -b 19.0 https://github.com/odoo/odoo.git "$HOME/odoo"
+
+      - name: Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r "$HOME/odoo/requirements.txt"
+
+      - name: i18n gate
+        run: python scripts/lint_i18n.py --strict
+
+      - name: Tests
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: odoo
+          PGPASSWORD: odoo
+        run: |
+          mkdir -p "$HOME/addons"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/addons/matiamobility"
+          "$HOME/odoo/odoo-bin" \
+            --addons-path "$HOME/odoo/addons,$HOME/addons" \
+            --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
+            -d ci_matiamobility \
+            -i matiamobility_base,matiamobility_qc,matiamobility_manufacturing,matiamobility_inventory,matiamobility_purchase,matiamobility_intercompany \
+            --without-demo=all --stop-after-init --log-level=test \
+            --test-tags /matiamobility_base,/matiamobility_qc,/matiamobility_manufacturing
+
+  planning:
+    # matiamobility_planning (722 KB) ayri ve henuz blocking degil.
+    # Yesile geldiginde continue-on-error kaldirilir.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    continue-on-error: true
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpq-dev libxml2-dev libxslt1-dev libldap2-dev libsasl2-dev \
+            libjpeg-dev zlib1g-dev libffi-dev
+
+      - name: Odoo 19 CE source
+        run: git clone --depth 1 -b 19.0 https://github.com/odoo/odoo.git "$HOME/odoo"
+
+      - name: Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r "$HOME/odoo/requirements.txt"
+
+      - name: Planning install + tests
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: odoo
+          PGPASSWORD: odoo
+        run: |
+          mkdir -p "$HOME/addons"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/addons/matiamobility"
+          "$HOME/odoo/odoo-bin" \
+            --addons-path "$HOME/odoo/addons,$HOME/addons" \
+            --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
+            -d ci_planning \
+            -i matiamobility_planning \
+            --without-demo=all --stop-after-init --log-level=test
