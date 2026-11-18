@@ -6,3 +6,4 @@ Calistirma (staging, --test-tags ile sinirli):
     odoo-bin -d <db> -i matiamobility_base --test-tags matiamobility_base --stop-after-init
 """
 from . import test_sanity
+from . import test_conventions
