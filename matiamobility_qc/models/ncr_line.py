@@ -18,6 +18,7 @@ from ..ncr_stock import (
     is_trusted_migration,
     stocked_location_ids,
     stocked_lot_ids,
+    user_visible_lot_ids,
 )
 
 
@@ -204,8 +205,10 @@ class NcrLine(models.Model):
 
         Once the source location is picked, only lots stocked there are
         offered; before that, lots from every stocked location are
-        listed. The current lot is always kept, so reviewing older
-        records never loses the stored value. The field must stay in
+        listed. The current lot is kept only when the user can read it
+        (cross-company lots drop out instead of crashing the form);
+        sudo-found ids are filtered through a user-scope search that
+        never raises. The field must stay in
         the view arch (even invisible): the web client only computes
         fields present in the arch spec, otherwise the dropdown sees an
         empty list.
@@ -219,14 +222,13 @@ class NcrLine(models.Model):
                     self.env["matiamobility.ncr"]
                     ._default_warehouse_for_company(self.env.company)
                 )
-            avail = stocked_lot_ids(
+            sudo_ids = stocked_lot_ids(
                 self.env, warehouse, line.product_id, line.origin_location_id
             )
-            own = line.lot_id.id if line.lot_id else False
-            ids = set(avail)
-            if own:
-                ids.add(own)
-            line.available_lot_ids = self.env["stock.lot"].browse(sorted(ids))
+            visible_ids = user_visible_lot_ids(
+                self.env, sudo_ids, line.lot_id
+            )
+            line.available_lot_ids = self.env["stock.lot"].browse(visible_ids)
 
     @api.depends("product_id", "ncr_id.warehouse_id", "origin_location_id")
     def _compute_available_locations(self):

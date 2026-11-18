@@ -22,6 +22,7 @@ from ..models.ncr_rework import (
     free_lot_ids,
     resolve_job_bom,
 )
+from ..ncr_stock import user_visible_lot_ids
 
 
 class NcrReworkConsumeWizard(models.TransientModel):
@@ -153,16 +154,23 @@ class NcrReworkConsumeWizard(models.TransientModel):
     def _compute_available_lots(self):
         """List free-stock lots for the consumed component.
 
+        Sudo-found ids are filtered through a user-scope search that
+        never raises; the current lot is kept only when readable.
+
         :return: None (writes computed fields).
         """
         for wizard in self:
+            sudo_ids = free_lot_ids(
+                self.env,
+                wizard.product_id,
+                wizard.job_id.company_id,
+                wizard.source_location_id,
+            )
+            visible_ids = user_visible_lot_ids(
+                self.env, sudo_ids, wizard.lot_id
+            )
             wizard.available_lot_ids = self.env["stock.lot"].browse(
-                free_lot_ids(
-                    self.env,
-                    wizard.product_id,
-                    wizard.job_id.company_id,
-                    wizard.source_location_id,
-                )
+                visible_ids
             )
 
     @api.onchange("bom_line_id")

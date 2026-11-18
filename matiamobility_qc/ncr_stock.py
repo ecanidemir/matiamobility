@@ -178,6 +178,40 @@ def stocked_lot_ids(env, warehouse, product, location=None):
     )
 
 
+def user_visible_lot_ids(env, sudo_ids, own=None):
+    """Filter sudo-found lot ids down to the user's readable set.
+
+    ``stocked_lot_ids``/``free_lot_ids`` read quants sudoed, so the id
+    list may contain cross-company lots (e.g. a multi-company
+    ``stock.lot`` rule). Assigning those ids to a user-scope computed
+    M2M crashes the form on prefetch (``AccessError``). A user-scope
+    ``search([('id', 'in', ids)])`` never raises -- it only filters --
+    so it is the safe gate. ``own`` (the currently stored lot) is kept
+    only when the user can actually read it; otherwise it drops out
+    and the standard company message owns the field (no data hole).
+
+    :param env: user environment (never sudoed here).
+    :param sudo_ids: lot ids found via sudoed quant reads.
+    :param own: optional ``stock.lot`` record (the stored value).
+    :return: sorted list of user-readable lot ids (may be empty).
+    """
+    candidates = set(sudo_ids or [])
+    own_id = False
+    try:
+        own_id = own.id if own else False
+    except Exception:
+        own_id = False
+    if own_id:
+        try:
+            if own.exists():
+                candidates.add(own_id)
+        except Exception:
+            candidates.add(own_id)
+    if not candidates:
+        return []
+    return env["stock.lot"].search([("id", "in", sorted(candidates))]).ids
+
+
 def stocked_location_ids(env, warehouse, product):
     """Location ids holding on-hand stock of one product (Stock/Spare scope).
 

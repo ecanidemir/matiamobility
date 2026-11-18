@@ -17,6 +17,7 @@ from ..ncr_stock import (
     stock_spare_location_ids,
     stocked_lot_ids,
     stocked_product_ids,
+    user_visible_lot_ids,
 )
 
 
@@ -110,10 +111,12 @@ class NcrCreateWizardLine(models.TransientModel):
 
         Same rule as the NCR batch rows, so manual wizard rows and form
         rows always agree. Batches prefilled from a transfer or MO keep
-        their lot even when it is not on free stock. The field must stay
-        in the view arch (even invisible): the web client only computes
-        fields present in the arch spec, otherwise the dropdown sees an
-        empty list.
+        their lot only when the user can read it (cross-company lots
+        drop out instead of crashing the form); sudo-found ids are
+        filtered through a user-scope search that never raises. The
+        field must stay in the view arch (even invisible): the web
+        client only computes fields present in the arch spec, otherwise
+        the dropdown sees an empty list.
 
         :return: None (writes computed fields).
         """
@@ -123,17 +126,16 @@ class NcrCreateWizardLine(models.TransientModel):
                 line.source_location_id
                 or line.wizard_id.source_location_id
             )
-            avail = stocked_lot_ids(
+            sudo_ids = stocked_lot_ids(
                 self.env,
                 warehouse,
                 line.product_id,
                 source,
             )
-            own = line.lot_id.id if line.lot_id else False
-            ids = set(avail)
-            if own:
-                ids.add(own)
-            line.available_lot_ids = self.env["stock.lot"].browse(sorted(ids))
+            visible_ids = user_visible_lot_ids(
+                self.env, sudo_ids, line.lot_id
+            )
+            line.available_lot_ids = self.env["stock.lot"].browse(visible_ids)
 
     @api.depends(
         "product_id", "source_location_id",

@@ -16,7 +16,11 @@ import html
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..ncr_stock import available_qty_at, is_trusted_migration
+from ..ncr_stock import (
+    available_qty_at,
+    is_trusted_migration,
+    user_visible_lot_ids,
+)
 
 
 def round_suffix(round_no):
@@ -1289,26 +1293,27 @@ class NcrReworkLine(models.Model):
 
         Only lots with free stock (on-hand minus reserved) at the
         source location are offered; before the source is picked,
-        every company location counts. The current lot is always kept,
-        so reviewing older records never loses the stored value. The
-        field must stay in the view arch (even invisible): the web
-        client only computes fields present in the arch spec, otherwise
-        the dropdown sees an empty list.
+        every company location counts. The current lot is kept only
+        when the user can still read it (cross-company lots drop out
+        instead of crashing the form). The sudo-found ids are filtered
+        through a user-scope search that never raises. The field must
+        stay in the view arch (even invisible): the web client only
+        computes fields present in the arch spec, otherwise the
+        dropdown sees an empty list.
 
         :return: None (writes computed fields).
         """
         for line in self:
-            avail = free_lot_ids(
+            sudo_ids = free_lot_ids(
                 self.env,
                 line.product_id,
                 line.company_id,
                 line.source_location_id,
             )
-            own = line.lot_id.id if line.lot_id else False
-            ids = set(avail)
-            if own:
-                ids.add(own)
-            line.available_lot_ids = self.env["stock.lot"].browse(sorted(ids))
+            visible_ids = user_visible_lot_ids(
+                self.env, sudo_ids, line.lot_id
+            )
+            line.available_lot_ids = self.env["stock.lot"].browse(visible_ids)
 
     @staticmethod
     def _fill_from_bom_line(env, vals):
