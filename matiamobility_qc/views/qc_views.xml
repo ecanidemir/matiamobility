@@ -105,7 +105,7 @@
         <field name="name">matiamobility.qc.check.form</field>
         <field name="model">matiamobility.qc.check</field>
         <field name="arch" type="xml">
-            <form string="Inspection Check">
+            <form string="Inspection Check" create="0">
                 <header>
                     <button name="action_finish" string="Finish Check" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_open_ncr" string="Open NCR" type="object" class="oe_highlight" invisible="verdict != 'fail'"/>

@@ -20,7 +20,7 @@
         <field name="name">matiamobility.ncr.rework.form</field>
         <field name="model">matiamobility.ncr.rework</field>
         <field name="arch" type="xml">
-            <form string="Repair Job">
+            <form string="Repair Job" create="0">
                 <header>
                     <button name="action_start" string="Start" type="object" class="btn-primary" invisible="state != 'open'"/>
                     <button name="action_finish" string="Finish" type="object" class="btn-primary" invisible="state != 'in_progress'" confirm="Finish this job? This executes the part consumption and cannot be undone."/>
