@@ -124,11 +124,50 @@ def create_issue(entry: dict, dry_run: bool) -> None:
         print(f"        {result.stdout.strip()}")
 
 
+def link_existing() -> int:
+    """Match backlog files to open issues by title and store the number."""
+    result = subprocess.run(
+        ["gh", "issue", "list", "--state", "all", "--limit", "300", "--json", "number,title"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    if result.returncode != 0:
+        print(f"gh issue list failed: {result.stderr.strip()}", file=sys.stderr)
+        return 1
+
+    by_title = {normalize(item["title"]): item["number"] for item in json.loads(result.stdout or "[]")}
+    linked = 0
+
+    for path in sorted(BACKLOG.glob("*.md")):
+        entry = parse_entry(path)
+        if not entry:
+            continue
+        number = by_title.get(normalize(entry["title"]))
+        if not number:
+            continue
+
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"^issue:\s*\d+\s*$", text, re.MULTILINE):
+            continue
+        updated = re.sub(r"^(---\s*\n)", rf"\1issue: {number}\n", text, count=1)
+        path.write_text(updated, encoding="utf-8")
+        print(f"[LINK] #{number} <- {path.name}")
+        linked += 1
+
+    print(f"\nbagli: {linked}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Mirror backlog markdown to GitHub Issues")
     parser.add_argument("--create", action="store_true", help="gercekten issue olustur (varsayilan dry-run)")
     parser.add_argument("--include-done", action="store_true", help="done durumundakileri de ac")
+    parser.add_argument("--link", action="store_true", help="eslesen issue numaralarini frontmatter'a yaz")
     args = parser.parse_args()
+
+    if args.link:
+        return link_existing()
 
     entries = [entry for path in sorted(BACKLOG.glob("*.md")) if (entry := parse_entry(path))]
     wanted_statuses = OPEN_STATUSES | (DONE_STATUSES if args.include_done else set())
