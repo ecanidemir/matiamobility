@@ -123,3 +123,44 @@ jobs:
             -d ci_planning \
             -i matiamobility_planning \
             --without-demo=all --stop-after-init --log-level=test
+
+  lint-report:
+    # OCA kalite kontrolleri: BASLANGICTA BLOKLAMAZ, rapor uretir.
+    # Borc temizlendikce continue-on-error kaldirilir.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install checkers
+        run: |
+          python -m pip install --upgrade pip
+          pip install "oca-odoo-pre-commit-hooks==0.2.27" "pylint-odoo==10.0.12"
+
+      - name: OCA module checks
+        run: |
+          oca-checks-odoo-module --no-exit --no-verbose matiamobility_* 2>&1 | tee oca-module.txt || true
+
+      - name: OCA po checks
+        run: |
+          oca-checks-po --no-exit --no-verbose matiamobility_*/i18n/*.po 2>&1 | tee oca-po.txt || true
+
+      - name: pylint-odoo (selected Odoo 19 checks)
+        run: |
+          pylint --load-plugins=pylint_odoo --disable=all \
+            --enable=deprecated-self-cr,prefer-env-translation,unused-logger,attribute-deprecated \
+            matiamobility_* 2>&1 | tee pylint.txt || true
+
+      - name: Upload reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-report
+          path: "*.txt"
+          if-no-files-found: ignore
+
