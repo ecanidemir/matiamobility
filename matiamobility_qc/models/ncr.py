@@ -3533,7 +3533,7 @@ class Ncr(models.Model):
                     _(
                         "Decision move %(move)s is linked to more than one "
                         "batch on %(ncr)s; link one move per batch.",
-                        move=move.name or move.id,
+                        move=move.reference or move.id,
                         ncr=self.name,
                     )
                 )

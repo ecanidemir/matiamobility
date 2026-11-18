@@ -188,8 +188,8 @@
                                             <td><span t-field="line.product_id"/></td>
                                             <td><span t-field="line.lot_id"/></td>
                                             <td><span t-field="line.product_uom_qty"/> <span t-field="line.uom_id"/></td>
-                                            <td><span t-out="line.segregate_move_id.name or ''"/></td>
-                                            <td><span t-out="line.closing_move_id.name or ''"/></td>
+                                            <td><span t-out="line.segregate_move_id.reference or line.segregate_move_id.origin or ''"/></td>
+                                            <td><span t-out="line.closing_move_id.reference or line.closing_move_id.origin or ''"/></td>
                                             <td><span t-field="line.closing_move_state"/></td>
                                             <td><span t-out="line.scrap_id.name or ''"/></td>
                                             <td><span t-field="line.scrap_state"/></td>
