@@ -535,7 +535,8 @@ class NcrCreateWizard(models.TransientModel):
         reserved lines stay unlisted (only reserved components can
         segregate), finished moves without usable lines fall back to
         one row per move. An order with no reserved components opens
-        with an empty list and a banner explaining how to reserve.
+        with an empty list; the reserved-only banner is always shown for
+        manufacturing orders, so the list stays explained either way.
 
         :param defaults: defaults dict being built (updated in place).
         :raises UserError: on a cancelled manufacturing order.

@@ -8,7 +8,7 @@
                 <div class="alert alert-warning" role="alert">
                     The batches below will be moved to the NCR location and a draft NCR will be created. Continue only if the nonconformity is confirmed.
                 </div>
-                <div class="alert alert-info" role="alert" invisible="source_type != 'production' or line_ids">
+                <div class="alert alert-info" role="alert" invisible="source_type != 'production'">
                     The list below shows only reserved components. If the suspect product is not listed, reserve it on the manufacturing order first.
                 </div>
                 <group>

@@ -190,3 +190,10 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Test: yeni test_28_update_raw_moves_without_stock (stoksuz _update_raw_moves(2.0) yukseltir, bloklamaz).
 - Kapi: py_compile OK, lint_i18n --strict 0/0. Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push sonrasi staging otomatik -u (bump 19.0.1.2.67) + prod Apps Upgrade manuel -> 26-00137-001'de 5->25 artisinin bloklanmadan kaydedildigi teyidi (TR/EN).
+
+## MO NCR sihirbazi: 'yalnizca rezerve bilesenler' uyarisi her zaman gorunur (2026-11-19, kodlandi - Upgrade bekliyor)
+
+- Is (kullanici, onayli): uretim emrinden 'NCR ac' sihirbazinda ust bilgi bandi ('rezerve bilesenler listelenir; yoksa once rezerve edin') yalniz liste bosken gorunuyordu; liste doluyken de gorunmeli.
+- Duzeltme (matiamobility_qc 19.0.1.3.149 -> 1.3.150, SADECE 3 dosya): ncr_create_wizard_views.xml bilgi bandi kosulu source_type != 'production' or line_ids -> source_type != 'production' (uretim kaynaginda kosulsuz gorunur; transfer/manuel girisde metin MO'ya ozgu oldugu icin gizli kalir). ncr_create_wizard.py docstring'i guncellendi. Yeni metin YOK -> tr.po degismedi (iki msgid de EN+TR mevcut).
+- Kapi: lint_i18n --strict 0 hata 0 uyari (8 modul), py_compile OK, XML parse OK. Stored alan YOK (pencere riski yok) ama view arch DB'de oldugu icin -u matiamobility_qc SART.
+- Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
