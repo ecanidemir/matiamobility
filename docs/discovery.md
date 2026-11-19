@@ -269,6 +269,15 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Kapi: py_compile + XML OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz, pre-commit gecti, CI success. Staging dogrulandi (modul 2.6 installed, model 16 field, view 1608 inherit 687). Stok hareketi YOK, 15'e yazma YOK (dump salt-okunur), prod'a DOKUNULMADI.
 - Siradaki (ayri onaylar): staging import `--write` (~27.9k satir, saat-mertebesi) -> sayim + TEKRMD ornek caprazi; sonra prod Apps Upgrade + prod import. Testler `--test-tags /matiamobility_inventory` ile staging'de ayrica kosulabilir (`-u` kosturmaz).
 
+## Staging import tamamlandi (2026-11-19, 27.906/27.906 - 2 debug satiri silinmeyi bekliyor)
+
+- Kosu 1: ok 27812 + fail 94 (hepsi `502 Bad Gateway` — staging'in kisa sureli erisilemez pencereleri; resume log `scratch/m6_genealogy_staging.log` kaldigi yerden devam eder).
+- Kosu 2 (retry): ok 76 + fail 18. Kok neden (iki katmanli): (1) Bu 18 satir OUT/INT fisli teslimat satirlariydi; script hepsine picking tedarikcisini (`partner_id`) yaziyordu — oysa alan "Supplier", musteriye "Supplier" demek yanlis. (2) Harita bayatligi: `plog`'daki 19 ortak id'lerin bir kismi 19'da artik YOK (422/423 test temizliginde silinmis, 426-438 staging'de yok) → dangling M2O, Odoo "restrict" Fault'u (mesaj silme-sanki gorunur ama sebep kayip FK).
+- Duzeltme (SADECE `m6_genealogy.py`, commit bekliyor): giris satirlarinda tedarikci YALNIZ IN fisinde baglanir (OUT/INT: `musteri-satir` sayaciyla partnersiz); payload sonrasi FK dogrulama (2431 lot + 11 ortak batch-read; eksik lot satiri duser, eksik bilesen-lot/ortak null'lanir). Kosu 3: ok 18 fail 0 → toplam 27906 (uretim 25475 + giris 2431) + dry-run sayimlari birebir tutuyor (`27088-1612-1`, `musteri-satir` 992).
+- Capraz teyit (staging): `15:WHUS/MO/23-00023` 135 tuketim satiri lot 1945'e yazilmis (ornek: Connector 24Pin `215000`, Gas Spring `213901`, Chest Shield `244632/244630`); TEKRMD tuzagi: 19'da `23H01B01` adinda IKI lot var (1945 = 15 lot 4474'un gercek karsiligi, 136 satir; 2424 = baska 15 lotun karsiligi, 1 giris satiri) — ada gore bakma, id haritasi gecerli.
+- ACIK: debug sirasinda acilan 2 cop satir (id 27925/27926, lot 3141'de yanlis `15:WHUS/OUT/26-00049` giris satirlari) — modelde unlink YOK (tasarim), silme superuser/shell ister (ayri onayli). Stok hareketi YOK (arsiv modeli), 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: 2 satirin shell ile silinmesi (onay) -> prod Apps Upgrade + prod import (ayri onay). Testler `--test-tags /matiamobility_inventory` hala ayrica kosulabilir.
+
 ## NCR is akisi semasi (2026-11-19, belge)
 
 - Is (kullanici, onayli): butona basinca ne oldugunu gosteren akis semasi istendi. `docs/ncr_workflow.md` + `docs/ncr_flow.png` (kaynak `docs/ncr_flow.dot`, Graphviz) eklendi: durumlar, 7 buton tablosu, karara gore belge/kapanis sarti, 5 tasarim notu. Kod degisikligi YOK (bump yok), sadece belge.

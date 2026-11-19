@@ -301,9 +301,16 @@ for lot15, r in by_lot.items():
             "source_date_15": r["date"]}
     if r["pick"] in pick_map:
         vals["source_ref_15"] = f"15:{pick_map[r['pick']]['name']}"
-        part15 = pick_map[r["pick"]]["partner"]
-        if part15 in plog:
-            vals["partner_id"] = plog[part15]
+        # yalniz giris (IN) teslimatinda tedarikci bagla; cikis/iade
+        # (OUT/INT) mustere/transferdir, "Supplier" etiketi yanlis olur
+        if "/IN/" in pick_map[r["pick"]]["name"]:
+            part15 = pick_map[r["pick"]]["partner"]
+            if part15 in plog:
+                vals["partner_id"] = plog[part15]
+            else:
+                skip["tedarikci-harita-yok"] += 1
+        else:
+            skip["musteri-satir"] += 1
     uname = uom_name.get(r["uom"])
     if uname and uname in uom19:
         vals["product_uom_id"] = uom19[uname]
@@ -333,6 +340,43 @@ for k, v in payloads:
     kept.append((k, v))
 payloads = kept
 print(f"payload={len(payloads)} atlanan={dict(skip)} giris-sirket-drop={drop}",
+      flush=True)
+
+# ---------- FK dogrulama (harita taze degilse: silinmis ortak/lot) ----------
+# plog/lotmap yazildiktan sonra 19'da silinen kayitlar olabilir; varligi
+# batch okumayla dogrula, eksigi null'a cek (satir degerini korur).
+ref_lots, ref_parts = set(), set()
+for _k, _v in payloads:
+    ref_lots.add(_v["finished_lot_id"])
+    if _v.get("component_lot_id"):
+        ref_lots.add(_v["component_lot_id"])
+    if _v.get("partner_id"):
+        ref_parts.add(_v["partner_id"])
+have_lots, have_parts = set(), set()
+for _ids, _model, _out in ((ref_lots, "stock.lot", have_lots),
+                           (ref_parts, "res.partner", have_parts)):
+    _ids = sorted(_ids)
+    for k in range(0, len(_ids), 500):
+        for _r in m19.execute_kw(DB, i19, pwd, _model, "search_read",
+                                 [[["id", "in", _ids[k:k + 500]]]],
+                                 {"fields": ["id"], "limit": 600,
+                                  "context": {"active_test": False}}):
+            _out.add(_r["id"])
+vfy = collections.Counter()
+for _k, _v in payloads:
+    if _v["finished_lot_id"] not in have_lots:
+        _v["_drop"] = True
+        vfy["bitmis-lot-19yok"] += 1
+        continue
+    if _v.get("component_lot_id") and _v["component_lot_id"] not in have_lots:
+        _v["component_lot_id"] = None
+        vfy["bilesen-lot-19yok"] += 1
+    if _v.get("partner_id") and _v["partner_id"] not in have_parts:
+        del _v["partner_id"]
+        vfy["tedarikci-19yok"] += 1
+payloads = [(_k, _v) for _k, _v in payloads if not _v.pop("_drop", False)]
+print(f"FK-dogrulama: lot={len(have_lots)}/{len(ref_lots)} "
+      f"ortak={len(have_parts)}/{len(ref_parts)} duzeltme={dict(vfy)}",
       flush=True)
 
 if not WRITE:
