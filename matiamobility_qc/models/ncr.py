@@ -4234,7 +4234,9 @@ class Ncr(models.Model):
     def _prepare_missing_execution_documents(self):
         """Recreate execution documents that are missing (never execute).
 
-        Decision-time creation is the normal path; this rescue covers a
+        Decision-time creation is the normal path, except for rework:
+        repair rounds can repeat, so the return transfer is normally
+        created here at closing instead. This rescue also covers a
         draft that was deleted, or a record decided before the flow
         existed. The documents land as drafts again: the warehouse
         completes them in Inventory and closing keeps verifying them, so
@@ -4382,9 +4384,15 @@ class Ncr(models.Model):
         if self.decision == "scrap":
             self._prepare_scrap()
             return
-        self._prepare_execution_picking()
         if self.decision == "rework":
+            # No execution transfer yet: repair rounds can repeat and
+            # the verdict can still turn into scrap or return, so the
+            # final outcome is unknown. The transfer is created as a
+            # draft at closing (missing-document rescue), once the
+            # repaired quantity and lot are known.
             self._prepare_rework_jobs()
+            return
+        self._prepare_execution_picking()
 
     def _prepare_scrap(self):
         """Create one draft scrap order per line (validated at closing)."""
