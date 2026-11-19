@@ -46,7 +46,7 @@ const GATE_BY_BUTTON = {
 // (per-user language). Identical to the former view `confirm=` attributes;
 // the view attributes were removed so the gate check runs first. The submit
 // text names the supplier answer explicitly so a forgotten tick is caught
-// before the Description phase locks.
+// before 1. Report locks.
 function vendorDisplayName(vendor) {
     if (!vendor) {
         return "";
@@ -66,17 +66,17 @@ function gateConfirmText(button, data) {
             const vendorName = vendorDisplayName(data.vendor_id);
             const suffix = vendorName ? " (" + vendorName + ")" : "";
             return _t(
-                "Submit for review? After submitting, the Description phase locks and cannot change. Supplier Related: Yes%(vendor)s.",
+                "Submit for review? After submitting, 1. Report locks and cannot change. Supplier Related: Yes%(vendor)s.",
                 { vendor: suffix }
             );
         }
         return _t(
-            "Submit for review? After submitting, the Description phase locks and cannot change. Supplier Related: No — continue only if the fault is really not supplier-related."
+            "Submit for review? After submitting, 1. Report locks and cannot change. Supplier Related: No — continue only if the fault is really not supplier-related."
         );
     }
     if (button === "action_decide") {
         return _t(
-            "Record this decision? This creates the draft execution documents and locks the Containment and Evaluation phases."
+            "Record this decision? This creates the draft execution documents and locks 2. Segregate and 3. Decide."
         );
     }
     return _t(
