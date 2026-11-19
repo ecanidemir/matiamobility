@@ -24,7 +24,6 @@
                 </group>
                 <group string="Repair" invisible="new_decision != 'rework'">
                     <field name="rework_instructions" required="new_decision == 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..."/>
-                    <field name="rework_adverse_effect_preset"/>
                     <field name="rework_adverse_effect" required="new_decision == 'rework'" placeholder="Affected feature: ... / Why it matters: ..."/>
                 </group>
                 <footer>

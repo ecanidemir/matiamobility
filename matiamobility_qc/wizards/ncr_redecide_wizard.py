@@ -29,7 +29,7 @@ class NcrRedecideWizard(models.TransientModel):
     new_decision = fields.Selection(
         string="New Decision",
         selection=[
-            ("return_stock", "Return to Stock (Concession)"),
+            ("return_stock", "Accept Under Concession"),
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
             ("rework", "Repair"),
@@ -40,7 +40,7 @@ class NcrRedecideWizard(models.TransientModel):
         "documents.",
     )
     decision_note = fields.Text(
-        string="New Decision Rationale",
+        string="New Decision Justification",
         required=True,
         help="Why the new decision replaces the repair outcome. "
         "Guide: Facts / Options considered / Why this decision: ... "
@@ -85,18 +85,8 @@ class NcrRedecideWizard(models.TransientModel):
         "Guide: Step 1 / Step 2 / Verify: ... "
         "Fill in the template or delete it.",
     )
-    rework_adverse_effect_preset = fields.Selection(
-        string="Adverse Effect Type",
-        selection=[
-            ("none", "No Adverse Effect"),
-            ("cosmetic", "Cosmetic Only"),
-            ("dimensional", "Within Tolerance"),
-            ("limited", "Reduced Life (restricted)"),
-        ],
-        help="What kind of effect the repair may have.",
-    )
     rework_adverse_effect = fields.Text(
-        string="Repair Adverse Effects",
+        string="Evaluation of any Adverse Effect",
         help="Potential adverse effects of the repair on safety, "
         "performance, or compliance (ISO 13485 §8.3.4).",
     )
@@ -121,9 +111,6 @@ class NcrRedecideWizard(models.TransientModel):
             defaults["supplier_related"] = parent.supplier_related
             defaults["vendor_id"] = parent.vendor_id.id or False
             defaults["rework_instructions"] = parent.rework_instructions
-            defaults["rework_adverse_effect_preset"] = (
-                parent.rework_adverse_effect_preset
-            )
             defaults["rework_adverse_effect"] = parent.rework_adverse_effect
         return defaults
 
@@ -161,9 +148,6 @@ class NcrRedecideWizard(models.TransientModel):
             )
         if self.new_decision == "rework":
             options["rework_instructions"] = self.rework_instructions
-            options["rework_adverse_effect_preset"] = (
-                self.rework_adverse_effect_preset or False
-            )
             options["rework_adverse_effect"] = self.rework_adverse_effect
         self.ncr_id.action_redecide(self.new_decision, options)
         return {

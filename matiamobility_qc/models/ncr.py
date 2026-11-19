@@ -69,7 +69,7 @@ class Ncr(models.Model):
     decision = fields.Selection(
         string="Decision Result",
         selection=[
-            ("return_stock", "Return to Stock (Concession)"),
+            ("return_stock", "Accept Under Concession"),
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
             ("rework", "Repair"),
@@ -195,18 +195,18 @@ class Ncr(models.Model):
         help="Process stage where the nonconformity was found.",
     )
     spec_not_met = fields.Char(
-        string="Requirement Not Met",
+        string="Material Specification Reference",
         help="Drawing, paragraph, or specification that was not met.",
     )
     requirement_category_ids = fields.Many2many(
-        string="Requirement Categories",
+        string="Nonconformity Categories",
         comodel_name="matiamobility.ncr.requirement.category",
         relation="matiamobility_ncr_requirement_rel",
         column1="ncr_id",
         column2="category_id",
         domain="[('active', '=', True)]",
-        help="What kind of requirement was not met (one or more). Stays "
-        "with the drawing/paragraph reference above.",
+        help="What kind of nonconformity this is (one or more). Stays "
+        "with the material specification reference above.",
     )
     plan_id = fields.Many2one(
         string="Inspection Plan",
@@ -336,7 +336,10 @@ class Ncr(models.Model):
         relation="matiamobility_ncr_containment_rel",
         column1="ncr_id",
         column2="action_id",
-        help="What was done to prevent further distribution or use.",
+        domain="[('active', '=', True)]",
+        help="What was done to prevent further distribution or use "
+        "(10 Labelling and Quarantine, 20 Segregation, 30 Shipment Hold, "
+        "40 Vendor Return, 50 Sorting).",
     )
     containment_actions_note = fields.Text(
         string="Containment Details",
@@ -357,41 +360,17 @@ class Ncr(models.Model):
         string="Severity",
         selection=[
             ("critical", "Critical"),
-            ("major", "Major"),
-            ("minor", "Minor"),
+            ("non_critical", "Non-Critical"),
         ],
         tracking=True,
-        help="How serious the nonconformity is: critical, major, or minor.",
+        help="How serious the nonconformity is: critical or non-critical. "
+        "Pre-existing Major rows were migrated to critical and Minor rows "
+        "to non-critical (upgrade 19.0.1.3.159).",
     )
     risk_assessment = fields.Text(
         string="Risk Assessment",
         help="Impact on safety, performance, and compliance (ISO 14971 reference). "
         "Guide: Impact: ... / Likelihood: ... / Rationale: ... "
-        "Fill in the template or delete it.",
-    )
-    risk_level = fields.Selection(
-        string="Risk Level",
-        selection=[
-            ("low", "Low"),
-            ("medium", "Medium"),
-            ("high", "High"),
-        ],
-        help="Overall risk after assessment: low, medium, or high.",
-    )
-    scope_note = fields.Text(
-        string="Scope of Nonconformity",
-        help="Affected batches/quantities, including parent/child BOM where-used.",
-    )
-    investigation_required = fields.Boolean(
-        string="Investigation Required",
-        default=False,
-        help="Tick when a formal investigation is needed. "
-        "The findings note below becomes mandatory.",
-    )
-    investigation_note = fields.Text(
-        string="Investigation Notes",
-        help="Findings and root cause of the investigation. "
-        "Guide: Method / Finding / Root cause: ... "
         "Fill in the template or delete it.",
     )
     supplier_notified = fields.Boolean(
@@ -419,18 +398,21 @@ class Ncr(models.Model):
         string="External Party Notification Notes",
         help="Who was notified, when, and how (email, phone, or visit).",
     )
-    # NOTE (design, user decision pending): the CAPA_* columns below are
-    # kept only for history. They are hidden from the form and play no
-    # role in any gate or report (CAPA lives outside this module, v2).
-    # ASK: drop the columns with a migration, or keep them dormant?
+    # CAPA lives partly outside this module: the candidate flag and its
+    # reference are decided here (reference mandatory when flagged);
+    # the rationale stays dormant history and the follow-up itself is
+    # tracked outside. Both decided fields lock with Evaluation.
     capa_required = fields.Boolean(
         string="Corrective Action Candidate (CAPA)",
         default=False,
-        help="Critical, recurring, field-affecting, or systemic supplier issue. Corrective and preventive actions (CAPA) are tracked outside this module for now.",
+        help="Tick when a corrective action may be needed (critical, "
+        "recurring, field-affecting, or systemic supplier issue). "
+        "The reference below becomes mandatory.",
     )
     capa_ref = fields.Char(
         string="Corrective Action Reference (CAPA)",
-        help="Corrective action number/link (tracked outside this module for now).",
+        help="Corrective action number/link (mandatory when a corrective "
+        "action is flagged; tracked outside this module).",
     )
     capa_rationale = fields.Text(string="Corrective Action Rationale (CAPA)")
     customer_notification_required = fields.Boolean(
@@ -472,20 +454,10 @@ class Ncr(models.Model):
         help="Date the description was submitted. "
         "Submitting locks the description phase.",
     )
-    regulatory_reporting = fields.Boolean(
-        string="Regulatory Reporting",
-        default=False,
-        help="Tick when regulators must be told about this case. "
-        "The reference below becomes mandatory.",
-    )
-    regulatory_ref = fields.Char(
-        string="Regulatory Reference",
-        help="Regulatory filing or notification reference.",
-    )
 
     # -- Decision (Phase 3, manager) ------------------------------------------------
     decision_note = fields.Text(
-        string="Decision Rationale",
+        string="Decision Justification",
         help="Justification of the decision (mandatory). "
         "Guide: Facts / Options considered / Why this decision: ... "
         "Fill in the template or delete it.",
@@ -527,21 +499,10 @@ class Ncr(models.Model):
         "Fill in the template or delete it.",
     )
     rework_adverse_effect = fields.Text(
-        string="Repair Adverse Effects",
+        string="Evaluation of any Adverse Effect",
         help="Potential adverse effects of the repair on safety, "
-        "performance, or compliance (ISO 13485 §8.3.4). Pick the type "
-        "above, then describe the effect here.",
-    )
-    rework_adverse_effect_preset = fields.Selection(
-        string="Adverse Effect Type",
-        selection=[
-            ("none", "No Adverse Effect"),
-            ("cosmetic", "Cosmetic Only"),
-            ("dimensional", "Within Tolerance"),
-            ("limited", "Reduced Life (restricted)"),
-        ],
-        help="What kind of effect the repair may have. The choice never "
-        "fills the note below; describe the effect in Repair Adverse Effects.",
+        "performance, or compliance (ISO 13485 §8.3.4). Describe the "
+        "effect here.",
     )
     rework_verification = fields.Text(
         string="Re-Verification Findings",
@@ -1700,12 +1661,6 @@ class Ncr(models.Model):
     _PHASE3_FIELDS = frozenset(
         {
             "risk_assessment",
-            "risk_level",
-            "scope_note",
-            "investigation_required",
-            "investigation_note",
-            "regulatory_reporting",
-            "regulatory_ref",
             "decision",
             "decision_note",
             "return_type",
@@ -1714,8 +1669,9 @@ class Ncr(models.Model):
             "customer_regulatory_ok",
             "rework_instructions",
             "rework_adverse_effect",
-            "rework_adverse_effect_preset",
             "rework_round",
+            "capa_required",
+            "capa_ref",
         }
     )
     # Filled by the closer while decided; locked once closed.
@@ -1770,7 +1726,6 @@ class Ncr(models.Model):
             "customer_regulatory_ok",
             "rework_instructions",
             "rework_adverse_effect",
-            "rework_adverse_effect_preset",
             "vendor_id",
             "supplier_related",
             "decider_id",
@@ -2612,7 +2567,7 @@ class Ncr(models.Model):
                 raise UserError(
                     _("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Requirement Not Met"))
+                      label=_("Material Specification Reference"))
                 )
             if not self._has_m2m_value(
                 "requirement_category_ids", vals
@@ -2620,7 +2575,7 @@ class Ncr(models.Model):
                 raise UserError(
                     _("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Requirement Categories"))
+                      label=_("Nonconformity Categories"))
                 )
             if not val("severity"):
                 raise UserError(
@@ -2674,10 +2629,10 @@ class Ncr(models.Model):
                 )
         elif target == "decided":
             need("decision", _("Decision Result"))
-            need("decision_note", _("Decision Rationale"))
+            need("decision_note", _("Decision Justification"))
             need("risk_assessment", _("Risk Assessment"))
-            need("risk_level", _("Risk Level"))
-            need("scope_note", _("Scope of Nonconformity"))
+            if val("capa_required"):
+                need("capa_ref", _("Corrective Action Reference (CAPA)"))
             if val("distributed_affected"):
                 need("distributed_impact", _("Delivery Impact"))
                 if val("advisory_required"):
@@ -2694,13 +2649,9 @@ class Ncr(models.Model):
                 )
             if val("customer_notification_required"):
                 need("customer_notify_date", _("Customer Notification Date"))
-            if val("investigation_required"):
-                need("investigation_note", _("Investigation Notes"))
             if val("supplier_notified"):
                 need("supplier_notify_date", _("External Party Notification Date"))
                 need("external_party_note", _("External Party Notification Notes"))
-            if val("regulatory_reporting"):
-                need("regulatory_ref", _("Regulatory Reference"))
             if not self._has_m2m_value(
                 "containment_actions", vals
             ) and not val("segregated"):
@@ -2712,7 +2663,8 @@ class Ncr(models.Model):
                 )
             if val("track_stock"):
                 self._check_ncr_stock()
-            # CAPA columns are dormant history (see field note); no gate.
+            # CAPA reference is decided here (see field note); the
+            # follow-up itself stays outside this module.
             decision = val("decision")
             if self.child_ids and decision != "split":
                 raise UserError(
@@ -2727,7 +2679,7 @@ class Ncr(models.Model):
                     raise UserError(
                         _("A child NCR cannot be split again.")
                     )
-                need("decision_note", _("Decision Rationale"))
+                need("decision_note", _("Decision Justification"))
                 self._check_split_ready()
                 if not val("child_ids"):
                     raise UserError(
@@ -2743,7 +2695,7 @@ class Ncr(models.Model):
                 need("rework_instructions", _("Repair Instructions"))
                 need(
                     "rework_adverse_effect",
-                    _("Repair Adverse Effects"),
+                    _("Evaluation of any Adverse Effect"),
                 )
             if decision in ("return_stock", "vendor_return") and not val(
                 "track_stock"
@@ -2941,12 +2893,10 @@ class Ncr(models.Model):
         missing = []
         for fname, label in [
             ("defect_description", _("Nonconformity Description")),
-            ("spec_not_met", _("Requirement Not Met")),
-            ("requirement_category_ids", _("Requirement Categories")),
+            ("spec_not_met", _("Material Specification Reference")),
+            ("requirement_category_ids", _("Nonconformity Categories")),
             ("severity", _("Severity")),
             ("risk_assessment", _("Risk Assessment")),
-            ("risk_level", _("Risk Level")),
-            ("scope_note", _("Scope of Nonconformity")),
         ]:
             if fname == "defect_description":
                 # Stored Text may still carry a legacy HTML wrapper
@@ -2973,15 +2923,13 @@ class Ncr(models.Model):
                 )
             if not self.customer_notify_date:
                 missing.append(_("Customer Notification Date"))
-        if self.investigation_required and not self.investigation_note:
-            missing.append(_("Investigation Notes"))
+        if self.capa_required and not self.capa_ref:
+            missing.append(_("Corrective Action Reference (CAPA)"))
         if self.supplier_notified:
             if not self.supplier_notify_date:
                 missing.append(_("External Party Notification Date"))
             if not self.external_party_note:
                 missing.append(_("External Party Notification Notes"))
-        if self.regulatory_reporting and not self.regulatory_ref:
-            missing.append(_("Regulatory Reference"))
         if not self.containment_actions and not self.segregated:
             missing.append(_("Containment Actions"))
         if missing:
@@ -3618,7 +3566,7 @@ class Ncr(models.Model):
             raise UserError(
                 _(
                     "Before recording a new decision, fill in: %(fields)s.",
-                    fields=_("Decision Rationale"),
+                    fields=_("Decision Justification"),
                 )
             )
         if new_decision == "return_stock":
@@ -3663,7 +3611,7 @@ class Ncr(models.Model):
                 raise UserError(
                     _(
                         "Before recording a new decision, fill in: %(fields)s.",
-                        fields=_("Repair Adverse Effects"),
+                        fields=_("Evaluation of any Adverse Effect"),
                     )
                 )
         if new_decision != "rework" and self.track_stock:
@@ -3761,7 +3709,6 @@ class Ncr(models.Model):
                 "customer_regulatory_ok",
                 "rework_instructions",
                 "rework_adverse_effect",
-                "rework_adverse_effect_preset",
                 "supplier_related",
                 "vendor_id",
             ):

@@ -447,7 +447,15 @@ class NcrSplitWizard(models.TransientModel):
                     "corrective_proposal": parent.corrective_proposal,
                     "corrective_proposal_preset": parent.corrective_proposal_preset
                     or False,
-                    "severity": parent.severity,
+                    # Legacy Major values predate the 2-option Severity;
+                    # major-grade faults stay critical, everything else maps
+                    # to non-critical, so child creation never trips the
+                    # selection validation on migrated parents either.
+                    "severity": (
+                        "critical"
+                        if parent.severity in ("critical", "major")
+                        else "non_critical"
+                    ),
                     "segregated": True,
                     "containment_actions": [
                         (6, 0, parent.containment_actions.ids)
@@ -462,15 +470,11 @@ class NcrSplitWizard(models.TransientModel):
                     "advisory_ref": parent.advisory_ref,
                     "advisory_no_reason": parent.advisory_no_reason,
                     "risk_assessment": parent.risk_assessment,
-                    "risk_level": parent.risk_level,
-                    "scope_note": parent.scope_note,
-                    "investigation_required": parent.investigation_required,
-                    "investigation_note": parent.investigation_note,
+                    "capa_required": parent.capa_required,
+                    "capa_ref": parent.capa_ref,
                     "supplier_notified": parent.supplier_notified,
                     "supplier_notify_date": parent.supplier_notify_date,
                     "external_party_note": parent.external_party_note,
-                    "regulatory_reporting": parent.regulatory_reporting,
-                    "regulatory_ref": parent.regulatory_ref,
                     "decision": code,
                     "submitted_by": splitter.id,
                     "submit_date": today,

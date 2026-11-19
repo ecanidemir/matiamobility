@@ -222,11 +222,8 @@ function missingForDecide(data) {
     if (isBlank(data.risk_assessment)) {
         missing.push("risk_assessment");
     }
-    if (!data.risk_level) {
-        missing.push("risk_level");
-    }
-    if (isBlank(data.scope_note)) {
-        missing.push("scope_note");
+    if (data.capa_required && isBlank(data.capa_ref)) {
+        missing.push("capa_ref");
     }
     if (data.distributed_affected) {
         if (isBlank(data.distributed_impact)) {
@@ -246,9 +243,6 @@ function missingForDecide(data) {
     if (data.customer_notification_required && !data.customer_notify_date) {
         missing.push("customer_notify_date");
     }
-    if (data.investigation_required && isBlank(data.investigation_note)) {
-        missing.push("investigation_note");
-    }
     if (data.supplier_notified) {
         if (!data.supplier_notify_date) {
             missing.push("supplier_notify_date");
@@ -256,9 +250,6 @@ function missingForDecide(data) {
         if (isBlank(data.external_party_note)) {
             missing.push("external_party_note");
         }
-    }
-    if (data.regulatory_reporting && isBlank(data.regulatory_ref)) {
-        missing.push("regulatory_ref");
     }
     if (countX2many(data.containment_actions) === 0 && !data.segregated) {
         missing.push("containment_actions");

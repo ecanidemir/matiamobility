@@ -86,7 +86,7 @@
                                 <tr><td class="matia-label">Warehouse</td><td><span t-field="doc.warehouse_id"/></td><td class="matia-label">Detection Stage</td><td><span t-field="doc.detected_at_location"/></td></tr>
                                 <tr><td class="matia-label">Source</td><td><span t-field="doc.source_type"/></td><td class="matia-label">Supplier Related</td><td><span t-field="doc.supplier_related"/></td></tr>
                                 <tr t-if="doc.vendor_id"><td class="matia-label">Vendor</td><td colspan="3"><span t-field="doc.vendor_id"/></td></tr>
-                                <tr><td class="matia-label">Requirement Categories</td><td colspan="3"><span t-if="doc.requirement_category_ids" t-out="', '.join(doc.requirement_category_ids.mapped('display_name'))"/><span t-if="not doc.requirement_category_ids">N/A</span></td></tr>
+                                <tr><td class="matia-label">Nonconformity Categories</td><td colspan="3"><span t-if="doc.requirement_category_ids" t-out="', '.join(doc.requirement_category_ids.mapped('display_name'))"/><span t-if="not doc.requirement_category_ids">N/A</span></td></tr>
                                 <tr t-if="doc.plan_id"><td class="matia-label">Inspection Plan</td><td><span t-field="doc.plan_id"/></td><td class="matia-label">Plan Revision</td><td><span t-field="doc.plan_version"/></td></tr>
                             </tbody>
                         </table>
@@ -101,7 +101,7 @@
                                 </tbody>
                             </table>
                         </t>
-                        <h3>Requirement Not Met</h3>
+                        <h3>Material Specification Reference</h3>
                         <div><span t-if="doc.spec_not_met" t-field="doc.spec_not_met"/><span t-if="not doc.spec_not_met">N/A</span></div>
                         <h3>Nonconformity Description</h3>
                         <div style="white-space: pre-line"><span t-if="doc.defect_description" t-field="doc.defect_description"/><span t-if="not doc.defect_description">N/A</span></div>
@@ -143,13 +143,6 @@
                                 <tr><td class="matia-label">NCR Location</td><td><span t-if="doc.ncr_location_id" t-field="doc.ncr_location_id"/><span t-if="not doc.ncr_location_id">N/A</span></td></tr>
                                 <tr><td class="matia-label">Containment Actions</td><td><span t-if="doc.containment_actions" t-out="', '.join(doc.containment_actions.mapped('display_name'))"/><span t-if="not doc.containment_actions">N/A</span></td></tr>
                                 <tr t-if="doc.containment_actions_note"><td class="matia-label">Containment Details</td><td><span t-field="doc.containment_actions_note"/></td></tr>
-                                <tr t-if="doc.distributed_affected"><td class="matia-label">Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
-                                <tr t-if="doc.customer_notification_required"><td class="matia-label">Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>
-                                <tr t-if="doc.advisory_required"><td class="matia-label">Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
-                                <tr t-if="not doc.advisory_required and doc.advisory_no_reason"><td class="matia-label">No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
-                                <tr t-if="doc.supplier_notified"><td class="matia-label">External Party Notification Date</td><td><span t-field="doc.supplier_notify_date"/></td></tr>
-                                <tr t-if="doc.supplier_notified and doc.notify_channel"><td class="matia-label">Notification Channel</td><td><span t-field="doc.notify_channel"/></td></tr>
-                                <tr t-if="doc.supplier_notified"><td class="matia-label">External Party Notification Notes</td><td><span t-field="doc.external_party_note"/></td></tr>
                             </tbody>
                         </table>
                         <h3>Evaluation &amp; Decision</h3>
@@ -159,11 +152,15 @@
                                 <col style="width: 68%"/>
                             </colgroup>
                             <tbody>
-                                <tr><td class="matia-label">Risk Level</td><td><span t-if="doc.risk_level" t-field="doc.risk_level"/><span t-if="not doc.risk_level">N/A</span></td></tr>
                                 <tr><td class="matia-label">Risk Assessment</td><td><span t-if="doc.risk_assessment" t-field="doc.risk_assessment"/><span t-if="not doc.risk_assessment">N/A</span></td></tr>
-                                <tr><td class="matia-label">Scope of Nonconformity</td><td><span t-if="doc.scope_note" t-field="doc.scope_note"/><span t-if="not doc.scope_note">N/A</span></td></tr>
-                                <tr t-if="doc.investigation_required"><td class="matia-label">Investigation Notes</td><td><span t-field="doc.investigation_note"/></td></tr>
-                                <tr t-if="doc.regulatory_reporting"><td class="matia-label">Regulatory Reference</td><td><span t-field="doc.regulatory_ref"/></td></tr>
+                                <tr t-if="doc.capa_required"><td class="matia-label">Corrective Action Reference (CAPA)</td><td><span t-field="doc.capa_ref"/></td></tr>
+                                <tr t-if="doc.distributed_affected"><td class="matia-label">Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
+                                <tr t-if="doc.customer_notification_required"><td class="matia-label">Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>
+                                <tr t-if="doc.advisory_required"><td class="matia-label">Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
+                                <tr t-if="not doc.advisory_required and doc.advisory_no_reason"><td class="matia-label">No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
+                                <tr t-if="doc.supplier_notified"><td class="matia-label">External Party Notification Date</td><td><span t-field="doc.supplier_notify_date"/></td></tr>
+                                <tr t-if="doc.supplier_notified and doc.notify_channel"><td class="matia-label">Notification Channel</td><td><span t-field="doc.notify_channel"/></td></tr>
+                                <tr t-if="doc.supplier_notified"><td class="matia-label">External Party Notification Notes</td><td><span t-field="doc.external_party_note"/></td></tr>
                             </tbody>
                         </table>
                         <table class="table table-sm matia-compact matia-frame">
@@ -174,13 +171,12 @@
                             <tbody>
                                 <tr><td class="matia-label">Decision Result</td><td><span t-field="doc.decision"/></td></tr>
                                 <tr t-if="not doc.track_stock"><td class="matia-label">Stock Movement</td><td>None — part tracked inside parent NCR</td></tr>
-                                <tr><td class="matia-label">Decision Rationale</td><td><span t-if="doc.decision_note" t-field="doc.decision_note"/><span t-if="not doc.decision_note">N/A</span></td></tr>
+                                <tr><td class="matia-label">Decision Justification</td><td><span t-if="doc.decision_note" t-field="doc.decision_note"/><span t-if="not doc.decision_note">N/A</span></td></tr>
                                 <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td class="matia-label">Concession Justification</td><td><span t-field="doc.concession_justification"/></td></tr>
                                 <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td class="matia-label">Concession Approved By</td><td><span t-field="doc.concession_approved_by"/></td></tr>
                                 <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional') and doc.customer_regulatory_ok"><td class="matia-label">Customer / Regulatory Approval Confirmed</td><td>Confirmed</td></tr>
                                 <tr t-if="doc.decision == 'rework'"><td class="matia-label">Repair Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
-                                <tr t-if="doc.decision == 'rework' and doc.rework_adverse_effect_preset"><td class="matia-label">Adverse Effect Type</td><td><span t-field="doc.rework_adverse_effect_preset"/></td></tr>
-                                <tr t-if="doc.decision == 'rework'"><td class="matia-label">Repair Adverse Effects</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
+                                <tr t-if="doc.decision == 'rework'"><td class="matia-label">Evaluation of any Adverse Effect</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
                                 <tr t-if="doc.decision == 'rework' and doc.linked_mo_id"><td class="matia-label">Linked Manufacturing Order</td><td><span t-field="doc.linked_mo_id"/></td></tr>
                                 <tr t-if="doc.decision == 'rework'"><td class="matia-label">Re-Verification Findings</td><td><span t-field="doc.rework_verification"/></td></tr>
                                 <tr t-if="doc.decision == 'rework'"><td class="matia-label">Re-Verification Verdict</td><td><span t-field="doc.rework_verdict"/></td></tr>

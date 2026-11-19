@@ -83,6 +83,160 @@ class TestNcrLifecycle(TransactionCase):
 
 
 @tagged("standard", "at_install")
+class TestNcrFormRework(TransactionCase):
+    """NCR form rework pins (2026-11-19 ticket, in-transaction only).
+
+    Two-option Severity, removed stored fields, renamed labels, the
+    CAPA reference gate, and the 5-item containment list. Stock moves
+    only inside the rolled-back test transaction.
+    """
+
+    _REMOVED_FIELDS = (
+        "risk_level",
+        "scope_note",
+        "rework_adverse_effect_preset",
+        "investigation_required",
+        "investigation_note",
+        "regulatory_reporting",
+        "regulatory_ref",
+    )
+    _OLD_CONTAINMENT_CODES = (
+        "segregate",
+        "label_quarantine",
+        "stop_shipment",
+        "inform_warehouse",
+        "freeze_lot",
+        "sorting",
+        "inform_supplier",
+        "hold_customer",
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Form Rework Warehouse", "code": "FRWRK"}
+            )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Form Rework Part", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Form Rework Category", "code": "form_rework"})
+
+    def _submitted_ncr(self):
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Crack on the edge.",
+                "spec_not_met": "DWG-1 §2",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": self.warehouse.lot_stock_id.id,
+                        },
+                    )
+                ],
+            }
+        )
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        return ncr
+
+    def test_severity_has_two_options(self):
+        """Severity offers only critical and non-critical."""
+        selection = self.env["matiamobility.ncr"]._fields["severity"].selection
+        self.assertEqual(set(dict(selection)), {"critical", "non_critical"})
+
+    def test_removed_fields_gone(self):
+        """Deleted stored fields are off the model and the phase lock."""
+        model_fields = self.env["matiamobility.ncr"]._fields
+        for fname in self._REMOVED_FIELDS:
+            self.assertNotIn(fname, model_fields)
+        phase3 = self.env["matiamobility.ncr"]._PHASE3_FIELDS
+        for fname in self._REMOVED_FIELDS:
+            self.assertNotIn(fname, phase3)
+        self.assertIn("capa_required", phase3)
+        self.assertIn("capa_ref", phase3)
+
+    def test_renamed_labels(self):
+        """User-facing strings carry the new terminology."""
+        model_fields = self.env["matiamobility.ncr"]._fields
+        self.assertEqual(
+            model_fields["spec_not_met"].string,
+            "Material Specification Reference",
+        )
+        self.assertEqual(
+            model_fields["requirement_category_ids"].string,
+            "Nonconformity Categories",
+        )
+        self.assertEqual(
+            model_fields["decision_note"].string, "Decision Justification"
+        )
+        self.assertEqual(
+            model_fields["rework_adverse_effect"].string,
+            "Evaluation of any Adverse Effect",
+        )
+        decision_labels = dict(model_fields["decision"].selection)
+        self.assertEqual(
+            decision_labels["return_stock"], "Accept Under Concession"
+        )
+
+    def test_capa_ref_required_when_flagged(self):
+        """A flagged CAPA blocks the decision until its reference is set."""
+        ncr = self._submitted_ncr()
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Beyond repair.",
+                "risk_assessment": "Low risk left.",
+                "capa_required": True,
+            }
+        )
+        with self.assertRaises(UserError):
+            ncr.action_decide()
+        ncr.write({"capa_ref": "CAPA-1"})
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+
+    def test_containment_list_has_five_active(self):
+        """Only the 5 new containment tags are selectable; old ones stay archived."""
+        action_model = self.env["matiamobility.ncr.containment.action"]
+        active_codes = set(
+            action_model.search([("active", "=", True)]).mapped("code")
+        )
+        self.assertEqual(active_codes, {"10", "20", "30", "40", "50"})
+        old_records = action_model.search(
+            [("code", "in", list(self._OLD_CONTAINMENT_CODES))]
+        )
+        self.assertTrue(old_records, "Retired tags must still exist.")
+        self.assertFalse(any(old_records.mapped("active")))
+
+
+@tagged("standard", "at_install")
 class TestReworkAutoSource(TransactionCase):
     """Automatic consumption root: the NCR warehouse Stock subtree.
 

@@ -1,43 +1,85 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
+        <!-- Retired tags (pre-2026-11-19 list of 8): archived, never deleted.
+             _unlink_if_used blocks deletion while any NCR links them, and
+             the 1.3.16 migration used their codes as stable keys, so the
+             rows stay for history. Full definitions are repeated here
+             because name/code are required fields: a partial update would
+             fail on fresh installs. Inactive tags stay on old NCRs but the
+             form domain ([('active', '=', True)]) offers only the 5 below. -->
         <record id="action_segregate" model="matiamobility.ncr.containment.action">
             <field name="name">Segregation</field>
             <field name="code">segregate</field>
-            <field name="sequence" eval="10" />
+            <field name="sequence" eval="10"/>
+            <field name="active" eval="False"/>
         </record>
         <record id="action_label_quarantine" model="matiamobility.ncr.containment.action">
             <field name="name">Labeling / Quarantine</field>
             <field name="code">label_quarantine</field>
-            <field name="sequence" eval="20" />
+            <field name="sequence" eval="20"/>
+            <field name="active" eval="False"/>
         </record>
         <record id="action_stop_shipment" model="matiamobility.ncr.containment.action">
             <field name="name">Stop Shipment</field>
             <field name="code">stop_shipment</field>
-            <field name="sequence" eval="30" />
+            <field name="sequence" eval="30"/>
+            <field name="active" eval="False"/>
         </record>
         <record id="action_inform_warehouse" model="matiamobility.ncr.containment.action">
             <field name="name">Inform Warehouse</field>
             <field name="code">inform_warehouse</field>
-            <field name="sequence" eval="40" />
+            <field name="sequence" eval="40"/>
+            <field name="active" eval="False"/>
         </record>
         <record id="action_freeze_lot" model="matiamobility.ncr.containment.action">
             <field name="name">Freeze Lot</field>
             <field name="code">freeze_lot</field>
-            <field name="sequence" eval="50" />
+            <field name="sequence" eval="50"/>
+            <field name="active" eval="False"/>
         </record>
         <record id="action_sorting" model="matiamobility.ncr.containment.action">
             <field name="name">Sorting</field>
             <field name="code">sorting</field>
-            <field name="sequence" eval="60" />
+            <field name="sequence" eval="60"/>
+            <field name="active" eval="False"/>
         </record>
         <record id="action_inform_supplier" model="matiamobility.ncr.containment.action">
             <field name="name">Inform Supplier</field>
             <field name="code">inform_supplier</field>
-            <field name="sequence" eval="70" />
+            <field name="sequence" eval="70"/>
+            <field name="active" eval="False"/>
         </record>
         <record id="action_hold_customer" model="matiamobility.ncr.containment.action">
             <field name="name">Hold Customer Shipment</field>
             <field name="code">hold_customer</field>
-            <field name="sequence" eval="80" />
+            <field name="sequence" eval="80"/>
+            <field name="active" eval="False"/>
+        </record>
+        <!-- Current list (5): short, distinct labels; the field help on
+             matiamobility.ncr.containment_actions spells out the coverage. -->
+        <record id="action_10_label_quarantine" model="matiamobility.ncr.containment.action">
+            <field name="name">10 - Labelling and Quarantine (affected parts only)</field>
+            <field name="code">10</field>
+            <field name="sequence" eval="10"/>
+        </record>
+        <record id="action_20_segregate" model="matiamobility.ncr.containment.action">
+            <field name="name">20 - Segregation to NCR Location</field>
+            <field name="code">20</field>
+            <field name="sequence" eval="20"/>
+        </record>
+        <record id="action_30_hold" model="matiamobility.ncr.containment.action">
+            <field name="name">30 - Shipment and Use Hold</field>
+            <field name="code">30</field>
+            <field name="sequence" eval="30"/>
+        </record>
+        <record id="action_40_vendor_return" model="matiamobility.ncr.containment.action">
+            <field name="name">40 - Vendor Return Initiation</field>
+            <field name="code">40</field>
+            <field name="sequence" eval="40"/>
+        </record>
+        <record id="action_50_sorting" model="matiamobility.ncr.containment.action">
+            <field name="name">50 - Sorting and 100% Inspection</field>
+            <field name="code">50</field>
+            <field name="sequence" eval="50"/>
         </record>
 </odoo>

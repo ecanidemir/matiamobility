@@ -9,7 +9,7 @@
                 <field name="name"/>
                 <field name="x_product_label"/>
                 <field name="report_date"/>
-                <field name="severity" decoration-danger="severity == 'critical'" decoration-warning="severity == 'major'"/>
+                <field name="severity" decoration-danger="severity == 'critical'"/>
                 <field name="state" decoration-info="state == 'submitted'" decoration-success="state == 'closed'" decoration-muted="state == 'cancelled'"/>
                 <field name="decision"/>
                 <field name="execution_status" decoration-warning="execution_status in ('awaiting_repair', 'awaiting_verification', 'awaiting_transfer', 'awaiting_return', 'awaiting_scrap', 'awaiting_children')" decoration-info="execution_status in ('in_repair', 'in_execution')" decoration-success="execution_status in ('ready_to_close', 'transferred', 'returned', 'scrapped', 'children_closed')"/>
@@ -197,7 +197,7 @@
                             </field>
                         </page>
                         <page string="Containment &amp; Segregation" invisible="state == 'draft'">
-                            <p class="text-muted">Record how the suspect quantity is isolated and whether delivered product is affected. After the decision, this phase locks.</p>
+                            <p class="text-muted">Record how the suspect quantity is isolated. Delivery and notification details live under Evaluation &amp; Decision. After the decision, this phase locks.</p>
                             <!-- NOTE: readonly MUST stay on each <field/> below. The Odoo 19
                                  web client drops readonly/invisible/required on container
                                  nodes (view_compiler compileGenericNode skips them and
@@ -213,9 +213,69 @@
                                  Closure groups below. -->
                             <group col="4">
                                 <label for="containment_actions"/>
-                                <field name="containment_actions" nolabel="1" widget="many2many_tags" options="{'no_create': True}" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="containment_actions" nolabel="1" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="containment_actions_note"/>
                                 <field name="containment_actions_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                            </group>
+                        </page>
+                        <page string="Evaluation &amp; Decision" invisible="state == 'draft'">
+                            <p class="text-muted">Evaluate the risk, then record one decision. Draft execution documents are created at decision; closing completes them.</p>
+                            <group col="4">
+                                <label for="risk_assessment" class="matia-ncr-required"/>
+                                <field name="risk_assessment" nolabel="1" placeholder="Impact: ... / Likelihood: ... / Rationale: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                            </group>
+                            <group col="4">
+                                <label for="decision" class="matia-ncr-required"/>
+                                <field name="decision" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="decision_note" class="matia-ncr-required"/>
+                                <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="return_type" invisible="decision != 'vendor_return'" class="matia-ncr-required"/>
+                                <field name="return_type" nolabel="1" invisible="decision != 'vendor_return'" required="decision == 'vendor_return'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                            </group>
+                            <group col="4">
+                                <label for="concession_justification" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
+                                <field name="concession_justification" nolabel="1" invisible="decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="concession_approved_by" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
+                                <field name="concession_approved_by" nolabel="1" invisible="decision != 'return_stock'" readonly="1"/>
+                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="decision != 'return_stock'"/>
+                                <label for="customer_regulatory_ok" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
+                                <field name="customer_regulatory_ok" nolabel="1" invisible="decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="rework_instructions" invisible="decision != 'rework'" class="matia-ncr-required"/>
+                                <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="rework_adverse_effect" invisible="decision != 'rework'" class="matia-ncr-required"/>
+                                <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" placeholder="Affected feature: ... / Why it matters: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <!-- The verdict is entered and edited on the Repair
+                                     page (editable quartet + close gate). This
+                                     Evaluation indicator stays hidden so the
+                                     decision tab never suggests a second edit
+                                     spot; the value itself is untouched. -->
+                                <label for="rework_verdict" invisible="1"/>
+                                <field name="rework_verdict" nolabel="1" invisible="1" readonly="1"/>
+                            </group>
+                            <separator string="Decision Record" invisible="state not in ('decided', 'closed', 'cancelled')"/>
+                            <group invisible="state not in ('decided', 'closed', 'cancelled')">
+                                <field name="decider_id" invisible="state not in ('decided', 'closed', 'cancelled')"/>
+                                <field name="decide_date" invisible="state not in ('decided', 'closed', 'cancelled')"/>
+                            </group>
+                            <separator string="Child NCRs" invisible="not child_ids"/>
+                            <field name="child_ids" readonly="1" invisible="not child_ids">
+                                <list string="Child NCRs">
+                                    <field name="name"/>
+                                    <field name="decision"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                            <!-- CAPA + delivery/notification: evaluation topics.
+                                 Moved whole from the Containment tab (same
+                                 relative order, conditions and texts
+                                 byte-identical); guards and PHASE sets are
+                                 untouched, only the visible grouping moved. -->
+                            <group col="4">
+                                <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <label for="capa_ref" invisible="not capa_required" class="matia-ncr-required"/>
+                                <field name="capa_ref" nolabel="1" invisible="not capa_required" required="capa_required" placeholder="CAPA-... / link ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                            </group>
+                            <group col="4">
                                 <label for="distributed_affected"/>
                                 <field name="distributed_affected" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="distributed_impact" invisible="not distributed_affected" class="matia-ncr-required"/>
@@ -240,76 +300,6 @@
                                 <field name="notify_channel" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="external_party_note" invisible="not supplier_notified" class="matia-ncr-required"/>
                                 <field name="external_party_note" nolabel="1" invisible="not supplier_notified" placeholder="Who: ... / Date: ... / Channel: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                            </group>
-                        </page>
-                        <page string="Evaluation &amp; Decision" invisible="state == 'draft'">
-                            <p class="text-muted">Evaluate the risk, then record one decision. Draft execution documents are created at decision; closing completes them.</p>
-                            <group col="4">
-                                <label for="risk_level" class="matia-ncr-required"/>
-                                <field name="risk_level" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                            </group>
-                            <group col="4">
-                                <label for="risk_assessment" class="matia-ncr-required"/>
-                                <field name="risk_assessment" nolabel="1" placeholder="Impact: ... / Likelihood: ... / Rationale: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="scope_note" class="matia-ncr-required"/>
-                                <field name="scope_note" nolabel="1" placeholder="Batches: ... / Quantities: ... / Parent/child BOM where-used: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                            </group>
-                            <group col="4">
-                                <label for="decision" class="matia-ncr-required"/>
-                                <field name="decision" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="decision_note" class="matia-ncr-required"/>
-                                <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="return_type" invisible="decision != 'vendor_return'" class="matia-ncr-required"/>
-                                <field name="return_type" nolabel="1" invisible="decision != 'vendor_return'" required="decision == 'vendor_return'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                            </group>
-                            <group col="4">
-                                <label for="concession_justification" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="concession_justification" nolabel="1" invisible="decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="concession_approved_by" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="concession_approved_by" nolabel="1" invisible="decision != 'return_stock'" readonly="1"/>
-                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="decision != 'return_stock'"/>
-                                <label for="customer_regulatory_ok" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="customer_regulatory_ok" nolabel="1" invisible="decision != 'return_stock'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="rework_instructions" invisible="decision != 'rework'" class="matia-ncr-required"/>
-                                <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="rework_adverse_effect_preset" invisible="decision != 'rework'"/>
-                                <field name="rework_adverse_effect_preset" nolabel="1" invisible="decision != 'rework'" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="rework_adverse_effect" invisible="decision != 'rework'" class="matia-ncr-required"/>
-                                <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" placeholder="Affected feature: ... / Why it matters: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="rework_verdict" invisible="decision != 'rework'" class="matia-ncr-required"/>
-                                <field name="rework_verdict" nolabel="1" invisible="decision != 'rework'" readonly="1"/>
-                            </group>
-                            <separator string="Decision Record" invisible="state not in ('decided', 'closed', 'cancelled')"/>
-                            <group invisible="state not in ('decided', 'closed', 'cancelled')">
-                                <field name="decider_id" invisible="state not in ('decided', 'closed', 'cancelled')"/>
-                                <field name="decide_date" invisible="state not in ('decided', 'closed', 'cancelled')"/>
-                            </group>
-                            <separator string="Child NCRs" invisible="not child_ids"/>
-                            <field name="child_ids" readonly="1" invisible="not child_ids">
-                                <list string="Child NCRs">
-                                    <field name="name"/>
-                                    <field name="decision"/>
-                                    <field name="state"/>
-                                </list>
-                            </field>
-                            <!-- Side-topic blocks, moved whole from the top of
-                                 this tab (same relative order, conditions and
-                                 texts byte-identical); decision core and
-                                 risk/scope texts stay above. -->
-                            <group col="4">
-                                <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                            </group>
-                            <group col="4">
-                                <label for="investigation_required"/>
-                                <field name="investigation_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="investigation_note" invisible="not investigation_required" class="matia-ncr-required"/>
-                                <field name="investigation_note" nolabel="1" invisible="not investigation_required" placeholder="Method: ... / Finding: ... / Root cause: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                            </group>
-                            <group col="4">
-                                <label for="regulatory_reporting"/>
-                                <field name="regulatory_reporting" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="regulatory_ref" invisible="not regulatory_reporting" class="matia-ncr-required"/>
-                                <field name="regulatory_ref" nolabel="1" invisible="not regulatory_reporting" placeholder="Filing: ... / Date: ... / Authority: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                         </page>
                         <page string="Repair" invisible="decision != 'rework' or state == 'draft'">
@@ -448,9 +438,10 @@
                 <filter string="Awaiting Decision" name="awaiting" domain="[('state', '=', 'submitted')]"/>
                 <filter string="Closed" name="closed" domain="[('state', '=', 'closed')]"/>
                 <filter string="Critical" name="critical" domain="[('severity', '=', 'critical')]"/>
+                <filter string="Non-Critical" name="non_critical" domain="[('severity', '=', 'non_critical')]"/>
                 <filter string="Deliveries Affected" name="field" domain="[('distributed_affected', '=', True)]"/>
                 <filter string="Corrective Action Candidates" name="capa" domain="[('capa_required', '=', True)]"/>
-                <filter string="Return to Stock (Concession)" name="return_stock" domain="[('decision', '=', 'return_stock')]"/>
+                <filter string="Accept Under Concession" name="return_stock" domain="[('decision', '=', 'return_stock')]"/>
                 <filter string="Scrap" name="scrap" domain="[('decision', '=', 'scrap')]"/>
                 <filter string="Vendor Return" name="vendor_return" domain="[('decision', '=', 'vendor_return')]"/>
                 <filter string="Repair" name="rework" domain="[('decision', '=', 'rework')]"/>
@@ -465,7 +456,7 @@
                     <filter string="Detection Stage" name="gb_stage" context="{'group_by': 'detected_at_location'}"/>
                     <filter string="Source" name="gb_source" context="{'group_by': 'source_type'}"/>
                     <filter string="Vendor" name="gb_vendor" context="{'group_by': 'vendor_id'}"/>
-                    <filter string="Requirement Categories" name="gb_category" context="{'group_by': 'requirement_category_ids'}"/>
+                    <filter string="Nonconformity Categories" name="gb_category" context="{'group_by': 'requirement_category_ids'}"/>
                     <filter string="Warehouse" name="warehouse" context="{'group_by': 'warehouse_id'}"/>
                     <filter string="Company" name="gb_company" context="{'group_by': 'company_id'}"/>
                     <filter string="Report Month" name="gb_month" context="{'group_by': 'report_date:month'}"/>
