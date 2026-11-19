@@ -268,3 +268,7 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Tuzak (cevresel, kod degil): `wait_ci` 900s TIMEOUT verdi — dal `feat/*` oldugu icin workflow (`push: [main, qc-*]`) hic tetiklenmemis. Cozum: PR #32 acildi (`pull_request` tetikler), run 44503454416 success -> main merge+push. Ders: CI kapisi gerekiyorsa PR ac veya `qc-*` dal adi kullan.
 - Kapi: py_compile + XML OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz, pre-commit gecti, CI success. Staging dogrulandi (modul 2.6 installed, model 16 field, view 1608 inherit 687). Stok hareketi YOK, 15'e yazma YOK (dump salt-okunur), prod'a DOKUNULMADI.
 - Siradaki (ayri onaylar): staging import `--write` (~27.9k satir, saat-mertebesi) -> sayim + TEKRMD ornek caprazi; sonra prod Apps Upgrade + prod import. Testler `--test-tags /matiamobility_inventory` ile staging'de ayrica kosulabilir (`-u` kosturmaz).
+
+## NCR is akisi semasi (2026-11-19, belge)
+
+- Is (kullanici, onayli): butona basinca ne oldugunu gosteren akis semasi istendi. `docs/ncr_workflow.md` + `docs/ncr_flow.png` (kaynak `docs/ncr_flow.dot`, Graphviz) eklendi: durumlar, 7 buton tablosu, karara gore belge/kapanis sarti, 5 tasarim notu. Kod degisikligi YOK (bump yok), sadece belge.

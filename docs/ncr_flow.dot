@@ -1,0 +1,60 @@
+digraph ncr_flow {
+    rankdir=TB;
+    nodesep=0.45;
+    ranksep=0.55;
+    node [shape=box, style="rounded,filled", fillcolor=white, fontname="Segoe UI"];
+    edge [fontname="Segoe UI", fontsize=10];
+
+    draft [label="Taslak (Draft)\nRaporlayan yazar", fillcolor="#E3F2FD"];
+    submitted [label="Incelemede (Submitted)\nStok NCR konumunda", fillcolor="#FFF9C4"];
+    decided [label="Kararli (Decided)\nKarar + taslak belgeler", fillcolor="#FFE0B2"];
+    closed [label="Kapali (Closed)", shape=doubleoctagon, fillcolor="#C8E6C9"];
+    cancelled [label="Iptal (Cancelled)\nStok geri alinir", shape=octagon, fillcolor="#FFCDD2"];
+
+    draft -> submitted [label="Gonder\n(stok yetersizse durur)"];
+    draft -> cancelled [label="Iptal"];
+    submitted -> cancelled [label="Iptal\n(ayrilmissa geri tasir)"];
+    submitted -> splitkids [label="Bol (manager)\n1 NCR -> N cocuk"];
+    submitted -> decided [label="Karar Ver (sadece manager)"];
+    decided -> closed [label="Kapat\n(karara gore kontrol)"];
+
+    subgraph cluster_exec {
+        label="Karara gore acilan icra belgesi (hepsi TASLAK; depocu Envanterde yurutur)";
+        style=dashed;
+        ret [label="Iade transferi (INT)\nNCR konumu -> kaynak"];
+        scr [label="Hurda emirleri\n(adet basina)"];
+        ven [label="Tedarikci iadesi\nayri transfer veya fis iade akisi"];
+        rew [label="Tamir isleri (satir basina)\nTuketim BOMdan on-doldurulur"];
+        spl [label="Cocuk NCRlar\n(her biri kendi karariyla)"];
+    }
+
+    decided -> ret [label="Stoga iade", style=dotted];
+    decided -> scr [label="Hurda", style=dotted];
+    decided -> ven [label="Tedarikciye iade", style=dotted];
+    decided -> rew [label="Tamir", style=dotted];
+    decided -> spl [label="Bolme", style=dotted];
+    ret -> closed [label="transfer done + miktar", style=dotted];
+    scr -> closed [label="hurda done", style=dotted];
+    ven -> closed [label="iade done", style=dotted];
+    spl -> closed [label="cocuklar kapali", style=dotted];
+
+    subgraph cluster_job {
+        label="Tamir isi dongusu (is basina)";
+        style=dashed;
+        jopen [label="Acik (open)", fillcolor="#E3F2FD"];
+        jprog [label="Devam (in_progress)\nTeknisyen + tuketim girisi", fillcolor="#FFF9C4"];
+        jdone [label="Bitti (done)\nTuketim yurutuldu + lot dondu", shape=doubleoctagon, fillcolor="#C8E6C9"];
+        jcancel [label="Iptal", shape=octagon, fillcolor="#FFCDD2"];
+    }
+
+    rew -> jopen [label="acar", style=dotted];
+    jopen -> jprog [label="Basla"];
+    jopen -> jcancel [label="Iptal"];
+    jprog -> jcancel [label="Iptal"];
+    jprog -> jdone [label="Bitir\n(kapi: personel, tuketim, stok, lot)"];
+    jdone -> closed [label="hukum Gecti/Sartli + dogrulama", style=dotted];
+
+    verdict [label="Hukum: Kaldi -> yeni tur / yeni karar\n(hurda veya iade)", shape=diamond, fillcolor="#FFF3E0"];
+    jdone -> verdict [style=dotted];
+    verdict -> jopen [label="yeni tur", style=dotted];
+}
