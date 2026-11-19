@@ -290,3 +290,12 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 ## NCR is akisi semasi (2026-11-19, belge)
 
 - Is (kullanici, onayli): butona basinca ne oldugunu gosteren akis semasi istendi. `docs/ncr_workflow.md` + `docs/ncr_flow.png` (kaynak `docs/ncr_flow.dot`, Graphviz) eklendi: durumlar, 7 buton tablosu, karara gore belge/kapanis sarti, 5 tasarim notu. Kod degisikligi YOK (bump yok), sadece belge.
+
+## Paylasilmis lot birlestirme: 1061 cift -> tek kayit (2026-11-19, staging TAMAM)
+
+- Is (kullanici, onayli): TR+US ayni (ad, urun) cift kayitlar vardi (1061 grup, 2122 lot); is kurali "her zaman ortak". 261103 ornegi: TR 3614 (34 satir) dolu, US 3731 (2 satir).
+- Olcum: iki taraf da dolu 474 grupta satirlar BIREBIR karsilastirildi (urun+lot+miktar+kaynak) — 446'si farkli gecti (ayni satir iki tarafta YOK), esit/alt-kume SIFIR. Kazanan: cok referansli, esitlikte TR (261103 -> 3614 gecerli).
+- Tuzaklar (cozuldu): (1) `search_read` limit+offset'siz cagiri eksik saydi; `read_group(..., ['__count'])` kesin sayim verir (anahtar `__count`). (2) Kayitli `stock.picking.lot_id` DB'de YOK (hesaplanan alan). (3) Capraz-sirket repoint ORM'de company check'e takilir (96 satir); cozum: tasima dahil TUMU tek psql transaction'da (ORM bypass, sifir-kontrol ROLLBACK'li).
+- Yontem: `scripts/merge_shared_lots.py` (dry-run 2482) + `scripts/merge_shared_lots.sql`: repoint (19 M2O + 4 M2M rel) -> sifir-kontrol (22 FK + 4 rel) -> sil -> sirketsizlestir. Sonuc: 1061 silindi, 1061 paylasildi, kalan cift 0, paylasimli lot 57 -> 1118. 261103 tek kayit (3614, sirketsiz, 35 satir).
+- Onleme (PR #33): `stock.lot.create` override + `write` guard + 3 test + i18n (bump 2.8). Cekirdek dayanagi: `_check_unique_lot` paylasimli+sirketli ikiliyi yasaklar, iki sirketliye izin verir.
+- Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
