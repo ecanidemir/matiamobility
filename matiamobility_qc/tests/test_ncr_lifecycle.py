@@ -229,7 +229,7 @@ class TestNcrFormRework(TransactionCase):
             action_model.search([("active", "=", True)]).mapped("code")
         )
         self.assertEqual(active_codes, {"10", "20", "30", "40", "50"})
-        old_records = action_model.search(
+        old_records = action_model.with_context(active_test=False).search(
             [("code", "in", list(self._OLD_CONTAINMENT_CODES))]
         )
         self.assertTrue(old_records, "Retired tags must still exist.")
