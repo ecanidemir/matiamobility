@@ -5639,3 +5639,54 @@ msgstr "50 - Ayıklama ve %100 Muayene"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "CAPA-... / link ..."
 msgstr "DÖF-... / bağlantı ..."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_next_step
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Next Step"
+msgstr "Sonraki Adım"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_next_step
+msgid "Next action, who does it, and in which tab. View aid only; never stored."
+msgstr "Sonraki işlem, kim yapar ve hangi sekmede. Yalnızca görünüm desteği; saklanmaz."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__draft_submit
+msgid "Reporter: Submit for review (Description & Evidence)"
+msgstr "Raporlayan: İncelemeye gönder (Tanım & Kanıt)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__submitted_decide
+msgid "Manager: Record decision (Evaluation & Decision)"
+msgstr "Yönetici: Kararı kaydet (Değerlendirme & Karar)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__rework_jobs
+msgid "Manager: Finish repair jobs (Repair)"
+msgstr "Yönetici: Tamir işlerini bitir (Tamir)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__rework_verify
+msgid "Manager: Save verification (Repair)"
+msgstr "Yönetici: Doğrulamayı kaydet (Tamir)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__rework_fail
+msgid "Manager: Start next round or new decision (Repair)"
+msgstr "Yönetici: Yeni tur veya yeni karar başlat (Tamir)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__exec_pending
+msgid "Warehouse: Complete documents (Closure & Traceability)"
+msgstr "Depo: Belgeleri tamamla (Kapanış & İzlenebilirlik)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__children_pending
+msgid "Manager: Close child NCRs (Closure & Traceability)"
+msgstr "Yönetici: Alt NCR'leri kapat (Kapanış & İzlenebilirlik)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__ready_close
+msgid "Manager: Close (Closure & Traceability)"
+msgstr "Yönetici: Kapat (Kapanış & İzlenebilirlik)"

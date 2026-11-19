@@ -251,6 +251,24 @@ class Ncr(models.Model):
         help="Single product of this NCR as code and name; lots stay on "
         "the batch lines.",
     )
+    x_next_step = fields.Selection(
+        string="Next Step",
+        selection=[
+            ("draft_submit", "Reporter: Submit for review (Description & Evidence)"),
+            ("submitted_decide", "Manager: Record decision (Evaluation & Decision)"),
+            ("rework_jobs", "Manager: Finish repair jobs (Repair)"),
+            ("rework_verify", "Manager: Save verification (Repair)"),
+            ("rework_fail", "Manager: Start next round or new decision (Repair)"),
+            ("exec_pending", "Warehouse: Complete documents (Closure & Traceability)"),
+            ("children_pending", "Manager: Close child NCRs (Closure & Traceability)"),
+            ("ready_close", "Manager: Close (Closure & Traceability)"),
+        ],
+        compute="_compute_x_next_step",
+        store=False,
+        readonly=True,
+        help="Next action, who does it, and in which tab. "
+        "View aid only; never stored.",
+    )
     execution_status = fields.Selection(
         string="Execution Status",
         selection=[
@@ -1050,6 +1068,91 @@ class Ncr(models.Model):
                     rec.execution_status = "awaiting_children"
                 continue
             rec.execution_status = "in_execution"
+
+    @api.depends(
+        "state",
+        "decision",
+        "track_stock",
+        "rework_verdict",
+        "rework_verification",
+        "rework_verified_by",
+        "rework_verify_date",
+        "rework_job_ids",
+        "rework_job_ids.state",
+        "execution_status",
+        "child_ids",
+        "child_ids.state",
+    )
+    def _compute_x_next_step(self):
+        """Derive the single next-step hint (visibility only).
+
+        Same resolver drives the banner and the header buttons: Close
+        shows only on ``ready_close`` (verification complete with a
+        pass or conditional verdict, or the other decisions executed),
+        while Next Round and New Decision show only on ``rework_fail``.
+        No state, transition, or gate changes; server guards stay
+        authoritative.
+
+        :return: None (writes computed field).
+        """
+        for rec in self:
+            if rec.state == "draft":
+                rec.x_next_step = "draft_submit"
+                continue
+            if rec.state == "submitted":
+                rec.x_next_step = "submitted_decide"
+                continue
+            if rec.state != "decided" or not rec.decision:
+                rec.x_next_step = False
+                continue
+            if rec.decision == "rework":
+                if rec.rework_verdict == "fail":
+                    rec.x_next_step = "rework_fail"
+                    continue
+                jobs_open = any(
+                    job.state in ("open", "in_progress")
+                    for job in rec.rework_job_ids
+                )
+                verification_done = (
+                    not self._is_empty_text(rec.rework_verification)
+                    and bool(rec.rework_verified_by)
+                    and bool(rec.rework_verify_date)
+                )
+                if (
+                    rec.rework_verdict in ("pass", "conditional")
+                    and verification_done
+                    and not jobs_open
+                ):
+                    rec.x_next_step = "ready_close"
+                    continue
+                if jobs_open or not rec.rework_job_ids:
+                    rec.x_next_step = "rework_jobs"
+                    continue
+                rec.x_next_step = "rework_verify"
+                continue
+            if rec.decision == "split":
+                if rec.execution_status == "children_closed" or (
+                    rec.child_ids
+                    and all(
+                        child.state == "closed" for child in rec.child_ids
+                    )
+                ):
+                    rec.x_next_step = "ready_close"
+                else:
+                    rec.x_next_step = "children_pending"
+                continue
+            if not rec.track_stock:
+                rec.x_next_step = "ready_close"
+                continue
+            if rec.execution_status in (
+                "transferred",
+                "returned",
+                "scrapped",
+                "ready_to_close",
+            ):
+                rec.x_next_step = "ready_close"
+                continue
+            rec.x_next_step = "exec_pending"
 
     @api.depends("line_ids")
     def _compute_x_document_lines(self):
