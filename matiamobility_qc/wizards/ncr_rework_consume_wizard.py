@@ -357,7 +357,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
                     product.display_name,
                 )
             )
-        if self.removed_product_id and not self.removed_mode:
+        if not self.removed_mode:
             raise UserError(
                 _(
                     "Set how the removed part of %s is handled (scrap "

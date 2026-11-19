@@ -1560,7 +1560,17 @@ class NcrReworkLine(models.Model):
                 )
             return
         # No source means automatic: at finish the quantity is taken
-        # from the NCR warehouse stock (and its child locations).
+        # from the NCR warehouse stock (and its spare locations).
+        # A consumed quantity always replaces a removed part, so the
+        # removed-part decision is mandatory with it.
+        if not self.removed_mode:
+            raise UserError(
+                _(
+                    "Set how the removed part of %s is handled (scrap "
+                    "or follow-up NCR).",
+                    self.job_id.name,
+                )
+            )
         if self.removed_product_id:
             if not self.removed_mode:
                 raise UserError(

@@ -128,6 +128,30 @@ class TestReworkAutoSource(TransactionCase):
         repaired = cls.env["product.product"].create(
             {"name": "Auto Source Repaired", "is_storable": True}
         )
+        cls.bom_line = (
+            cls.env["mrp.bom"]
+            .create(
+                {
+                    "product_tmpl_id": repaired.product_tmpl_id.id,
+                    "product_qty": 1.0,
+                    "product_uom_id": repaired.uom_id.id,
+                    "bom_line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": cls.component.id,
+                                "product_qty": 1.0,
+                                "product_uom_id": cls.component.uom_id.id,
+                            },
+                        )
+                    ],
+                }
+            )
+            .bom_line_ids.filtered(
+                lambda bl: bl.product_id == cls.component
+            )[:1]
+        )
         ncr = cls.env["matiamobility.ncr"].create(
             {
                 "warehouse_id": cls.warehouse.id,
@@ -227,3 +251,33 @@ class TestReworkAutoSource(TransactionCase):
             (action.get("context") or {}).get("active_id"),
             self.component.id,
         )
+
+    def _bom_line(self, qty, **overrides):
+        values = {
+            "job_id": self.job.id,
+            "bom_line_id": self.bom_line.id,
+            "product_id": self.component.id,
+            "product_uom_qty": qty,
+            "uom_id": self.component.uom_id.id,
+        }
+        values.update(overrides)
+        return (
+            self.env["matiamobility.ncr.rework.line"]
+            .with_context(ncr_migration=True)
+            .create(values)
+        )
+
+    def test_changed_qty_requires_removed_decision(self):
+        """A consumed quantity is nothing without a removed-part fate."""
+        line = self._bom_line(2.0)
+        with self.assertRaises(UserError):
+            line._check_complete()
+        line.with_context(ncr_migration=True).write(
+            {
+                "removed_mode": "scrap",
+                "removed_product_id": self.component.id,
+                "removed_product_uom_qty": 2.0,
+                "removed_uom_id": self.component.uom_id.id,
+            }
+        )
+        line._check_complete()

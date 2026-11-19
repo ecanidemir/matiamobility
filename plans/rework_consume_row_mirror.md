@@ -51,6 +51,9 @@ TR'de acilan is TR deposunun Stok+Yedek Parca kapsamindan bakar
 - NCR'daki "Repair Instructions" (tamir talimati) tamir isi
   formunda salt-okunur gorunur (related, store yok -> schema
   degisikligi yok, i18n churn yok).
+- Miktar girilen satirda cikan parca karari zorunlu: miktar > 0 ise
+  Hurda veya Takip NCR secilmeli (kart/karar mesaji mevcut msgid
+  ile ayni).
 ## Kabul kriteri
 
 - Satirda: urun | kaynak (depoya gore) | lot | miktar | eldeki |
