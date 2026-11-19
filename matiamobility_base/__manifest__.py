@@ -1,6 +1,6 @@
 {
     "name": "Matia Mobility Base",
-    "version": "19.0.2.2.2",
+    "version": "19.0.2.2.3",
     "category": "Matia",
     "summary": "Shared TR-specific base extensions (tax office registry, TCMB rates).",
     "description": """

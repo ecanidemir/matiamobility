@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <data noupdate="0">
         <!-- NOTE: NCR + NCR Line had multi-company rules here (rule_ncr_company,
              rule_ncr_line_company). They were intentionally removed so NCRs and
              their lines are visible across companies (read side only; phase
@@ -12,5 +11,4 @@
             <field name="model_id" ref="model_matiamobility_qc_check"/>
             <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         </record>
-    </data>
 </odoo>

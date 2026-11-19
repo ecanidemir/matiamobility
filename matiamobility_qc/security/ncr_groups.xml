@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Loaded before ir.model.access.csv (manifest order matters). -->
-    <data noupdate="0">
         <record id="module_category_ncr" model="ir.module.category">
             <field name="name">Matia NCR</field>
         </record>
@@ -21,5 +20,4 @@
             <field name="implied_ids" eval="[(4, ref('matiamobility_qc.group_ncr_user'))]"/>
             <field name="comment">Evaluates NCRs, records decisions, closes NCRs.</field>
         </record>
-    </data>
 </odoo>

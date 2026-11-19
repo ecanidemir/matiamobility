@@ -4,7 +4,6 @@
          NOT: sequence Main Apps (5) sonrasinda olmali. App ikonuna tiklayinca
          ilk aksiyonlu alt menu calisir; 1-5 arasi bu menuyu one ceker ve
          Apps ikonunu upgrade tusuna donusturur. -->
-    <data noupdate="0">
         <record id="action_update_matiamobility_apps" model="ir.actions.server">
             <field name="name">Update Matia Apps</field>
             <field name="model_id" ref="base.model_ir_module_module"/>
@@ -18,5 +17,4 @@
             sequence="30"
             action="action_update_matiamobility_apps"
             groups="base.group_system"/>
-    </data>
 </odoo>

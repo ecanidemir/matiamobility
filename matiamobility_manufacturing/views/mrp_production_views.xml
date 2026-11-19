@@ -46,7 +46,7 @@
         <field name="inherit_id" ref="mrp.mrp_production_workorder_tree_editable_view_mo_form"/>
         <!-- Replace runs last so no later inheritance re-adds the widget
              (oca-checks-odoo-module: xml-view-dangerous-replace-low-priority). -->
-        <field name="priority">99</field>
+        <field name="priority" eval="99"/>
         <field name="arch" type="xml">
             <!-- Read-only work order display for everyone (locked 2026-11-13):
                  no role distinction, no row actions. Time is recorded only

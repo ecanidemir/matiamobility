@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <data noupdate="0">
         <record id="reqcat_visual" model="matiamobility.ncr.requirement.category">
             <field name="name">Visual</field>
             <field name="code">visual</field>
@@ -26,5 +25,4 @@
             <field name="code">off_drawing</field>
             <field name="sequence" eval="50" />
         </record>
-    </data>
 </odoo>

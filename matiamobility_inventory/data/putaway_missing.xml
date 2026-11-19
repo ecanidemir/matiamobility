@@ -3,7 +3,6 @@
     <!-- Missing putaway: global scan, no selection needed.
          Rule-less products have no row on the putaway screen, so this runs
          from a menu (not a list action) and opens the product-based wizard. -->
-    <data noupdate="0">
         <record id="action_list_missing_putaway" model="ir.actions.server">
             <field name="name">List Products Without Putaway</field>
             <field name="model_id" ref="stock.model_stock_putaway_rule"/>
@@ -18,5 +17,4 @@
             sequence="9"
             action="action_list_missing_putaway"
             groups="stock.group_stock_user"/>
-    </data>
 </odoo>

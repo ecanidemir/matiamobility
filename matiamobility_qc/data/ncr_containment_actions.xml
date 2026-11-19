@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <data noupdate="0">
         <record id="action_segregate" model="matiamobility.ncr.containment.action">
             <field name="name">Segregation</field>
             <field name="code">segregate</field>
@@ -41,5 +40,4 @@
             <field name="code">hold_customer</field>
             <field name="sequence" eval="80" />
         </record>
-    </data>
 </odoo>
