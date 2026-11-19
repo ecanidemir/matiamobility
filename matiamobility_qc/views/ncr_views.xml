@@ -241,7 +241,7 @@
                                 <label for="decision_note" class="matia-ncr-required"/>
                                 <field name="decision_note" nolabel="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..." readonly="1"/>
                                 <label for="return_type" invisible="decision != 'vendor_return'" class="matia-ncr-required"/>
-                                <field name="return_type" nolabel="1" invisible="decision != 'vendor_return'" required="decision == 'vendor_return'" readonly="1"/>
+                                <field name="return_type" nolabel="1" invisible="decision != 'vendor_return'" readonly="1"/>
                             </group>
                             <group col="4">
                                 <label for="concession_justification" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
