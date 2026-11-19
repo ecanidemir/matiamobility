@@ -558,3 +558,8 @@ msgstr "Bu lot için Odoo 15 üretim emrinin tükettikleri veya lotu getiren ted
 #: code:addons/matiamobility_inventory/models/stock_lot_genealogy.py:0
 msgid "Manufactured genealogy on %(lot)s needs a component product."
 msgstr "%(lot)s üzerindeki üretim soyağacı için bileşen ürün gerekli."
+
+#. module: matiamobility_inventory
+#: code:addons/matiamobility_inventory/models/stock_lot.py:0
+msgid "Lot %(lot)s is shared across companies; a company cannot be set while %(twin)s exists."
+msgstr "%(lot)s partisi sirketler arasi ortaktir; %(twin)s dururken sirket verilemez."
