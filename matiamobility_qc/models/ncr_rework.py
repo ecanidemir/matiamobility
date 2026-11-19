@@ -11,8 +11,6 @@ NCR. The Quality Rework list shows every job; the NCR closes only
 after its current-round jobs are done and the re-verification passes.
 """
 
-import html
-
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -277,8 +275,8 @@ class NcrRework(models.Model):
         store=True,
         readonly=True,
         help="Derived automatically from the consumed parts below: with "
-        "material when at least one consumed part is recorded, without "
-        "material otherwise.",
+        "material when at least one line carries a positive quantity, "
+        "without material otherwise.",
     )
     product_id = fields.Many2one(
         string="Product",
@@ -350,15 +348,6 @@ class NcrRework(models.Model):
         "(name and owning company). The BOM is only a structure list; "
         "stock always leaves the job company.",
     )
-    bom_lines_html = fields.Html(
-        string="BOM Lines",
-        compute="_compute_rework_bom",
-        compute_sudo=True,
-        store=False,
-        readonly=True,
-        help="First-level components of the bill of materials above "
-        "(reference only; consumed quantities are entered by hand).",
-    )
     bom_product_ids = fields.Many2many(
         string="BOM Products",
         comodel_name="product.product",
@@ -412,11 +401,12 @@ class NcrRework(models.Model):
 
         The job company's own BOM wins; without one, the first active
         BOM of another company is used (shared structures). Only plain
-        values reach the view (name text + an escaped component table),
-        so company-scoped record rules on ``mrp.bom``/``mrp.bom.line``
-        cannot block the form; the product set stays a real recordset
-        (``product.product`` carries no record rule). Quantities stay
-        hand-entered and stock always leaves the job company.
+        values reach the view (name text), so company-scoped record
+        rules on ``mrp.bom``/``mrp.bom.line`` cannot block the form;
+        the product set stays a real recordset (``product.product``
+        carries no record rule). Consumption rows are prefilled from
+        these BOM rows at job creation; later BOM edits do not touch
+        existing rows (snapshot).
 
         :return: None (writes computed fields).
         """
@@ -426,7 +416,6 @@ class NcrRework(models.Model):
             job.bom_line_ids = bom.bom_line_ids if bom else False
             if not bom:
                 job.bom_name = False
-                job.bom_lines_html = False
                 continue
             company = bom.company_id
             job.bom_name = (
@@ -434,59 +423,25 @@ class NcrRework(models.Model):
                 if company
                 else bom.display_name
             )
-            job.bom_lines_html = self._render_bom_lines_html(bom)
 
-    @staticmethod
-    def _render_bom_lines_html(bom):
-        """Render first-level BOM components as an escaped HTML table.
-
-        Every user-controlled value (code, name, unit) is escaped up
-        front; the table skeleton is static. ``Html`` fields sanitize
-        on top, so a hostile product name cannot inject markup.
-
-        :param bom: ``mrp.bom`` record.
-        :return: HTML table string.
-        """
-        rows = []
-        for line in bom.bom_line_ids:
-            product = line.product_id
-            rows.append(
-                "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
-                % (
-                    html.escape(product.default_code or "", quote=False),
-                    html.escape(product.display_name or "", quote=False),
-                    "%g" % line.product_qty,
-                    html.escape(
-                        line.product_uom_id.display_name or "",
-                        quote=False,
-                    ),
-                )
-            )
-        return (
-            '<table class="table table-sm"><thead><tr>'
-            "<th>%s</th><th>%s</th><th>%s</th><th>%s</th>"
-            "</tr></thead><tbody>%s</tbody></table>"
-            % (
-                _("Code"),
-                _("Component"),
-                _("Quantity"),
-                _("Unit"),
-                "".join(rows),
-            )
-        )
-
-    @api.depends("consumption_ids")
+    @api.depends("consumption_ids.product_uom_qty")
     def _compute_rework_type(self):
         """Derive the type from the consumed parts (no manual selection).
 
         A job is material rework as soon as at least one consumed part
-        is recorded, without material otherwise.
+        carries a positive quantity; zero-quantity prefill rows count
+        as without material.
 
         :return: None (writes computed field).
         """
         for job in self:
             job.rework_type = (
-                "material" if job.consumption_ids else "no_material"
+                "material"
+                if any(
+                    line.product_uom_qty > 0
+                    for line in job.consumption_ids
+                )
+                else "no_material"
             )
 
     @api.model_create_multi
@@ -679,29 +634,8 @@ class NcrRework(models.Model):
             line._check_complete()
         self._check_consumption_stock()
         for line in self.consumption_ids:
-            if not line.move_id.exists() or line.move_id.state != "done":
-                raise UserError(
-                    _(
-                        "Consumption of %(product)s is not executed yet; "
-                        "finish through the button of %(job)s.",
-                        product=line.product_id.display_name,
-                        job=self.name,
-                    )
-                )
-            if line.removed_mode == "ncr" and not line.child_ncr_id:
-                raise UserError(
-                    _(
-                        "The follow-up NCR for %(product)s is missing; "
-                        "finish through the button of %(job)s.",
-                        product=(line.removed_product_id.display_name
-                                 or line.product_id.display_name),
-                        job=self.name,
-                    )
-                )
-        for line in self.consumption_ids:
-            line._check_complete()
-        self._check_consumption_stock()
-        for line in self.consumption_ids:
+            if not line.product_uom_qty:
+                continue
             if not line.move_id.exists() or line.move_id.state != "done":
                 raise UserError(
                     _(
@@ -999,47 +933,17 @@ class NcrRework(models.Model):
         )
         return True
 
-    def action_open_consume(self):
-        """Open the guided consumed-part entry wizard.
-
-        Only open jobs accept new lines; only the technician or a
-        manager may add them (same rule as the inline list).
-
-        :return: wizard window action.
-        :raises UserError: when the job is finished or the user may not
-            add lines to it.
-        """
-        self.ensure_one()
-        if self.state not in ("open", "in_progress"):
-            raise UserError(
-                _("Consumed parts can only be added to an open job.")
-            )
-        if not self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ) and self.operator_id != self.env.user:
-            raise UserError(
-                _(
-                    "Only the technician or a manager can change lines "
-                    "of %s.",
-                    self.name,
-                )
-            )
-        return {
-            "type": "ir.actions.act_window",
-            "name": _("Add Consumed Part"),
-            "res_model": "matiamobility.ncr.rework.consume.wizard",
-            "view_mode": "form",
-            "target": "new",
-            "context": {"default_job_id": self.id},
-        }
-
     def _check_consumption_stock(self):
         """Verify every consumed part is available in its source.
+
+        Zero-quantity rows need no stock and are skipped.
 
         :raises UserError: listing the first short part.
         """
         quant_model = self.env["stock.quant"]
         for line in self.consumption_ids:
+            if not line.product_uom_qty:
+                continue
             domain = [
                 ("product_id", "=", line.product_id.id),
                 ("location_id", "=", line.source_location_id.id),
@@ -1161,6 +1065,12 @@ class NcrReworkLine(models.Model):
         help="BOM row this consumption comes from: the component and "
         "its variant are taken from this row, never typed by hand.",
     )
+    bom_qty = fields.Float(
+        string="BOM Quantity",
+        related="bom_line_id.product_qty",
+        readonly=True,
+        digits="Product Unit",
+    )
     product_id = fields.Many2one(
         string="Product",
         comodel_name="product.product",
@@ -1200,7 +1110,7 @@ class NcrReworkLine(models.Model):
     source_location_id = fields.Many2one(
         string="Source Location",
         comodel_name="stock.location",
-        required=True,
+        required=False,
         help="Stock is taken from here into production.",
     )
     move_id = fields.Many2one(
@@ -1250,8 +1160,8 @@ class NcrReworkLine(models.Model):
     )
 
     _qty_positive = models.Constraint(
-        "CHECK(product_uom_qty > 0)",
-        _("Line quantity must be positive."),
+        "CHECK(product_uom_qty >= 0)",
+        _("Line quantity cannot be negative."),
     )
     _removed_qty_positive = models.Constraint(
         "CHECK(removed_product_id IS NULL "
@@ -1454,10 +1364,14 @@ class NcrReworkLine(models.Model):
     def _check_tracking(self):
         """Enforce lot/serial rules on consumed components.
 
+        Zero-quantity prefill rows carry no stock and are exempt.
+
         :raises ValidationError: when a tracked component lacks a lot, or a
             serial quantity differs from one.
         """
         for line in self:
+            if not line.product_uom_qty:
+                continue
             tracking = line.product_id.tracking
             if tracking in ("lot", "serial") and not line.lot_id:
                 raise ValidationError(
@@ -1476,6 +1390,10 @@ class NcrReworkLine(models.Model):
 
     def _check_complete(self):
         """Ensure the line is fully filled before finishing.
+
+        Zero-quantity prefill rows count as without material: only the
+        BOM row, the component, and the unit are required for them.
+        Positive rows need the full consumption data.
 
         :raises UserError: on the first gap.
         """
@@ -1506,7 +1424,7 @@ class NcrReworkLine(models.Model):
             )
         assert_job_bom_line(self.env, self.job_id, self.bom_line_id)
         assert_job_bom_product(self.env, self.job_id, self.product_id)
-        if not (self.product_uom_qty > 0):
+        if self.product_uom_qty < 0:
             raise UserError(
                 _(
                     "Changed quantity must be positive for every consumed "
@@ -1514,6 +1432,22 @@ class NcrReworkLine(models.Model):
                     job=self.job_id.name,
                 )
             )
+        if not self.product_uom_qty:
+            if (
+                self.removed_mode
+                or self.removed_product_id
+                or self.removed_lot_id
+                or self.removed_product_uom_qty
+            ):
+                raise UserError(
+                    _(
+                        "Zero-quantity row of %(job)s carries removed-part "
+                        "data: enter a changed quantity or clear the "
+                        "removed part.",
+                        job=self.job_id.name,
+                    )
+                )
+            return
         if not self.source_location_id:
             raise UserError(
                 _(
@@ -1551,14 +1485,17 @@ class NcrReworkLine(models.Model):
     def _execute(self):
         """Create and complete the consumption move (stock to production).
 
-        If the line carries a removed part with a follow-up NCR decision,
-        the child NCR is opened as well (stock-free, tracked inside the
-        parent unit).
+        Zero-quantity rows execute nothing and return False. If the
+        line carries a removed part with a follow-up NCR decision,
+        the child NCR is opened as well (stock-free, tracked inside
+        the parent unit).
 
         :return: executed stock.move (the existing one when already
-            done).
+            done, False for zero-quantity rows).
         """
         self.ensure_one()
+        if not self.product_uom_qty:
+            return False
         if self.move_id.exists() and self.move_id.state == "done":
             return self.move_id
         dest = self.job_id._production_location()

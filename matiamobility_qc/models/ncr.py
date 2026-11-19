@@ -29,6 +29,7 @@ from ..ncr_stock import (
     is_trusted_migration,
     stocked_product_ids,
 )
+from .ncr_rework import resolve_job_bom
 
 _logger = logging.getLogger(__name__)
 
@@ -4601,10 +4602,16 @@ class Ncr(models.Model):
         job finishes, and the verified units return through the execution
         transfer at NCR closing.
 
+        Each job's consumption rows are prefilled from its resolved BOM
+        (one row per BOM row, changed quantity zero); later BOM edits do
+        not touch these rows (snapshot). Jobs without a BOM keep no
+        rows.
+
         :return: created job recordset.
         """
         self.ensure_one()
         jobs = self.env["matiamobility.ncr.rework"]
+        consume_line = self.env["matiamobility.ncr.rework.line"]
         index = 0
         for line in self.line_ids:
             index += 1
@@ -4615,7 +4622,7 @@ class Ncr(models.Model):
             ):
                 index += 1
                 name = "%s-%d" % (base, index)
-            jobs += self.env["matiamobility.ncr.rework"].with_context(
+            job = self.env["matiamobility.ncr.rework"].with_context(
                 ncr_rework_auto=True
             ).create(
                 {
@@ -4629,8 +4636,22 @@ class Ncr(models.Model):
                     "lot_id": line.lot_id.id or False,
                 }
             )
+            jobs += job
+            bom = resolve_job_bom(self.env, job.product_id, job.company_id)
+            for bom_line in bom.bom_line_ids:
+                consume_line.create(
+                    {
+                        "job_id": job.id,
+                        "bom_line_id": bom_line.id,
+                        "product_uom_qty": 0.0,
+                    }
+                )
         self.message_post(
-            body=_("Repair jobs created: %s", ", ".join(jobs.mapped("name")))
+            body=_(
+                "Repair jobs created: %(jobs)s (consumption prefilled "
+                "from BOM; later BOM changes do not affect jobs)",
+                jobs=", ".join(jobs.mapped("name")),
+            )
         )
         return jobs
 
