@@ -439,3 +439,108 @@ class TestReworkAutoSource(TransactionCase):
         self.assertEqual(line.removed_product_uom_qty, 2.0)
         self.assertEqual(line.removed_uom_id, self.component.uom_id)
         self.assertFalse(line.removed_lot_id)
+
+
+@tagged("standard", "at_install")
+class TestNcrNotifyInactive(TransactionCase):
+    """Inactive notification rules silence to-dos without breaking flow.
+
+    Regression for the staging crash where all four
+    ``matiamobility.ncr.notify.rule`` rows inactive made submit/decide
+    raise UNIQUE(stage): the lookup hid inactive rows and tried to
+    create duplicates.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Notify Inactive Warehouse", "code": "NINACT"}
+            )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Notify Inactive Part", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Notify Inactive Category", "code": "notify_inactive"})
+
+    def _submitted_ncr(self):
+        """Create a draft NCR with the submit-required fields filled.
+
+        :return: submitted NCR record.
+        """
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Crack on the edge.",
+                "spec_not_met": "DWG-1 §2",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": self.warehouse.lot_stock_id.id,
+                        },
+                    )
+                ],
+            }
+        )
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        return ncr
+
+    def test_inactive_rules_submit_and_decide_without_duplicate(self):
+        """Inactive rules silence to-dos; submit/decide keep chatter."""
+        rule_model = self.env["matiamobility.ncr.notify.rule"].sudo()
+        before = rule_model.with_context(active_test=False).search([])
+        self.assertEqual(len(before), 4)
+        before.write({"active": False})
+        ncr = self._submitted_ncr()
+        after_submit = rule_model.with_context(active_test=False).search([])
+        self.assertEqual(len(after_submit), 4)
+        todos = self.env["mail.activity"].search(
+            [("res_model", "=", "matiamobility.ncr"), ("res_id", "=", ncr.id)]
+        )
+        self.assertFalse(todos)
+        self.assertTrue(ncr.message_ids)
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Beyond repair.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        for stage in ("submit", "decide", "close", "rework_assign"):
+            rule = rule_model._ensure_stage(stage)
+            self.assertTrue(rule)
+            self.assertFalse(rule.active)
+        self.assertEqual(
+            len(rule_model.with_context(active_test=False).search([])), 4
+        )
+        todos = self.env["mail.activity"].search(
+            [("res_model", "=", "matiamobility.ncr"), ("res_id", "=", ncr.id)]
+        )
+        self.assertFalse(todos)

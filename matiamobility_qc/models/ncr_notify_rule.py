@@ -105,7 +105,9 @@ class NcrNotifyRule(models.Model):
         :param stage: event key.
         :return: rule record.
         """
-        rule = self.search([("stage", "=", stage)], limit=1)
+        rule = self.with_context(active_test=False).search(
+            [("stage", "=", stage)], limit=1
+        )
         if not rule:
             vals = {"stage": stage, "active": True}
             vals.update(self._defaults_for(stage))
