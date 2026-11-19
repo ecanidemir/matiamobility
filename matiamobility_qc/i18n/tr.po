@@ -3529,6 +3529,36 @@ msgstr "Bu stoğu bekleyen açık NCR'ler."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "1. Report"
+msgstr "1. Bildir"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "2. Segregate"
+msgstr "2. Ayır"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "3. Decide"
+msgstr "3. Karar Ver"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "4. Repair"
+msgstr "4. Tamir Et"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "5. Close"
+msgstr "5. Kapat"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Impact & Notifications (if needed)"
+msgstr "Etki ve bildirim (gerekirse)"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Description & Evidence"
 msgstr "Tanım & Kanıt"
 
@@ -3546,8 +3576,8 @@ msgstr "Değerlendirme & Karar"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Record how the suspect quantity is isolated. Delivery and notification details live under Evaluation & Decision. After the decision, this phase locks."
-msgstr "Şüpheli miktarın nasıl ayrıldığını yazın. Teslimat ve bildirim detayları Değerlendirme & Karar altındadır. Karardan sonra bu aşama kilitlenir."
+msgid "Record how the suspect quantity is isolated. Delivery and notification details live under 3. Decide. After the decision, this phase locks."
+msgstr "Şüpheli miktarın nasıl ayrıldığını yazın. Teslimat ve bildirim detayları 3. Karar Ver altındadır. Karardan sonra bu aşama kilitlenir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -4820,8 +4850,8 @@ msgstr "Bu NCR'nin tek ürünü, kod ve ad olarak; lotlar parti satırlarında k
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "This NCR is a draft. Complete the Description, then submit it for review."
-msgstr "Bu NCR taslak. Tanımı tamamlayıp incelemeye gönderin."
+msgid "This NCR is a draft. Complete 1. Report, then submit it for review."
+msgstr "Bu NCR taslak. 1. Bildir sekmesini tamamlayıp incelemeye gönderin."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -5664,40 +5694,40 @@ msgstr "Geçerli adımı yapabilecek kullanıcıların adları. Yalnızca görü
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__draft_submit
-msgid "Reporter: Submit for review (Description & Evidence)"
-msgstr "Raporlayan: İncelemeye gönder (Tanım & Kanıt)"
+msgid "Reporter: Submit for review (1. Report)"
+msgstr "Raporlayan: İncelemeye gönder (1. Bildir)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__submitted_decide
-msgid "Manager: Record decision (Evaluation & Decision)"
-msgstr "Yönetici: Kararı kaydet (Değerlendirme & Karar)"
+msgid "Manager: Record decision (3. Decide)"
+msgstr "Yönetici: Kararı kaydet (3. Karar Ver)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__rework_jobs
-msgid "Manager: Finish repair jobs (Repair)"
-msgstr "Yönetici: Tamir işlerini bitir (Tamir)"
+msgid "Manager: Finish repair jobs (4. Repair)"
+msgstr "Yönetici: Tamir işlerini bitir (4. Tamir Et)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__rework_verify
-msgid "Manager: Save verification (Repair)"
-msgstr "Yönetici: Doğrulamayı kaydet (Tamir)"
+msgid "Manager: Save verification (4. Repair)"
+msgstr "Yönetici: Doğrulamayı kaydet (4. Tamir Et)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__rework_fail
-msgid "Manager: Start next round or new decision (Repair)"
-msgstr "Yönetici: Yeni tur veya yeni karar başlat (Tamir)"
+msgid "Manager: Start next round or new decision (4. Repair)"
+msgstr "Yönetici: Yeni tur veya yeni karar başlat (4. Tamir Et)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__exec_pending
-msgid "Warehouse: Complete documents (Closure & Traceability)"
-msgstr "Depo: Belgeleri tamamla (Kapanış & İzlenebilirlik)"
+msgid "Warehouse: Complete documents (5. Close)"
+msgstr "Depo: Belgeleri tamamla (5. Kapat)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__children_pending
-msgid "Manager: Close child NCRs (Closure & Traceability)"
-msgstr "Yönetici: Alt NCR'leri kapat (Kapanış & İzlenebilirlik)"
+msgid "Manager: Close child NCRs (5. Close)"
+msgstr "Yönetici: Alt NCR'leri kapat (5. Kapat)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__ready_close
-msgid "Manager: Close (Closure & Traceability)"
-msgstr "Yönetici: Kapat (Kapanış & İzlenebilirlik)"
+msgid "Manager: Close (5. Close)"
+msgstr "Yönetici: Kapat (5. Kapat)"

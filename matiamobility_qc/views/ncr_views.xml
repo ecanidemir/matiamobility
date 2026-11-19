@@ -69,7 +69,7 @@
                     </div>
                     <field name="x_is_ncr_manager" invisible="1"/>
                     <field name="x_splittable" invisible="1"/>
-                    <div class="alert alert-info" role="alert" invisible="state != 'draft'">This NCR is a draft. Complete the Description, then submit it for review.</div>
+                    <div class="alert alert-info" role="alert" invisible="state != 'draft'">This NCR is a draft. Complete 1. Report, then submit it for review.</div>
                     <div class="alert alert-warning" role="alert" invisible="state != 'submitted'">This NCR is under review. Only NCR Managers can edit it now.</div>
                     <div class="alert alert-warning" role="alert" invisible="state != 'decided'">The decision is recorded. The warehouse completes the documents in Inventory (scrap order or decision transfer); only NCR Managers can close this NCR afterwards.</div>
                     <div class="alert alert-secondary" role="alert" invisible="state != 'closed'">This NCR is closed. Read-only history.</div>
@@ -109,30 +109,34 @@
                     </group>
                     <notebook>
                         <!-- Phase-gated tabs: only the current phase is shown.
-                             Affected Products and Description are the record
-                             itself and stay visible in every state (a draft
-                             shows only these two pages). Containment and
-                             Evaluation appear after Submit; Rework appears for
-                             rework decisions; Closure appears after the
+                             1. Report is the record itself and stays visible
+                             in every state (a draft shows only this page).
+                             2. Segregate appears after Submit; 3. Decide
+                             appears after Submit; 4. Repair appears for
+                             rework decisions; 5. Close appears after the
                              decision is recorded. Past
                              phases stay readable as history (field-level
                              readonly); future phases are hidden, never shown
                              with a lock message. The statusbar above keeps
                              the phase order visible. Server guards in ncr.py
                              enforce the same order for managers too. -->
-                        <!-- Affected Products is the FIRST tab (user decision):
+                        <!-- 1. Report is the FIRST tab (user decision):
                              the batch list is phase-1 data. Visible in every
-                             state (like Description); the field itself locks
-                             after draft. The tab header carries the same
-                             static `matia-ncr-required` star as the other
-                             gate labels (pure CSS in ncr_gate.scss, keyed on
-                             the page `name`; the view string is untouched).
+                             state (like the description below it); the field
+                             itself locks after draft. The tab header carries
+                             the same static `matia-ncr-required` star as the
+                             other gate labels (pure CSS in ncr_gate.scss,
+                             keyed on the page `name`; the view string is
+                             untouched).
                              Do NOT use `class=` on
                              `<page>`: the compiler reads `child.className`,
                              undefined on a plain XML element (views are
                              parsed in text/xml mode), so a page class never
                              reaches the DOM. -->
-                        <page string="Affected Products" name="page_affected_products">
+                        <page string="1. Report" name="page_affected_products">
+                            <!-- Single opening tab: products on top, description
+                                 below, evidence at the bottom. The draft is
+                                 finished in this tab. -->
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list string="Batches" editable="bottom">
                                     <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
@@ -148,15 +152,14 @@
                                     <field name="scrap_id" optional="hide" readonly="1"/>
                                 </list>
                             </field>
-                        </page>
-                        <page string="Description &amp; Evidence">
-                            <!-- Submit-gate fields carry a static
-                                 `matia-ncr-required` star on the label (pure
-                                 CSS, never red); the core `required=` marks
-                                 are gone on purpose. Draft Save is blocked by
-                                 the gate controller with an all-names message
-                                 (user decision). Enforcement is duplicated
-                                 server-side (ncr.py
+                            <!-- Description: same submit-gate fields, now in the
+                                 opening tab below the batch list. Gate-required
+                                 labels carry a static `matia-ncr-required`
+                                 star (pure CSS, never red); the core
+                                 `required=` marks are gone on purpose. Draft
+                                 Save is blocked by the gate controller with an
+                                 all-names message (user decision). Enforcement
+                                 is duplicated server-side (ncr.py
                                  _check_state_requirements) as the RPC
                                  fallback, naming one item per error. -->
                             <group>
@@ -201,8 +204,8 @@
                                 </kanban>
                             </field>
                         </page>
-                        <page string="Containment &amp; Segregation" invisible="state == 'draft'">
-                            <p class="text-muted">Record how the suspect quantity is isolated. Delivery and notification details live under Evaluation &amp; Decision. After the decision, this phase locks.</p>
+                        <page string="2. Segregate" invisible="state == 'draft'">
+                            <p class="text-muted">Record how the suspect quantity is isolated. Delivery and notification details live under 3. Decide. After the decision, this phase locks.</p>
                             <!-- NOTE: readonly MUST stay on each <field/> below. The Odoo 19
                                  web client drops readonly/invisible/required on container
                                  nodes (view_compiler compileGenericNode skips them and
@@ -214,8 +217,8 @@
                             </group>
                             <!-- Two-column layout (col=4): each flag shares its row
                                  with the related sub-field(s); label left, field
-                                 right. Same pattern on the Evaluation/Rework/
-                                 Closure groups below. -->
+                                 right. Same pattern on the 3. Decide / 4. Repair /
+                                 5. Close groups below. -->
                             <group col="4">
                                 <label for="containment_actions"/>
                                 <field name="containment_actions" nolabel="1" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" readonly="state != 'submitted' or not x_is_ncr_manager"/>
@@ -223,7 +226,7 @@
                                 <field name="containment_actions_note" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                         </page>
-                        <page string="Evaluation &amp; Decision" invisible="state == 'draft'">
+                        <page string="3. Decide" invisible="state == 'draft'">
                             <p class="text-muted">Evaluate the risk, then record one decision. Draft execution documents are created at decision; closing completes them.</p>
                             <group col="4">
                                 <label for="risk_assessment" class="matia-ncr-required"/>
@@ -249,9 +252,9 @@
                                 <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="rework_adverse_effect" invisible="decision != 'rework'" class="matia-ncr-required"/>
                                 <field name="rework_adverse_effect" nolabel="1" invisible="decision != 'rework'" placeholder="Affected feature: ... / Why it matters: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <!-- The verdict is entered and edited on the Repair
+                                <!-- The verdict is entered and edited on the 4. Repair
                                      page (editable quartet + close gate). This
-                                     Evaluation indicator stays hidden so the
+                                     3. Decide indicator stays hidden so the
                                      decision tab never suggests a second edit
                                      spot; the value itself is untouched. -->
                                 <label for="rework_verdict" invisible="1"/>
@@ -270,17 +273,16 @@
                                     <field name="state"/>
                                 </list>
                             </field>
-                            <!-- CAPA + delivery/notification: evaluation topics.
-                                 Moved whole from the Containment tab (same
-                                 relative order, conditions and texts
-                                 byte-identical); guards and PHASE sets are
-                                 untouched, only the visible grouping moved. -->
-                            <group col="4">
+                            <!-- Impact & notifications: CAPA + delivery/advisory +
+                                 customer/vendor notifications in one visual
+                                 group. Server invisible/readonly/required
+                                 conditions and texts are byte-identical;
+                                 guards and PHASE sets are untouched, only the
+                                 visible grouping changed. -->
+                            <group string="Impact &amp; Notifications (if needed)" col="4">
                                 <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="capa_ref" invisible="not capa_required" class="matia-ncr-required"/>
                                 <field name="capa_ref" nolabel="1" invisible="not capa_required" required="capa_required" placeholder="CAPA-... / link ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                            </group>
-                            <group col="4">
                                 <label for="distributed_affected"/>
                                 <field name="distributed_affected" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
                                 <label for="distributed_impact" invisible="not distributed_affected" class="matia-ncr-required"/>
@@ -307,7 +309,7 @@
                                 <field name="external_party_note" nolabel="1" invisible="not supplier_notified" placeholder="Who: ... / Date: ... / Channel: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
                             </group>
                         </page>
-                        <page string="Repair" invisible="decision != 'rework' or state == 'draft'">
+                        <page string="4. Repair" invisible="decision != 'rework' or state == 'draft'">
                             <group>
                                 <field name="linked_mo_id" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                             </group>
@@ -341,7 +343,7 @@
                                 <field name="customer_regulatory_ok" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                             </group>
                         </page>
-                        <page string="Closure &amp; Traceability" invisible="state in ('draft', 'submitted')">
+                        <page string="5. Close" invisible="state in ('draft', 'submitted')">
                             <!-- Closing never moves stock: it verifies the
                                  documents the decision created and the
                                  warehouse completed in Inventory. The tab is
