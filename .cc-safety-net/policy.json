@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "destructive_command_protection": {
+    "overrides": {
+      "git.stash-drop": "off",
+      "git.push-delete": "off",
+      "git.worktree-remove-force": "off",
+      "git.restore-unstaged": "off",
+      "git.checkout-double-dash": "off"
+    }
+  }
+}
