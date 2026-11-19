@@ -305,3 +305,9 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Tespit (kullanici sorusu + canli test): `cloudpepper` MCP aktif (`list_servers`: 1 `available` 199.247.4.124; `list_instances`: prod `matia` + staging `test-matia`, ikisi `started`). `ssh_cloudpepper` ham SSH (`exec`/`tmux_*`), `cloudpepper` platform API'si (46 arac: durum/log/git-modul/backup/postgres/odoo.conf/audit).
 - Degisiklik (SADECE 5 config/belge dosyasi, kod yok): `AGENTS.md` (MCP matrisi: `cloudpepper` ONCE, SSH yalnizca ham komut; "Update now" YASAK; iki instance yazildi), `.agents/rules.md` (tek instance -> iki instance; restart tercihi `restart_instance`; CloudPepper-vs-SSH zorunlu ayrim), `.agents/workflows/dev_flow.md` (log: ONCE `tail_instance_log`/`find_log_errors`), `docs/odoo19/INDEX.md` (MCP: iki instance + `cloudpepper` onceligi), `opencode.json` (cloudpepper + permission yorumlari guncellendi).
 - Kural: log/conf/stats/backup/modul-deploy/audit icin ham SSH DEGIL `cloudpepper`; SSH yalnizca `cloudpepper`'in vermedigi isler (`systemctl`, `ps`, dosya, manuel `odoo-bin -u`, `psql`). Server 19'a pinli; async islerde 2-3 dk poll; login linki yok (dashboard).
+
+## Paylasim guard'i canlida dogrulandi (2026-11-19, staging TAMAM)
+
+- PR #33 CI yesil -> main merge + push -> staging otomatik `-u` (inventory 2.8 `installed`, CloudPepper `list_installed_modules` ile teyitli).
+- Canli test (staging XML-RPC): ayni ad+urun TR sirketiyle acildi -> id 4048, sirket bos (zorla paylasimli); US sirketiyle tekrar acildi -> AYNI id 4048 (kopya yok). Test lotu psql ile silindi (0 referans teyitli). `261103` tek kayit olarak duruyor.
+- Kalan: prod sirasi — Apps Upgrade (manuel) + prod import `--prod --write` + prod merge SQL + guard upgrade `-u` (hepsi ayri onayli).
