@@ -2183,6 +2183,7 @@ msgstr "TR"
 #. module: matiamobility_planning
 #. odoo-python
 #: code:addons/matiamobility_planning/controllers/plan_export.py:0
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
 msgid "TR (WHTR/Stock)"
 msgstr "TR (WHTR/Stok)"
 
@@ -2319,6 +2320,7 @@ msgstr "USA"
 #. module: matiamobility_planning
 #. odoo-python
 #: code:addons/matiamobility_planning/controllers/plan_export.py:0
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
 msgid "USA (WHUS/Stock)"
 msgstr "USA (WHUS/Stok)"
 
@@ -2406,6 +2408,7 @@ msgstr "Sıfırdan USD birim maliyet (stok yok sayılır)."
 #. module: matiamobility_planning
 #. odoo-python
 #: code:addons/matiamobility_planning/controllers/plan_export.py:0
+#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
 msgid "[On Hand: incl. reserved | Reserved & NCR excluded in capacity]"
 msgstr "[Elde: rezerve dahil | Kapasitede rezerve ve NCR hariç]"
 
@@ -3110,24 +3113,6 @@ msgstr "20 Cihaz İçin Eksik"
 #: code:addons/matiamobility_planning/static/src/js/capacity.js:0
 msgid "%s Devices Needed"
 msgstr "%s Cihaz İçin Eksik"
-
-#. module: matiamobility_planning
-#. odoo-javascript
-#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
-msgid "TR (WHTR/Stock)"
-msgstr "TR (WHTR/Stok)"
-
-#. module: matiamobility_planning
-#. odoo-javascript
-#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
-msgid "USA (WHUS/Stock)"
-msgstr "ABD (WHUS/Stok)"
-
-#. module: matiamobility_planning
-#. odoo-javascript
-#: code:addons/matiamobility_planning/static/src/js/capacity.js:0
-msgid "[On Hand: incl. reserved | Reserved & NCR excluded in capacity]"
-msgstr "[Stok: rezerve dahil | Kapasitede rezerve ve NCR hariç]"
 
 #. module: matiamobility_planning
 #. odoo-javascript
