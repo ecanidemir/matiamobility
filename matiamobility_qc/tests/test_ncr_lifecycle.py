@@ -128,6 +128,12 @@ class TestReworkAutoSource(TransactionCase):
         repaired = cls.env["product.product"].create(
             {"name": "Auto Source Repaired", "is_storable": True}
         )
+        # The NCR create guard checks real availability at the origin
+        # location, so the repaired product needs stock too (the
+        # component quants above are not enough).
+        cls.env["stock.quant"]._update_available_quantity(
+            repaired, stock, 5.0
+        )
         cls.bom_line = (
             cls.env["mrp.bom"]
             .create(
