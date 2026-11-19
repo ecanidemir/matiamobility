@@ -1,3 +1,6 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """NCR legacy parser tests (pure unit tests, no database needed)."""
+
+from . import test_ncr_lifecycle
+from . import test_ncr_legacy_parse
