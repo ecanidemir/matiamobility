@@ -22,7 +22,7 @@
                             <tr><td>Checked Quantity</td><td><span t-field="doc.product_uom_qty"/></td><td>Unit</td><td><span t-field="doc.uom_id"/></td></tr>
                             <tr><td>Source</td><td><span t-field="doc.source_type"/></td><td>Plan Revision</td><td><span t-field="doc.plan_version"/></td></tr>
                             <tr t-if="doc.picking_id"><td>Source Transfer</td><td><span t-field="doc.picking_id"/></td><td>Plan</td><td><span t-field="doc.plan_id"/></td></tr>
-                            <tr t-if="doc.production_id"><td>Source Manufacturing Order</td><td><span t-field="doc.production_id"/></td><td>Plan</td><td><span t-field="doc.plan_id"/></td></tr>
+                            <tr t-if="doc.production_id"><td>Source MO</td><td><span t-field="doc.production_id"/></td><td>Plan</td><td><span t-field="doc.plan_id"/></td></tr>
                             <tr t-if="not doc.picking_id and not doc.production_id"><td>Plan</td><td colspan="3"><span t-field="doc.plan_id"/></td></tr>
                         </table>
                         <h4>Instruction</h4>

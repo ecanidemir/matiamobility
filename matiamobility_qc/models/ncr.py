@@ -133,7 +133,7 @@ class Ncr(models.Model):
         help="Transfer the NCR was opened from, if any.",
     )
     production_id = fields.Many2one(
-        string="Source Manufacturing Order",
+        string="Source MO",
         comodel_name="mrp.production",
         readonly=True,
         help="Manufacturing order the NCR was opened from, if any.",

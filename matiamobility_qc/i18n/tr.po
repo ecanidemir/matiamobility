@@ -2248,8 +2248,8 @@ msgstr "Kaynak Lokasyon"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__production_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__production_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__production_id
-msgid "Source Manufacturing Order"
-msgstr "Kaynak Üretim Emri"
+msgid "Source MO"
+msgstr "Kaynak MO"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__qc_check_id

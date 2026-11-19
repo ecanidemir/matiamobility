@@ -49,7 +49,7 @@ class QcCheck(models.Model):
         help="Transfer the checked quantity comes from, if any.",
     )
     production_id = fields.Many2one(
-        string="Source Manufacturing Order",
+        string="Source MO",
         comodel_name="mrp.production",
         readonly=True,
         help="Manufacturing order the checked quantity comes from, if any.",

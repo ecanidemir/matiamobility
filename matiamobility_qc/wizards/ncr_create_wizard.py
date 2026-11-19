@@ -248,7 +248,7 @@ class NcrCreateWizard(models.TransientModel):
         readonly=True,
     )
     production_id = fields.Many2one(
-        string="Source Manufacturing Order",
+        string="Source MO",
         comodel_name="mrp.production",
         readonly=True,
     )
