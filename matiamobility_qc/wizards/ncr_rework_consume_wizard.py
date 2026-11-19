@@ -19,10 +19,15 @@ from odoo.exceptions import UserError
 from ..models.ncr_rework import (
     assert_job_bom_line,
     assert_job_bom_product,
-    free_lot_ids,
     resolve_job_bom,
 )
-from ..ncr_stock import user_visible_lot_ids
+from ..ncr_stock import (
+    available_qty_at,
+    stock_spare_location_ids,
+    stocked_location_ids,
+    stocked_lot_ids,
+    user_visible_lot_ids,
+)
 
 
 class NcrReworkConsumeWizard(models.TransientModel):
@@ -93,17 +98,36 @@ class NcrReworkConsumeWizard(models.TransientModel):
         comodel_name="stock.lot",
         compute="_compute_available_lots",
         store=False,
-        help="Lots of this product with free stock at the source "
-        "location (or every company location before the source is "
-        "picked); the current lot stays selectable.",
+        help="Lots of this product with free stock in the NCR "
+        "warehouse Stock/Spare scope (or at the source location "
+        "once picked); the current lot stays selectable.",
     )
     source_location_id = fields.Many2one(
         string="Source Location",
         comodel_name="stock.location",
         required=False,
-        help="Where the stock is taken from; empty means automatic: "
-        "the quantity is taken from the NCR warehouse stock (and its "
-        "child locations) when the job finishes.",
+        domain="[('id', 'in', available_source_location_ids)]",
+        help="Shelf the stock is taken from; empty means automatic: "
+        "the quantity is taken from the NCR warehouse stock (and "
+        "its spare locations) when the job finishes.",
+    )
+    available_source_location_ids = fields.Many2many(
+        string="Available Source Locations",
+        comodel_name="stock.location",
+        compute="_compute_available_source_locations",
+        store=False,
+        help="Stock and Spare locations of the NCR warehouse holding "
+        "on-hand stock of this product; the source can only be "
+        "picked from here. The current source stays selectable.",
+    )
+    available_qty = fields.Float(
+        string="On Hand",
+        compute="_compute_available_qty",
+        store=False,
+        digits="Product Unit",
+        help="Free quantity of this product at the source location "
+        "(lot-aware when a lot is set); without a source, the NCR "
+        "warehouse stock (and its spare locations) in total.",
     )
     removed_mode = fields.Selection(
         string="Removed Part Decision",
@@ -156,32 +180,89 @@ class NcrReworkConsumeWizard(models.TransientModel):
     def _compute_available_lots(self):
         """List free-stock lots for the consumed component.
 
-        A picked source limits the list to that shelf; without one,
-        the NCR warehouse Stock subtree counts (the automatic
-        consumption root). Sudo-found ids are filtered through a
-        user-scope search that never raises; the current lot is kept
-        only when readable.
+        Same rule as the NCR batch rows: the NCR warehouse
+        Stock/Spare scope, narrowed to the picked source. Sudo-found
+        ids are filtered through a user-scope search that never
+        raises; the current lot is kept only when readable.
 
         :return: None (writes computed fields).
         """
         for wizard in self:
-            root = False
-            if not wizard.source_location_id:
-                warehouse = wizard.job_id.ncr_id.warehouse_id
-                if warehouse and warehouse.exists():
-                    root = warehouse.lot_stock_id
-            sudo_ids = free_lot_ids(
+            sudo_ids = stocked_lot_ids(
                 self.env,
+                wizard.job_id.ncr_id.warehouse_id,
                 wizard.product_id,
-                wizard.job_id.company_id,
-                wizard.source_location_id,
-                root,
+                wizard.source_location_id or False,
             )
             visible_ids = user_visible_lot_ids(
                 self.env, sudo_ids, wizard.lot_id
             )
             wizard.available_lot_ids = self.env["stock.lot"].browse(
                 visible_ids
+            )
+
+    @api.depends("product_id", "source_location_id")
+    def _compute_available_source_locations(self):
+        """List locations selectable as the consumption source.
+
+        Only Stock/Spare shelves of the NCR warehouse holding
+        on-hand stock of this product. The current source stays
+        selectable. The field must stay in the view arch (even
+        invisible), same rule as the lot list.
+
+        :return: None (writes computed fields).
+        """
+        for wizard in self:
+            avail = stocked_location_ids(
+                self.env,
+                wizard.job_id.ncr_id.warehouse_id,
+                wizard.product_id,
+            )
+            own = (
+                wizard.source_location_id.id
+                if wizard.source_location_id
+                else False
+            )
+            ids = set(avail)
+            if own:
+                ids.add(own)
+            wizard.available_source_location_ids = self.env[
+                "stock.location"
+            ].browse(sorted(ids))
+
+    @api.depends("product_id", "source_location_id", "lot_id")
+    def _compute_available_qty(self):
+        """Show the free quantity behind the finish guard (lot-aware).
+
+        With a source picked, the free stock at that shelf; without
+        one, the NCR warehouse Stock/Spare scope in total.
+
+        :return: None (writes computed fields).
+        """
+        for wizard in self:
+            if wizard.source_location_id:
+                wizard.available_qty = available_qty_at(
+                    self.env,
+                    wizard.product_id,
+                    wizard.source_location_id,
+                    wizard.lot_id,
+                )
+                continue
+            scope_ids = stock_spare_location_ids(
+                self.env, wizard.job_id.ncr_id.warehouse_id
+            )
+            domain = [
+                ("product_id", "=", wizard.product_id.id),
+                ("location_id", "child_of", scope_ids),
+                ("quantity", ">", 0),
+            ]
+            if wizard.lot_id:
+                domain.append(("lot_id", "=", wizard.lot_id.id))
+            wizard.available_qty = sum(
+                quant.quantity - quant.reserved_quantity
+                for quant in self.env["stock.quant"]
+                .sudo()
+                .search(domain)
             )
 
     @api.onchange("bom_line_id")
@@ -209,6 +290,18 @@ class NcrReworkConsumeWizard(models.TransientModel):
         if job.exists():
             defaults["job_id"] = job.id
         return defaults
+
+    def action_open_product_forecast(self):
+        """Open the standard availability forecast of the component.
+
+        Read-only drill-down (same as the job line button), so a
+        reservation blocking this consumption can be found and
+        released on its own document.
+
+        :return: ``stock_forecasted`` client action.
+        """
+        self.ensure_one()
+        return self.product_id.action_product_forecast_report()
 
     def action_confirm(self):
         """Validate and create the consumption line on the job.

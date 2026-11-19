@@ -14,11 +14,14 @@
                     <field name="bom_product_ids" invisible="1"/>
                     <field name="bom_line_id" required="1" domain="[('id', 'in', bom_line_ids)]" options="{'no_create': True}"/>
                     <field name="product_id"/>
+                    <button name="action_open_product_forecast" string="Forecast" type="object" icon="fa-area-chart"/>
                     <field name="product_uom_qty" required="1"/>
                     <field name="uom_id"/>
                     <field name="available_lot_ids" invisible="1"/>
                     <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
+                    <field name="available_source_location_ids" invisible="1"/>
                     <field name="source_location_id"/>
+                    <field name="available_qty" readonly="1"/>
                 </group>
                 <separator string="Removed Part"/>
                 <group>

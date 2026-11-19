@@ -181,7 +181,7 @@ def stocked_lot_ids(env, warehouse, product, location=None):
 def user_visible_lot_ids(env, sudo_ids, own=None):
     """Filter sudo-found lot ids down to the user's readable set.
 
-    ``stocked_lot_ids``/``free_lot_ids`` read quants sudoed, so the id
+    ``stocked_lot_ids`` reads quants sudoed, so the id
     list may contain cross-company lots (e.g. a multi-company
     ``stock.lot`` rule). Assigning those ids to a user-scope computed
     M2M crashes the form on prefetch (``AccessError``). A user-scope

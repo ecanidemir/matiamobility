@@ -46,6 +46,8 @@
                             <field name="labor_hours" readonly="state not in ('open', 'in_progress')" invisible="not labor_hours and state not in ('open', 'in_progress')"/>
                         </group>
                     </group>
+                    <label for="rework_instructions" invisible="not rework_instructions"/>
+                    <field name="rework_instructions" nolabel="1" readonly="1" invisible="not rework_instructions"/>
                     <label for="work_note" invisible="not work_note and state not in ('open', 'in_progress')"/>
                     <field name="work_note" nolabel="1" placeholder="What was done: ... / Result: ..." readonly="state not in ('open', 'in_progress')" invisible="not work_note and state not in ('open', 'in_progress')"/>
                     <separator string="Bill of Materials" invisible="not bom_name"/>
@@ -58,17 +60,19 @@
                         <field name="lot_move_id"/>
                     </group>
                     <separator string="Consumed Parts" invisible="not bom_name"/>
-                    <p class="text-muted" invisible="not bom_name or state in ('done', 'cancelled')">One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Leave the source empty to take stock automatically from the warehouse. Executed when the job finishes. Delete rows that need no material.</p>
+                    <p class="text-muted" invisible="not bom_name or state in ('done', 'cancelled')">One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Leave the source empty to take stock automatically from the warehouse. Executed when the job finishes; rows without a quantity are ignored.</p>
                     <field name="consumption_ids" readonly="state not in ('open', 'in_progress')" invisible="not bom_name">
                         <list string="Consumed Parts" editable="bottom" create="0">
                             <field name="bom_line_id" column_invisible="1"/>
                             <field name="product_id" readonly="1"/>
-                            <field name="bom_qty" readonly="1"/>
-                            <field name="product_uom_qty"/>
-                            <field name="uom_id" readonly="1"/>
+                            <button name="action_open_product_forecast" string="Forecast" type="object" icon="fa-area-chart"/>
+                            <field name="available_source_location_ids" column_invisible="1"/>
+                            <field name="source_location_id"/>
                             <field name="available_lot_ids" column_invisible="1"/>
                             <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
-                            <field name="source_location_id"/>
+                            <field name="product_uom_qty"/>
+                            <field name="available_qty" readonly="1"/>
+                            <field name="uom_id" readonly="1"/>
                             <field name="removed_mode"/>
                             <field name="removed_product_id" optional="hide"/>
                             <field name="removed_product_uom_qty" optional="hide"/>

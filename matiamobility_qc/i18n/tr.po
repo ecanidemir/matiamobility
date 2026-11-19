@@ -3336,13 +3336,43 @@ msgstr "Lot/seri takipli bileşenler için zorunlu."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__source_location_id
-msgid "Where the stock is taken from; empty means automatic: at finish the quantity is taken from the NCR warehouse stock (and its child locations)."
-msgstr "Stokun nereden alınacağı; boşsa otomatik: iş bitince miktar NCR deposunun stoğundan (ve alt konumlarından) alınır."
+msgid "Shelf the stock is taken from; empty means automatic: at finish the quantity is taken from the NCR warehouse stock (and its spare locations)."
+msgstr "Stokun alınacağı raf; boşsa otomatik: iş bitince miktar NCR deposunun stoğundan (ve yedek parça lokasyonlarından) alınır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__available_source_location_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__available_source_location_ids
+msgid "Available Source Locations"
+msgstr "Mevcut Kaynak Lokasyonlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__available_source_location_ids
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__available_source_location_ids
+msgid "Stock and Spare locations of the NCR warehouse holding on-hand stock of this product; the source can only be picked from here. The current source stays selectable."
+msgstr "NCR deposunun elinde bu üründen stok bulunduran Stok ve Yedek Parça lokasyonları; kaynak yalnız buradan seçilebilir. Mevcut kaynak seçili kalır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__available_qty
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__available_qty
+msgid "On Hand"
+msgstr "Eldeki"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__available_qty
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__available_qty
+msgid "Free quantity of this product at the source location (lot-aware when a lot is set); without a source, the NCR warehouse stock (and its spare locations) in total. The consumed quantity cannot exceed it."
+msgstr "Bu ürünün kaynak lokasyondaki serbest miktarı (lot seçiliyse lota göre); kaynak boşsa NCR deposunun Stok ve Yedek Parça toplamı. Tüketilen miktar bunu aşamaz."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__source_location_id
-msgid "Where the stock is taken from; empty means automatic: the quantity is taken from the NCR warehouse stock (and its child locations) when the job finishes."
-msgstr "Stokun nereden alınacağı; boşsa otomatik: iş bitince miktar NCR deposunun stoğundan (ve alt konumlarından) alınır."
+msgid "Shelf the stock is taken from; empty means automatic: the quantity is taken from the NCR warehouse stock (and its spare locations) when the job finishes."
+msgstr "Stokun alınacağı raf; boşsa otomatik: iş bitince miktar NCR deposunun stoğundan (ve yedek parça lokasyonlarından) alınır."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "Forecast"
+msgstr "Tahmin"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__move_id
@@ -4249,8 +4279,8 @@ msgstr "Yok — parça üst NCR içinde izlenir"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Leave the source empty to take stock automatically from the warehouse. Executed when the job finishes. Delete rows that need no material."
-msgstr "Ürün ağacı satırı başına bir satır: değişen miktarı ve tüketilen lotu girin, sonra değiştirilen parçaya ne olacağını kaydedin. Stoğu depodan otomatik almak için kaynağı boş bırakın. İş bitince yürütülür. Malzeme gerekmeyen satırları silin."
+msgid "One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Leave the source empty to take stock automatically from the warehouse. Executed when the job finishes; rows without a quantity are ignored."
+msgstr "Ürün ağacı satırı başına bir satır: değişen miktarı ve tüketilen lotu girin, sonra değiştirilen parçaya ne olacağını kaydedin. Stoğu depodan otomatik almak için kaynağı boş bırakın. İş bitince yürütülür; miktarsız satırlar yok sayılır."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -5595,8 +5625,8 @@ msgstr "İşin ürün ağacının birinci-seviye satırları; tüketim satırlar
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__available_lot_ids
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__available_lot_ids
-msgid "Lots of this product with free stock at the source location (or every company location before the source is picked); the current lot stays selectable."
-msgstr "Kaynak lokasyonda serbest stoku olan bu ürüne ait lotlar (kaynak seçilmeden önce tüm şirket lokasyonları); mevcut lot seçili kalır."
+msgid "Lots of this product with free stock in the NCR warehouse Stock/Spare scope (or at the source location once picked); the current lot stays selectable."
+msgstr "NCR deposunun Stok/Yedek Parça kapsamında serbest stoku olan bu ürüne ait lotlar (kaynak seçildiyse o lokasyondaki); mevcut lot seçili kalır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__repaired_lot_id

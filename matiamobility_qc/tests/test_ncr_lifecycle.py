@@ -185,6 +185,15 @@ class TestReworkAutoSource(TransactionCase):
         by_loc = {loc: qty for loc, _lot, qty in plan}
         self.assertEqual(by_loc.get(self.shelf_a.id), 3.0)
         self.assertEqual(by_loc.get(self.shelf_b.id), 1.0)
+        self.assertEqual(
+            line.available_qty,
+            5.0,
+            "On Hand shows the scope total without a source.",
+        )
+        self.assertEqual(
+            set(line.available_source_location_ids.ids),
+            {self.shelf_a.id, self.shelf_b.id},
+        )
 
     def test_auto_short_stock_reports_total(self):
         """No source: 6.0 raises with the subtree total (5.0)."""
@@ -202,3 +211,9 @@ class TestReworkAutoSource(TransactionCase):
         """Picked source: 2.0 at shelf A (3.0) passes as before."""
         self._line(2.0, source=self.shelf_a.id)
         self.job._check_consumption_stock()
+
+    def test_forecast_action_returns_client_action(self):
+        """Forecast button opens the standard availability report."""
+        line = self._line(1.0)
+        action = line.action_open_product_forecast()
+        self.assertEqual(action.get("tag"), "stock_forecasted")
