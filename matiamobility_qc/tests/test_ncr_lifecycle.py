@@ -1,14 +1,10 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html)
-"""NCR lifecycle smoke tests (transactional, no stock movement).
+"""NCR creation guards and draft defaults (transactional, no stock movement).
 
-Covers the two invariants that every other flow depends on:
-- a new NCR starts as a draft with its per-warehouse NCR location resolved;
-- submitting without affected products is blocked instead of creating an
-  empty NCR in the manager queue.
-
-Deeper flows (segregation with real quants, decision, closing) need stock
-fixtures and are covered separately once the fixture builder lands.
+The NCR form is unusable without affected batches: ``create`` refuses a
+record with no lines. These tests pin that guard and the values a valid
+manual NCR starts with, without touching stock.
 """
 
 from odoo import fields
@@ -18,7 +14,7 @@ from odoo.tests import TransactionCase, tagged
 
 @tagged("standard", "at_install")
 class TestNcrLifecycle(TransactionCase):
-    """Lifecycle guards for ``matiamobility.ncr``."""
+    """Creation guards for ``matiamobility.ncr``."""
 
     @classmethod
     def setUpClass(cls):
@@ -31,8 +27,11 @@ class TestNcrLifecycle(TransactionCase):
             cls.warehouse = cls.env["stock.warehouse"].create(
                 {"name": "NCR Test Warehouse", "code": "NCRT"}
             )
+        cls.product = cls.env["product.product"].create(
+            {"name": "NCR Test Part", "is_storable": True}
+        )
 
-    def _create_ncr(self, **overrides):
+    def _ncr_values(self, **overrides):
         values = {
             "warehouse_id": self.warehouse.id,
             "source_location_id": self.warehouse.lot_stock_id.id,
@@ -42,25 +41,36 @@ class TestNcrLifecycle(TransactionCase):
             "report_date": fields.Date.today(),
         }
         values.update(overrides)
-        return self.Ncr.create(values)
+        return values
 
-    def test_create_defaults_to_draft_with_ncr_location(self):
-        """A manual NCR opens as draft and resolves its NCR location."""
-        ncr = self._create_ncr()
+    def _line_values(self):
+        return [
+            (
+                0,
+                0,
+                {
+                    "product_id": self.product.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.product.uom_id.id,
+                    "origin_location_id": self.warehouse.lot_stock_id.id,
+                },
+            )
+        ]
+
+    def test_create_without_lines_is_blocked(self):
+        """An NCR with no affected batches cannot be created at all."""
+        with self.assertRaises(UserError):
+            self.Ncr.create(self._ncr_values())
+
+    def test_create_with_line_opens_draft(self):
+        """A manual NCR with one batch opens as draft with its NCR location."""
+        ncr = self.Ncr.create(self._ncr_values(line_ids=self._line_values()))
 
         self.assertEqual(ncr.state, "draft")
+        self.assertEqual(len(ncr.line_ids), 1)
         self.assertTrue(
-            ncr.ncr_location_id, "The per-warehouse NCR location must be resolved on create."
+            ncr.ncr_location_id,
+            "The per-warehouse NCR location must be resolved on create.",
         )
         self.assertTrue(ncr.track_stock, "Tracked stock is the default for new NCRs.")
         self.assertFalse(ncr.segregated, "Nothing is segregated before submit.")
-
-    def test_submit_without_lines_is_blocked(self):
-        """Submit refuses an NCR with no affected products and stays draft."""
-        ncr = self._create_ncr()
-
-        with self.assertRaises(UserError):
-            ncr.action_submit()
-
-        self.assertEqual(ncr.state, "draft", "A blocked submit must not change the state.")
-        self.assertFalse(ncr.segregated)
