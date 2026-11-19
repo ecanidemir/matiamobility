@@ -2116,6 +2116,7 @@ msgstr "Tamirin Olumsuz Etkileri"
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_instructions
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__rework_instructions
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__rework_instructions
 msgid "Repair Instructions"
 msgstr "Tamir Talimatı"
 
@@ -2734,6 +2735,7 @@ msgstr "Tavizi onaylayan yönetici. NCR Yöneticisi olmalı. Tavizi Onayla buton
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_instructions
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__rework_instructions
 msgid "Step-by-step repair instructions for the shop floor. Guide: Step 1 / Step 2 / Verify: ... Fill in the template or delete it."
 msgstr "Üretim sahası için adım adım tamir talimatı. Şablon: Adım 1 / Adım 2 / Doğrulama: ... (doldurun ya da silin)."
 
