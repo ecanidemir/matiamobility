@@ -163,3 +163,22 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - **Tuzak (yerel)**: OCA'nin `xml-header-missing` kontrolu `_get_first_tag` icinde satiri `strip(b" \n")` ile temizliyor; CRLF'li dosyada satir `\r` ile bittigi icin `endswith(b">")` hic tutmaz ve **baslik VARSA BILE "missing" der**. Windows'ta `core.autocrlf=true` oldugu icin yerel sayim yaniltir (52 sahte bulgu), CI'da (Linux, LF) dogru calisir. Ayni bug `--fix` ile duplikat baslik ekliyor - baslik duzeltmesi bu yuzden elle/script ile yapildi (`scratch/normalize_xml_headers.py`).
 - Kalan gercek borclar: `xml-deprecated-data-node` 13 (`<odoo><data noupdate="0">`), `xml-tag-position` 15 (stil), `xml-view-dangerous-replace-low-priority` 1, PO duplicate 35 + pretty-format 7 + duplicate-model 3. PO tarafi `--fix` ile ayri PR'da ele alinacak.
 - Deploy notu: data/ ve view/ dosyalari degisti -> merge sonrasi panel Update now + `-u <modul>` (data reload) SART; stored alan degisikligi YOK (pencere riski yok).
+
+## MO miktar artisi stok engeline takiliyordu (2026-11-19, kodlandi - Upgrade bekliyor)
+
+- Ariza (kullanici, onayli): MO'da uretim miktari (product_qty) artirilirken stok kontrolu yazmayi durduruyordu; miktar degistirilemiyordu.
+- Kok neden (kod): stock_move _check_matiamobility_consume_increase bilesen To Consume artisini stok yoksa blokluyordu; MO miktari artinca core/form bilesen ihtiyacini ayni anda buyuttugu icin planlama yazmasi stok engeline takiliyordu.
+- Duzeltme (SADECE 3 dosya, matiamobility_manufacturing): (1) mrp_production.write: product_qty artisinda ayni save matia_allow_demand_increase context'i ile gecer (artan MO'lar ayri, digerleri normal yazilir; UoM degisiminde muafiyet yok); (2) stock_move: demand tarafi bu context'te atlanir + _matia_demand_within_mo_scale (MO qty x unit_factor'a kadar planlama artisi ayri save'de bile muaf, otesi hala bloklu); Consumed (quantity) uretim-akisi guard'i aynen. Stok kapisi Uret aninda (_check_availability) aynen durur.
+- Test: yeni test_27_mo_qty_increase_scales_demand_without_stock (direkt sisme bloklu, MO artisi/catch-up serbest, olcek-ustu yine bloklu); mevcut test_16 aynen gecer (direkt artis bloklu).
+- Kapi: py_compile OK, lint_i18n --strict 0/0. Stored alan YOK (pencere riski yok) ama kod/registry icin -u matiamobility_manufacturing SART. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push sonrasi staging otomatik -u (bump 19.0.1.2.66) + prod Apps Upgrade manuel -> stoksuz MO'da miktar artisinin kaydedildigi + direkt bilesen sismenin hala bloklu oldugu + Uret'in stoksuz hala durdugu teyidi (TR/EN), sonra prod Upgrade (ayri onayli).
+
+## Deploy akisi duzeltmesi - "panel Update now" ifadesi GECERSIZ (2026-11-19, bilgi)
+
+- Bu dosyadaki ESKI kayitlarin cogu "panel Update now + manuel -u" der; o gun gecerliydi, BUGUN DEGIL. Guncel gercek:
+  - `git push origin main` -> CloudPepper webhook'lari **staging ve prod'a otomatik pull** yapar (manuel "Update now" YOK).
+  - **Staging:** "Auto upgrade module(s) on update" ACIK -> manifest `version` bump'i olan modul otomatik `-u` alir.
+  - **Prod:** auto-upgrade KAPALI -> kod otomatik gelir, modul upgrade'i MANUEL (Odoo UI -> Apps -> Upgrade, veya `odoo-bin -u <modul>`).
+- Tetikleyici **manifest `version` bump`idir**: bump yoksa staging `-u` calismaz (kod gelir, sema uygulanmaz). `scripts/check_manifest_bump.py` pre-commit'te bunu zorlar.
+- Hand-off yazarken "panel Update now" deme; sadece "push + bump (gerekiyorsa) -> staging otomatik, prod modul upgrade manuel" yaz.
+

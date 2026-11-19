@@ -1,6 +1,6 @@
 {
     "name": "Matia Manufacturing",
-    "version": "19.0.1.2.65",
+    "version": "19.0.1.2.66",
     "category": "Matia",
     "summary": "Slim MO produce: time gate with auto confirm/start.",
     "description": """

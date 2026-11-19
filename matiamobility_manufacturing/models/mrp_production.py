@@ -611,6 +611,50 @@ class MrpProduction(models.Model):
             mo._matia_assign_partial_run()
         return res
 
+    def write(self, vals):
+        """Allow component demand growth when the MO quantity grows.
+
+        Raising ``product_qty`` scales ``move_raw_ids`` demand (core and the
+        form O2M commands); blocking that scale on on-hand stock would make
+        the MO quantity unchangeable without stock. The stock gate stays at
+        Produce (wizard ``_check_availability``). Manual component inflation
+        without an MO increase stays blocked by the move guard. Only the
+        demand (To Consume) side is relaxed; Consumed quantity keeps its
+        own producing-flow guard.
+
+        @param vals: write values.
+        @return: super result.
+        """
+        if "product_qty" in vals and "product_uom_id" not in vals:
+            try:
+                new_qty = float(vals["product_qty"] or 0.0)
+            except (TypeError, ValueError):
+                new_qty = None
+            if new_qty is not None:
+                increased = self.filtered(
+                    lambda m: m.product_uom_id.compare(
+                        new_qty, m.product_qty
+                    )
+                    > 0
+                )
+                rest = self - increased
+                if increased and not rest:
+                    return super(
+                        MrpProduction,
+                        increased.with_context(
+                            matia_allow_demand_increase=True
+                        ),
+                    ).write(vals)
+                if increased and rest:
+                    super(
+                        MrpProduction,
+                        increased.with_context(
+                            matia_allow_demand_increase=True
+                        ),
+                    ).write(vals)
+                    return super(MrpProduction, rest).write(vals)
+        return super().write(vals)
+
     def _matia_stale_full_run(self):
         """Whether a partial run left a smaller reservation marked assigned.
 

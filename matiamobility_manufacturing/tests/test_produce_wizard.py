@@ -723,3 +723,23 @@ class TestProduceWizard(TransactionCase):
         mo.invalidate_recordset(["components_availability_state"])
         self.assertLess(move.forecast_availability, move.product_qty)
         self.assertEqual(mo.components_availability_state, "unavailable")
+
+    def test_27_mo_qty_increase_scales_demand_without_stock(self):
+        """Raising MO quantity scales demand even with no stock on hand."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        old_demand = move.product_uom_qty
+        # No stock: direct component inflation stays blocked.
+        with self.assertRaises(ValidationError):
+            move.write({"product_uom_qty": old_demand + 1.0})
+        # Same growth via the MO quantity is planning, not inflation.
+        mo.write({"product_qty": mo.product_qty + 1.0})
+        move.invalidate_recordset(["product_uom_qty"])
+        # Core may scale the demand itself; otherwise a catch-up write to
+        # the scaled need must be allowed without stock.
+        if move.product_uom.compare(move.product_uom_qty, old_demand) <= 0:
+            move.write({"product_uom_qty": old_demand + 1.0})
+        self.assertGreater(move.product_uom_qty, old_demand)
+        # Inflation beyond the scaled BoM need stays blocked.
+        with self.assertRaises(ValidationError):
+            move.write({"product_uom_qty": move.product_uom_qty + mo.product_qty + 1.0})

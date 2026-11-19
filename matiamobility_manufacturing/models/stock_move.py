@@ -94,6 +94,34 @@ class StockMove(models.Model):
         )
         return move.product_id.uom_id.compare(need, expected) <= 0
 
+    @api.model
+    def _matia_demand_within_mo_scale(self, move, need_product_uom):
+        """Return True when demand fits the MO-scaled BoM need.
+
+        Raising the MO quantity scales ``product_uom_qty`` (core or the form
+        O2M commands, same save or a catch-up save). Such planning growth is
+        allowed without stock; the stock gate stays at Produce. Only demand
+        at or below ``MO qty * unit_factor`` is excused; manual inflation
+        beyond the scaled need stays blocked.
+
+        @param move: ``stock.move`` (single).
+        @param need_product_uom: new demand in the product UoM.
+        @return: True to skip the on-hand check.
+        """
+        mo = move.raw_material_production_id
+        if not mo or not move.unit_factor:
+            return False
+        try:
+            expected_move_uom = mo.product_qty * move.unit_factor
+        except (TypeError, ValueError):
+            return False
+        if move.product_uom.compare(expected_move_uom, 0.0) <= 0:
+            return False
+        expected = move.product_uom._compute_quantity(
+            expected_move_uom, move.product_id.uom_id, rounding_method="HALF-UP"
+        )
+        return move.product_id.uom_id.compare(need_product_uom, expected) <= 0
+
     def _check_matiamobility_consume_increase(self, vals):
         """Raise when vals raise a demand beyond on-hand stock.
 
@@ -101,15 +129,21 @@ class StockMove(models.Model):
         detected reliably. The ``quantity`` (Consumed) branch skips writes
         that follow the MO producing flow
         (``_matia_qty_within_producing``); only manual inflation beyond the
-        producing-derived amount is stock-checked.
+        producing-derived amount is stock-checked. The ``product_uom_qty``
+        (To Consume) branch is skipped when the parent MO quantity is
+        growing in the same save (context ``matia_allow_demand_increase``)
+        or when the new demand fits the MO-scaled BoM need
+        (``_matia_demand_within_mo_scale``): the demand growth is planning,
+        the stock gate stays at Produce.
 
         @param vals: write values.
-        @raises ValidationError: on any increase beyond on-hand stock.
+        @raises ValidationError: on any shortage beyond on-hand stock.
         """
         new_demand = vals.get("product_uom_qty")
         new_qty = vals.get("quantity")
         if new_demand is None and new_qty is None:
             return
+        allow_demand = self.env.context.get("matia_allow_demand_increase")
         new_uom = (
             self.env["uom.uom"].browse(vals["product_uom"])
             if vals.get("product_uom")
@@ -128,11 +162,14 @@ class StockMove(models.Model):
                 move.quantity, product.uom_id, rounding_method="HALF-UP"
             )
             checks = []
-            if new_demand is not None:
+            if new_demand is not None and not allow_demand:
                 eff = uom._compute_quantity(
                     new_demand, product.uom_id, rounding_method="HALF-UP"
                 )
-                if product.uom_id.compare(eff, old_demand) > 0:
+                if product.uom_id.compare(eff, old_demand) > 0 and not (
+                    vals.get("product_uom") is None
+                    and self._matia_demand_within_mo_scale(move, eff)
+                ):
                     checks.append(eff)
             if new_qty is not None:
                 eff = uom._compute_quantity(
