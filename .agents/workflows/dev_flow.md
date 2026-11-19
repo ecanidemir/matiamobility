@@ -43,13 +43,27 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her
   - Kalici bulgu -> `docs/discovery.md` sonuna ekle (overwrite YOK)
 - **Her degisiklikten sonra** ilgili dokumani guncelle.
 
-## 5. Deploy
+## 5. Deploy (CI kapili: dalda bekle, main'e yesilde mergele)
 
-1. `git push origin main`. **Surum bump'i tetikleyicidir:** schema/data degisikligi varsa `__manifest__.py` `version` artirilmis olmali; yoksa asagidaki otomatik upgrade `-u`'yu calistirmaz.
-2. CloudPepper webhook'lari **staging ve prod'a otomatik pull** yapar; panelde "Update now" tetiklemek GEREKMEZ.
-3. **Staging:** "Auto upgrade module(s) on update" **ACIK** -> bump'li moduller otomatik upgrade edilir.
-4. **Prod:** auto-upgrade **KAPALI** -> kod otomatik gelir, modul upgrade'i **manuel**: Odoo UI -> Apps -> ilgili modul -> Upgrade (veya `odoo-bin -u <modul>`).
-5. Log'lari izle: `ssh_cloudpepper` MCP ile `tail -f /var/odoo/matia.cloudpepper.site/logs/odoo-server.log`.
+Dogrudan `main`'e push YASAK (hotfix haric). Deploy yalniz `main` push'unda
+tetiklendigi icin CI bitmeden `main`'e cikmak bozuk kodu staging'e indirir.
+Test ~3-4 dk surer; beklemek sorun degil, cunku bekleme dalda olur, deploy
+`main` merge'inden sonra baslar.
+
+1. Dalda calis: `git checkout -b qc-<kisa-isim>` (push'ta CI kosar; `main`
+   disi dallar deploy tetiklemez).
+2. Dali push'la: `git push -u origin qc-<kisa-isim>`.
+3. CI yesilini bekle: `powershell -File scripts/wait_ci.ps1 -Branch qc-<kisa-isim>`
+   (0 = yesil, merge serbest; 1/2 = birlestirme, once kirmiziyi duzelt).
+4. Yesilde `main`'e birlestir ve push'la (deploy BURADA baslar):
+   `git checkout main && git pull --rebase origin main && git merge --ff-only qc-<kisa-isim> && git push origin main`.
+   **Surum bump'i tetikleyicidir:** schema/data degisikligi varsa
+   `__manifest__.py` `version` artirilmis olmali; yoksa asagidaki otomatik
+   upgrade `-u`'yu calistirmaz.
+5. CloudPepper webhook'lari **staging ve prod'a otomatik pull** yapar; panelde "Update now" tetiklemek GEREKMEZ.
+6. **Staging:** "Auto upgrade module(s) on update" **ACIK** -> bump'li moduller otomatik upgrade edilir.
+7. **Prod:** auto-upgrade **KAPALI** -> kod otomatik gelir, modul upgrade'i **manuel**: Odoo UI -> Apps -> ilgili modul -> Upgrade (veya `odoo-bin -u <modul>`).
+8. Log'lari izle: `ssh_cloudpepper` MCP ile `tail -f /var/odoo/matia.cloudpepper.site/logs/odoo-server.log`.
 
 **Hand-off (son mesaj):** uzun deploy anlatimi yazma, tek cumle:
 `Manifest 19.0.1.2.65 -> 19.0.1.2.66, commit + push edildi. Staging otomatik upgrade olur; prod'da Apps > <modul> > Upgrade.`

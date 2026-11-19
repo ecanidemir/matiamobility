@@ -240,3 +240,11 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 ## Cikan parca detaylari otomatik turetiliyor (2026-11-19, kodlandi - Upgrade bekliyor)
 
 - Is (kullanici, onayli): tuketim satirinda karar (Hurda/Takip) disinda cikan-parca girisi kaldirildi; urun/miktar/birim satirdan, lot tamir lotundan Bitir aninda otomatik dolar (`_derive_removed_part`). Rapor ayni alanlari gostermeye devam eder (model durur). Sihirbazda sadece karar sorulur. Kapsam: 1.3.155 -> 1.3.156 (line derive + _check sadelemesi, wizard alan/view sadelemesi, view sutun temizligi, i18n: 1 yeni help + 4 stale wizard anahtari dustu, 1 test guncellendi). Kapilar: py_compile + XML + lint_i18n 0/0 + bump temiz. Stok hareketi YOK, 15e yazma YOK, proda DOKUNULMADI.
+
+
+## CI kapisi boslugu + ideal akis (2026-11-19, kodlandi - CI bekleniyor)
+
+- Ariza (kullanici, onayli): `odoo19-tests/test` 6 push'tur kirmizi (1.3.151 -> 1.3.156), mail yagiyor. Kokler: (1) `TestReworkAutoSource.setUpClass` `repaired` urunu icin stok koymuyor, NCR create guard (`_check_availability`, `ncr_line.py:681`) 0 bulup patliyor; (2) `core.hooksPath` olu worktree'yu (`wt-qc-mandatory-gate`) gosteriyordu, pre-commit (`lint_i18n` + manifest bump) main'de CALISMIYORDU (`setup_githooks.ps1` ile onarildi); (3) `lint-report` job'i `--no-exit` ile hep yesil (yorumdaki BLOKLAYICI ifadesi yanlis, duzeltildi); bloklayici kapi `test` job'idir; (4) private free repo'da branch protection YOK (API 403), server-side zorunlu check konulamiyor; (5) `dev_flow` dogrudan `main` push diyordu, CI (~3-4 dk) bitmeden CloudPepper bozuk kodu staging'e cekiyordu.
+- Duzeltme (dali `qc-ci-green-gate`): test fixture'a `repaired` icin 5.0 quant (ayni dosyadaki `TestNcrLifecycle` deseni); YENI `scripts/wait_ci.ps1` (daldaki son run'i poll'lar, yesilde 0); `dev_flow` Deploy bolumu CI-kapili akisa cevrilti (dalda calis -> push -> wait_ci -> yesilde merge+push main); workflow yorumu dogrulandi (raporlama, bloklayici degil).
+- Test suresi sorun DEGIL: bekleme dalda olur (deploy tetiklenmez), merge yalniz yesilde. Kapi: py_compile OK, `lint_i18n --strict` 0/0. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: dal push + `wait_ci` yesili -> `main` merge+push -> staging otomatik `-u` sonrasi NCR akis teyidi (TR/EN).

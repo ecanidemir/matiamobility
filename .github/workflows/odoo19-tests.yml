@@ -124,8 +124,11 @@ jobs:
             --without-demo --stop-after-init --log-level=test
 
   lint-report:
-    # OCA kalite kontrolleri: BLOKLAYICI. Yerel CRLF sahte pozitifleri (xml-header)
-    # Linux'ta olusmaz; bilinen borc kapatildi (data-node, po duplicate).
+    # OCA kalite kontrolleri: RAPORLAMA (bloklayici DEGIL). Tum checker'lar
+    # --no-exit ile kosar, job her zaman yesil kalir. Bloklayici kapi `test`
+    # job'idir; merge karari icin `scripts/wait_ci.ps1` o job'a bakar.
+    # Yerel CRLF sahte pozitifleri (xml-header) Linux'ta olusmaz; bilinen
+    # borc kapatildi (data-node, po duplicate).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
