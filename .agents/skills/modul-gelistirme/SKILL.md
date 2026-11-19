@@ -44,7 +44,10 @@ Kullanici komut adi vermez. Istegi okundugunda **hangi yola girilecegine sen kar
 
 - Degisiklikten sonra `docs/discovery.md` sonuna kalici bulgu ekle (overwrite yok).
 - Commit'ten once: i18n 0 hata, manifest bump (gerekiyorsa), testler yesil.
-- Deploy kullaniciya aittir: `git push` sonrasi CloudPepper'da "Update now" + Apps Upgrade
+- Deploy: `git push main` -> CloudPepper webhook staging+prod'a otomatik pull yapar. Staging'de
+  "Auto upgrade module(s) on update" ACIK: manifest `version` bump'i olan modul otomatik upgrade edilir.
+  Prod'da auto-upgrade KAPALI: kod gelir, modul upgrade'i manuel (Apps -> Upgrade). Panelde
+  "Update now" tetiklemek gerekmez; bump yoksa staging `-u` calismaz.
   gerektigini hatirlat; canli write/servis restart icin onay iste.
 - Kullaniciya komut adi sorma veya "su komutu calistir" deme; adimlari sen yurut.
 

@@ -26,15 +26,18 @@ komut adi bekleme; `modul-gelistirme` skill'ini yukle ve uygula:
 - **Yeni modul** -> `.opencode/commands/new-module.md` kurallariyla iskelet.
 - **Mevcut modul** -> plan + `odoo_19` MCP `fields_get` dogrulamasi + degisiklik.
 - Kapilar: `python scripts/lint_i18n.py --strict`, `python scripts/check_manifest_bump.py` (schema degisikliginde),
-  ilgili testler. Deploy kullaniciya aittir (CloudPepper "Update now" + Apps Upgrade).
+  ilgili testler. Deploy: `git push main` -> webhook staging+prod'a otomatik pull; staging auto-upgrade ACIK (bump'li moduller otomatik `-u`), prod auto-upgrade KAPALI (modul upgrade'i Apps'ten manuel).
 
 ## Critical Workflow
 
 - **Infra-as-code:** tüm temel ayar `matiamobility_base` modülünde, `noupdate="0"`.
   UI'dan infra değişikliği yapılmaz; değişiklik XML + version bump + Upgrade ile gelir.
   Detay: göç planı §5b.
-- **Deploy (argerobotik modeli):** `git push origin main` → CloudPepper panel **Update now**
-  → Apps'te Upgrade. Auto-toggle'lar OFF.
+- **Deploy (webhook, manuel tetikleme YOK):** `git push origin main` → CloudPepper webhook'ları
+  **staging ve prod'a otomatik pull** yapar. **Staging:** "Auto upgrade module(s) on update" AÇIK →
+  manifest `version` bump'ı olan modüller otomatik upgrade edilir. **Prod:** auto-upgrade KAPALI →
+  kod gelir, modül upgrade'i manuel (Odoo UI → Apps → Upgrade veya `odoo-bin -u <modül>`).
+  Bump yoksa staging `-u` çalışmaz: schema/data değişikliğinde version artırmak zorunlu.
 - **Memory ritüeli:** hata ayıklamadan önce `search_memories` + `.agents/memory/HOT.md`;
   her düzeltilen hatayı `log_error` ile kaydet (secret asla).
 - **Discovery:** her seans `docs/discovery.md` oku; kalıcı bulguyu sona ekle.
@@ -131,5 +134,5 @@ matrisini takip et:
   - Runtime: Odoo 19 CE, `systemd`. Venv `<site>/venv/bin/python3`, binary `src/odoo-bin`.
   - Logs: `/var/odoo/matia.cloudpepper.site/logs/odoo-server.log`.
   - Common: `ps aux | grep odoo-bin`; `tail -f <site>/logs/odoo-server.log`.
-  - Manager: `/usr/local/bin/cloudpepper-agent`. Deploy'lar `git push main` + panel Update now.
+  - Manager: `/usr/local/bin/cloudpepper-agent`. Deploy: `git push main` -> webhook otomatik pull (staging auto-upgrade ACIK, prod'da modul upgrade'i manuel).
 - **Credentials:** `.env` (git-ignored), sablon `.env.example`. Secret asla loglanmaz, koda gomulmez.

@@ -45,11 +45,11 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her
 
 ## 5. Deploy
 
-1. `git push origin main` (GitHub'a gonder)
-2. CloudPepper panelinde **Update now** / **Pull** tetikle (manuel)
-3. Odoo UI: Apps -> Update Apps List
-4. Odoo UI: Ilgili modulu Upgrade et
-5. Log'lari izle: panel uzerinden veya `ssh_cloudpepper` MCP ile `tail -f /var/odoo/matia.cloudpepper.site/logs/odoo-server.log`
+1. `git push origin main`. **Surum bump'i tetikleyicidir:** schema/data degisikligi varsa `__manifest__.py` `version` artirilmis olmali; yoksa asagidaki otomatik upgrade `-u`'yu calistirmaz.
+2. CloudPepper webhook'lari **staging ve prod'a otomatik pull** yapar; panelde "Update now" tetiklemek GEREKMEZ.
+3. **Staging:** "Auto upgrade module(s) on update" **ACIK** -> bump'li moduller otomatik upgrade edilir.
+4. **Prod:** auto-upgrade **KAPALI** -> kod otomatik gelir, modul upgrade'i **manuel**: Odoo UI -> Apps -> ilgili modul -> Upgrade (veya `odoo-bin -u <modul>`).
+5. Log'lari izle: `ssh_cloudpepper` MCP ile `tail -f /var/odoo/matia.cloudpepper.site/logs/odoo-server.log`.
 
 ## 6. Post-Deploy Dogrulama
 
