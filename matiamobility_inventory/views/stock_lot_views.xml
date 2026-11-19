@@ -10,12 +10,10 @@
                     <page name="genealogy_15" string="Odoo 15 Genealogy">
                         <field name="genealogy_line_ids" readonly="1" nolabel="1">
                             <list>
-                                <field name="kind"/>
                                 <field name="component_product_id"/>
                                 <field name="component_lot_id"/>
                                 <field name="quantity"/>
                                 <field name="product_uom_id"/>
-                                <field name="partner_id"/>
                                 <field name="source_ref_15"/>
                                 <field name="source_date_15"/>
                                 <field name="company_id" column_invisible="1"/>

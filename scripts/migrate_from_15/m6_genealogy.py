@@ -236,16 +236,17 @@ lotmap = triple_lotmap(_needed)
 print(f"19: lot-harita={len(lotmap)} urun-harita={len(tlog)} "
       f"ortak-harita={len(plog)}", flush=True)
 
-# varyant cozumu (m3 deseni): sablon -> ilk varyant
-need19 = sorted(set(tlog.values()))
-var19 = {}
-for k in range(0, len(need19), 300):
-    for v in m19.execute_kw(DB, i19, pwd, "product.product", "search_read",
-                            [[["product_tmpl_id", "in", need19[k:k + 300]]]],
-                            {"fields": ["product_tmpl_id"], "limit": 2000,
+# varyant cozumu: KOD-bazli (tlog sablon haritasi bayat cikti).
+# 15 default_code -> 19 product.product (tuketim kodlarinda birebir).
+need_codes = sorted({var_code15[v] for v in var2t if var_code15.get(v)})
+code19 = {}
+for k in range(0, len(need_codes), 200):
+    for r in m19.execute_kw(DB, i19, pwd, "product.product", "search_read",
+                            [[["default_code", "in", need_codes[k:k + 200]]]],
+                            {"fields": ["default_code"], "limit": 500,
                              "context": {"active_test": False}}):
-        var19.setdefault(v["product_tmpl_id"][0], v["id"])
-tmap15 = {v: tlog[var2t[v]] for v in var2t if var2t[v] in tlog}
+        code19.setdefault(r.get("default_code") or "", r["id"])
+print(f"19: kod-cozum={len(code19)}/{len(need_codes)}", flush=True)
 uom19 = {u["name"]: u["id"] for u in m19.execute_kw(
     DB, i19, pwd, "uom.uom", "search_read", [[]],
     {"fields": ["name"], "limit": 100})}
@@ -290,12 +291,12 @@ for r in cons_lines:
     if r["qty"] == 0.0 and r["lot"] is None:
         skip["sifir-lotsuz"] += 1
         continue
-    t19 = tmap15.get(r["prod"])
-    if not t19 or t19 not in var19:
+    t19 = code19.get(var_code15.get(r["prod"], ""))
+    if not t19:
         skip["urun-yok"] += 1
         continue
     vals = {"finished_lot_id": fin19, "kind": "manufactured",
-            "component_product_id": var19[t19],
+            "component_product_id": t19,
             "quantity": r["qty"],
             "source_ref_15": f"15:{mo_name[r['mo']]}",
             "company_id": lot_co19[fin19]}
