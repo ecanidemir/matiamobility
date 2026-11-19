@@ -51,7 +51,8 @@ Test ~3-4 dk surer; beklemek sorun degil, cunku bekleme dalda olur, deploy
 `main` merge'inden sonra baslar.
 
 1. Dalda calis: `git checkout -b qc-<kisa-isim>` (push'ta CI kosar; `main`
-   disi dallar deploy tetiklemez).
+   disi dallar deploy tetiklemez). Dal adi `qc-*` OLMALI (push workflow'u
+   yalniz `main` + `qc-*` kosar); baska ad sartsa PR ac (PR her dalda kosar).
 2. Dali push'la: `git push -u origin qc-<kisa-isim>`.
 3. CI yesilini bekle: `powershell -File scripts/wait_ci.ps1 -Branch qc-<kisa-isim>`
    (0 = yesil, merge serbest; 1/2 = birlestirme, once kirmiziyi duzelt).
@@ -85,5 +86,7 @@ Schema degismediyse: `Kod degisikligi (schema yok), push edildi. Prod'da modul u
 ## 8. Worktree Hijyeni (merge sonrasi)
 
 - Is `main`'e merge olduktan sonra worktree'yi kaldir: `git worktree remove ../wt-<is>` + `git branch -d <dal>`.
+- Merge'lenen dal ASLA birakilmaz: `git branch -d <dal>` (local) + `git push origin --delete <dal>` (remote).
+  Sadece `main`'e merge'lenmis (yesil CI'li) dal silinir; merge'siz dala dokunulmaz.
 - Beklenen durum: ayni anda en fazla 2-3 worktree (ana klasor + o an calisan isler).
 - Denetim/temizlik: `pwsh -File scripts/cleanup_worktrees.ps1` (varsayilan rapor, `-Apply` ile siler; merge olmamis, kilitli ve OpenCode oturum worktree'lerine dokunmaz, degisiklik varsa stash'ler).
