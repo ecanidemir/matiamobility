@@ -63,3 +63,9 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her
 - 3. tekrara ulasan desen `HOT.md`'ye terfi etti mi?
 - **i18n kapisi temiz mi?** `python scripts/lint_i18n.py` (0 hata). Degilse once cevirileri tamamla, sonra push.
 - **Hook kurulu mu?** `git config --get core.hooksPath` bos ise `powershell -File scripts/setup_githooks.ps1` calistir (yeni klon/kopya sonrasi bir kez). Kurulu hook her committe `--strict` kosar.
+
+## 8. Worktree Hijyeni (merge sonrasi)
+
+- Is `main`'e merge olduktan sonra worktree'yi kaldir: `git worktree remove ../wt-<is>` + `git branch -d <dal>`.
+- Beklenen durum: ayni anda en fazla 2-3 worktree (ana klasor + o an calisan isler).
+- Denetim/temizlik: `pwsh -File scripts/cleanup_worktrees.ps1` (varsayilan rapor, `-Apply` ile siler; merge olmamis, kilitli ve OpenCode oturum worktree'lerine dokunmaz, degisiklik varsa stash'ler).
