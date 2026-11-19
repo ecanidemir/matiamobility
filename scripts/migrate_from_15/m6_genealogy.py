@@ -262,7 +262,7 @@ for k in range(0, len(need_lots), 300):
                              "context": {"active_test": False}}):
         co = r.get("company_id")
         lot_co19[r["id"]] = co[0] if co else False
-print(f"19: varyant={len(var19)} uom={len(uom19)} "
+print(f"19: uom={len(uom19)} "
       f"bitmis-lot sirketi={len(lot_co19)}", flush=True)
 
 # ---------- payload ----------
