@@ -30,6 +30,10 @@ class TestNcrLifecycle(TransactionCase):
         cls.product = cls.env["product.product"].create(
             {"name": "NCR Test Part", "is_storable": True}
         )
+        # The create guard checks real availability at the origin location.
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
 
     def _ncr_values(self, **overrides):
         values = {
