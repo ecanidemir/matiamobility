@@ -4139,7 +4139,6 @@ msgstr "%s için pozitif değişen miktar girin."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_mode
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__removed_mode
 msgid "Removed Part Decision"
 msgstr "Çıkan Parça Kararı"
 
@@ -4160,8 +4159,6 @@ msgstr "Takip NCR'ı Aç"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_product_id
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__removed_product_id
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
 msgid "Removed Part"
 msgstr "Çıkan Parça"
 
@@ -4192,7 +4189,6 @@ msgstr "Çıkan miktarın birimi."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__removed_lot_id
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__removed_lot_id
 msgid "Removed Lot"
 msgstr "Çıkan Lot"
 
@@ -4227,7 +4223,6 @@ msgstr "%(job)s işinin çıkan parçası için çıkarılan miktar ve birim zor
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-#: code:addons/matiamobility_qc/wizards/ncr_rework_consume_wizard.py:0
 msgid "Set the removed part of %s first."
 msgstr "Önce %s çıkan parçasını belirleyin."
 
@@ -4256,8 +4251,8 @@ msgstr "Tüketilen Lot"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__removed_mode
-msgid "What happens to the defective part this component replaces: leave empty when there is none, scrap it (documentary), or open a follow-up NCR for it."
-msgstr "Bu bileşenin yerini aldığı arızalı parçaya ne olur: yoksa boş bırakın, hurdaya ayırın (kayıt amaçlı) veya onun için takip NCR'ı açın."
+msgid "What happens to the defective part this component replaces: scrap it (documentary), or open a follow-up NCR for it. The removed part itself (product, quantity, lot) follows the consumed row and the repaired unit automatically."
+msgstr "Bu bileşenin yerini aldığı arızalı parçaya ne olur: hurdaya ayırın (kayıt amaçlı) veya onun için takip NCR'ı açın. Çıkan parçanın kendisi (ürün, miktar, lot) tüketilen satırı ve tamir edilen üniteyi otomatik izler."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form

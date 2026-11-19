@@ -22,14 +22,7 @@
                     <field name="available_source_location_ids" invisible="1"/>
                     <field name="source_location_id"/>
                     <field name="available_qty" readonly="1"/>
-                </group>
-                <separator string="Removed Part"/>
-                <group>
-                    <field name="removed_mode"/>
-                    <field name="removed_product_id" invisible="not removed_mode" required="1"/>
-                    <field name="removed_product_uom_qty" invisible="not removed_mode" required="1"/>
-                    <field name="removed_uom_id" invisible="not removed_mode" required="1"/>
-                    <field name="removed_lot_id" invisible="not removed_mode"/>
+                    <field name="removed_mode" required="1"/>
                 </group>
                 <footer>
                     <button name="action_confirm" string="Add Part" type="object" class="btn-primary"/>

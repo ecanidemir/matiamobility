@@ -1590,13 +1590,34 @@ class NcrReworkLine(models.Model):
                         job=self.job_id.name,
                     )
                 )
-        elif self.removed_mode:
-            raise UserError(
-                _(
-                    "Set the removed part of %s first.",
-                    self.job_id.name,
-                )
-            )
+        # The removed part itself is derived at finish from the
+        # consumed row and the repaired unit (same product, quantity,
+        # and unit; the repaired lot), so no removed-part entry is
+        # needed here.
+
+    def _derive_removed_part(self):
+        """Fill the removed part from the consumed row and the job.
+
+        The swap is 1:1 by definition: the removed part is the
+        consumed component in the consumed quantity and unit, taken
+        out of the repaired lot. Runs at finish, so the follow-up
+        NCR and the history carry the right values without typing.
+
+        :return: True when derived, False when already set or no
+            decision.
+        """
+        self.ensure_one()
+        if not self.removed_mode or self.removed_product_id:
+            return False
+        self.write(
+            {
+                "removed_product_id": self.product_id.id,
+                "removed_product_uom_qty": self.product_uom_qty,
+                "removed_uom_id": self.uom_id.id,
+                "removed_lot_id": self.job_id.lot_id.id or False,
+            }
+        )
+        return True
 
     def _execute(self):
         """Create and complete the consumption move (stock to production).
@@ -1617,6 +1638,7 @@ class NcrReworkLine(models.Model):
             return False
         if self.move_id.exists() and self.move_id.state == "done":
             return self.move_id
+        self._derive_removed_part()
         dest = self.job_id._production_location()
         if self.source_location_id:
             allocations = [

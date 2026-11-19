@@ -236,3 +236,7 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 
 - Is (kullanici, onayli): degisen miktar girilen satirda cikan parca karari (Hurda / Takip NCR) zorunlu oldu; miktarsiz satir aynen serbest. Mevcut msgid yeniden kullanildi (i18n churn yok). Sihirbazda da ayni kapi (miktar orada zaten zorunlu). Kapsam: 1.3.154 -> 1.3.155 (models/ncr_rework _check_complete + wizard action_confirm + 1 test). Kapilar: py_compile + lint_i18n 0/0 + bump temiz. Stok hareketi YOK, 15e yazma YOK, proda DOKUNULMADI.
 - Kaynak sorusu cevabi (koda islenmedi, bilgi): kaynak boslugu bilerek opsiyonel - stok tek konumdaysa oto-duser, birden cok konumdaysa istenen raf secilebilir (eldeki o rafi gosterir, Bitir yalniz oradan duser). Secilmezse Bitir tum Stok+Yedek toplamindan otomatik dagitir.
+
+## Cikan parca detaylari otomatik turetiliyor (2026-11-19, kodlandi - Upgrade bekliyor)
+
+- Is (kullanici, onayli): tuketim satirinda karar (Hurda/Takip) disinda cikan-parca girisi kaldirildi; urun/miktar/birim satirdan, lot tamir lotundan Bitir aninda otomatik dolar (`_derive_removed_part`). Rapor ayni alanlari gostermeye devam eder (model durur). Sihirbazda sadece karar sorulur. Kapsam: 1.3.155 -> 1.3.156 (line derive + _check sadelemesi, wizard alan/view sadelemesi, view sutun temizligi, i18n: 1 yeni help + 4 stale wizard anahtari dustu, 1 test guncellendi). Kapilar: py_compile + XML + lint_i18n 0/0 + bump temiz. Stok hareketi YOK, 15e yazma YOK, proda DOKUNULMADI.

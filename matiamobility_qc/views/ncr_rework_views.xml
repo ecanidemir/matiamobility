@@ -74,12 +74,6 @@
                             <field name="available_qty" readonly="1"/>
                             <field name="uom_id" readonly="1"/>
                             <field name="removed_mode"/>
-                            <field name="removed_product_id" optional="hide"/>
-                            <field name="removed_product_uom_qty" optional="hide"/>
-                            <field name="removed_uom_id" optional="hide"/>
-                            <field name="removed_lot_id" optional="hide"/>
-                            <field name="child_ncr_id" readonly="1" optional="hide"/>
-                            <field name="move_id" readonly="1" optional="hide"/>
                         </list>
                     </field>
                 </sheet>

@@ -268,16 +268,14 @@ class TestReworkAutoSource(TransactionCase):
         )
 
     def test_changed_qty_requires_removed_decision(self):
-        """A consumed quantity is nothing without a removed-part fate."""
+        """A consumed quantity needs the fate decision; details derive."""
         line = self._bom_line(2.0)
         with self.assertRaises(UserError):
             line._check_complete()
-        line.with_context(ncr_migration=True).write(
-            {
-                "removed_mode": "scrap",
-                "removed_product_id": self.component.id,
-                "removed_product_uom_qty": 2.0,
-                "removed_uom_id": self.component.uom_id.id,
-            }
-        )
+        line.with_context(ncr_migration=True).write({"removed_mode": "scrap"})
         line._check_complete()
+        line.with_context(ncr_migration=True)._derive_removed_part()
+        self.assertEqual(line.removed_product_id, self.component)
+        self.assertEqual(line.removed_product_uom_qty, 2.0)
+        self.assertEqual(line.removed_uom_id, self.component.uom_id)
+        self.assertFalse(line.removed_lot_id)

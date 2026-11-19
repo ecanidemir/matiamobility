@@ -54,6 +54,12 @@ TR'de acilan is TR deposunun Stok+Yedek Parca kapsamindan bakar
 - Miktar girilen satirda cikan parca karari zorunlu: miktar > 0 ise
   Hurda veya Takip NCR secilmeli (kart/karar mesaji mevcut msgid
   ile ayni).
+- Cikan parca detaylari otomatik turetilir: karar disinda giris
+  yok. Urun/miktar/birim satirdan, lot tamir edilen unite lotundan
+  (Bitir aninda `_derive_removed_part`); takip NCR aynen otomatik
+  acilir. Form ve sihirbazdan cikan-urun/miktar/birim/lot +
+  sistem sutunlari (Takip NCR, Tuketim Hareketi) kaldirildi (model
+  ve rapor aynen durur).
 ## Kabul kriteri
 
 - Satirda: urun | kaynak (depoya gore) | lot | miktar | eldeki |

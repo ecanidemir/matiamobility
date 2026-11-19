@@ -135,32 +135,11 @@ class NcrReworkConsumeWizard(models.TransientModel):
             ("scrap", "Scrap Removed Part"),
             ("ncr", "Open Follow-up NCR"),
         ],
+        required=True,
         help="What happens to the defective part this component replaces: "
-        "leave empty when there is none, scrap it (documentary), or open "
-        "a follow-up NCR for it.",
-    )
-    removed_product_id = fields.Many2one(
-        string="Removed Part",
-        comodel_name="product.product",
-        check_company=True,
-        help="Defective part taken out of the repaired unit.",
-    )
-    removed_product_uom_qty = fields.Float(
-        string="Removed Quantity",
-        digits="Product Unit",
-        help="Removed quantity in the removed unit.",
-    )
-    removed_uom_id = fields.Many2one(
-        string="Removed Unit",
-        comodel_name="uom.uom",
-        help="Unit of the removed quantity.",
-    )
-    removed_lot_id = fields.Many2one(
-        string="Removed Lot",
-        comodel_name="stock.lot",
-        domain="[('product_id', '=', removed_product_id)]",
-        check_company=True,
-        help="Lot or serial of the removed part, if known.",
+        "scrap it (documentary), or open a follow-up NCR for it. The "
+        "removed part itself (product, quantity, lot) follows the "
+        "consumed row and the repaired unit automatically.",
     )
 
     @api.depends("job_id")
@@ -365,24 +344,6 @@ class NcrReworkConsumeWizard(models.TransientModel):
                     job.name,
                 )
             )
-        if self.removed_mode:
-            if not self.removed_product_id:
-                raise UserError(
-                    _(
-                        "Set the removed part of %s first.",
-                        job.name,
-                    )
-                )
-            if not self.removed_uom_id or not (
-                self.removed_product_uom_qty > 0
-            ):
-                raise UserError(
-                    _(
-                        "Removed quantity and unit are required for the "
-                        "removed part of %(job)s: enter how much was taken out.",
-                        job=job.name,
-                    )
-                )
         self.env["matiamobility.ncr.rework.line"].create(
             {
                 "job_id": job.id,
@@ -393,10 +354,6 @@ class NcrReworkConsumeWizard(models.TransientModel):
                 "lot_id": self.lot_id.id or False,
                 "source_location_id": self.source_location_id.id,
                 "removed_mode": self.removed_mode or False,
-                "removed_product_id": self.removed_product_id.id or False,
-                "removed_product_uom_qty": self.removed_product_uom_qty or 0.0,
-                "removed_uom_id": self.removed_uom_id.id or False,
-                "removed_lot_id": self.removed_lot_id.id or False,
             }
         )
         return {"type": "ir.actions.act_window_close"}
