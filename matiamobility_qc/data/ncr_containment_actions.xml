@@ -58,27 +58,27 @@
         <!-- Current list (5): short, distinct labels; the field help on
              matiamobility.ncr.containment_actions spells out the coverage. -->
         <record id="action_10_label_quarantine" model="matiamobility.ncr.containment.action">
-            <field name="name">10 - Labelling and Quarantine (affected parts only)</field>
+            <field name="name">Labelling and Quarantine</field>
             <field name="code">10</field>
             <field name="sequence" eval="10"/>
         </record>
         <record id="action_20_segregate" model="matiamobility.ncr.containment.action">
-            <field name="name">20 - Segregation to NCR Location</field>
+            <field name="name">Segregation to NCR Location</field>
             <field name="code">20</field>
             <field name="sequence" eval="20"/>
         </record>
         <record id="action_30_hold" model="matiamobility.ncr.containment.action">
-            <field name="name">30 - Shipment and Use Hold</field>
+            <field name="name">Shipment and Use Hold</field>
             <field name="code">30</field>
             <field name="sequence" eval="30"/>
         </record>
         <record id="action_40_vendor_return" model="matiamobility.ncr.containment.action">
-            <field name="name">40 - Vendor Return Initiation</field>
+            <field name="name">Vendor Return Initiation</field>
             <field name="code">40</field>
             <field name="sequence" eval="40"/>
         </record>
         <record id="action_50_sorting" model="matiamobility.ncr.containment.action">
-            <field name="name">50 - Sorting and 100% Inspection</field>
+            <field name="name">Sorting and 100% Inspection</field>
             <field name="code">50</field>
             <field name="sequence" eval="50"/>
         </record>
