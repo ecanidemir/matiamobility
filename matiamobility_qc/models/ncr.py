@@ -1095,7 +1095,7 @@ class Ncr(models.Model):
             group = self.env.ref(xml_id)
         except ValueError:
             return ""
-        users = group.sudo().users.filtered(
+        users = group.sudo().user_ids.filtered(
             lambda user: user.active and user.id not in exclude_ids
         )
         return ", ".join(sorted(users.mapped("display_name")))
@@ -1135,7 +1135,7 @@ class Ncr(models.Model):
         """
         try:
             admin_ids = set(
-                self.env.ref("base.group_system").sudo().users.ids
+                self.env.ref("base.group_system").sudo().user_ids.ids
             )
         except ValueError:
             admin_ids = set()
