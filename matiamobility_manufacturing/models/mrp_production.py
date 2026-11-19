@@ -655,6 +655,25 @@ class MrpProduction(models.Model):
                     return super(MrpProduction, rest).write(vals)
         return super().write(vals)
 
+    def _update_raw_moves(self, factor):
+        """Scale raw demand without the on-hand block (planning step).
+
+        The standard Change Quantity wizard
+        (``change.production.qty``) scales ``move_raw_ids`` demand BEFORE
+        writing the new MO quantity, so neither the same-save MO context
+        nor the MO-scaled need check can excuse the write. Raw-move
+        scaling is planning by definition (factor comes from the BoM
+        ratio); the stock gate stays at Produce. Manual component writes
+        outside this path stay blocked.
+
+        @param factor: new MO quantity / old MO quantity.
+        @return: super result (update info list).
+        """
+        return super(
+            MrpProduction,
+            self.with_context(matia_allow_demand_increase=True),
+        )._update_raw_moves(factor)
+
     def _matia_stale_full_run(self):
         """Whether a partial run left a smaller reservation marked assigned.
 

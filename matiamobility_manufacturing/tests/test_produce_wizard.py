@@ -743,3 +743,14 @@ class TestProduceWizard(TransactionCase):
         # Inflation beyond the scaled BoM need stays blocked.
         with self.assertRaises(ValidationError):
             move.write({"product_uom_qty": move.product_uom_qty + mo.product_qty + 1.0})
+
+    def test_28_update_raw_moves_without_stock(self):
+        """The Change Quantity wizard path scales demand with no stock."""
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        old_demand = move.product_uom_qty
+        # Core scales raw moves BEFORE writing the new MO quantity, so the
+        # MO-scaled check alone cannot excuse it; the scaling itself is
+        # planning and must not raise.
+        mo._update_raw_moves(2.0)
+        self.assertGreater(move.product_uom_qty, old_demand)

@@ -182,3 +182,11 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Tetikleyici **manifest `version` bump`idir**: bump yoksa staging `-u` calismaz (kod gelir, sema uygulanmaz). `scripts/check_manifest_bump.py` pre-commit'te bunu zorlar.
 - Hand-off yazarken "panel Update now" deme; sadece "push + bump (gerekiyorsa) -> staging otomatik, prod modul upgrade manuel" yaz.
 
+## MO miktar artisi - 2. kapi: Change Quantity sihirbazi (2026-11-19, kodlandi - Upgrade bekliyor)
+
+- Ariza (kullanici, staging, onayli): WHTR/MO/26-00137-001 5->25 artisinda .66 canli iken yine blok: '[M3H1PB04] ... 25 Adet gerekiyor ama elde yalnizca 0 var'. Log kaniti: hata change.production.qty/change_prod_qty icinden geliyor (standart Miktar Degistir sihirbazi).
+- Kok neden (cekirdek-kanitli, SSH): sihirbaz once production._update_raw_moves(factor) ile ham talebi olceklendiriyor, MO product_qty'yi SONRA yaziyor. Olceklendirme aninda MO miktari hala eski degerde oldugu icin .66 muafiyetleri (ayni-save context + MO-olcekli ihtiyac) tutmuyor.
+- Duzeltme (matiamobility_manufacturing 19.0.1.2.66 -> 19.0.1.2.67, SADECE manifest + models/mrp_production.py + test): MrpProduction._update_raw_moves override - super ayni matia_allow_demand_increase context'iyle cagrilir. Ham-talep olceklendirmesi tanim geregi planlamadir; bitmis-urun hareketleri guard disiydi zaten (raw_material_production_id yok). Tuketim (quantity) kolu aynen, Uret kapisi aynen.
+- Test: yeni test_28_update_raw_moves_without_stock (stoksuz _update_raw_moves(2.0) yukseltir, bloklamaz).
+- Kapi: py_compile OK, lint_i18n --strict 0/0. Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push sonrasi staging otomatik -u (bump 19.0.1.2.67) + prod Apps Upgrade manuel -> 26-00137-001'de 5->25 artisinin bloklanmadan kaydedildigi teyidi (TR/EN).
