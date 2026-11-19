@@ -3,6 +3,7 @@
 """NCR creation/split/evidence/audit wizard models."""
 
 from . import ncr_create_wizard
+from . import ncr_decide_wizard
 from . import ncr_evidence_wizard
 from . import ncr_split_wizard
 from . import ncr_redecide_wizard

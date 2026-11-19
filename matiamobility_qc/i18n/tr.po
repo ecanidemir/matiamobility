@@ -5726,3 +5726,43 @@ msgstr "Yönetici: Alt NCR'leri kapat (5. Kapat)"
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__ready_close
 msgid "Manager: Close (5. Close)"
 msgstr "Yönetici: Kapat (5. Kapat)"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_decide_wizard
+msgid "NCR Record Decision"
+msgstr "NCR Karar Kaydı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__ncr_id
+msgid "Submitted NCR receiving its initial decision."
+msgstr "İlk kararını alacak gönderilmiş NCR."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
+msgid "Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its draft execution documents. For a concession, save first, approve it on the NCR form, then submit."
+msgstr "Kaydet, karar vermeden girdilerinizi NCR'de saklar. Kararı Gönder eksiksizliği denetler ve kararı taslak icra belgeleriyle birlikte kaydeder. Taviz için önce kaydedin, NCR formunda onaylayın, sonra gönderin."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
+msgid "Splitting divides the batches into child NCRs. Save stores the decision here, then Submit Decision opens the split wizard; quantities are entered there, not here."
+msgstr "Bölme, partileri alt NCR'lere dağıtır. Kaydet kararı burada saklar, ardından Kararı Gönder bölme sihirbazını açar; miktarlar orada girilir, burada değil."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
+msgid "Past Repair Rounds"
+msgstr "Geçmiş Tamir Turları"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
+msgid "No repair jobs yet, normal for the initial decision."
+msgstr "Henüz tamir işi yok, ilk karar için normaldir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
+msgid "Save"
+msgstr "Kaydet"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
+msgid "Submit Decision"
+msgstr "Kararı Gönder"

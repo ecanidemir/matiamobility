@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="action_ncr_decide_wizard" model="ir.actions.act_window">
+        <field name="name">Record Decision</field>
+        <field name="res_model">matiamobility.ncr.decide.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_ncr_id': active_id}</field>
+    </record>
+
+    <record id="view_ncr_decide_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.decide.wizard.form</field>
+        <field name="model">matiamobility.ncr.decide.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Record Decision">
+                <div class="alert alert-info" role="alert">
+                    Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its draft execution documents. For a concession, save first, approve it on the NCR form, then submit.
+                </div>
+                <group>
+                    <field name="ncr_id" readonly="1"/>
+                    <field name="decision"/>
+                    <field name="decision_note" placeholder="Facts: ... / Options considered: ... / Why this decision: ..."/>
+                </group>
+                <group string="Vendor Return" invisible="decision != 'vendor_return'">
+                    <field name="supplier_related"/>
+                    <field name="vendor_id"/>
+                    <field name="return_type"/>
+                </group>
+                <group string="Concession" invisible="decision != 'return_stock'">
+                    <field name="concession_justification" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."/>
+                    <field name="concession_approved_by"/>
+                    <field name="customer_regulatory_ok"/>
+                </group>
+                <group string="Repair" invisible="decision != 'rework'">
+                    <field name="rework_instructions" placeholder="Step 1: ... / Step 2: ... / Verify: ..."/>
+                    <field name="rework_adverse_effect" placeholder="Affected feature: ... / Why it matters: ..."/>
+                </group>
+                <group string="Split into Child NCRs" invisible="decision != 'split'">
+                    <div class="alert alert-info" role="alert">
+                        Splitting divides the batches into child NCRs. Save stores the decision here, then Submit Decision opens the split wizard — quantities are entered there, not here.
+                    </div>
+                </group>
+                <group string="Past Repair Rounds">
+                    <field name="rework_verdict"/>
+                    <field name="rework_job_ids" readonly="1" nolabel="1">
+                        <list string="Repair Jobs" create="0" delete="0" edit="0">
+                            <field name="name"/>
+                            <field name="round"/>
+                            <field name="state"/>
+                            <field name="work_note"/>
+                        </list>
+                    </field>
+                    <div class="alert alert-secondary" role="alert" invisible="rework_job_ids">
+                        No repair jobs yet — normal for the initial decision.
+                    </div>
+                </group>
+                <footer>
+                    <button name="action_save_decision" string="Save" type="object" class="btn-secondary"/>
+                    <button name="action_submit_decision" string="Submit Decision" type="object" class="btn-primary"/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
