@@ -10,6 +10,7 @@ olarak bağlanır (`attach_git_addons` + `dirs` filtresi). Public kaynak yoksa
 |---|---|---|---|
 | OCA modülü (instance'a 2. modül bağlı) | https://github.com/OCA/web, dal `19.0`, `dirs=['web_responsive']` | dal takibi + manuel pull (`update_module_branch`); kopya HEAD: `80f85e9` (2026-11-05) | LGPL-3 |
 | OCA modülü (instance'a 3. modül bağlı, `multi-company`) | https://github.com/OCA/multi-company, dal `19.0`, `dirs=['purchase_sale_inter_company','account_invoice_inter_company']` | dal takibi + manuel pull; kurulu sürümler: `purchase_sale_inter_company` 19.0.1.0.1, `account_invoice_inter_company` 19.0.1.0.6 (2026-11-10) | AGPL-3 |
+| OCA modülü (instance'a 4. modül bağlı, `server-auth`) | https://github.com/OCA/server-auth, dal `19.0`, `dirs=['impersonate_login']` | dal takibi + manuel pull; kurulu sürüm (staging): `impersonate_login` 19.0.1.0.1 (2026-11-14) | AGPL-3 |
 | `muk_web_appsbar/` (eklenecek) | Odoo Apps Store (ücretsiz, hesap bağlı indirme) | bekleniyor — zip kullanıcıdan gelecek | LGPL-3 |
 
 Kurallar:
