@@ -312,6 +312,14 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Canli test (staging XML-RPC): ayni ad+urun TR sirketiyle acildi -> id 4048, sirket bos (zorla paylasimli); US sirketiyle tekrar acildi -> AYNI id 4048 (kopya yok). Test lotu psql ile silindi (0 referans teyitli). `261103` tek kayit olarak duruyor.
 - Kalan: prod sirasi — Apps Upgrade (manuel) + prod import `--prod --write` + prod merge SQL + guard upgrade `-u` (hepsi ayri onayli).
 
+## Prod tamamlandi: import + merge + paylasim (2026-11-20)
+
+- Prod Apps Upgrade (kullanici) -> inventory 2.8 `installed` (CloudPepper teyitli).
+- Import `--prod --write`: 27.906/27.906, 0 fail (tek kosu; eslesme 2431/2432, 408 giris tedarikcisiz (harita disi), uom 20/21 eksik olan satirda bos).
+- Merge SQL: `matiamobility_ncr_rework_removed` prod'da YOK (kaldirilmis alanin hayalet tablosu; staging'de var) -> script `IF EXISTS` guard'li hale getirildi; staging no-op ile dogrulandi. Prod kosu: 1061 grup, canary OK, repoint (move 100 + quant 141 + genealogy 1478+711 + ncr 35), 1061 silindi + 1061 paylasildi, 0 cift. Sonra toplu sirketsizlestirme: 1825 satir -> 2943/2943 paylasimli.
+- Teyit (prod): toplam 27.906 satir; 25K22B01 tek kayit (3553, sirketsiz, 135 satir); 261103 tek kayit (3614, sirketsiz, 35 satir).
+- Stok hareketi YOK (sadece lot FK + sirketsizlestirme), 15'e yazma YOK.
+
 ## Tum lotlar paylasimli yapildi (2026-11-19, staging TAMAM)
 
 - Gozlem (kullanici, ekran goruntulu): birlestirme sonrasi tekil lotlar hala sirketli gorunuyordu (orn. TEKRMD02 seri listesindeki TR/US ibareleri). Guard yalniz YENI lotlari sirketsiz aciyordu; mevcut tekiller sirketli kalmisti.
