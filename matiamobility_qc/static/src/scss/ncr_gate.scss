@@ -17,3 +17,21 @@
     color: o-text-color('danger');
     margin-right: 0.25rem;
 }
+
+// Wider labels for the single-column NCR Report groups (ncr-ux-08).
+//
+// Core `.o_inner_group` uses `fit-content(150px) minmax(0, 1fr)` at `sm`
+// and up (web/static/src/views/form/form_controller.scss, 19.0), so long
+// EN/TR labels (e.g. Material Specification Reference) wrap to two lines.
+// A `class=` on `<group>` cannot scope this: `compileGroup`
+// (web/static/src/views/form/form_compiler.js, 19.0) drops the arch class,
+// and `<page>` classes never reach the DOM either, so the Report groups are
+// wrapped in a plain `div.matia-ncr-wide` (generic nodes keep their class).
+// Desktop-only, mirroring core's own `sm` (576px) breakpoint: below it the
+// core stacked layout stays untouched, so narrow screens cannot overflow.
+// The gate star above is untouched (separate `::before` rule).
+.matia-ncr-wide .o_inner_group {
+    @media (min-width: 576px) {
+        grid-template-columns: fit-content(260px) minmax(0, 1fr);
+    }
+}

@@ -165,6 +165,11 @@
                                  is duplicated server-side (ncr.py
                                  _check_state_requirements) as the RPC
                                  fallback, naming one item per error. -->
+                            <!-- ncr-ux-08: plain div wrapper (NOT class= on group:
+                                 compileGroup drops arch classes, page classes
+                                 never reach the DOM). Scopes the wider label
+                                 column in ncr_gate.scss to these groups. -->
+                            <div class="matia-ncr-wide">
                             <group>
                                 <label for="spec_not_met" class="matia-ncr-required"/>
                                 <field name="spec_not_met" nolabel="1" placeholder="Drawing §... / paragraph ... : unmet requirement ..." readonly="state != 'draft'"/>
@@ -184,6 +189,7 @@
                                 <field name="corrective_proposal_preset" nolabel="1" readonly="state != 'draft'"/>
                                 <field name="corrective_proposal" placeholder="I suggest ... because ... / Expected outcome: ..." readonly="state != 'draft'"/>
                             </group>
+                            </div>
                             <separator string="Evidence"/>
                             <button name="action_open_evidence" string="Add Photo" type="object" invisible="state == 'closed' or state == 'cancelled'"/>
                             <field name="attachment_ids" readonly="1">
