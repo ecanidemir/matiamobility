@@ -3,3 +3,4 @@
 """Inventory tests."""
 
 from . import test_lot_genealogy
+from . import test_lot_shared
