@@ -1,6 +1,6 @@
 {
     "name": "Matia Inventory",
-    "version": "19.0.1.2.5",
+    "version": "19.0.1.2.6",
     "category": "Matia",
     "summary": "Matia inventory extensions (negative stock block, clear quantities, putaway check).",
     "description": """
@@ -26,8 +26,10 @@ validation stops with ``ValidationError``.
     "depends": ["stock"],
     "data": [
         "security/ir.model.access.csv",
+        "security/inventory_security.xml",
         "views/stock_picking_views.xml",
         "views/stock_quant_views.xml",
+        "views/stock_lot_views.xml",
         "views/putaway_check_wizard_views.xml",
         "views/putaway_missing_wizard_views.xml",
         "data/stock_quant_cleanup.xml",

@@ -3,3 +3,5 @@ access_matiamobility_putaway_check_wizard_stock,Putaway Check Wizard (Inventory)
 access_matiamobility_putaway_check_wizard_line_stock,Putaway Check Line (Inventory),model_matiamobility_putaway_check_wizard_line,stock.group_stock_user,1,1,1,1
 access_matiamobility_putaway_missing_wizard_stock,Putaway Missing Wizard (Inventory),model_matiamobility_putaway_missing_wizard,stock.group_stock_user,1,1,1,1
 access_matiamobility_putaway_missing_wizard_line_stock,Putaway Missing Line (Inventory),model_matiamobility_putaway_missing_wizard_line,stock.group_stock_user,1,1,1,1
+access_matiamobility_lot_genealogy_user,Lot Genealogy (Inventory),model_matiamobility_lot_genealogy,stock.group_stock_user,1,0,0,0
+access_matiamobility_lot_genealogy_manager,Lot Genealogy Manager (Inventory),model_matiamobility_lot_genealogy,stock.group_stock_manager,1,1,1,0
