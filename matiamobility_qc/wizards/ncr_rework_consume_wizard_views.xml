@@ -18,7 +18,7 @@
                     <field name="uom_id"/>
                     <field name="available_lot_ids" invisible="1"/>
                     <field name="lot_id" domain="[('id', 'in', available_lot_ids)]" options="{'no_create': True}"/>
-                    <field name="source_location_id" required="1"/>
+                    <field name="source_location_id"/>
                 </group>
                 <separator string="Removed Part"/>
                 <group>

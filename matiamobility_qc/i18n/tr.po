@@ -3176,12 +3176,6 @@ msgstr "%(job)s işinin her harcanan parçası için Birim zorunlu: ürünle oto
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Set the source location of every consumed part of %s."
-msgstr "%s harcanan parçalarının kaynak konumunu belirleyin."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Lines of finished %s cannot change."
 msgstr "Bitmiş %s satırları değişemez."
 
@@ -3342,9 +3336,13 @@ msgstr "Lot/seri takipli bileşenler için zorunlu."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__source_location_id
+msgid "Where the stock is taken from; empty means automatic: at finish the quantity is taken from the NCR warehouse stock (and its child locations)."
+msgstr "Stokun nereden alınacağı; boşsa otomatik: iş bitince miktar NCR deposunun stoğundan (ve alt konumlarından) alınır."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__source_location_id
-msgid "Stock is taken from here into production."
-msgstr "Stok buradan üretime alınır."
+msgid "Where the stock is taken from; empty means automatic: the quantity is taken from the NCR warehouse stock (and its child locations) when the job finishes."
+msgstr "Stokun nereden alınacağı; boşsa otomatik: iş bitince miktar NCR deposunun stoğundan (ve alt konumlarından) alınır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__move_id
@@ -4251,8 +4249,8 @@ msgstr "Yok — parça üst NCR içinde izlenir"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Executed when the job finishes. Delete rows that need no material."
-msgstr "Ürün ağacı satırı başına bir satır: değişen miktarı ve tüketilen lotu girin, sonra değiştirilen parçaya ne olacağını kaydedin. İş bitince yürütülür. Malzeme gerekmeyen satırları silin."
+msgid "One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Leave the source empty to take stock automatically from the warehouse. Executed when the job finishes. Delete rows that need no material."
+msgstr "Ürün ağacı satırı başına bir satır: değişen miktarı ve tüketilen lotu girin, sonra değiştirilen parçaya ne olacağını kaydedin. Stoğu depodan otomatik almak için kaynağı boş bırakın. İş bitince yürütülür. Malzeme gerekmeyen satırları silin."
 
 #. module: matiamobility_qc
 #. odoo-python

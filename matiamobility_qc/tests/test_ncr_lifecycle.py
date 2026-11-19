@@ -11,6 +11,8 @@ from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
+from ..models.ncr_rework import plan_auto_consumption
+
 
 @tagged("standard", "at_install")
 class TestNcrLifecycle(TransactionCase):
@@ -78,3 +80,125 @@ class TestNcrLifecycle(TransactionCase):
         )
         self.assertTrue(ncr.track_stock, "Tracked stock is the default for new NCRs.")
         self.assertFalse(ncr.segregated, "Nothing is segregated before submit.")
+
+
+@tagged("standard", "at_install")
+class TestReworkAutoSource(TransactionCase):
+    """Automatic consumption root: the NCR warehouse Stock subtree.
+
+    A line without a source is split across free stock in the Stock
+    location and its children at finish; a picked source keeps the
+    old single-shelf behavior.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Auto Source Warehouse", "code": "AUTOSRC"}
+            )
+        stock = cls.warehouse.lot_stock_id
+        cls.shelf_a = cls.env["stock.location"].create(
+            {
+                "name": "Auto Shelf A",
+                "usage": "internal",
+                "location_id": stock.id,
+            }
+        )
+        cls.shelf_b = cls.env["stock.location"].create(
+            {
+                "name": "Auto Shelf B",
+                "usage": "internal",
+                "location_id": stock.id,
+            }
+        )
+        cls.component = cls.env["product.product"].create(
+            {"name": "Auto Source Component", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.component, cls.shelf_a, 3.0
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.component, cls.shelf_b, 2.0
+        )
+        repaired = cls.env["product.product"].create(
+            {"name": "Auto Source Repaired", "is_storable": True}
+        )
+        ncr = cls.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": cls.warehouse.id,
+                "source_location_id": stock.id,
+                "source_type": "standalone",
+                "reporter_id": cls.env.user.id,
+                "report_date": fields.Date.today(),
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": repaired.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": repaired.uom_id.id,
+                            "origin_location_id": stock.id,
+                        },
+                    )
+                ],
+            }
+        )
+        cls.job = cls.env["matiamobility.ncr.rework"].with_context(
+            ncr_migration=True
+        ).create(
+            {
+                "name": "TEST-AUTO-R1",
+                "ncr_id": ncr.id,
+                "product_id": repaired.id,
+                "product_uom_qty": 1.0,
+                "uom_id": repaired.uom_id.id,
+                "round": 1,
+            }
+        )
+
+    def _line(self, qty, source=False):
+        return (
+            self.env["matiamobility.ncr.rework.line"]
+            .with_context(ncr_migration=True)
+            .create(
+                {
+                    "job_id": self.job.id,
+                    "product_id": self.component.id,
+                    "product_uom_qty": qty,
+                    "uom_id": self.component.uom_id.id,
+                    "source_location_id": source,
+                }
+            )
+        )
+
+    def test_auto_split_across_sublocations(self):
+        """No source: 4.0 splits into 3.0 (A) + 1.0 (B)."""
+        line = self._line(4.0)
+        plan = plan_auto_consumption(self.env, self.job, line)
+        self.assertEqual(len(plan), 2)
+        by_loc = {loc: qty for loc, _lot, qty in plan}
+        self.assertEqual(by_loc.get(self.shelf_a.id), 3.0)
+        self.assertEqual(by_loc.get(self.shelf_b.id), 1.0)
+
+    def test_auto_short_stock_reports_total(self):
+        """No source: 6.0 raises with the subtree total (5.0)."""
+        line = self._line(6.0)
+        with self.assertRaises(UserError):
+            plan_auto_consumption(self.env, self.job, line)
+
+    def test_picked_source_keeps_single_shelf_check(self):
+        """Picked source: 4.0 at shelf A (3.0) still fails."""
+        self._line(4.0, source=self.shelf_a.id)
+        with self.assertRaises(UserError):
+            self.job._check_consumption_stock()
+
+    def test_picked_source_with_covering_stock_passes(self):
+        """Picked source: 2.0 at shelf A (3.0) passes as before."""
+        self._line(2.0, source=self.shelf_a.id)
+        self.job._check_consumption_stock()

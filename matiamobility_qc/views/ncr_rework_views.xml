@@ -58,7 +58,7 @@
                         <field name="lot_move_id"/>
                     </group>
                     <separator string="Consumed Parts" invisible="not bom_name"/>
-                    <p class="text-muted" invisible="not bom_name or state in ('done', 'cancelled')">One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Executed when the job finishes. Delete rows that need no material.</p>
+                    <p class="text-muted" invisible="not bom_name or state in ('done', 'cancelled')">One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Leave the source empty to take stock automatically from the warehouse. Executed when the job finishes. Delete rows that need no material.</p>
                     <field name="consumption_ids" readonly="state not in ('open', 'in_progress')" invisible="not bom_name">
                         <list string="Consumed Parts" editable="bottom" create="0">
                             <field name="bom_line_id" column_invisible="1"/>

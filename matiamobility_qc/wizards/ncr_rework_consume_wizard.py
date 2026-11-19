@@ -100,8 +100,10 @@ class NcrReworkConsumeWizard(models.TransientModel):
     source_location_id = fields.Many2one(
         string="Source Location",
         comodel_name="stock.location",
-        required=True,
-        help="Stock is taken from here into production.",
+        required=False,
+        help="Where the stock is taken from; empty means automatic: "
+        "the quantity is taken from the NCR warehouse stock (and its "
+        "child locations) when the job finishes.",
     )
     removed_mode = fields.Selection(
         string="Removed Part Decision",
@@ -154,17 +156,26 @@ class NcrReworkConsumeWizard(models.TransientModel):
     def _compute_available_lots(self):
         """List free-stock lots for the consumed component.
 
-        Sudo-found ids are filtered through a user-scope search that
-        never raises; the current lot is kept only when readable.
+        A picked source limits the list to that shelf; without one,
+        the NCR warehouse Stock subtree counts (the automatic
+        consumption root). Sudo-found ids are filtered through a
+        user-scope search that never raises; the current lot is kept
+        only when readable.
 
         :return: None (writes computed fields).
         """
         for wizard in self:
+            root = False
+            if not wizard.source_location_id:
+                warehouse = wizard.job_id.ncr_id.warehouse_id
+                if warehouse and warehouse.exists():
+                    root = warehouse.lot_stock_id
             sudo_ids = free_lot_ids(
                 self.env,
                 wizard.product_id,
                 wizard.job_id.company_id,
                 wizard.source_location_id,
+                root,
             )
             visible_ids = user_visible_lot_ids(
                 self.env, sudo_ids, wizard.lot_id

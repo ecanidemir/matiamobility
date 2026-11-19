@@ -157,39 +157,51 @@ def assert_job_bom_line(env, job, bom_line):
         )
 
 
-def free_lot_ids(env, product, company, location=None):
+def free_lot_ids(env, product, company, location=None, root=None):
     """Return lot ids with free stock for a product (read-only).
 
     Free means on-hand minus reserved, summed across quants. With a
-    location given, only that shelf counts; without one, every
-    internal location of the company counts. Used for the consumed
-    lot dropdown so a fully reserved lot can never be picked.
+    location given, only that shelf counts; with a root given, the
+    root and its child locations count (warehouse Stock subtree);
+    without either, every internal location of the company counts.
+    Used for the consumed lot dropdown so a fully reserved lot can
+    never be picked.
 
     :param env: Odoo environment.
     :param product: ``product.product`` record (single, may be empty).
     :param company: ``res.company`` record (single, may be empty).
     :param location: optional ``stock.location`` record (single).
+    :param root: optional ``stock.location`` record whose subtree
+        (itself included) counts instead of the whole company.
     :return: sorted list of lot ids (may be empty).
     """
     if not product or not product.exists():
         return []
     Quant = env["stock.quant"].sudo()
+    Location = env["stock.location"].sudo()
+    company_id = company.id if company and company.exists() else False
     if location and location.exists():
         location_ids = [location.id]
+    elif root and root.exists():
+        location_ids = Location.search(
+            [
+                ("id", "child_of", root.id),
+                ("usage", "=", "internal"),
+                "|",
+                ("company_id", "=", False),
+                ("company_id", "=", company_id),
+            ]
+        ).ids
+        if not location_ids:
+            return []
     else:
         location_ids = (
-            env["stock.location"]
-            .sudo()
-            .search(
+            Location.search(
                 [
                     ("usage", "=", "internal"),
                     "|",
                     ("company_id", "=", False),
-                    (
-                        "company_id",
-                        "=",
-                        company.id if company and company.exists() else False,
-                    ),
+                    ("company_id", "=", company_id),
                 ]
             )
             .ids
@@ -221,6 +233,101 @@ def free_lot_ids(env, product, company, location=None):
     return sorted(
         lot_id for lot_id, free in free_by_lot.items() if free > 0
     )
+
+
+def auto_source_location_ids(env, job):
+    """Return internal ids of the NCR warehouse Stock subtree (read-only).
+
+    The automatic consumption root is the Stock location of the NCR
+    warehouse plus its child locations: the shelves the repair
+    quantity is taken from when no source is picked by hand.
+
+    :param env: Odoo environment.
+    :param job: ``matiamobility.ncr.rework`` record (single).
+    :return: sorted location ids (may be empty).
+    """
+    warehouse = job.ncr_id.warehouse_id
+    root = (
+        warehouse.lot_stock_id
+        if warehouse and warehouse.exists()
+        else False
+    )
+    if not root or not root.exists():
+        return []
+    company_id = (
+        job.company_id.id
+        if job.company_id and job.company_id.exists()
+        else False
+    )
+    return sorted(
+        env["stock.location"]
+        .sudo()
+        .search(
+            [
+                ("id", "child_of", root.id),
+                ("usage", "=", "internal"),
+                "|",
+                ("company_id", "=", False),
+                ("company_id", "=", company_id),
+            ]
+        )
+        .ids
+    )
+
+
+def plan_auto_consumption(env, job, line):
+    """Split the line quantity across free stock in the Stock subtree.
+
+    Free means on-hand minus reserved, summed across quants of the
+    warehouse Stock subtree. When the line carries a lot, only that
+    lot counts; otherwise every lot counts. The split is greedy and
+    deterministic (location, then lot); quantities stay in the line
+    unit, matching a manual consumption move.
+
+    :param env: Odoo environment.
+    :param job: ``matiamobility.ncr.rework`` record (single).
+    :param line: ``matiamobility.ncr.rework.line`` record (single).
+    :return: list of ``(location_id, lot_id-or-False, qty)`` tuples.
+    :raises UserError: when the subtree holds less than needed.
+    """
+    loc_ids = auto_source_location_ids(env, job)
+    Quant = env["stock.quant"].sudo()
+    domain = [
+        ("product_id", "=", line.product_id.id),
+        ("location_id", "in", loc_ids),
+        ("quantity", ">", 0),
+    ]
+    if line.lot_id:
+        domain.append(("lot_id", "=", line.lot_id.id))
+    free_by_key = {}
+    for quant in Quant.search(domain):
+        key = (quant.location_id.id, quant.lot_id.id or False)
+        free_by_key.setdefault(key, 0.0)
+        free_by_key[key] += quant.quantity - quant.reserved_quantity
+    need = line.product_uom_qty
+    plan = []
+    for key in sorted(free_by_key):
+        if need <= 0:
+            break
+        avail = line.product_id.uom_id._compute_quantity(
+            free_by_key[key], line.uom_id
+        )
+        if avail <= 0:
+            continue
+        take = min(avail, need)
+        plan.append((key[0], key[1], take))
+        need -= take
+    if round(need, 6) > 0:
+        taken = line.product_uom_qty - need
+        raise UserError(
+            _(
+                "Only %(avail)s available for %(product)s in %(loc)s.",
+                avail=taken,
+                product=line.product_id.display_name,
+                loc=job.ncr_id.warehouse_id.lot_stock_id.display_name,
+            )
+        )
+    return plan
 
 
 class NcrRework(models.Model):
@@ -936,13 +1043,19 @@ class NcrRework(models.Model):
     def _check_consumption_stock(self):
         """Verify every consumed part is available in its source.
 
-        Zero-quantity rows need no stock and are skipped.
+        Zero-quantity rows need no stock and are skipped. A picked
+        source is checked at that shelf; without one, the NCR
+        warehouse stock (and its child locations) must cover the
+        quantity in total.
 
         :raises UserError: listing the first short part.
         """
         quant_model = self.env["stock.quant"]
         for line in self.consumption_ids:
             if not line.product_uom_qty:
+                continue
+            if not line.source_location_id:
+                plan_auto_consumption(self.env, line.job_id, line)
                 continue
             domain = [
                 ("product_id", "=", line.product_id.id),
@@ -1111,7 +1224,9 @@ class NcrReworkLine(models.Model):
         string="Source Location",
         comodel_name="stock.location",
         required=False,
-        help="Stock is taken from here into production.",
+        help="Where the stock is taken from; empty means automatic: "
+        "at finish the quantity is taken from the NCR warehouse stock "
+        "(and its child locations).",
     )
     move_id = fields.Many2one(
         string="Consumption Move",
@@ -1202,23 +1317,30 @@ class NcrReworkLine(models.Model):
         """List free-stock lots for the consumed component.
 
         Only lots with free stock (on-hand minus reserved) at the
-        source location are offered; before the source is picked,
-        every company location counts. The current lot is kept only
-        when the user can still read it (cross-company lots drop out
-        instead of crashing the form). The sudo-found ids are filtered
-        through a user-scope search that never raises. The field must
-        stay in the view arch (even invisible): the web client only
+        source location are offered when a source is picked; without
+        one, the NCR warehouse Stock subtree counts (the automatic
+        consumption root). The current lot is kept only when the user
+        can still read it (cross-company lots drop out instead of
+        crashing the form). The sudo-found ids are filtered through
+        a user-scope search that never raises. The field must stay
+        in the view arch (even invisible): the web client only
         computes fields present in the arch spec, otherwise the
         dropdown sees an empty list.
 
         :return: None (writes computed fields).
         """
         for line in self:
+            root = False
+            if not line.source_location_id:
+                warehouse = line.job_id.ncr_id.warehouse_id
+                if warehouse and warehouse.exists():
+                    root = warehouse.lot_stock_id
             sudo_ids = free_lot_ids(
                 self.env,
                 line.product_id,
                 line.company_id,
                 line.source_location_id,
+                root,
             )
             visible_ids = user_visible_lot_ids(
                 self.env, sudo_ids, line.lot_id
@@ -1448,13 +1570,8 @@ class NcrReworkLine(models.Model):
                     )
                 )
             return
-        if not self.source_location_id:
-            raise UserError(
-                _(
-                    "Set the source location of every consumed part of %s.",
-                    self.job_id.name,
-                )
-            )
+        # No source means automatic: at finish the quantity is taken
+        # from the NCR warehouse stock (and its child locations).
         if self.removed_product_id:
             if not self.removed_mode:
                 raise UserError(
@@ -1485,10 +1602,13 @@ class NcrReworkLine(models.Model):
     def _execute(self):
         """Create and complete the consumption move (stock to production).
 
-        Zero-quantity rows execute nothing and return False. If the
-        line carries a removed part with a follow-up NCR decision,
-        the child NCR is opened as well (stock-free, tracked inside
-        the parent unit).
+        Zero-quantity rows execute nothing and return False. A picked
+        source moves from that shelf; without one, the quantity is
+        split automatically across the NCR warehouse stock (and its
+        child locations), one move line per location. If the line
+        carries a removed part with a follow-up NCR decision, the
+        child NCR is opened as well (stock-free, tracked inside the
+        parent unit).
 
         :return: executed stock.move (the existing one when already
             done, False for zero-quantity rows).
@@ -1499,6 +1619,18 @@ class NcrReworkLine(models.Model):
         if self.move_id.exists() and self.move_id.state == "done":
             return self.move_id
         dest = self.job_id._production_location()
+        if self.source_location_id:
+            allocations = [
+                (
+                    self.source_location_id.id,
+                    self.lot_id.id or False,
+                    self.product_uom_qty,
+                )
+            ]
+        else:
+            allocations = plan_auto_consumption(
+                self.env, self.job_id, self
+            )
         move = self.env["stock.move"].create(
             {
                 "product_id": self.product_id.id,
@@ -1508,7 +1640,7 @@ class NcrReworkLine(models.Model):
                 # Same guard as NCR segregation moves: never inherit a
                 # default_picking_id from the caller context.
                 "picking_id": False,
-                "location_id": self.source_location_id.id,
+                "location_id": allocations[0][0],
                 "location_dest_id": dest.id,
                 "company_id": self.company_id.id,
                 "origin": self.job_id.name,
@@ -1520,12 +1652,13 @@ class NcrReworkLine(models.Model):
                         {
                             "product_id": self.product_id.id,
                             "product_uom_id": self.uom_id.id,
-                            "quantity": self.product_uom_qty,
-                            "location_id": self.source_location_id.id,
+                            "quantity": qty,
+                            "location_id": loc_id,
                             "location_dest_id": dest.id,
-                            "lot_id": self.lot_id.id or False,
+                            "lot_id": lot_id,
                         },
                     )
+                    for loc_id, lot_id, qty in allocations
                 ],
             }
         )
