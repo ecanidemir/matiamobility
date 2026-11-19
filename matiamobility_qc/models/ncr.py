@@ -269,6 +269,14 @@ class Ncr(models.Model):
         help="Next action, who does it, and in which tab. "
         "View aid only; never stored.",
     )
+    x_next_step_actors = fields.Char(
+        string="Can be done by",
+        compute="_compute_x_next_step",
+        store=False,
+        readonly=True,
+        help="Names of the users who can do the current step. "
+        "View aid only; never stored.",
+    )
     execution_status = fields.Selection(
         string="Execution Status",
         selection=[
@@ -1069,90 +1077,167 @@ class Ncr(models.Model):
                 continue
             rec.execution_status = "in_execution"
 
+    @api.model
+    def _x_next_step_group_names(self, xml_id, exclude_ids=frozenset()):
+        """Comma-joined display names of a group's active users (sudo read).
+
+        System administrators (``base.group_system``) are always excluded
+        via ``exclude_ids``: the banner shows the responsible people,
+        never ``Administrator``. Sorted alphabetically; group membership
+        is read live on every compute (staleness between reads is
+        acceptable for a view aid).
+
+        :param xml_id: group external id.
+        :param exclude_ids: user ids to exclude (e.g. admins).
+        :return: names joined with ", ", empty when the group is missing.
+        """
+        try:
+            group = self.env.ref(xml_id)
+        except ValueError:
+            return ""
+        users = group.sudo().users.filtered(
+            lambda user: user.active and user.id not in exclude_ids
+        )
+        return ", ".join(sorted(users.mapped("display_name")))
+
     @api.depends(
         "state",
         "decision",
         "track_stock",
+        "reporter_id",
+        "reporter_id.active",
         "rework_verdict",
         "rework_verification",
         "rework_verified_by",
         "rework_verify_date",
         "rework_job_ids",
         "rework_job_ids.state",
+        "rework_job_ids.operator_id",
+        "rework_job_ids.operator_id.active",
         "execution_status",
         "child_ids",
         "child_ids.state",
     )
     def _compute_x_next_step(self):
-        """Derive the single next-step hint (visibility only).
+        """Derive the single next-step hint plus who can do it (visibility only).
 
         Same resolver drives the banner and the header buttons: Close
         shows only on ``ready_close`` (verification complete with a
         pass or conditional verdict, or the other decisions executed),
         while Next Round and New Decision show only on ``rework_fail``.
-        No state, transition, or gate changes; server guards stay
-        authoritative.
+        Actor names are read live (reporter, job operators, group
+        members via sudo, active users only, system administrators
+        excluded); an empty actor set falls back to the step's
+        translated role label. No state, transition, or gate changes;
+        server guards stay authoritative.
 
-        :return: None (writes computed field).
+        :return: None (writes computed fields).
         """
+        try:
+            admin_ids = set(
+                self.env.ref("base.group_system").sudo().users.ids
+            )
+        except ValueError:
+            admin_ids = set()
+        managers = self._x_next_step_group_names(
+            "matiamobility_qc.group_ncr_manager", admin_ids
+        )
+        warehouse = self._x_next_step_group_names(
+            "stock.group_stock_manager", admin_ids
+        )
+        if len(warehouse.split(", ")) > 15:
+            # Meaninglessly large: fall back to managers; the step label
+            # already says the work happens in Inventory.
+            warehouse = managers
+        labels = dict(
+            self._fields["x_next_step"]._description_selection(self.env)
+        )
         for rec in self:
             if rec.state == "draft":
-                rec.x_next_step = "draft_submit"
-                continue
-            if rec.state == "submitted":
-                rec.x_next_step = "submitted_decide"
-                continue
-            if rec.state != "decided" or not rec.decision:
-                rec.x_next_step = False
-                continue
-            if rec.decision == "rework":
+                key = "draft_submit"
+            elif rec.state == "submitted":
+                key = "submitted_decide"
+            elif rec.state != "decided" or not rec.decision:
+                key = False
+            elif rec.decision == "rework":
                 if rec.rework_verdict == "fail":
-                    rec.x_next_step = "rework_fail"
-                    continue
-                jobs_open = any(
-                    job.state in ("open", "in_progress")
-                    for job in rec.rework_job_ids
-                )
-                verification_done = (
-                    not self._is_empty_text(rec.rework_verification)
-                    and bool(rec.rework_verified_by)
-                    and bool(rec.rework_verify_date)
-                )
-                if (
-                    rec.rework_verdict in ("pass", "conditional")
-                    and verification_done
-                    and not jobs_open
-                ):
-                    rec.x_next_step = "ready_close"
-                    continue
-                if jobs_open or not rec.rework_job_ids:
-                    rec.x_next_step = "rework_jobs"
-                    continue
-                rec.x_next_step = "rework_verify"
-                continue
-            if rec.decision == "split":
+                    key = "rework_fail"
+                else:
+                    jobs_open = any(
+                        job.state in ("open", "in_progress")
+                        for job in rec.rework_job_ids
+                    )
+                    verification_done = (
+                        not self._is_empty_text(rec.rework_verification)
+                        and bool(rec.rework_verified_by)
+                        and bool(rec.rework_verify_date)
+                    )
+                    if (
+                        rec.rework_verdict in ("pass", "conditional")
+                        and verification_done
+                        and not jobs_open
+                    ):
+                        key = "ready_close"
+                    elif jobs_open or not rec.rework_job_ids:
+                        key = "rework_jobs"
+                    else:
+                        key = "rework_verify"
+            elif rec.decision == "split":
                 if rec.execution_status == "children_closed" or (
                     rec.child_ids
                     and all(
                         child.state == "closed" for child in rec.child_ids
                     )
                 ):
-                    rec.x_next_step = "ready_close"
+                    key = "ready_close"
                 else:
-                    rec.x_next_step = "children_pending"
-                continue
-            if not rec.track_stock:
-                rec.x_next_step = "ready_close"
-                continue
-            if rec.execution_status in (
+                    key = "children_pending"
+            elif not rec.track_stock:
+                key = "ready_close"
+            elif rec.execution_status in (
                 "transferred",
                 "returned",
                 "scrapped",
                 "ready_to_close",
             ):
-                rec.x_next_step = "ready_close"
+                key = "ready_close"
+            else:
+                key = "exec_pending"
+            rec.x_next_step = key
+            if not key:
+                rec.x_next_step_actors = ""
                 continue
-            rec.x_next_step = "exec_pending"
+            role = (labels.get(key) or "").split(":")[0].strip()
+            if key == "draft_submit":
+                reporter = rec.reporter_id
+                if (
+                    reporter
+                    and reporter.active
+                    and reporter.id not in admin_ids
+                    and reporter.display_name
+                ):
+                    rec.x_next_step_actors = reporter.display_name
+                else:
+                    rec.x_next_step_actors = managers or role
+            elif key == "rework_jobs":
+                operators = (
+                    rec.rework_job_ids.filtered(
+                        lambda job: job.state in ("open", "in_progress")
+                        and job.operator_id
+                    )
+                    .mapped("operator_id")
+                    .filtered(
+                        lambda user: user.active
+                        and user.id not in admin_ids
+                    )
+                )
+                rec.x_next_step_actors = ", ".join(
+                    sorted(set(operators.mapped("display_name")))
+                ) or managers or role
+            elif key == "exec_pending":
+                rec.x_next_step_actors = warehouse or role
+            else:
+                rec.x_next_step_actors = managers or role
 
     @api.depends("line_ids")
     def _compute_x_document_lines(self):

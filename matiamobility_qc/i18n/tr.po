@@ -5652,6 +5652,17 @@ msgid "Next action, who does it, and in which tab. View aid only; never stored."
 msgstr "Sonraki işlem, kim yapar ve hangi sekmede. Yalnızca görünüm desteği; saklanmaz."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_next_step_actors
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Can be done by"
+msgstr "Yapabilir"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_next_step_actors
+msgid "Names of the users who can do the current step. View aid only; never stored."
+msgstr "Geçerli adımı yapabilecek kullanıcıların adları. Yalnızca görünüm desteği; saklanmaz."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__draft_submit
 msgid "Reporter: Submit for review (Description & Evidence)"
 msgstr "Raporlayan: İncelemeye gönder (Tanım & Kanıt)"
