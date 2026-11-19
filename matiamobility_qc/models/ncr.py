@@ -4540,6 +4540,14 @@ class Ncr(models.Model):
                 if vendor_return
                 else (line.origin_location_id or self.source_location_id)
             )
+            # No done quantity is prefilled on purpose: core
+            # ``_autoconfirm_picking`` confirms any draft move with a
+            # quantity, which would reserve NCR stock the moment the
+            # decision is recorded. The warehouse sets the actual
+            # quantities when it validates the transfer in Inventory.
+            # For rework the repaired lot is also left open: the lot
+            # rotation at job finish renames it, so a pinned old lot
+            # could never be fulfilled at closing.
             move_vals = {
                 "product_id": line.product_id.id,
                 "product_uom_qty": line.product_uom_qty,
@@ -4555,10 +4563,14 @@ class Ncr(models.Model):
                         {
                             "product_id": line.product_id.id,
                             "product_uom_id": line.uom_id.id,
-                            "quantity": line.product_uom_qty,
+                            "quantity": 0.0,
                             "location_id": self.ncr_location_id.id,
                             "location_dest_id": line_dest.id,
-                            "lot_id": line.lot_id.id or False,
+                            "lot_id": (
+                                False
+                                if self.decision == "rework"
+                                else line.lot_id.id or False
+                            ),
                         },
                     )
                 ],
