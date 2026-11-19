@@ -437,3 +437,124 @@ msgstr "Seçilenlerin Rezervini Kaldır"
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_putaway_check_wizard_form
 msgid "Unreserve blocking reservations for the selected lines? Reserved stock of other documents will be freed."
 msgstr "Seçili satırların bloke eden rezervasyonları çözülsün mü? Diğer belgelerin rezerve stoğu serbest kalır."
+
+#. module: matiamobility_inventory
+#: model:ir.model,name:matiamobility_inventory.model_matiamobility_lot_genealogy
+msgid "Lot Genealogy (Odoo 15 Archive)"
+msgstr "Lot Soyağacı (Odoo 15 Arşivi)"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_lot_genealogy__finished_lot_id
+msgid "Lot/Serial"
+msgstr "Lot/Seri"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_lot_genealogy__kind
+msgid "Kind"
+msgstr "Tür"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_lot_genealogy__kind__manufactured
+msgid "Manufactured"
+msgstr "Üretim"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields.selection,name:matiamobility_inventory.selection__matiamobility_lot_genealogy__kind__receipt
+msgid "Receipt"
+msgstr "Mal Girişi"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_lot_genealogy__component_product_id
+msgid "Component"
+msgstr "Bileşen"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_lot_genealogy__component_lot_id
+msgid "Component Lot/Serial"
+msgstr "Bileşen Lot/Seri"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_lot_genealogy__product_uom_id
+msgid "Unit"
+msgstr "Birim"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_lot_genealogy__partner_id
+msgid "Supplier"
+msgstr "Tedarikçi"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_lot_genealogy__source_ref_15
+msgid "Source (Odoo 15)"
+msgstr "Kaynak (Odoo 15)"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_lot_genealogy__source_date_15
+msgid "Source Date"
+msgstr "Kaynak Tarih"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_stock_lot__genealogy_line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_production_lot_form_genealogy
+msgid "Odoo 15 Genealogy"
+msgstr "Odoo 15 Soyağacı"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__finished_lot_id
+msgid "The Odoo 15 lot whose history this line describes."
+msgstr "Geçmişi bu satırda anlatılan Odoo 15 lotu."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__kind
+msgid "Manufactured: component consumed by the 15 MO. Receipt: supplier delivery of a purchased lot."
+msgstr "Üretim: 15 üretim emrinin tükettiği bileşen. Mal Girişi: satın alınan lotun tedarikçi teslimatı."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__component_product_id
+msgid "Consumed product (manufactured lines only)."
+msgstr "Tüketilen ürün (yalnızca üretim satırları)."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__component_lot_id
+msgid "Lot of the consumed component, when tracked."
+msgstr "Tüketilen bileşenin lotu, takipli ise."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__quantity
+msgid "Consumed (manufactured) or received (receipt) quantity."
+msgstr "Tüketilen (üretim) veya teslim alınan (giriş) miktar."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__product_uom_id
+msgid "Unit of the quantity, when the 15 unit mapped to 19."
+msgstr "Miktarın birimi, 15 birimi 19'a eşleştiyse."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__source_ref_15
+msgid "15 document, e.g. 15:WHUS/MO/23-00023 or 15:WHUS/IN/24-00112."
+msgstr "15 belgesi, örn. 15:WHUS/MO/23-00023 veya 15:WHUS/IN/24-00112."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__source_date_15
+msgid "Date of the 15 manufacturing order or receipt."
+msgstr "15 üretim emri veya girişinin tarihi."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__partner_id
+msgid "Supplier of a receipt line (manufactured lines leave empty)."
+msgstr "Giriş satırının tedarikçisi (üretim satırları boş bırakır)."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_lot_genealogy__company_id
+msgid "Company of the finished lot (record-rule scope)."
+msgstr "Bitmiş lotun şirketi (kayıt kuralı kapsamı)."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_stock_lot__genealogy_line_ids
+msgid "What the Odoo 15 manufacturing order consumed for this lot, or which supplier delivery brought it in (archive, read-only)."
+msgstr "Bu lot için Odoo 15 üretim emrinin tükettikleri veya lotu getiren tedarikçi teslimatı (arşiv, salt okunur)."
+
+#. module: matiamobility_inventory
+#: code:addons/matiamobility_inventory/models/stock_lot_genealogy.py:0
+msgid "Manufactured genealogy on %(lot)s needs a component product."
+msgstr "%(lot)s üzerindeki üretim soyağacı için bileşen ürün gerekli."

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lot genealogy is archive data: users see their companies' lines,
+         managers see everything (their user-rule would otherwise restrict
+         them through implied_ids). -->
+    <record id="rule_lot_genealogy_company_user" model="ir.rule">
+        <field name="name">Lot genealogy: own companies</field>
+        <field name="model_id" ref="model_matiamobility_lot_genealogy"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[Command.link(ref('stock.group_stock_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_lot_genealogy_manager_all" model="ir.rule">
+        <field name="name">Lot genealogy: managers see all</field>
+        <field name="model_id" ref="model_matiamobility_lot_genealogy"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('stock.group_stock_manager'))]"/>
+    </record>
+</odoo>

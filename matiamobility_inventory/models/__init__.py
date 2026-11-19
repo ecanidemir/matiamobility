@@ -2,6 +2,8 @@
 single-language product fields."""
 
 from . import stock_move
+from . import stock_lot
+from . import stock_lot_genealogy
 from . import stock_picking
 from . import stock_putaway_rule
 from . import putaway_check_wizard
