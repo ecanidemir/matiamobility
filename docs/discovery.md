@@ -278,6 +278,15 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - ACIK: debug sirasinda acilan 2 cop satir (id 27925/27926, lot 3141'de yanlis `15:WHUS/OUT/26-00049` giris satirlari) — modelde unlink YOK (tasarim), silme superuser/shell ister (ayri onayli). Stok hareketi YOK (arsiv modeli), 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: 2 satirin shell ile silinmesi (onay) -> prod Apps Upgrade + prod import (ayri onay). Testler `--test-tags /matiamobility_inventory` hala ayrica kosulabilir.
 
+## Staging import tamamlandi - dogru haritalarla (2026-11-19, 27.904/27.904, 0 fail)
+
+- Kok neden (iki harita da bayatti): `m2_lot_staging.log` (15->19 lot) ve `m2_import_staging.log` (15->19 sablon) eski DB halinden kalma; 5/5 ornekte yanlis eslesme (orn. 15 lot 6018/25K22B01 -> 19 lot 3038/'244604'; 15 M1H2RN02 sablonu -> 19 N1CHRN10 sablonu). 15 MO verisi saglamdi (satir-hareket birebir, miktarlar gercekci); kullanicinin "cogunlugu yanlis" gozlemi harita artefaktiydi.
+- Duzeltme (m6): lot eslesmesi (ad, urun-kodu, sirket) uclusu — olcum 3946/3951 birebir, 0 cakisma; urun eslesmesi `default_code` — olcum 992/993 birebir (tek eksik M2WHAN02). Pilot 25K22B01'de 135/135 satir 15 dokumuyle capraz dogrulandi (kod+lot+miktar). View'dan kind/supplier sutunlari kaldirildi (istek uzerine, 2.7).
+- Kosu: once 27.906 satir silindi (psql, onayli) + resume log sifirlandi; kesinti sonrasi uzlasma (DB sayim - log = 217 tampon kaybi, `RECOVERED` damgasi) + her yazimda flush eklendi. Final: payload 27.904, ok 27.904 fail 0. Dagilim: uretim ~25.5k + giris ~2.4k; TR 7762 + US 20142.
+- Teyitler: 25K22B01 (3553) 134 dogru bilesen (M1H2RN02/03/04, motor, kablo...); 23H01B01 (2424) 136 satir; 3038 ('244604' User Panel lotu) User Panel bilesenleri (UP PCB, Joystick, Keypad...) — uc ayri urun/serde dogru dagilim.
+- Ders: eski DB'den kalan `scratch/*.log` haritalara guvenme; ad/kod-uclu eslesme + olcum sart. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: prod Apps Upgrade (manuel) + prod import `--prod --write` (ayri onay; m6 prod yolu ayni uclu-mantiga cevrildi).
+
 ## NCR is akisi semasi (2026-11-19, belge)
 
 - Is (kullanici, onayli): butona basinca ne oldugunu gosteren akis semasi istendi. `docs/ncr_workflow.md` + `docs/ncr_flow.png` (kaynak `docs/ncr_flow.dot`, Graphviz) eklendi: durumlar, 7 buton tablosu, karara gore belge/kapanis sarti, 5 tasarim notu. Kod degisikligi YOK (bump yok), sadece belge.
