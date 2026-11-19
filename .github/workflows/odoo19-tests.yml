@@ -124,11 +124,10 @@ jobs:
             --without-demo --stop-after-init --log-level=test
 
   lint-report:
-    # OCA kalite kontrolleri: BASLANGICTA BLOKLAMAZ, rapor uretir.
-    # Borc temizlendikce continue-on-error kaldirilir.
+    # OCA kalite kontrolleri: BLOKLAYICI. Yerel CRLF sahte pozitifleri (xml-header)
+    # Linux'ta olusmaz; bilinen borc kapatildi (data-node, po duplicate).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    continue-on-error: true
 
     steps:
       - uses: actions/checkout@v5
@@ -144,11 +143,11 @@ jobs:
 
       - name: OCA module checks
         run: |
-          oca-checks-odoo-module --no-exit --no-verbose matiamobility_* 2>&1 | tee oca-module.txt || true
+          oca-checks-odoo-module --no-exit --no-verbose matiamobility_* 2>&1 | tee oca-module.txt
 
       - name: OCA po checks
         run: |
-          oca-checks-po --no-exit --no-verbose matiamobility_*/i18n/*.po 2>&1 | tee oca-po.txt || true
+          oca-checks-po --no-exit --no-verbose matiamobility_*/i18n/*.po 2>&1 | tee oca-po.txt
 
       - name: pylint-odoo (selected Odoo 19 checks)
         run: |
