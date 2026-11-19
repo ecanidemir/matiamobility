@@ -311,3 +311,10 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - PR #33 CI yesil -> main merge + push -> staging otomatik `-u` (inventory 2.8 `installed`, CloudPepper `list_installed_modules` ile teyitli).
 - Canli test (staging XML-RPC): ayni ad+urun TR sirketiyle acildi -> id 4048, sirket bos (zorla paylasimli); US sirketiyle tekrar acildi -> AYNI id 4048 (kopya yok). Test lotu psql ile silindi (0 referans teyitli). `261103` tek kayit olarak duruyor.
 - Kalan: prod sirasi — Apps Upgrade (manuel) + prod import `--prod --write` + prod merge SQL + guard upgrade `-u` (hepsi ayri onayli).
+
+## Tum lotlar paylasimli yapildi (2026-11-19, staging TAMAM)
+
+- Gozlem (kullanici, ekran goruntulu): birlestirme sonrasi tekil lotlar hala sirketli gorunuyordu (orn. TEKRMD02 seri listesindeki TR/US ibareleri). Guard yalniz YENI lotlari sirketsiz aciyordu; mevcut tekiller sirketli kalmisti.
+- Olcu: toplam 2945 lot; 1118 paylasimli, 1827 sirketli, cift grup 0 (hepsi (ad, urun) tekil -> toplu sirketsizlestirme guvenli).
+- Islem (onayli, tek psql transaction): `UPDATE stock_lot SET company_id = NULL WHERE company_id IS NOT NULL` -> 1826 satir (1'i araya giren guard-uretiminden zaten sirketsizdi), sonuc: 2945/2945 paylasimli, 0 cift. Ornek: 261103 (3614), 25K22B01 (3553), 23D03BA1 (2242) tek kayit + sirketsiz.
+- Not: soyağacı satirlarinin kendi `company_id`'si durur (kural kapsami; tarihce sirket-bazli gorunur). `_compute_company_id` urune sirket verilirse lotu tekrar sirketleyebilir — o durumda guard yeni olusumu engeller (mevcut kayit paylasima acilir).
