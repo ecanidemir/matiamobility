@@ -40,7 +40,7 @@
                         Splitting divides the batches into child NCRs. Save stores the decision here, then Submit Decision opens the split wizard — quantities are entered there, not here.
                     </div>
                 </group>
-                <group string="Past Repair Rounds">
+                <group string="Past Repair Rounds" invisible="not rework_job_ids">
                     <field name="rework_verdict"/>
                     <field name="rework_job_ids" readonly="1" nolabel="1">
                         <list string="Repair Jobs" create="0" delete="0" edit="0">
@@ -50,9 +50,6 @@
                             <field name="work_note"/>
                         </list>
                     </field>
-                    <div class="alert alert-secondary" role="alert" invisible="rework_job_ids">
-                        No repair jobs yet — normal for the initial decision.
-                    </div>
                 </group>
                 <footer>
                     <button name="action_save_decision" string="Save" type="object" class="btn-secondary"/>

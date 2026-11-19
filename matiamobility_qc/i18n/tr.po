@@ -5637,28 +5637,28 @@ msgstr "Kritik Olmayan"
 
 #. module: matiamobility_qc
 #: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_10_label_quarantine
-msgid "10 - Labelling and Quarantine (affected parts only)"
-msgstr "10 - Etiketleme ve Karantina (yalnız etkilenen parçalar)"
+msgid "Labelling and Quarantine"
+msgstr "Etiketleme ve Karantina"
 
 #. module: matiamobility_qc
 #: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_20_segregate
-msgid "20 - Segregation to NCR Location"
-msgstr "20 - NCR Alanına Ayırma"
+msgid "Segregation to NCR Location"
+msgstr "NCR Alanına Ayırma"
 
 #. module: matiamobility_qc
 #: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_30_hold
-msgid "30 - Shipment and Use Hold"
-msgstr "30 - Sevkiyat ve Kullanım Durdurma"
+msgid "Shipment and Use Hold"
+msgstr "Sevkiyat ve Kullanım Durdurma"
 
 #. module: matiamobility_qc
 #: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_40_vendor_return
-msgid "40 - Vendor Return Initiation"
-msgstr "40 - Tedarikçi İadesi Başlatma"
+msgid "Vendor Return Initiation"
+msgstr "Tedarikçi İadesi Başlatma"
 
 #. module: matiamobility_qc
 #: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_50_sorting
-msgid "50 - Sorting and 100% Inspection"
-msgstr "50 - Ayıklama ve %100 Muayene"
+msgid "Sorting and 100% Inspection"
+msgstr "Ayıklama ve %100 Muayene"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
