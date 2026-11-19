@@ -197,3 +197,12 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Duzeltme (matiamobility_qc 19.0.1.3.149 -> 1.3.150, SADECE 3 dosya): ncr_create_wizard_views.xml bilgi bandi kosulu source_type != 'production' or line_ids -> source_type != 'production' (uretim kaynaginda kosulsuz gorunur; transfer/manuel girisde metin MO'ya ozgu oldugu icin gizli kalir). ncr_create_wizard.py docstring'i guncellendi. Yeni metin YOK -> tr.po degismedi (iki msgid de EN+TR mevcut).
 - Kapi: lint_i18n --strict 0 hata 0 uyari (8 modul), py_compile OK, XML parse OK. Stored alan YOK (pencere riski yok) ama view arch DB'de oldugu icin -u matiamobility_qc SART.
 - Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+
+## Tamir isinde BOM listesi bos: prefill oncesi acilmis isler (2026-11-19, staging backfill - Upgrade GEREKMEZ)
+
+- Ariza (kullanici, onayli): WHUS/NCR/26-00029-R1 ve WHUS/NCR/26-00054-R1 tamir islerinde Manufacturing BOM adi gorunuyor ama Consumed Parts satirlari yoktu. Prodda kayit yok (staging test-matia isi).
+- Kok neden (kod + olcum): tuketim satirlari karar aninda BOM snapshot prefill ile dogar (1.3.146, 2026-11-19). Bu isler 11-17/18de, prefillden ONCE acilmis -> 0 satirla dogmus. Liste create=0 + refill dugmesi yok -> eski isler takili kalir (yeni NCRlarda sorun yok).
+- Olcum (staging, salt-okunur psql): job 3/4/8de 0 satir; BOM 421 (urun 266, 9 satir) + BOM 121 (urun 978, 5 satir) company 1de, isler company 2de -> fallback ile bom_name gorunuyordu (tasarim). 4. bos is WHTR/NCR/26-00038-2-R1de urun 835in HIC BOMu yok -> liste gizliligi tasarim geregi (BOMsuz tamir = malzemesiz).
+- Duzeltme (staging shell, trusted ncr_migration+su, onayli): 3 ise 0 miktar satirlar eklendi (9+9+5; stok hareketi YOK, sadece liste dolar). Tuzak: trusted modda _fill_from_bom_line atlanir -> product_id/uom_id explicit yazildi (ilk deneme NotNullViolation verdi, errors-loga islendi).
+- Kapi: view/kod/registry degisikligi YOK -> -u GEREKMEZ; stored alan YOK. 15e yazma YOK, proda DOKUNULMADI.
+- Ders: snapshot-prefill getiren her ozellik eski kayitlara backfill gerektirir; liste create=0 ise refill yolu da planlanmali.
