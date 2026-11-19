@@ -28,6 +28,16 @@ komut adi bekleme; `modul-gelistirme` skill'ini yukle ve uygula:
 - Kapilar: `python scripts/lint_i18n.py --strict`, `python scripts/check_manifest_bump.py` (schema degisikliginde),
   ilgili testler. Deploy: `git push main` -> webhook staging+prod'a otomatik pull; staging auto-upgrade ACIK (bump'li moduller otomatik `-u`), prod auto-upgrade KAPALI (modul upgrade'i Apps'ten manuel).
 
+## Is bitisi raporu (KISA, sabit format)
+
+Is bitince deploy talimati YAZMA; tek cumle yeter. Su sablonlardan birini kullan:
+
+- Schema/data degisti: `Manifest 19.0.1.2.65 -> 19.0.1.2.66, commit + push edildi. Staging otomatik upgrade olur; prod'da Apps > <modul> > Upgrade.`
+- Sadece kod/view: `Kod degisikligi (schema yok), commit + push edildi. Prod'da modul upgrade gerekmez.`
+- Push edilmedi: `Push edilmedi: <tek cumle neden>.`
+
+Yasak: "panel Update now", `odoo-bin -u ...` komutu, uzun deploy anlatimi, adim listesi. Kullanici sadece "push edildi mi, bump var mi" bilgisini ister.
+
 ## Critical Workflow
 
 - **Infra-as-code:** tüm temel ayar `matiamobility_base` modülünde, `noupdate="0"`.

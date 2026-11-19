@@ -44,10 +44,9 @@ Kullanici komut adi vermez. Istegi okundugunda **hangi yola girilecegine sen kar
 
 - Degisiklikten sonra `docs/discovery.md` sonuna kalici bulgu ekle (overwrite yok).
 - Commit'ten once: i18n 0 hata, manifest bump (gerekiyorsa), testler yesil.
-- Deploy: `git push main` -> CloudPepper webhook staging+prod'a otomatik pull yapar. Staging'de
-  "Auto upgrade module(s) on update" ACIK: manifest `version` bump'i olan modul otomatik upgrade edilir.
-  Prod'da auto-upgrade KAPALI: kod gelir, modul upgrade'i manuel (Apps -> Upgrade). Panelde
-  "Update now" tetiklemek gerekmez; bump yoksa staging `-u` calismaz.
+- Hand-off (son mesaj) TEK cumle: `Manifest X -> Y, commit + push edildi. Staging otomatik upgrade olur; prod'da Apps > <modul> > Upgrade.`
+  Schema degismediyse: `Kod degisikligi (schema yok), push edildi. Prod'da modul upgrade gerekmez.`
+  Push edilmediyse: `Push edilmedi: <neden>.` Uzun deploy anlatimi / "panel Update now" / `odoo-bin -u` komutu YAZMA.
   gerektigini hatirlat; canli write/servis restart icin onay iste.
 - Kullaniciya komut adi sorma veya "su komutu calistir" deme; adimlari sen yurut.
 

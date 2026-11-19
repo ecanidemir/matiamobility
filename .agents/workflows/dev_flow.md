@@ -51,6 +51,10 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her
 4. **Prod:** auto-upgrade **KAPALI** -> kod otomatik gelir, modul upgrade'i **manuel**: Odoo UI -> Apps -> ilgili modul -> Upgrade (veya `odoo-bin -u <modul>`).
 5. Log'lari izle: `ssh_cloudpepper` MCP ile `tail -f /var/odoo/matia.cloudpepper.site/logs/odoo-server.log`.
 
+**Hand-off (son mesaj):** uzun deploy anlatimi yazma, tek cumle:
+`Manifest 19.0.1.2.65 -> 19.0.1.2.66, commit + push edildi. Staging otomatik upgrade olur; prod'da Apps > <modul> > Upgrade.`
+Schema degismediyse: `Kod degisikligi (schema yok), push edildi. Prod'da modul upgrade gerekmez.`
+
 ## 6. Post-Deploy Dogrulama
 
 - Canlida etkilenen ozelligin calistigini teyit et (`odoo_19` MCP ile salt-okunur okuma).
