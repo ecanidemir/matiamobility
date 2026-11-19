@@ -1,6 +1,6 @@
 # Proje Kurallari (Project Rules) — matiamobility Odoo Hub
 
-Bu projede (Odoo 19 CE, CloudPepper, tek instance) calisirken asagidaki kurallara **kesinlikle** uymalisin.
+Bu projede (Odoo 19 CE, CloudPepper, iki instance: prod `matia.cloudpepper.site` + staging `test-matia.cloudpepper.site`, tek server) calisirken asagidaki kurallara **kesinlikle** uymalisin.
 
 ## 1. Kodlama Standartlari (Odoo Python + XML)
 
@@ -26,7 +26,8 @@ Bu projede (Odoo 19 CE, CloudPepper, tek instance) calisirken asagidaki kurallar
 - **Hassas Veriler**: API anahtarlari, sifreler, SSH key path'leri asla koda gommeyin. `.env` dosyasindan okuyun. `.env` `.gitignore`'da.
 - **Loglama**: Debug log'larinda `ODOO_PASSWORD`, API key, SSH key icerigi ASLA yazdirma.
 - **Yazma Onayi**: `ODOO_MCP_ENABLE_WRITES=1` kalici acik (kullanici karari) ama **her yazma islemi oncesi ayri onay** alinir. Veri silme, toplu update, canli write oncesi mutlaka sor.
-- **SSH Restart Onayi**: `systemctl restart odona-*.service` gibi yikici komutlardan once kullaniciya sor. Tercih: CloudPepper panelinden Restart / Update now.
+- **SSH Restart Onayi**: `systemctl restart odona-*.service` gibi yikici komutlardan once kullaniciya sor. Tercih: `cloudpepper` `restart_instance` (panel Restart ayni isi yapar; "Update now" DEME, GECERSIZ — deploy `git push main` -> webhook otomatik pull'dur).
+- **CloudPepper vs SSH ayrimi (ZORUNLU)**: Log kuyrugu / `odoo.conf` / server stats / backup / modul-deploy / audit icin ham `ssh_cloudpepper` DEGIL `cloudpepper` kullan (`tail_instance_log`, `find_log_errors`, `read_odoo_config`, `get_server_stats`, `list_managed_modules`, `get_audit_logs`). SSH yalnizca `cloudpepper`'in vermedigi ham komutlar icindir (`ps`, dosya sistemi, manuel `odoo-bin -u`, `psql`).
 
 ## 4. Module Yapisi ve Deployment
 

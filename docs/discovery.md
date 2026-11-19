@@ -299,3 +299,9 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Yontem: `scripts/merge_shared_lots.py` (dry-run 2482) + `scripts/merge_shared_lots.sql`: repoint (19 M2O + 4 M2M rel) -> sifir-kontrol (22 FK + 4 rel) -> sil -> sirketsizlestir. Sonuc: 1061 silindi, 1061 paylasildi, kalan cift 0, paylasimli lot 57 -> 1118. 261103 tek kayit (3614, sirketsiz, 35 satir).
 - Onleme (PR #33): `stock.lot.create` override + `write` guard + 3 test + i18n (bump 2.8). Cekirdek dayanagi: `_check_unique_lot` paylasimli+sirketli ikiliyi yasaklar, iki sirketliye izin verir.
 - Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+
+## CloudPepper vs SSH ayrimi netlesti + config guncellendi (2026-11-19, belge/config)
+
+- Tespit (kullanici sorusu + canli test): `cloudpepper` MCP aktif (`list_servers`: 1 `available` 199.247.4.124; `list_instances`: prod `matia` + staging `test-matia`, ikisi `started`). `ssh_cloudpepper` ham SSH (`exec`/`tmux_*`), `cloudpepper` platform API'si (46 arac: durum/log/git-modul/backup/postgres/odoo.conf/audit).
+- Degisiklik (SADECE 5 config/belge dosyasi, kod yok): `AGENTS.md` (MCP matrisi: `cloudpepper` ONCE, SSH yalnizca ham komut; "Update now" YASAK; iki instance yazildi), `.agents/rules.md` (tek instance -> iki instance; restart tercihi `restart_instance`; CloudPepper-vs-SSH zorunlu ayrim), `.agents/workflows/dev_flow.md` (log: ONCE `tail_instance_log`/`find_log_errors`), `docs/odoo19/INDEX.md` (MCP: iki instance + `cloudpepper` onceligi), `opencode.json` (cloudpepper + permission yorumlari guncellendi).
+- Kural: log/conf/stats/backup/modul-deploy/audit icin ham SSH DEGIL `cloudpepper`; SSH yalnizca `cloudpepper`'in vermedigi isler (`systemctl`, `ps`, dosya, manuel `odoo-bin -u`, `psql`). Server 19'a pinli; async islerde 2-3 dk poll; login linki yok (dashboard).

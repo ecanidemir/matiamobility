@@ -4,7 +4,7 @@ description: matiamobility Odoo Hub Gelistirme Akisi
 
 # Gelistirme Akisi — matiamobility Odoo Hub
 
-Bu workflow, `matiamobility` projesinde (Odoo 19 CE, tek instance) yapilacak her degisiklik icin izlenmesi gereken adimlari tanimlar.
+Bu workflow, `matiamobility` projesinde (Odoo 19 CE, iki instance: prod + staging, tek server) yapilacak her degisiklik icin izlenmesi gereken adimlari tanimlar.
 
 ## 1. Planlama
 
@@ -64,7 +64,7 @@ Test ~3-4 dk surer; beklemek sorun degil, cunku bekleme dalda olur, deploy
 5. CloudPepper webhook'lari **staging ve prod'a otomatik pull** yapar; panelde "Update now" tetiklemek GEREKMEZ.
 6. **Staging:** "Auto upgrade module(s) on update" **ACIK** -> bump'li moduller otomatik upgrade edilir.
 7. **Prod:** auto-upgrade **KAPALI** -> kod otomatik gelir, modul upgrade'i **manuel**: Odoo UI -> Apps -> ilgili modul -> Upgrade (veya `odoo-bin -u <modul>`).
-8. Log'lari izle: `ssh_cloudpepper` MCP ile `tail -f /var/odoo/matia.cloudpepper.site/logs/odoo-server.log`.
+8. Log'lari izle: ONCE `cloudpepper` `tail_instance_log` / `find_log_errors`; ham `ssh_cloudpepper` `tail -f .../odoo-server.log` sadece cloudpepper yetmezse.
 
 **Hand-off (son mesaj):** uzun deploy anlatimi yazma, tek cumle:
 `Manifest 19.0.1.2.65 -> 19.0.1.2.66, commit + push edildi. Staging otomatik upgrade olur; prod'da Apps > <modul> > Upgrade.`

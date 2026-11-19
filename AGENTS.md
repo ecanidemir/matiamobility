@@ -99,23 +99,25 @@ matrisini takip et:
     sadece CE'de bulunmayan modullere referans vermediginden eminsen kullan.
   - Framework API'leri (compute field, `_inherit`, `super()`, `store=True`,
     `compute_sudo`, `depends`) CE/EE arasinda aynidir.
-- **CloudPepper sunucu yonetimi** (log, service, ps, dosya) -> `ssh_cloudpepper`
-  - Service restart gibi yikici islemlerden ONCE kullaniciya sor (tercih: panelden Restart)
-- **Odoo DB sorgulama / veri okuma-yazma** (tek instance, canli) -> `odoo_19`
+- **CloudPepper sunucu yonetimi (HAM komut — sadece `cloudpepper`'in vermedigi isler)** -> `ssh_cloudpepper`
+  - `systemctl restart/stop`, `ps`, dosya sistemi, manuel `odoo-bin -u`, `psql`. Log kuyrugu / `odoo.conf` / server stats icin ONCE `cloudpepper` dene (`tail_instance_log`, `read_odoo_config`, `get_server_stats`).
+  - Service restart gibi yikici islemlerden ONCE kullaniciya sor (tercih: `cloudpepper` `restart_instance` — panel Restart ayni isi yapar; "Update now" DEME, GECERSIZ).
+- **Odoo DB sorgulama / veri okuma-yazma** (prod + staging, canli) -> `odoo_19`
   - Odoo 19 CE. EE-only modullere sorgu atma, sonuc bos doner.
   - Yazma izni kalici acik ama **her yazma oncesi ayri onay** (kullanici karari, F1'den tasinan).
   - `aggregate_records` `__count` measures Fault verir — dagilim icin `search_read` kullan.
-- **CloudPepper panel islemleri** (instance, backup, modul) -> `cloudpepper` (remote, OAuth)
+- **CloudPepper platform isleri (ONCE bunu dene)** -> `cloudpepper` (remote, OAuth)
+  - Durum: `list_instances`, `get_instance_status`, `get_server_stats`, `get_server_version`. Log: `tail_instance_log`, `find_log_errors`. Git modul: `list_managed_modules`, `list_git_branches`, `update_module_branch`, `set_module_auto_deploy`. Backup: `create/list/rename_backup` + schedule/provider. Postgres: `get_slow_queries`/`get_query_plan`, `get_index_health`. Diger: `read_odoo_config`, `get_audit_logs`, `check_domain`.
+  - Kurallar: server Odoo major'a pinli (19'a 19 — `create_instance` oncesi `get_server_version` ile eslesme kontrolu); async islerde 2-3 dk arayla poll (`provisioning` normaldir); login linki uretmez (dashboard `My CloudPepper -> Log in as`); yikici isler typed-name + cogu staging-only.
 - **Public GitHub'da Odoo ornegi arama** -> `gh_grep` (global/user-seviye)
   - Arama sorgusuna **"odoo community edition"** qualifier'i ekle.
 - **Python tip kontrolu** -> `pyright` (global/user-seviye)
-- **Ikinci instance acilirsa** (staging): argerobotik modeli uygulanir —
-  `odoo_prod` esdegeri (write=0) + permission deny kurallari eklenir.
+- **Iki instance var (tek server):** prod `matia.cloudpepper.site` + staging `test-matia.cloudpepper.site` (parent: prod). `odoo_19` MCP prod'a bagli iken staging'i MCP ile dogrulama YAPMA (worktree scriptleri staging env kullanir); gerekiyorsa argerobotik modeli (`odoo_prod` esdegeri + write-deny) uygulanir.
 
 ### Kullanim Kurallari
 
 1. **Birden fazla MCP ayni is icin uygunsa**, en dar kapsamli olani tercih et
-   (orn. dosya okuma icin `fs_modules`, raw SSH uzerinden `cat` degil).
+   (orn. dosya okuma icin `fs_modules`, raw SSH uzerinden `cat` degil; log/conf/stats/backup/modul-deploy icin ham SSH degil `cloudpepper`).
 2. **MCP baglanti hatasi teşhis prosedürü** (ASLA "sunucu kapali" diye
    varsayim yapma) — sirayla uygula:
    1. Hata mesajinin TAMAMINI oku. `WinError 10061` genelde MCP server'in
@@ -136,13 +138,14 @@ matrisini takip et:
 
 ## Environment & SSH
 
-- **Server:** 199.247.4.124 (fra), Debian 13. Site `matia.cloudpepper.site`,
+- **Server:** 199.247.4.124 (fra), Debian 13. Prod site `matia.cloudpepper.site`,
   servis `odona-matia.cloudpepper.site.service`, DB `matia.cloudpepper.site`.
+  Staging: `test-matia.cloudpepper.site` (parent: prod, ayni server).
 - **SSH Key:** repo `.ssh/id_ed25519` (Windows ACL kilitli tutulur).
   `scripts/connect_ssh.ps1` `.env`'deki SSH_* degerleriyle baglanir.
 - **Remote Odoo Topology (CloudPepper, native — NO Docker):**
   - Runtime: Odoo 19 CE, `systemd`. Venv `<site>/venv/bin/python3`, binary `src/odoo-bin`.
-  - Logs: `/var/odoo/matia.cloudpepper.site/logs/odoo-server.log`.
+  - Logs: ONCE `cloudpepper` `tail_instance_log` / `find_log_errors`; ham `tail -f <site>/logs/odoo-server.log` sadece cloudpepper yetmezse.
   - Common: `ps aux | grep odoo-bin`; `tail -f <site>/logs/odoo-server.log`.
   - Manager: `/usr/local/bin/cloudpepper-agent`. Deploy: `git push main` -> webhook otomatik pull (staging auto-upgrade ACIK, prod'da modul upgrade'i manuel).
 - **Credentials:** `.env` (git-ignored), sablon `.env.example`. Secret asla loglanmaz, koda gomulmez.

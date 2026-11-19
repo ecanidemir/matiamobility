@@ -19,10 +19,9 @@
     { "action": "shell", "resource": "*systemctl stop*", "effect": "ask" },
     { "action": "edit", "resource": "**/.env", "effect": "deny" },
     { "action": "read", "resource": "C:/work/40-resources/odoo19-core/**", "effect": "allow" }
-    // NOT: tek instance (matia.cloudpepper.site), ODOO_MCP_ENABLE_WRITES=1
-    // (kullanici karari: kalici acik, her yazma ayri onayli). Staging/prod
-    // ayrimi yok; ikinci instance acilirsa odoo_prod esdegeri + write-deny
-    // kurallari eklenecek (argerobotik modeli).
+    // NOT: iki instance (prod matia + staging test-matia, tek server), ODOO_MCP_ENABLE_WRITES=1
+    // (kullanici karari: kalici acik, her yazma ayri onayli). odoo_19 prod'a bagli;
+    // staging dogrulama worktree scriptleri ile (argerobotik modeli gerektirmez).
   ],
   // V2: `keep.tokens` + `buffer`. `prune` V2'de yok, `reserved` -> `buffer`.
   "compaction": {
@@ -85,6 +84,8 @@
       // PGMCP_DATABASES bilerek environment'da YOK ({env:...} JSON degeri
       // patlatir) — wrapper .env'den okur.
       "cloudpepper": {
+        // Platform API: instance/server durum, log, git modul, backup, postgres, odoo.conf, audit.
+        // Ham SSH degil ONCE bunu dene. Server 19'a pinli; async islerde 2-3 dk poll.
         "type": "remote",
         "url": "https://mcp.cloudpepper.io"
       },
