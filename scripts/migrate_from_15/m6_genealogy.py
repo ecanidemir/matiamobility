@@ -429,6 +429,26 @@ else:
     todo = [(k, v) for k, v in payloads if k not in done]
     print(f"resume: {len(done)} yazilmis, {len(todo)} kaldi", flush=True)
     log = open(f"scratch/m6_genealogy_{TARGET}.log", "a", encoding="utf-8")
+    if not ONLY15:
+        # uzlasma: kill/restart tampon kaybi yuzunden DB'de olup logda
+        # olmayan satirlar olabilir. Tek isparcasi sira garanti eder:
+        # islenmis ama loglanmamis satirlar todo'nun BASINDADIR.
+        have = m19.execute_kw(DB, i19, pwd, "matiamobility.lot.genealogy",
+                              "search_count", [[]])
+        gap = have - len(done)
+        if gap > 0:
+            print(f"uzlasma: DB'de {have}, logda {len(done)} -> "
+                  f"ilk {gap} todo satiri yazilmis sayiliyor", flush=True)
+            for k, _v in todo[:gap]:
+                log.write(f"{k} -> RECOVERED\n")
+                done.add(k)
+            log.flush()
+            todo = todo[gap:]
+            print(f"uzlasma sonrasi: {len(todo)} kaldi", flush=True)
+        elif gap < 0:
+            print(f"UYARI: DB'de {have} satir, logda {len(done)} kayit; "
+                  f"{-gap} satir eksik (silinmis olabilir), resume atlar!",
+                  flush=True)
     ok, fail = 0, []
     for n, (key, vals) in enumerate(todo, 1):
         try:
@@ -437,6 +457,7 @@ else:
             if isinstance(nid, list):
                 nid = nid[0]
             log.write(f"{key} -> {nid}\n")
+            log.flush()
             ok += 1
         except Exception as e:
             fail.append((key, str(e)[:150]))
