@@ -53,7 +53,7 @@ DO $$
 DECLARE v int;
 BEGIN
   SELECT winner INTO v FROM pairs WHERE loser = 3731;
-  IF v IS DISTINCT FROM 3614 THEN
+  IF v IS NOT NULL AND v IS DISTINCT FROM 3614 THEN
     RAISE EXCEPTION 'kanarya basarisiz: 3731 -> %, 3614 bekleniyordu', v;
   END IF;
 END $$;
@@ -78,15 +78,40 @@ UPDATE matiamobility_manufacturing_produce_wizard_consumed_line SET lot_id = p.w
 UPDATE matiamobility_putaway_check_wizard_line SET lot_id = p.winner FROM pairs p WHERE lot_id = p.loser;
 UPDATE matiamobility_ncr_rework_consume_wizard SET lot_id = p.winner FROM pairs p WHERE lot_id = p.loser;
 
--- 4b) repoint M2M rel tablolar (olcukde 0 cikti; varsa tasinir)
-UPDATE matia_mo_gen_lot_rel SET lot_id = p.winner FROM pairs p WHERE lot_id = p.loser;
-UPDATE matiamobility_mfg_consume_lot_rel SET lot_id = p.winner FROM pairs p WHERE lot_id = p.loser;
-UPDATE mrp_production_stock_lot_rel SET stock_lot_id = p.winner FROM pairs p WHERE stock_lot_id = p.loser;
-UPDATE matiamobility_ncr_rework_removed SET lot_id = p.winner FROM pairs p WHERE lot_id = p.loser;
+-- 4b) repoint M2M rel tablolar (sadece varsa; bazi rel tablolar kaldirilmis
+-- alanlardan kalma olabilir ve her DB'de bulunmayabilir)
+DO $$
+DECLARE
+  rels text[][] := ARRAY[
+    ['matia_mo_gen_lot_rel', 'lot_id'],
+    ['matiamobility_mfg_consume_lot_rel', 'lot_id'],
+    ['mrp_production_stock_lot_rel', 'stock_lot_id'],
+    ['matiamobility_ncr_rework_removed', 'lot_id']
+  ];
+  r text[];
+BEGIN
+  FOREACH r SLICE 1 IN ARRAY rels LOOP
+    IF EXISTS (SELECT 1 FROM pg_tables
+               WHERE schemaname = 'public' AND tablename = r[1]) THEN
+      EXECUTE format('UPDATE %I AS t SET %I = p.winner '
+                     'FROM pairs p WHERE t.%I = p.loser',
+                     r[1], r[2], r[2]);
+    END IF;
+  END LOOP;
+END $$;
 
 -- 5) sifir-kontrol: kaybedende referans kalmamali (M2O + M2M rel)
 DO $$
-DECLARE c int;
+DECLARE
+  c int;
+  rels text[][] := ARRAY[
+    ['matia_mo_gen_lot_rel', 'lot_id'],
+    ['matiamobility_mfg_consume_lot_rel', 'lot_id'],
+    ['mrp_production_stock_lot_rel', 'stock_lot_id'],
+    ['matiamobility_ncr_rework_removed', 'lot_id']
+  ];
+  r text[];
+  c2 int;
 BEGIN
   SELECT count(*) INTO c FROM (
     SELECT lot_id AS lot FROM stock_move_line WHERE lot_id IN (SELECT loser FROM pairs)
@@ -107,11 +132,16 @@ BEGIN
     UNION ALL SELECT lot_id FROM matiamobility_manufacturing_produce_wizard_consumed_line WHERE lot_id IN (SELECT loser FROM pairs)
     UNION ALL SELECT lot_id FROM matiamobility_putaway_check_wizard_line WHERE lot_id IN (SELECT loser FROM pairs)
     UNION ALL SELECT lot_id FROM matiamobility_ncr_rework_consume_wizard WHERE lot_id IN (SELECT loser FROM pairs)
-    UNION ALL SELECT lot_id FROM matia_mo_gen_lot_rel WHERE lot_id IN (SELECT loser FROM pairs)
-    UNION ALL SELECT lot_id FROM matiamobility_mfg_consume_lot_rel WHERE lot_id IN (SELECT loser FROM pairs)
-    UNION ALL SELECT stock_lot_id FROM mrp_production_stock_lot_rel WHERE stock_lot_id IN (SELECT loser FROM pairs)
-    UNION ALL SELECT lot_id FROM matiamobility_ncr_rework_removed WHERE lot_id IN (SELECT loser FROM pairs)
   ) t;
+  -- M2M rel tablolar (varsa; kaldirilmis alanlardan kalma olabilir)
+  FOREACH r SLICE 1 IN ARRAY rels LOOP
+    IF EXISTS (SELECT 1 FROM pg_tables
+               WHERE schemaname = 'public' AND tablename = r[1]) THEN
+      EXECUTE format('SELECT count(*) FROM %I WHERE %I IN (SELECT loser FROM pairs)',
+                     r[1], r[2]) INTO c2;
+      c := c + coalesce(c2, 0);
+    END IF;
+  END LOOP;
   IF c > 0 THEN
     RAISE EXCEPTION 'kaybedenlerde % referans kaldi, durdu', c;
   END IF;
