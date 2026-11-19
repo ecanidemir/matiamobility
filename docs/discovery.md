@@ -326,3 +326,16 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Olcu: toplam 2945 lot; 1118 paylasimli, 1827 sirketli, cift grup 0 (hepsi (ad, urun) tekil -> toplu sirketsizlestirme guvenli).
 - Islem (onayli, tek psql transaction): `UPDATE stock_lot SET company_id = NULL WHERE company_id IS NOT NULL` -> 1826 satir (1'i araya giren guard-uretiminden zaten sirketsizdi), sonuc: 2945/2945 paylasimli, 0 cift. Ornek: 261103 (3614), 25K22B01 (3553), 23D03BA1 (2242) tek kayit + sirketsiz.
 - Not: soyağacı satirlarinin kendi `company_id`'si durur (kural kapsami; tarihce sirket-bazli gorunur). `_compute_company_id` urune sirket verilirse lotu tekrar sirketleyebilir — o durumda guard yeni olusumu engeller (mevcut kayit paylasima acilir).
+
+## Kisa lot temizligi: 33 cop silindi, 4 gercek parti duruyor (2026-11-19, PROD)
+
+- Sikayet (kullanici, onayli): ozellikle 1 karakterli yanlis lotlar. Olcum (prod): 1-2 karakterli 37 lot (hepsi Nov-10 toplu acilis).
+- Ayristirma: 33 TEKRMD kupuru (`1`-`29`) iki sistemde de sifir referansli (15: 0 hareket/0 stok/0 UE; prod: 0 hareket/0 stok/0 NCR/0 QC/0 soyagaci) -> COP, silindi (tek psql, referans korumali NOT EXISTS ile; 33 silindi, 4 kaldi). 4 N2TRAN06 (`X`,`9`,`12`,`19`) GERCEK parti (15: hareket+stok+3 bitmis UE `23-00018/21/28`; prod: 51 soyagaci satiri) -> duruyor, bunlar seri degil parti numarasi.
+- Not: 15'te ayni ad farkli urunlerde de geciyor (orn. `181800` dort urunde) — birlestirme/temizlik yalniz (ad, urun) eslesmesinde yapildi, capraz urune dokunulmadi. Stok hareketi YOK, 15'e yazma YOK.
+
+## 3 haneli lotlar: 125 silindi, 54 duruyor (2026-11-19, PROD)
+
+- Is (kullanici, onayli): 3 haneliler de incelendi. Olcum (prod): 179 adet; 15'te de 179 (ayni kumeler, 2022-2026 arasi organik olusum — tek seferlik yigin degil).
+- Ayristirma: 125 TEKRMD bitmis-urun lotu sifir referansli + seri formati disi (bitmis seri `YYWWNN` olur) -> COP, silindi (tek psql, NOT EXISTS korumali; `431` korumaya takilip dogru sekilde kaldi). 2 baglantili (`431`/TEKRMD03 117 satir, `454`/M2WHAN04 5 satir) -> duruyor. 52 bilesen sayisali bos (tedarikci parti numarasi olabilir; 4-5 hanelilerde `V1.5`, `US02` gibi gercek semalar da var) -> dokunulmadi.
+- Kalan 4 kisa lotun detayi (`X`,`9`,`12`,`19` — hepsi N2TRAN06/US): sayimla girip parca parca teslim edilmis gercek partiler (orn. `X`: Mayis'ta +5 sayim, Mayis/Temmuz/Aralik'ta 1+1+2+1 teslimat; `9`: MO 25 uretimi + sayim + teslimat). Silinmedi, dogru karar.
+- Stok hareketi YOK, 15'e yazma YOK.
