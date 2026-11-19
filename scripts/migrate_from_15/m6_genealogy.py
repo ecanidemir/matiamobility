@@ -52,7 +52,8 @@ def isnull(val):
 
 # ---------- 15 dump: header-driven tek pas ----------
 print("15 dump okunuyor...", flush=True)
-var2t, lot_prod, lot_names = {}, {}, {}
+var2t, var_code15 = {}, {}
+lot_prod, lot_names, lot_co15, co15 = {}, {}, {}, {}
 mo_done = {}  # mo15 -> {name, lot, date, co}
 cons_lines = []  # (ml15, mo15, prod15, qty, uom15, lot15, date)
 rec_lines = []  # (ml15, lot15, prod15, qty, uom15, date, pick15)
@@ -72,6 +73,7 @@ with zipfile.ZipFile("matia15_backup/matia.odoobulut.com.zip") as zf:
                     "stock_picking": "pick",
                     "uom_uom": "uom",
                     "stock_location": "loc",
+                    "res_company": "co",
                 }
                 if tbl in wanted:
                     mode = wanted[tbl]
@@ -89,10 +91,14 @@ with zipfile.ZipFile("matia15_backup/matia.odoobulut.com.zip") as zf:
             if mode == "pp":
                 var2t[int(p[cols.index("id")])] = int(
                     p[cols.index("product_tmpl_id")])
+                var_code15[int(p[cols.index("id")])] = p[cols.index(
+                    "default_code")]
             elif mode == "lot":
                 lot_prod[int(p[cols.index("id")])] = int(
                     p[cols.index("product_id")])
                 lot_names[int(p[cols.index("id")])] = p[cols.index("name")]
+                lot_co15[int(p[cols.index("id")])] = int(
+                    p[cols.index("company_id")])
             elif mode == "mo":
                 if p[cols.index("state")] != "done":
                     continue
@@ -134,6 +140,8 @@ with zipfile.ZipFile("matia15_backup/matia.odoobulut.com.zip") as zf:
                 uom_name[int(p[cols.index("id")])] = p[cols.index("name")]
             elif mode == "loc":
                 loc_usage[int(p[cols.index("id")])] = p[cols.index("usage")]
+            elif mode == "co":
+                co15[int(p[cols.index("id")])] = p[cols.index("name")]
 
 print(f"15: varyant={len(var2t)} lot={len(lot_prod)} done-MO={len(mo_done)} "
       f"tuketim={len(cons_lines)} giris={len(rec_lines)}", flush=True)
@@ -142,60 +150,63 @@ print(f"15: varyant={len(var2t)} lot={len(lot_prod)} done-MO={len(mo_done)} "
 mo_with_lot = {m: d for m, d in mo_done.items() if d["lot"] is not None}
 print(f"15: bitmis-lotlu done-MO={len(mo_with_lot)}", flush=True)
 
-# ---------- 19 haritalar ----------
-tlog = load_map("scratch/m2_import_staging.log")
-plog = load_map("scratch/m4_import_staging.log")
+ONLY15 = set()
+for _a in sys.argv:
+    if _a.startswith("--only15"):
+        ONLY15 = {int(x) for x in _a.split("=", 1)[1].split(",") if x}
+if ONLY15:
+    print(f"pilot: yalniz 15 lotlar {sorted(ONLY15)}", flush=True)
 
 
-def build_prod_lotmap():
-    """15 lot -> prod 19 lot: ad + sablon eslesmesi (m2_lot_prod.log yok).
+def triple_lotmap(need15):
+    """15 lot -> 19 lot: (ad, urun-kodu, sirket-adi) birebir eslesme.
 
-    Staging log'undaki id'ler prod'da farklidir; 15 ad + 15 varyanttan
-    cikarilan prod sablonu uzerinden prod lot bulunur.
+    m2_lot_*.log ID haritalari bayat olabilir (eski DB halinden kalma);
+    ad-urun-sirket uclusu her iki tarafta da tektir (staging olcumu:
+    3946/3951 birebir, 0 cakisma).
     """
-    needed = set()
-    for d in mo_with_lot.values():
-        if d["lot"] is not None:
-            needed.add(d["lot"])
-    for r in cons_lines:
-        if r["lot"] is not None:
-            needed.add(r["lot"])
-    for r in rec_lines:
-        if r["lot"] is not None:
-            needed.add(r["lot"])
+    co19 = {c["id"]: c["name"] for c in m19.execute_kw(
+        DB, i19, pwd, "res.company", "search_read", [[]],
+        {"fields": ["name"]})}
     want = {}
-    for lid in needed:
-        var15 = lot_prod.get(lid)
-        tmpl15 = var2t.get(var15) if var15 else None
-        tmpl19 = tlog.get(tmpl15) if tmpl15 else None
-        if tmpl19 and lid in lot_names:
-            want[lid] = (lot_names[lid], tmpl19)
-    names = sorted({n for n, _t in want.values()})
+    for lid in need15:
+        var = lot_prod.get(lid)
+        want[lid] = (lot_names.get(lid, "?"),
+                     var_code15.get(var, "") if var else "",
+                     co15.get(lot_co15.get(lid), "?"))
+    names = sorted({n for n, _c, _o in want.values()})
     found = {}
     for k in range(0, len(names), 200):
         for r in m19.execute_kw(
                 DB, i19, pwd, "stock.lot", "search_read",
                 [[["name", "in", names[k:k + 200]]]],
-                {"fields": ["name", "product_id"], "limit": 1000,
+                {"fields": ["name", "product_id", "company_id"], "limit": 1000,
                  "context": {"active_test": False}}):
             pv = r["product_id"][0] if r.get("product_id") else None
-            found.setdefault(r["name"], []).append((r["id"], pv))
-    pvars = sorted({pv for lst in found.values() for _i, pv in lst if pv})
-    pv2t = {}
+            co = r["company_id"][1] if r.get("company_id") else "?"
+            found.setdefault(r["name"], []).append((r["id"], pv, co))
+    pvars = sorted({pv for lst in found.values() for _i, pv, _c in lst if pv})
+    pvcode, pvco = {}, {}
     for k in range(0, len(pvars), 300):
         for v in m19.execute_kw(DB, i19, pwd, "product.product", "read",
-                                [pvars[k:k + 300]],
-                                {"fields": ["product_tmpl_id"]}):
-            if v.get("product_tmpl_id"):
-                pv2t[v["id"]] = v["product_tmpl_id"][0]
-    out = {}
-    for lid, (nm, tmpl19) in want.items():
-        for pid, pv in found.get(nm, []):
-            if pv2t.get(pv) == tmpl19:
-                out[lid] = pid
-                break
-    print(f"prod lot eslesme: {len(out)}/{len(want)}", flush=True)
+                                [pvars[k:k + 300], ["default_code"]],
+                                {"context": {"active_test": False}}):
+            pvcode[v["id"]] = v.get("default_code") or ""
+    out, amb = {}, 0
+    for lid, (nm, code, conm) in want.items():
+        cands = [pid for pid, pv, co in found.get(nm, [])
+                 if pvcode.get(pv, "") == code and co == conm]
+        if len(cands) == 1:
+            out[lid] = cands[0]
+        elif len(cands) > 1:
+            amb += 1
+    print(f"lot eslesme: {len(out)}/{len(want)} cakisma={amb}", flush=True)
     return out
+
+
+# ---------- 19 haritalar ----------
+tlog = load_map("scratch/m2_import_staging.log")
+plog = load_map("scratch/m4_import_staging.log")
 
 
 if TARGET == "prod":
@@ -203,9 +214,25 @@ if TARGET == "prod":
     from_p = load_map("scratch/s2p_partner.log")
     tlog = {a: from_map[b] for a, b in tlog.items() if b in from_map}
     plog = {a: from_p[b] for a, b in plog.items() if b in from_p}
-    lotmap = build_prod_lotmap()
-else:
-    lotmap = load_map("scratch/m2_lot_staging.log")
+
+_needed = set()
+for _d in mo_with_lot.values():
+    if _d["lot"] is not None:
+        _needed.add(_d["lot"])
+for _r in cons_lines:
+    if _r["lot"] is not None:
+        _needed.add(_r["lot"])
+for _r in rec_lines:
+    if _r["lot"] is not None:
+        _needed.add(_r["lot"])
+if ONLY15:
+    _keep = set(ONLY15)
+    _keep |= {_r["lot"] for _r in cons_lines
+              if _r["mo"] in mo_with_lot
+              and mo_with_lot[_r["mo"]]["lot"] in _keep
+              and _r["lot"] is not None}
+    _needed &= _keep | set(ONLY15)
+lotmap = triple_lotmap(_needed)
 print(f"19: lot-harita={len(lotmap)} urun-harita={len(tlog)} "
       f"ortak-harita={len(plog)}", flush=True)
 
@@ -246,6 +273,9 @@ for r in cons_lines:
         skip["mo-lotsuz"] += 1
         continue
     fin15 = mo_with_lot[r["mo"]]["lot"]
+    if ONLY15 and fin15 not in ONLY15:
+        skip["pilot-disi"] += 1
+        continue
     if fin15 is None or fin15 not in lotmap:
         skip["bitmis-lot-yok"] += 1
         continue
@@ -294,6 +324,12 @@ for r in rec_lines:
     if prev is None or (r["date"] or "") >= (prev["date"] or ""):
         by_lot[r["lot"]] = r
 for lot15, r in by_lot.items():
+    if ONLY15 and lot15 not in ONLY15:
+        skip["pilot-disi"] += 1
+        continue
+    if lot15 not in lotmap:
+        skip["giris-lot-yok"] += 1
+        continue
     vals = {"finished_lot_id": lotmap[lot15], "kind": "receipt",
             "quantity": r["qty"],
             "company_id": False,  # asagida bitmis lot sirketiyle dolar
