@@ -225,3 +225,9 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 ## Repair Instructions TR anahtari (2026-11-19, duzeltme - Upgrade bekliyor)
 
 - Ariza (kullanici): tamir isi formundaki Tamir Talimati Ingilizce gorunuyordu. Kok neden: ayni EN metin olsa bile ceviri `ir.model.fields` alan-anahtarina baglidir; related alan (ncr_rework__rework_instructions) icin ayri `#:` satiri gerekir. Duzeltme: mevcut TR bloklarina rework alan anahtarlari eklendi (yeni msgid yok) + bump 19.0.1.3.153. Ders: related alana her yeni model-anahtari icin tr.po occurrence satiri sart.
+
+## Forecast ikonu RPC patladi: mrp bom_ids okumasi (2026-11-19, duzeltildi - Upgrade bekliyor)
+
+- Ariza (staging, 1.3.153): tuketim satirindaki forecast ikonuna basinca `Invalid field bom_ids on matiamobility.ncr.rework.line` (log kanitli: hata forecast client action acildiktan sonra). Kok neden: cekirdek forecast `active_model/active_id` baglamiyla acilir; mrp eklentisi (mrp_forecasted/forecasted_buttons.js) cagiran model uzerinde `bom_ids`/`variant_bom_ids` okur. Satir baglamiyla acilinca hem yanlis kayit (satir id) hem olmayan alan -> patlar.
+- Duzeltme (1.3.153 -> 1.3.154, SADECE 3 dosya + discovery): satir + sihirbaz `action_open_product_forecast` donusune `context={active_model: product.product, active_id}` kilidi; test context assertion ile genisletildi. Kapilar: py_compile + lint_i18n 0/0 + bump temiz. Stok hareketi YOK, 15e yazma YOK, proda DOKUNULMADI.
+- Ders: cekirdek client action butonu custom modelden aciliyorsa baglami modele kilitle; mrp kuruluysa forecast/bom okuyan JS her zaman urunu varsayar.

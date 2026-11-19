@@ -1199,12 +1199,19 @@ class NcrReworkLine(models.Model):
         Read-only drill-down: the forecast shows on-hand, reserved,
         incoming, and outgoing quantities, so a reservation blocking
         this consumption can be found and released on its own
-        document.
+        document. The context is pinned to the product: the stock
+        (and mrp) forecast components read BOM fields off the
+        calling model, which a repair line does not have.
 
         :return: ``stock_forecasted`` client action.
         """
         self.ensure_one()
-        return self.product_id.action_product_forecast_report()
+        action = self.product_id.action_product_forecast_report()
+        action["context"] = {
+            "active_model": "product.product",
+            "active_id": self.product_id.id,
+        }
+        return action
 
     def _check_job_open(self):
         """Ensure the parent job is still editable by this user.

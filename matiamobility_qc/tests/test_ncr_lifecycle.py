@@ -217,3 +217,13 @@ class TestReworkAutoSource(TransactionCase):
         line = self._line(1.0)
         action = line.action_open_product_forecast()
         self.assertEqual(action.get("tag"), "stock_forecasted")
+        self.assertEqual(
+            (action.get("context") or {}).get("active_model"),
+            "product.product",
+            "The forecast must read BOM fields off the product, "
+            "not the repair line.",
+        )
+        self.assertEqual(
+            (action.get("context") or {}).get("active_id"),
+            self.component.id,
+        )

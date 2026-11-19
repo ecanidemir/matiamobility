@@ -296,12 +296,18 @@ class NcrReworkConsumeWizard(models.TransientModel):
 
         Read-only drill-down (same as the job line button), so a
         reservation blocking this consumption can be found and
-        released on its own document.
+        released on its own document. The context is pinned to the
+        product (see the line method).
 
         :return: ``stock_forecasted`` client action.
         """
         self.ensure_one()
-        return self.product_id.action_product_forecast_report()
+        action = self.product_id.action_product_forecast_report()
+        action["context"] = {
+            "active_model": "product.product",
+            "active_id": self.product_id.id,
+        }
+        return action
 
     def action_confirm(self):
         """Validate and create the consumption line on the job.
