@@ -371,6 +371,12 @@ class TestProduceWizard(TransactionCase):
         self.env["stock.quant"]._update_available_quantity(
             mo.move_raw_ids.product_id, mo.location_src_id, 2.0
         )
+        # The produce path only opens once every component is reserved.
+        mo.action_assign()
+        self.assertTrue(
+            all(m.reserved_uom_qty >= m.product_uom_qty for m in mo.move_raw_ids),
+            "fixture must fully reserve the components",
+        )
         self.assertIn(mo.state, ("confirmed", "progress", "to_close"))
         action = mo.button_mark_done()
         self.assertEqual(
@@ -390,6 +396,11 @@ class TestProduceWizard(TransactionCase):
         empty = self.env["mrp.production"].browse([])
         self.assertTrue(empty.button_mark_done())
         mo2 = self._make_mo()
+        for order in (mo, mo2):
+            self.env["stock.quant"]._update_available_quantity(
+                order.move_raw_ids.product_id, order.location_src_id, 2.0
+            )
+            order.action_assign()
         res = (mo + mo2).button_mark_done()
         self.assertTrue(res is True or isinstance(res, dict))
 

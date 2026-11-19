@@ -22,10 +22,13 @@ def _tekrmd_model_letter(default_code):
     """Map a TEKRMD product code suffix to its model letter.
 
     ``TEKRMD01`` -> ``A`` ... ``TEKRMD08`` -> ``H`` (6th serial char).
+    Any other code returns False: only TEKRMD items carry a model letter.
 
     @param default_code: product internal reference.
-    @return: model letter or False when the suffix is outside 01-08.
+    @return: model letter or False when the code is not a TEKRMD 01-08 code.
     """
+    if not (default_code or "").startswith("TEKRMD"):
+        return False
     suffix = (default_code or "")[-2:]
     if not suffix.isdigit():
         return False
