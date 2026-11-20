@@ -2814,6 +2814,11 @@ class Ncr(models.Model):
                         )
                     )
         if set(vals) & {"source_type", "picking_id", "production_id"}:
+            # The source follows the document the NCR was opened from. A
+            # standalone NCR may still receive a transfer link while it is
+            # open: the reporter in draft, the manager afterwards (a
+            # transfer is easily forgotten when the NCR is typed in by
+            # hand, and the vendor return needs it to run the receipt).
             if not (
                 "source_type" not in vals
                 and "production_id" not in vals
@@ -2826,7 +2831,7 @@ class Ncr(models.Model):
                     and (
                         rec.state == "draft"
                         or (
-                            rec.state == "submitted"
+                            rec.state in ("submitted", "decided")
                             and self.env.user._is_ncr_manager_or_admin()
                         )
                     )
