@@ -17,6 +17,7 @@ a bare context flag grants nothing.
 
 import logging
 import re
+from html import escape
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -621,6 +622,16 @@ class Ncr(models.Model):
         help="Read-only copy of the batches for the traceability tab: "
         "every batch with its segregation move, decision move and scrap "
         "order, so the document chain can be followed from one screen.",
+    )
+    x_close_checklist = fields.Html(
+        string="Close Checklist",
+        compute="_compute_x_close_checklist",
+        store=False,
+        readonly=True,
+        help="Why this NCR can or cannot close: one row per close "
+        "requirement. A missing row repeats the closing check's own "
+        "message; when every row is done the NCR is ready to close. "
+        "View aid only; never stored.",
     )
     x_receipt_return_ids = fields.Many2many(
         string="Vendor Return Documents",
@@ -1255,6 +1266,292 @@ class Ncr(models.Model):
         """
         for rec in self:
             rec.x_document_line_ids = rec.line_ids
+
+    @api.depends(
+        "state",
+        "decision",
+        "track_stock",
+        "decider_id",
+        "return_picking_id",
+        "return_picking_id.state",
+        "picking_id",
+        "line_ids",
+        "line_ids.product_id",
+        "line_ids.uom_id",
+        "line_ids.product_uom_qty",
+        "line_ids.lot_id",
+        "line_ids.closing_move_id",
+        "line_ids.closing_move_id.quantity",
+        "line_ids.closing_move_id.product_uom",
+        "line_ids.scrap_id",
+        "line_ids.scrap_id.state",
+        "line_ids.scrap_id.scrap_qty",
+        "line_ids.scrap_id.product_uom_id",
+        "rework_verification",
+        "rework_verified_by",
+        "rework_verify_date",
+        "rework_verdict",
+        "rework_round",
+        "rework_job_ids",
+        "rework_job_ids.state",
+        "concession_justification",
+        "concession_approved_by",
+        "customer_regulatory_ok",
+        "child_ids",
+        "child_ids.state",
+        "child_ids.line_ids",
+        "child_ids.line_ids.product_id",
+        "child_ids.line_ids.uom_id",
+        "child_ids.line_ids.lot_id",
+        "child_ids.line_ids.product_uom_qty",
+    )
+    def _compute_x_close_checklist(self):
+        """Build the read-only close checklist (one row per requirement).
+
+        Each row reuses the closing checks themselves: the existing
+        ``_check_*`` helpers run inside a ``UserError`` guard, so a
+        missing row repeats the gate's own message and a done row only
+        states the requirement. The gates stay authoritative; this
+        field never moves stock and never changes state.
+
+        :return: None (writes the computed field).
+        """
+        for rec in self:
+            rec.x_close_checklist = rec._close_checklist_html()
+
+    def _close_checklist_row(self, check, done_label):
+        """Run one closing check and format its checklist row.
+
+        :param check: zero-argument callable running an existing
+            ``_check_*`` helper on this record.
+        :param done_label: text shown when the check passes.
+        :return: ``(done, text)`` with the gate's own message when the
+            check fails.
+        """
+        self.ensure_one()
+        try:
+            check()
+        except UserError as exc:
+            return (False, str(exc))
+        return (True, done_label)
+
+    def _close_checklist_concession_row(self):
+        """Format the concession checklist row via the shared gate.
+
+        The ``val``/``val_id`` resolvers mirror
+        :meth:`_check_state_requirements` with empty ``vals`` (stored
+        values on a saved record), so the message matches the close
+        gate exactly.
+
+        :return: ``(done, text)`` for the concession requirement.
+        """
+        self.ensure_one()
+        rec = self
+
+        def val(field):
+            value = rec[field]
+            if isinstance(value, models.Model):
+                if rec._fields[field].type == "many2one":
+                    return value.id or False
+                return value
+            return value
+
+        def val_id(field):
+            value = val(field)
+            if isinstance(value, models.Model):
+                return value.id or False
+            return value
+
+        return self._close_checklist_row(
+            lambda: self._check_concession(val, val_id, "closed"),
+            _("Concession"),
+        )
+
+    def _close_checklist_rework_row(self):
+        """Format the rework-verification checklist row.
+
+        No callable helper exists for this branch (the closed gate in
+        :meth:`_check_state_requirements` checks it inline through a
+        ``val()``/``val_id()`` closure over write values), so the exact
+        conditions are mirrored here with the gate's own messages, in
+        gate order. Reads use stored values, which equal ``val()``
+        with empty ``vals`` on a saved record. The conditional
+        concession itself reuses :meth:`_check_concession`.
+
+        :return: ``(done, text)`` for the rework-verification
+            requirement (first blocker, or the translated verdict when
+            done).
+        """
+        self.ensure_one()
+        target = self._state_label("closed")
+
+        def need_msg(label):
+            return _(
+                "Before %(target)s, fill in: %(label)s.",
+                target=target,
+                label=label,
+            )
+
+        # Plain truthiness on purpose: the gate's need() checks the
+        # stored text as-is (unlike the description gate, which skips
+        # visually empty HTML).
+        if not self.rework_verification:
+            return (False, need_msg(_("Re-Verification Findings")))
+        if not self.rework_verified_by:
+            return (False, need_msg(_("Re-Verified By")))
+        if not self.rework_verify_date:
+            return (False, need_msg(_("Re-Verification Date")))
+        if not self.rework_verdict:
+            return (False, need_msg(_("Re-Verification Verdict")))
+        verifier = (
+            self.env["res.users"].sudo().browse(self.rework_verified_by.id)
+        )
+        if not verifier.exists() or not verifier.has_group(
+            "matiamobility_qc.group_ncr_manager"
+        ):
+            return (
+                False,
+                _("Re-verification must be done by an NCR Manager."),
+            )
+        if (
+            self.rework_verified_by.id
+            and self.decider_id.id
+            and self.rework_verified_by.id == self.decider_id.id
+        ):
+            return (
+                False,
+                _(
+                    "The person verifying repair must differ from "
+                    "the decision maker (independence)."
+                ),
+            )
+        if self.rework_verdict == "conditional":
+            row = self._close_checklist_concession_row()
+            if not row[0]:
+                return row
+        elif self.rework_verdict != "pass":
+            return (
+                False,
+                _(
+                    "Re-verification did not pass: start a new "
+                    "repair round, or open a new NCR for scrap "
+                    "or return."
+                ),
+            )
+        for line in self.line_ids:
+            round_jobs = self.env["matiamobility.ncr.rework"].search(
+                [
+                    ("ncr_id", "=", self.id),
+                    ("ncr_line_id", "=", line.id),
+                    ("round", "=", self.rework_round),
+                    ("state", "!=", "done"),
+                ]
+            )
+            if round_jobs:
+                return (
+                    False,
+                    _(
+                        "Finish the repair jobs of round %(round)d "
+                        "first: %(jobs)s.",
+                        round=self.rework_round,
+                        jobs=", ".join(round_jobs.mapped("name")),
+                    ),
+                )
+        verdict = dict(
+            self._fields["rework_verdict"]._description_selection(self.env)
+        ).get(self.rework_verdict)
+        return (True, verdict or self.rework_verdict)
+
+    def _close_checklist_html(self):
+        """Render the close checklist as read-only HTML.
+
+        Rows follow the closed gate (:meth:`_check_state_requirements`
+        with ``target="closed"``, plus :meth:`action_close`): decision
+        recorded; decision transfer done (or receipt-return coverage,
+        the same branch the gate takes); scrap done; rework
+        verification; concession where the gate requires it; children
+        closed with quantities reconciled. Stock-free NCRs skip every
+        stock check at closing, so they get a standing row instead of
+        a transfer/scrap row.
+
+        :return: ``<ul>`` rows with a ``Ready to Close`` line when
+            every row is done.
+        """
+        self.ensure_one()
+        rows = []
+        if not self.decision:
+            rows.append(
+                (
+                    False,
+                    _(
+                        "Before %(target)s, fill in: %(label)s.",
+                        target=self._state_label("closed"),
+                        label=_("Decision Result"),
+                    ),
+                )
+            )
+            # Nothing else applies without a decision.
+        else:
+            rows.append((True, _("Decision Result")))
+            if self.decision == "split":
+                rows.append(
+                    self._close_checklist_row(
+                        self._check_close_split, _("Child NCRs")
+                    )
+                )
+            elif not self.track_stock:
+                # No stock gate below: stock-free follow-ups skip every
+                # stock check at closing (closed gate), so the
+                # checklist states that instead of a transfer/scrap
+                # row.
+                rows.append(
+                    (True, _("No stock moves required (stock-free)."))
+                )
+                if self.decision == "rework":
+                    rows.append(self._close_checklist_rework_row())
+                    if self.rework_verdict == "conditional":
+                        rows.append(
+                            self._close_checklist_concession_row()
+                        )
+            else:
+                if self.decision in (
+                    "return_stock",
+                    "rework",
+                    "vendor_return",
+                ):
+                    if self._is_receipt_return_flow():
+                        transfer_label = _("Vendor Return Documents")
+                    else:
+                        transfer_label = _("Decision Transfer")
+                    rows.append(
+                        self._close_checklist_row(
+                            self._check_close_execution, transfer_label
+                        )
+                    )
+                elif self.decision == "scrap":
+                    rows.append(
+                        self._close_checklist_row(
+                            self._check_close_scrap, _("Scrap Order")
+                        )
+                    )
+                if self.decision == "return_stock":
+                    rows.append(self._close_checklist_concession_row())
+                elif self.decision == "rework":
+                    rows.append(self._close_checklist_rework_row())
+                    if self.rework_verdict == "conditional":
+                        rows.append(
+                            self._close_checklist_concession_row()
+                        )
+        items = "".join(
+            "<li>%s %s</li>" % ("✓" if done else "✗", escape(text))
+            for done, text in rows
+        )
+        result = "<ul>%s</ul>" % items
+        if all(done for done, _text in rows):
+            result += "<p><strong>%s</strong></p>" % escape(
+                _("Ready to Close")
+            )
+        return result
 
     @api.depends("picking_id", "decision")
     def _compute_x_receipt_returns(self):
