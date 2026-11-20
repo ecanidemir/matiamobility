@@ -34,8 +34,8 @@ class ProductTemplate(models.Model):
         string="Has Product PDF",
         compute="_compute_has_product_pdf",
         store=False,
-        help="Whether at least one PDF document is attached to this product. "
-        "Imported files must be named <Internal Reference>.pdf.",
+        help="Whether the <Internal Reference>.pdf document is attached "
+        "to this product. The button opens that file directly.",
     )
 
     name = fields.Char(translate=False)
@@ -107,17 +107,22 @@ class ProductTemplate(models.Model):
         ]
 
     def _compute_has_product_pdf(self):
-        """Flag templates holding at least one PDF document.
+        """Flag templates holding the convention-named PDF document.
 
+        True only when ``_pick_product_pdf`` finds a name match, so the
+        button is visible exactly when it would open a PDF directly.
         Documents live outside the template's relational path, so this
         non-stored flag is recomputed on every read. No database column
         exists, hence no manifest bump on upgrade.
         """
         for template in self:
-            template.has_product_pdf = bool(
-                self.env["product.document"].search_count(
-                    template._product_pdf_domain()
+            template.has_product_pdf = (
+                template._pick_product_pdf(
+                    self.env["product.document"].search(
+                        template._product_pdf_domain()
+                    )
                 )
+                is not None
             )
 
     def _pick_product_pdf(self, documents):
@@ -148,10 +153,9 @@ class ProductTemplate(models.Model):
 
         The PDF named ``<default_code>.pdf`` opens directly in a new
         browser tab through the ``ir.attachment`` raw content URL, even
-        when the product holds several documents. Only when no
-        name-matching PDF exists does the Documents list open; with no
-        PDF at all the button stays hidden
-        (``invisible="not has_product_pdf"``).
+        when the product holds several documents. The button is visible
+        only when such a PDF exists; the Documents-list fallback below
+        serves direct RPC callers.
 
         @return: ``ir.actions.act_url`` or ``ir.actions.act_window`` dict.
         """

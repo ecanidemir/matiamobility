@@ -577,8 +577,8 @@ msgstr "Ürün PDF'i Var"
 
 #. module: matiamobility_inventory
 #: model:ir.model.fields,field_help:matiamobility_inventory.field_product_template__has_product_pdf
-msgid "Whether at least one PDF document is attached to this product. Imported files must be named <Internal Reference>.pdf."
-msgstr "Bu ürüne en az bir PDF belgesi ekli olup olmadığını gösterir. Yüklenen dosyaların adı <İç Referans>.pdf biçiminde olmalıdır."
+msgid "Whether the <Internal Reference>.pdf document is attached to this product. The button opens that file directly."
+msgstr "Bu ürüne <İç Referans>.pdf belgesinin ekli olup olmadığını gösterir. Düğme bu dosyayı doğrudan açar."
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_product_template_form_product_pdf
