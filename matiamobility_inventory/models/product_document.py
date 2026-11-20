@@ -65,7 +65,7 @@ class ProductDocument(models.Model):
         for vals in vals_list:
             if (
                 vals.get("res_model") in PDF_OWNER_MODELS
-                and vals.get("type", "binary") == "binary"
+                and (vals.get("type") or "binary") != "url"
             ):
                 self._require_product_pdf_admin()
         records = super().create(vals_list)
@@ -125,9 +125,14 @@ class ProductDocument(models.Model):
         """
         vals = vals or {}
         pdfs = self.filtered(
-            lambda doc: vals.get("res_model", doc.res_model)
-            in PDF_OWNER_MODELS
-            and vals.get("type", doc.type or "binary") != "url"
+            lambda doc: (
+                doc.res_model in PDF_OWNER_MODELS
+                and (doc.type or "binary") != "url"
+            )
+            or (
+                vals.get("res_model", doc.res_model) in PDF_OWNER_MODELS
+                and vals.get("type", doc.type or "binary") != "url"
+            )
         )
         if pdfs:
             self._require_product_pdf_admin()
