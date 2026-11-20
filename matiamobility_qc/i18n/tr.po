@@ -499,15 +499,6 @@ msgstr "Şirket"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__concession_approved_by
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__concession_approved_by
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__concession_approved_by
-msgid "Concession Approved By"
-msgstr "Tavizi Onaylayan"
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__concession_justification
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__concession_justification
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__concession_justification
@@ -517,25 +508,10 @@ msgid "Concession Justification"
 msgstr "Taviz Gerekçesi"
 
 #. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Concession requires confirming customer/regulatory approval."
-msgstr "Taviz için müşteri/mevzuat onayı teyit edilmeli."
-
-#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_verdict__conditional
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_verify_wizard__rework_verdict__conditional
 msgid "Conditional Pass"
 msgstr "Şartlı Geçti"
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__customer_regulatory_ok
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__customer_regulatory_ok
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_concession_wizard__customer_regulatory_ok
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__customer_regulatory_ok
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__customer_regulatory_ok
-msgid "Confirmed: no customer contract or regulatory rule forbids concession (use-as-is)."
-msgstr "Teyit edildi: tavize müşteri sözleşmesi/mevzuat engeli yok (olduğu gibi kullanım)."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -1579,15 +1555,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_type_id
 msgid "Next Activity Type"
 msgstr ""
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__customer_regulatory_ok
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__customer_regulatory_ok
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__customer_regulatory_ok
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_concession_wizard__customer_regulatory_ok
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__customer_regulatory_ok
-msgid "Customer / Regulatory Approval Confirmed"
-msgstr "Müşteri / Mevzuat Onayı Alındı"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2778,11 +2745,6 @@ msgstr "Kararın yazıldığı tarih. Otomatik atanır."
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__concession_justification
 msgid "Why the nonconforming product may still be used without repair (concession). Guide: Why use-as-is is safe / Evidence (test, history): ... / Customer impact: ... Fill in the template or delete it."
 msgstr "Uygunsuz ürünün neden tamir edilmeden kullanılabileceği (taviz). Şablon: Olduğu gibi kullanım neden güvenli / Kanıt (test, geçmiş): ... / Müşteri etkisi: ... (doldurun ya da silin)."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__concession_approved_by
-msgid "Manager approving the concession. Must be an NCR Manager. Set by the Approve Concession button, never typed by hand."
-msgstr "Tavizi onaylayan yönetici. NCR Yöneticisi olmalı. Tavizi Onayla butonuyla atanır, elle yazılmaz."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_instructions
@@ -5052,45 +5014,10 @@ msgid "Reset"
 msgstr "Sıfırla"
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Approve Concession"
-msgstr "Tavizi Onayla"
-
-#. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Concession approval can only be set by its button."
-msgstr "Taviz onayı yalnızca kendi düğmesiyle verilebilir."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Only the NCR Manager group can approve the concession on %(ncr)s."
-msgstr "Taviz onayını %(ncr)s kaydında yalnızca NCR Yöneticisi grubu verebilir."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Concession approval is only possible while %(ncr)s is under review or decided (current: %(state)s)."
-msgstr "%(ncr)s kaydında taviz onayı yalnızca inceleme veya karar aşamasındayken verilebilir (mevcut: %(state)s)."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Concession approval needs a concession decision first (return to stock, or a conditional repair pass)."
-msgstr "Taviz onayı için önce taviz kararı gerekir (stoğa iade veya şartlı tamir geçmesi)."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "The decision of %(ncr)s is already recorded; the concession approval cannot change afterwards."
-msgstr "%(ncr)s kaydında karar zaten yazıldı; taviz onayı sonradan değiştirilemez."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Concession approved by %(user)s."
-msgstr "%(user)s tavizi onayladı."
+msgid "Only the NCR Manager group can record the concession on %(ncr)s."
+msgstr "Yalnızca NCR Yöneticisi grubu %(ncr)s üzerinde taviz kaydedebilir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_picking_state
@@ -5807,8 +5734,8 @@ msgstr "İlk kararını alacak gönderilmiş NCR."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
-msgid "Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, save first, approve it on the NCR form, then submit."
-msgstr "Kaydet, karar vermeden girdilerinizi NCR'de saklar. Kararı Gönder eksiksizliği denetler ve kararı hazır icra belgeleriyle birlikte kaydeder. Taviz için önce kaydedin, NCR formunda onaylayın, sonra gönderin."
+msgid "Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, fill in the justification, then submit."
+msgstr "Kaydet, karar vermeden girdilerinizi NCR'de saklar. Kararı Gönder eksiksizliği denetler ve kararı hazır icra belgeleriyle birlikte kaydeder. Taviz için gerekçeyi doldurun, sonra gönderin."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
@@ -5843,8 +5770,8 @@ msgstr "Doğrulamasını alacak kararlı tamir NCR'si."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
-msgid "Save keeps your verification inputs on the NCR without closing. Submit Verification checks completeness with the same rules as closing, then records the verification; close the NCR separately afterwards. For a conditional pass, save first, approve the concession on the NCR form, then submit."
-msgstr "Kaydet, kapatmadan doğrulama girdilerinizi NCR'de saklar. Doğrulamayı Gönder eksiksizliği kapanışla aynı kurallara göre denetler ve doğrulamayı kaydeder; NCR'yi ayrıca kapatın. Şartlı geçti için önce kaydedin, tavizi NCR formunda onaylayın, sonra gönderin."
+msgid "Save keeps your verification inputs on the NCR without closing. Submit Verification checks completeness with the same rules as closing, then records the verification; close the NCR separately afterwards. For a conditional pass, fill in the justification, then submit."
+msgstr "Kaydet, kapatmadan doğrulama girdilerinizi NCR'de saklar. Doğrulamayı Gönder eksiksizliği kapanışla aynı kurallara göre denetler ve doğrulamayı kaydeder; NCR'yi ayrıca kapatın. Şartlı geçti için gerekçeyi doldurun, sonra gönderin."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
@@ -5985,12 +5912,6 @@ msgid "Before recording the concession, fill in: %(label)s."
 msgstr "Tavizi kaydetmeden önce doldurun: %(label)s."
 
 #. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "The concession approver must be yourself on %(ncr)s."
-msgstr "Taviz onaylayanı %(ncr)s üzerinde kendiniz olmalısınız."
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__verify_note
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_finish_wizard__verify_note
 msgid "Verification Findings"
@@ -6113,5 +6034,5 @@ msgstr "Bitirme parça tüketimini yürütür ve partiyi döndürür; geri alın
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_concession_wizard_form
-msgid "Recording a concession sets a Conditional Pass with your approval. The repaired product may be used despite the deviation; confirm the justification and the customer/regulatory check."
-msgstr "Taviz kaydı, onayınızla Şartlı Geçiş oluşturur. Tamirli ürün sapmaya rağmen kullanılabilir; gerekçeyi ve müşteri/mevzuat teyidini onaylayın."
+msgid "Recording a concession sets a Conditional Pass with the manager's decision. The repaired product may be used despite the deviation; fill in the justification."
+msgstr "Taviz kaydı, yöneticinin kararıyla Şartlı Geçiş oluşturur. Tamirli ürün sapmaya rağmen kullanılabilir; gerekçeyi doldurun."

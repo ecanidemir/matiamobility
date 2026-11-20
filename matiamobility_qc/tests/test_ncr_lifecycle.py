@@ -552,10 +552,10 @@ class TestNcrNotifyInactive(TransactionCase):
 class TestNcrManagerOnlyGates(TransactionCase):
     """Manager-or-admin gates reject reporters, pass sysadmins (ncr-ux-06).
 
-    A reporter stamped as concession approver must fail with the
-    existing message; a repair verifier needs no group (verification
-    is recorded by whoever finishes the job). A pure sysadmin (no NCR
-    groups) passes the manager gates through
+    A return-to-stock decision needs its justification (the decider is
+    the approver, so no second signer exists); a repair verifier needs
+    no group (verification is recorded by whoever finishes the job).
+    A pure sysadmin (no NCR groups) passes the manager gates through
     ``_is_ncr_manager_or_admin``.
     """
 
@@ -627,25 +627,27 @@ class TestNcrManagerOnlyGates(TransactionCase):
         values.update(overrides)
         return values
 
-    def test_reporter_cannot_approve_concession(self):
-        """A reporter stamped as concession approver blocks the decision."""
+    def test_return_stock_needs_only_justification(self):
+        """A return-to-stock decision needs its justification, nothing else."""
         ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
         ncr.action_submit()
         self.assertEqual(ncr.state, "submitted")
-        ncr.with_context(ncr_concession_approve=True).write(
+        ncr.write(
             {
                 "decision": "return_stock",
                 "decision_note": "Use as is.",
                 "risk_assessment": "Low risk left.",
-                "concession_justification": "Tested, safe.",
-                "concession_approved_by": self.reporter.id,
-                "customer_regulatory_ok": True,
             }
         )
         with self.assertRaisesRegex(
-            UserError, "Concession must be approved by an NCR Manager"
+            UserError, "Concession Justification"
         ):
             ncr.action_decide()
+        ncr.write({"concession_justification": "Tested, safe."})
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        self.assertEqual(ncr.decision, "return_stock")
+        self.assertEqual(ncr.decider_id, self.env.user)
 
     def test_reporter_verdict_passes_close_gate(self):
         """A non-manager verifier passes the close gate.
@@ -701,8 +703,8 @@ class TestNcrManagerOnlyGates(TransactionCase):
             },
         )
 
-    def test_sysadmin_can_approve_concession(self):
-        """A pure sysadmin stamped as approver passes the decide gate."""
+    def test_sysadmin_passes_return_stock_gate(self):
+        """A pure sysadmin records return to stock with justification only."""
         self.assertFalse(
             self.sysadmin.has_group("matiamobility_qc.group_ncr_manager"),
             "The sysadmin fixture must carry no NCR Manager right.",
@@ -710,8 +712,8 @@ class TestNcrManagerOnlyGates(TransactionCase):
         ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
         ncr.action_submit()
         self.assertEqual(ncr.state, "submitted")
-        # Same inputs as the reporter case, only the approver differs:
-        # the gate must pass instead of raising here.
+        # The justification alone opens the gate: the sysadmin deciding
+        # is the approver, so no separate approval exists.
         ncr._check_state_requirements(
             "decided",
             {
@@ -719,8 +721,6 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 "decision_note": "Use as is.",
                 "risk_assessment": "Low risk left.",
                 "concession_justification": "Tested, safe.",
-                "concession_approved_by": self.sysadmin.id,
-                "customer_regulatory_ok": True,
             },
         )
 
@@ -867,13 +867,11 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 {
                     "ncr_id": ncr.id,
                     "concession_justification": "Safe as is, tested.",
-                    "customer_regulatory_ok": True,
                 }
             )
         )
         wizard.action_confirm_concession()
         self.assertEqual(ncr.rework_verdict, "conditional")
-        self.assertEqual(ncr.concession_approved_by, self.env.user)
         self.assertEqual(ncr.x_next_step, "ready_close")
 
 
@@ -1777,7 +1775,6 @@ class TestVendorReturnReceipt(TransactionCase):
             {
                 "decision_note": "Repaired, accept back to stock.",
                 "concession_justification": "Tested after repair, safe.",
-                "customer_regulatory_ok": True,
             },
         )
         picking = ncr.return_picking_id
@@ -1790,10 +1787,8 @@ class TestVendorReturnReceipt(TransactionCase):
             "draft",
             "The decision transfer must open ready (confirmed).",
         )
-        # Small-team rule: the decider may approve their own
-        # concession; only the manager role is required.
-        ncr.action_approve_concession()
-        self.assertEqual(ncr.concession_approved_by, self.env.user)
+        # The decider recording the justification is the approver, so
+        # closing follows the transfer validation directly.
         for move in picking.move_ids:
             move.quantity = move.product_uom_qty
         picking.button_validate()

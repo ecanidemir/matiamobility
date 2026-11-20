@@ -252,11 +252,6 @@
                             <group col="4">
                                 <label for="concession_justification" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
                                 <field name="concession_justification" nolabel="1" invisible="decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="1"/>
-                                <label for="concession_approved_by" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="concession_approved_by" nolabel="1" invisible="decision != 'return_stock'" readonly="1"/>
-                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="decision != 'return_stock'"/>
-                                <label for="customer_regulatory_ok" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
-                                <field name="customer_regulatory_ok" nolabel="1" invisible="decision != 'return_stock'" readonly="1"/>
                                 <label for="rework_instructions" invisible="decision != 'rework'" class="matia-ncr-required"/>
                                 <field name="rework_instructions" nolabel="1" invisible="decision != 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..." readonly="1"/>
                                 <label for="rework_adverse_effect" invisible="decision != 'rework'" class="matia-ncr-required"/>
@@ -369,10 +364,6 @@
                             <group col="4" invisible="rework_verdict != 'conditional'">
                                 <label for="concession_justification" class="matia-ncr-required"/>
                                 <field name="concession_justification" nolabel="1" readonly="1"/>
-                                <label for="concession_approved_by" class="matia-ncr-required"/>
-                                <field name="concession_approved_by" nolabel="1" readonly="1"/>
-                                <label for="customer_regulatory_ok" class="matia-ncr-required"/>
-                                <field name="customer_regulatory_ok" nolabel="1" readonly="1"/>
                             </group>
                             <button name="%(matiamobility_qc.action_ncr_concession_wizard)d" string="Record Concession" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'ready_close' or rework_verdict != 'pass'"/>
                         </page>

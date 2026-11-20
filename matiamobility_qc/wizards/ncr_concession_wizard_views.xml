@@ -14,11 +14,10 @@
         <field name="arch" type="xml">
             <form string="Record Concession">
                 <div class="alert alert-info" role="alert">
-                    Recording a concession sets a Conditional Pass with your approval. The repaired product may be used despite the deviation; confirm the justification and the customer/regulatory check.
+                    Recording a concession sets a Conditional Pass with the manager's decision. The repaired product may be used despite the deviation; fill in the justification.
                 </div>
                 <group>
                     <field name="concession_justification" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."/>
-                    <field name="customer_regulatory_ok"/>
                 </group>
                 <footer>
                     <button name="action_confirm_concession" string="Record Concession" type="object" class="btn-primary"/>

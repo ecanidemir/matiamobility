@@ -258,12 +258,6 @@ function missingForDecide(data) {
         if (isBlank(data.concession_justification)) {
             missing.push("concession_justification");
         }
-        if (!data.concession_approved_by) {
-            missing.push("concession_approved_by");
-        }
-        if (!data.customer_regulatory_ok) {
-            missing.push("customer_regulatory_ok");
-        }
     }
     if (data.decision === "rework") {
         if (isBlank(data.rework_instructions)) {
@@ -300,12 +294,6 @@ function missingForClose(data) {
         if (data.rework_verdict === "conditional") {
             if (isBlank(data.concession_justification)) {
                 missing.push("concession_justification");
-            }
-            if (!data.concession_approved_by) {
-                missing.push("concession_approved_by");
-            }
-            if (!data.customer_regulatory_ok) {
-                missing.push("customer_regulatory_ok");
             }
         }
     }

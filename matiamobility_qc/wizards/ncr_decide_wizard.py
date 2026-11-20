@@ -22,7 +22,7 @@ Two exits, no parallel logic:
   button instead of popping the split wizard open.
 
 Covers all five decision types with conditional inputs: Accept Under
-Concession (justification trio), Scrap, Vendor Return (return type plus
+Concession (justification), Scrap, Vendor Return (return type plus
 vendor), Repair (instructions plus adverse effect), Split (redirect).
 
 History (past repair rounds' jobs plus the verification verdict) is
@@ -104,17 +104,6 @@ class NcrDecideWizard(models.TransientModel):
         "without repair (concession). "
         "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
         "Customer impact: ... Fill in the template or delete it.",
-    )
-    concession_approved_by = fields.Many2one(
-        string="Concession Approved By",
-        comodel_name="res.users",
-        related="ncr_id.concession_approved_by",
-        readonly=True,
-    )
-    customer_regulatory_ok = fields.Boolean(
-        string="Customer / Regulatory Approval Confirmed",
-        default=False,
-        help="Confirmed: no customer contract or regulatory rule forbids concession (use-as-is).",
     )
     rework_instructions = fields.Text(
         string="Repair Instructions",
@@ -222,9 +211,6 @@ class NcrDecideWizard(models.TransientModel):
             defaults["concession_justification"] = (
                 parent.concession_justification or False
             )
-            defaults["customer_regulatory_ok"] = (
-                parent.customer_regulatory_ok
-            )
             defaults["rework_instructions"] = (
                 parent.rework_instructions or False
             )
@@ -236,10 +222,6 @@ class NcrDecideWizard(models.TransientModel):
 
     def _decide_vals(self):
         """Map wizard inputs to NCR values (plain-write compatible).
-
-        The concession approver is deliberately excluded: it is stamped
-        only by the Approve Concession button on the NCR form, never
-        typed here.
 
         :return: values for a plain NCR write.
         """
@@ -253,7 +235,6 @@ class NcrDecideWizard(models.TransientModel):
             "return_type": self.return_type or False,
             "concession_justification": self.concession_justification
             or False,
-            "customer_regulatory_ok": self.customer_regulatory_ok,
             "rework_instructions": self.rework_instructions or False,
             "rework_adverse_effect": self.rework_adverse_effect or False,
             "risk_assessment": self.risk_assessment or False,

@@ -14,7 +14,7 @@
         <field name="arch" type="xml">
             <form string="Record Decision">
                 <div class="alert alert-info" role="alert">
-                    Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, save first, approve it on the NCR form, then submit.
+                    Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, fill in the justification, then submit.
                 </div>
                 <group>
                     <field name="decision"/>
@@ -31,8 +31,6 @@
                 </group>
                 <group string="Concession" invisible="decision != 'return_stock'">
                     <field name="concession_justification" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."/>
-                    <field name="concession_approved_by"/>
-                    <field name="customer_regulatory_ok"/>
                 </group>
                 <group string="Repair" invisible="decision != 'rework'">
                     <field name="rework_instructions" placeholder="Step 1: ... / Step 2: ... / Verify: ..."/>

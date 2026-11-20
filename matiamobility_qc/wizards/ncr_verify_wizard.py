@@ -18,12 +18,12 @@ Two exits, no parallel logic:
   complete, records the verification with plain writes (the state stays
   decided; closing happens separately via Close).
 
-The concession approval itself is never typed here: it is stamped only
-by the Approve Concession button on the NCR form (same exclusion as
-the decide wizard's approver). The wizard carries only the justification
-trio inputs, written in a second write when the verdict is conditional
-(the decided phase lock allows the trio only on a conditional verdict,
-so a combined single write would be rejected).
+The concession justification is typed here; the manager recording the
+decision is the approver, so no separate approval exists. The wizard
+carries only the justification input, written in a second write when
+the verdict is conditional (the decided phase lock allows the
+justification only on a conditional verdict, so a combined single
+write would be rejected).
 
 History (the current round's repair jobs with their work notes) is shown
 READONLY, so the verifier reads the notes while writing the findings.
@@ -81,17 +81,6 @@ class NcrVerifyWizard(models.TransientModel):
         "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
         "Customer impact: ... Fill in the template or delete it.",
     )
-    concession_approved_by = fields.Many2one(
-        string="Concession Approved By",
-        comodel_name="res.users",
-        related="ncr_id.concession_approved_by",
-        readonly=True,
-    )
-    customer_regulatory_ok = fields.Boolean(
-        string="Customer / Regulatory Approval Confirmed",
-        default=False,
-        help="Confirmed: no customer contract or regulatory rule forbids concession (use-as-is).",
-    )
     current_job_ids = fields.Many2many(
         string="Repair Jobs",
         comodel_name="matiamobility.ncr.rework",
@@ -144,9 +133,6 @@ class NcrVerifyWizard(models.TransientModel):
             defaults["concession_justification"] = (
                 parent.concession_justification or False
             )
-            defaults["customer_regulatory_ok"] = (
-                parent.customer_regulatory_ok
-            )
         return defaults
 
     def _verify_vals(self):
@@ -163,11 +149,7 @@ class NcrVerifyWizard(models.TransientModel):
         }
 
     def _concession_vals(self):
-        """Map wizard inputs to NCR concession values (approver excluded).
-
-        The concession approver is deliberately excluded: it is stamped
-        only by the Approve Concession button on the NCR form, never
-        typed here.
+        """Map wizard inputs to NCR concession values.
 
         :return: values for a plain NCR write.
         """
@@ -175,7 +157,6 @@ class NcrVerifyWizard(models.TransientModel):
         return {
             "concession_justification": self.concession_justification
             or False,
-            "customer_regulatory_ok": self.customer_regulatory_ok,
         }
 
     def action_save_verification(self):
@@ -183,9 +164,9 @@ class NcrVerifyWizard(models.TransientModel):
 
         Plain writes: no state change, no transition gates — the same
         writes inline editing would do. Phase locks and manager rights
-        are still enforced by the NCR ``write()``. The concession trio
-        goes in a second write when the verdict is conditional (the
-        decided phase lock accepts the trio only then).
+        are still enforced by the NCR ``write()``. The concession
+        justification goes in a second write when the verdict is
+        conditional (the decided phase lock accepts it only then).
 
         :return: window-close action.
         """

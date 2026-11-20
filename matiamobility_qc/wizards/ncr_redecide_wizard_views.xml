@@ -21,7 +21,6 @@
                 </group>
                 <group string="Concession" invisible="new_decision != 'return_stock'">
                     <field name="concession_justification" required="new_decision == 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."/>
-                    <field name="customer_regulatory_ok"/>
                 </group>
                 <group string="Repair" invisible="new_decision != 'rework'">
                     <field name="rework_instructions" required="new_decision == 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..."/>

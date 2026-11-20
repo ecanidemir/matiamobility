@@ -82,11 +82,6 @@ class NcrRedecideWizard(models.TransientModel):
         "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
         "Customer impact: ... Fill in the template or delete it.",
     )
-    customer_regulatory_ok = fields.Boolean(
-        string="Customer / Regulatory Approval Confirmed",
-        default=False,
-        help="Confirmed: no customer contract or regulatory rule forbids concession (use-as-is).",
-    )
     rework_instructions = fields.Text(
         string="Repair Instructions",
         help="Step-by-step repair instructions for the shop floor. "
@@ -189,9 +184,6 @@ class NcrRedecideWizard(models.TransientModel):
         if self.new_decision == "return_stock":
             options["concession_justification"] = (
                 self.concession_justification
-            )
-            options["customer_regulatory_ok"] = (
-                self.customer_regulatory_ok
             )
         if self.new_decision == "rework":
             options["rework_instructions"] = self.rework_instructions

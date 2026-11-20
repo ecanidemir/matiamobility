@@ -2,11 +2,11 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Record a concession (Conditional Pass) on a verified repair NCR.
 
-The Approve Concession button on the NCR Repair tab opens this wizard:
+The Record Concession button on the NCR Repair tab opens this wizard:
 the manager records why the repaired product may be used despite the
-deviation, confirms no customer contract or regulation forbids it, and
-stamps the approval. Confirming sets the NCR verdict to Conditional
-Pass together with the concession record, in one transaction.
+deviation. Confirming sets the NCR verdict to Conditional Pass together
+with the concession record, in one transaction. The manager recording
+it is the approver.
 """
 
 from odoo import _, api, fields, models
@@ -37,11 +37,6 @@ class NcrConcessionWizard(models.TransientModel):
         "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
         "Customer impact: ... Fill in the template or delete it.",
     )
-    customer_regulatory_ok = fields.Boolean(
-        string="Customer / Regulatory Approval Confirmed",
-        default=False,
-        help="Confirmed: no customer contract or regulatory rule forbids concession (use-as-is).",
-    )
 
     @api.model
     def default_get(self, fields_list):
@@ -59,20 +54,17 @@ class NcrConcessionWizard(models.TransientModel):
             defaults["concession_justification"] = (
                 parent.concession_justification or False
             )
-            defaults["customer_regulatory_ok"] = (
-                parent.customer_regulatory_ok
-            )
         return defaults
 
     def action_confirm_concession(self):
-        """Validate and record the concession with its approval.
+        """Validate and record the concession.
 
         Manager or administrator only, on a decided repair NCR whose
         verification passed and whose jobs are all closed. The
-        justification, the regulatory confirmation, the Conditional
-        Pass verdict, and the approver stamp are written together with
-        the ``ncr_concession`` context (re-verified in ``write()``),
-        so a forged context with invalid content fails the same way.
+        justification and the Conditional Pass verdict are written
+        together with the ``ncr_concession`` context (re-verified in
+        ``write()``), so a forged context with invalid content fails
+        the same way.
 
         :return: action opening the NCR.
         :raises UserError: on missing rights, wrong state, open jobs,
@@ -129,19 +121,10 @@ class NcrConcessionWizard(models.TransientModel):
                     label=_("Concession Justification"),
                 )
             )
-        if not self.customer_regulatory_ok:
-            raise UserError(
-                _(
-                    "Before recording the concession, fill in: %(label)s.",
-                    label=_("Customer / Regulatory Approval Confirmed"),
-                )
-            )
         ncr.with_context(ncr_concession=True).write(
             {
                 "concession_justification": self.concession_justification,
-                "customer_regulatory_ok": True,
                 "rework_verdict": "conditional",
-                "concession_approved_by": self.env.user.id,
             }
         )
         ncr.message_post(

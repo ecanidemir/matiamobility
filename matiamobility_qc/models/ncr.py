@@ -515,18 +515,6 @@ class Ncr(models.Model):
         "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
         "Customer impact: ... Fill in the template or delete it.",
     )
-    concession_approved_by = fields.Many2one(
-        string="Concession Approved By",
-        comodel_name="res.users",
-        readonly=True,
-        help="Manager approving the concession. Must be an NCR Manager. "
-        "Set by the Approve Concession button, never typed by hand.",
-    )
-    customer_regulatory_ok = fields.Boolean(
-        string="Customer / Regulatory Approval Confirmed",
-        default=False,
-        help="Confirmed: no customer contract or regulatory rule forbids concession (use-as-is).",
-    )
     rework_instructions = fields.Text(
         string="Repair Instructions",
         help="Step-by-step repair instructions for the shop floor. "
@@ -1309,8 +1297,6 @@ class Ncr(models.Model):
         "rework_job_ids",
         "rework_job_ids.state",
         "concession_justification",
-        "concession_approved_by",
-        "customer_regulatory_ok",
         "child_ids",
         "child_ids.state",
         "child_ids.line_ids",
@@ -1352,10 +1338,9 @@ class Ncr(models.Model):
     def _close_checklist_concession_row(self):
         """Format the concession checklist row via the shared gate.
 
-        The ``val``/``val_id`` resolvers mirror
-        :meth:`_check_state_requirements` with empty ``vals`` (stored
-        values on a saved record), so the message matches the close
-        gate exactly.
+        The ``val`` resolver mirrors :meth:`_check_state_requirements`
+        with empty ``vals`` (stored values on a saved record), so the
+        message matches the close gate exactly.
 
         :return: ``(done, text)`` for the concession requirement.
         """
@@ -1370,14 +1355,8 @@ class Ncr(models.Model):
                 return value
             return value
 
-        def val_id(field):
-            value = val(field)
-            if isinstance(value, models.Model):
-                return value.id or False
-            return value
-
         return self._close_checklist_row(
-            lambda: self._check_concession(val, val_id, "closed"),
+            lambda: self._check_concession(val, "closed"),
             _("Concession"),
         )
 
@@ -2192,8 +2171,6 @@ class Ncr(models.Model):
             "decision_note",
             "return_type",
             "concession_justification",
-            "concession_approved_by",
-            "customer_regulatory_ok",
             "rework_instructions",
             "rework_adverse_effect",
             "rework_round",
@@ -2258,8 +2235,6 @@ class Ncr(models.Model):
             "decision_note",
             "return_type",
             "concession_justification",
-            "concession_approved_by",
-            "customer_regulatory_ok",
             "rework_instructions",
             "rework_adverse_effect",
             "vendor_id",
@@ -2435,14 +2410,12 @@ class Ncr(models.Model):
                 and changed
                 <= {
                     "concession_justification",
-                    "customer_regulatory_ok",
                     "rework_verdict",
-                    "concession_approved_by",
                 }
             ):
-                # The concession wizard records the trio, the
-                # Conditional Pass, and the approver stamp together;
-                # content is re-verified by _check_concession_write.
+                # The concession wizard records the justification and
+                # the Conditional Pass together; content is re-verified
+                # by _check_concession_write.
                 return
             if (
                 self.env.context.get("ncr_split")
@@ -2456,17 +2429,6 @@ class Ncr(models.Model):
                 # description, so a vendorless parent heals here). State
                 # stamps were written by the decision step and stay
                 # untouched; the split confirm re-checks readiness.
-                return
-            if (
-                self.env.context.get("ncr_concession_approve")
-                and self.env.user._is_ncr_manager_or_admin()
-                and changed <= {"concession_approved_by"}
-            ):
-                # A re-decided return to stock arrives decided but
-                # unapproved (the re-decision clears the old stamp), so
-                # the manager stamps it with the approval button.
-                # Independence and the rest of the concession trio are
-                # re-verified by the closing gate.
                 return
             if changed & self._PHASE1_FIELDS:
                 raise UserError(
@@ -2489,12 +2451,11 @@ class Ncr(models.Model):
             if changed & self._PHASE3_FIELDS:
                 # A conditional pass records its concession while decided:
                 # the verdict (a verify field) is filled by the closer, and
-                # the concession trio travels with it. Anything beyond the
-                # trio stays locked; content is verified by the close gate.
+                # the concession justification travels with it. Anything
+                # beyond the justification stays locked; content is
+                # verified by the close gate.
                 concession_only = changed <= {
                     "concession_justification",
-                    "concession_approved_by",
-                    "customer_regulatory_ok",
                 }
                 if not (
                     concession_only
@@ -2605,7 +2566,7 @@ class Ncr(models.Model):
         if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
                 _(
-                    "Only the NCR Manager group can approve the "
+                    "Only the NCR Manager group can record the "
                     "concession on %(ncr)s.",
                     ncr=self.name,
                 )
@@ -2631,24 +2592,6 @@ class Ncr(models.Model):
                 _(
                     "Before recording the concession, fill in: %(label)s.",
                     label=_("Concession Justification"),
-                )
-            )
-        if not vals.get("customer_regulatory_ok"):
-            raise UserError(
-                _(
-                    "Before recording the concession, fill in: %(label)s.",
-                    label=_("Customer / Regulatory Approval Confirmed"),
-                )
-            )
-        approver = vals.get("concession_approved_by")
-        if isinstance(approver, models.Model):
-            approver = approver.id or False
-        if approver != self.env.user.id:
-            raise UserError(
-                _(
-                    "The concession approver must be yourself "
-                    "on %(ncr)s.",
-                    ncr=self.name,
                 )
             )
 
@@ -2737,23 +2680,6 @@ class Ncr(models.Model):
             raise UserError(
                 _("Stock tracking cannot be changed by hand.")
             )
-        if "concession_approved_by" in vals:
-            if not (
-                (
-                    self.env.context.get("ncr_concession_approve")
-                    or self.env.context.get("ncr_concession")
-                )
-                and self.env.user._is_ncr_manager_or_admin()
-            ) and not (
-                self.env.context.get("ncr_redecide")
-                and self.env.user._is_ncr_manager_or_admin()
-                and not vals["concession_approved_by"]
-            ):
-                raise UserError(
-                    _(
-                        "Concession approval can only be set by its button."
-                    )
-                )
         if set(vals) & {"plan_id", "plan_version"} and not self.env.context.get(
             "ncr_sync_plan"
         ):
@@ -3120,21 +3046,18 @@ class Ncr(models.Model):
                     remaining.discard(cmd[1])
         return len(remaining) + added
 
-    def _check_concession(self, val, val_id, target):
-        """Require the concession record (rationale, approver, approval).
+    def _check_concession(self, val, target):
+        """Require the concession record (rationale).
 
-        Shared by the concession-bearing decisions
-        (return to stock concession) and by a rework NCR
-        closing on a conditional pass: the approver must be an NCR
-        Manager or an administrator. The approver may be the decision
-        maker as well (the team is small; a second signer would block
-        the flow), so only the role and the recorded content are
+        Shared by the concession-bearing decisions (return to stock
+        concession) and by a rework NCR closing on a conditional pass.
+        The manager recording the decision is the approver (their stamp
+        is already on the decision), so only the recorded content is
         enforced.
 
         :param val: field resolver (new values with stored fallback).
-        :param val_id: Many2one id resolver.
         :param target: destination state key (for the error message).
-        :raises UserError: on the first missing or invalid item.
+        :raises UserError: on the first missing item.
         """
         def need(field, label):
             if not val(field):
@@ -3144,24 +3067,6 @@ class Ncr(models.Model):
                 )
 
         need("concession_justification", _("Concession Justification"))
-        need("concession_approved_by", _("Concession Approved By"))
-        approver = (
-            self.env["res.users"].sudo().browse(
-                val_id("concession_approved_by")
-            )
-        )
-        if not approver.exists() or not approver._is_ncr_manager_or_admin():
-            raise UserError(
-                _(
-                    "Concession must be approved by an NCR Manager."
-                )
-            )
-        if not val("customer_regulatory_ok"):
-            raise UserError(
-                _(
-                    "Concession requires confirming customer/regulatory approval."
-                )
-            )
 
     def _check_state_requirements(self, target, vals):
         """Validate required data for the target state.
@@ -3382,7 +3287,7 @@ class Ncr(models.Model):
                 # enforced at closing by _check_close_split instead, and
                 # the split wizard re-checks readiness at confirm time.
             elif decision == "return_stock":
-                self._check_concession(val, val_id, target)
+                self._check_concession(val, target)
             if decision == "rework":
                 need("rework_instructions", _("Repair Instructions"))
                 need(
@@ -3420,10 +3325,8 @@ class Ncr(models.Model):
                     if decision == "return_stock":
                         # The concession record is enforced at decide;
                         # re-verify at close so a re-decided return to
-                        # stock (approved after the new decision) can
-                        # never close unapproved. Old records already
-                        # carry a valid approval, so they pass again.
-                        self._check_concession(val, val_id, target)
+                        # stock without a justification can never close.
+                        self._check_concession(val, target)
                     self._check_close_execution()
                 elif decision == "scrap":
                     self._check_close_scrap()
@@ -3438,7 +3341,7 @@ class Ncr(models.Model):
                 # (re-examination at finish time); no manager or
                 # independence rule applies anymore.
                 if val("rework_verdict") == "conditional":
-                    self._check_concession(val, val_id, target)
+                    self._check_concession(val, target)
                 elif val("rework_verdict") != "pass":
                     raise UserError(
                         _(
@@ -4042,81 +3945,6 @@ class Ncr(models.Model):
                 )
             )
 
-    def action_approve_concession(self):
-        """Stamp the concession approval with the clicking manager.
-
-        The approver is the button presser, never a typed name: the
-        stamp always equals the current user. The approver may also be
-        the decision maker (the team is small; a second signer would
-        block the flow), so the manager role is the only requirement.
-        A re-decided return to stock
-        arrives decided but unapproved (the re-decision clears the
-        old stamp), so it is approved here afterwards.
-
-        :return: True.
-        :raises UserError: when the caller is neither a manager nor an
-            administrator, the state is not submitted/decided, or no
-            concession path is active.
-        """
-        self.ensure_one()
-        if not self.env.user._is_ncr_manager_or_admin():
-            raise UserError(
-                _(
-                    "Only the NCR Manager group can approve the "
-                    "concession on %(ncr)s.",
-                    ncr=self.name,
-                )
-            )
-        if self.state not in ("submitted", "decided"):
-            raise UserError(
-                _(
-                    "Concession approval is only possible while %(ncr)s "
-                    "is under review or decided (current: %(state)s).",
-                    ncr=self.name,
-                    state=self._state_label(self.state),
-                )
-            )
-        if not (
-            self.decision == "return_stock"
-            or (
-                self.decision == "rework"
-                and self.rework_verdict == "conditional"
-            )
-        ):
-            raise UserError(
-                _(
-                    "Concession approval needs a concession decision "
-                    "first (return to stock, "
-                    "or a conditional repair pass)."
-                )
-            )
-        if self.state == "decided" and not (
-            self.decision == "rework"
-            and self.rework_verdict == "conditional"
-        ):
-            if not (
-                self.decision == "return_stock"
-                and not self.concession_approved_by
-            ):
-                raise UserError(
-                    _(
-                        "The decision of %(ncr)s is already recorded; the "
-                        "concession approval cannot change afterwards.",
-                        ncr=self.name,
-                    )
-                )
-        self.with_context(ncr_concession_approve=True).write(
-            {"concession_approved_by": self.env.user.id}
-        )
-        self.message_post(
-            body=_(
-                "Concession approved by %(user)s.",
-                user=self.env.user.display_name,
-            ),
-            subtype_xmlid="mail.mt_note",
-        )
-        return True
-
     def action_decide(self):
         """Record the decision and move to decided (manager only).
 
@@ -4290,13 +4118,6 @@ class Ncr(models.Model):
                         fields=_("Concession Justification"),
                     )
                 )
-            if not eff("customer_regulatory_ok"):
-                raise UserError(
-                    _(
-                        "Before recording a new decision, fill in: %(fields)s.",
-                        fields=_("Customer / Regulatory Approval Confirmed"),
-                    )
-                )
         if new_decision == "vendor_return":
             if eff("supplier_related") != "yes" or not eff("vendor_id"):
                 raise UserError(
@@ -4415,12 +4236,10 @@ class Ncr(models.Model):
                 "decision_note": options.get("decision_note"),
                 "decider_id": redecider.id,
                 "decide_date": today,
-                "concession_approved_by": False,
             }
             for field in (
                 "return_type",
                 "concession_justification",
-                "customer_regulatory_ok",
                 "rework_instructions",
                 "rework_adverse_effect",
                 "supplier_related",

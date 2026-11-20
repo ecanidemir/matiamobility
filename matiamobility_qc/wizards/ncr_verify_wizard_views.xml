@@ -14,7 +14,7 @@
         <field name="arch" type="xml">
             <form string="Save Verification">
                 <div class="alert alert-info" role="alert">
-                    Save keeps your verification inputs on the NCR without closing. Submit Verification checks completeness with the same rules as closing, then records the verification; close the NCR separately afterwards. For a conditional pass, save first, approve the concession on the NCR form, then submit.
+                    Save keeps your verification inputs on the NCR without closing. Submit Verification checks completeness with the same rules as closing, then records the verification; close the NCR separately afterwards. For a conditional pass, fill in the justification, then submit.
                 </div>
                 <group>
                     <field name="ncr_id" readonly="1"/>
@@ -25,8 +25,6 @@
                 </group>
                 <group string="Concession" invisible="rework_verdict != 'conditional'">
                     <field name="concession_justification" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."/>
-                    <field name="concession_approved_by"/>
-                    <field name="customer_regulatory_ok"/>
                 </group>
                 <group string="Current Repair Round" invisible="not current_job_ids">
                     <field name="current_job_ids" readonly="1" nolabel="1">
