@@ -5827,3 +5827,13 @@ msgstr "Doğrulamayı Gönder"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__current_job_ids
 msgid "Repair jobs of the current round, with their work notes."
 msgstr "Güncel turun tamir işleri ve iş notları."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
+msgid "Risk & Corrective Action"
+msgstr "Risk ve Düzeltici Faaliyet"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
+msgid "Delivered Product & Notifications"
+msgstr "Teslim Edilmiş Ürün ve Bildirimler"
