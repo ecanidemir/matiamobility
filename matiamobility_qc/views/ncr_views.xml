@@ -59,7 +59,7 @@
                          allowance that forged RPC could reuse. The wizard
                          carries the button context instead; the server
                          re-verifies everything in write(). -->
-                    <button name="action_open_redecide" string="Record New Decision" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_fail'"/>
+                    <button name="action_open_redecide" string="Record New Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_fail'"/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'ready_close'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
                     <!-- One-click PDF: same action as the Print menu, no cog-menu needed. -->
