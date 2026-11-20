@@ -97,6 +97,24 @@ class ProductDocument(models.Model):
         self._check_pdf_history_readonly()
         return super().unlink()
 
+    def action_open_history_pdf(self):
+        """Open this archived PDF version in a new browser tab.
+
+        Read-only: returns an ``act_url`` to the linked attachment,
+        the same pattern the current-PDF button uses. Guards stay
+        untouched.
+
+        @return: ``ir.actions.act_url`` dict.
+        """
+        self.ensure_one()
+        attachment = self.ir_attachment_id
+        return {
+            "type": "ir.actions.act_url",
+            "url": "/web/content/ir.attachment/%s/raw?download=false"
+            % attachment.id,
+            "target": "new",
+        }
+
     def _require_product_pdf_admin(self):
         """Raise unless the current user is a Settings administrator.
 

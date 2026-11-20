@@ -612,3 +612,8 @@ msgstr "PDF Geçmişi"
 #: code:addons/matiamobility_inventory/models/product_document.py:0
 msgid "Only Settings administrators can upload, change or delete product PDFs."
 msgstr "Ürün PDF'lerini yalnızca Ayarlar yöneticileri yükleyebilir, değiştirebilir veya silebilir."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_product_document_list_pdf_history
+msgid "Open"
+msgstr "Aç"
