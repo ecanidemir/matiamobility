@@ -5773,11 +5773,6 @@ msgstr "Kaydet, karar vermeden girdilerinizi NCR'de saklar. Kararı Gönder eksi
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
-msgid "Splitting divides the batches into child NCRs. Save stores the decision here, then Submit Decision opens the split wizard — quantities are entered there, not here."
-msgstr "Bölme, partileri alt NCR'lere dağıtır. Kaydet kararı burada saklar, ardından Kararı Gönder bölme sihirbazını açar; miktarlar orada girilir, burada değil."
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
 msgid "Past Repair Rounds"
 msgstr "Geçmiş Tamir Turları"
 
