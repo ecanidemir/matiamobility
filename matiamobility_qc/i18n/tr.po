@@ -4425,6 +4425,16 @@ msgid "Send a to-do to the assigned repair technician (repair events only)."
 msgstr "Atanan tamir teknisyenine yapılacak iş gönderir (yalnız tamir olayları)."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__send_email
+msgid "Send Email"
+msgstr "E-posta Gönder"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__send_email
+msgid "Also email this event to the recipients above who have an email address. Recipients without one are skipped."
+msgstr "Olayı yukarıdaki alıcılardan e-posta adresi olanlara e-posta ile de gönderir. Adresi olmayanlar atlanır."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__extra_user_ids
 msgid "Additional People"
 msgstr "Ek Kişiler"

@@ -9,6 +9,8 @@ history (chatter posts) is always kept.
 
 from odoo import _, api, models
 
+from markupsafe import Markup
+
 from ..ncr_stock import is_trusted_migration
 
 
@@ -88,6 +90,39 @@ class NcrNotify(models.Model):
                 )
             except Exception:
                 continue
+        if rule.send_email:
+            try:
+                self._notify_email(summary, note, recipients)
+            except Exception:
+                pass
+        return True
+
+    def _notify_email(self, summary, note, recipients):
+        """Email the rule recipients that have an email address.
+
+        Same summary/note wording as the to-do; the body adds the NCR
+        name. Recipients without an email address are skipped silently,
+        and any mail failure is swallowed so notifications never break
+        the NCR transition.
+
+        :param summary: email subject (same as the to-do summary).
+        :param note: email body text (same as the to-do note).
+        :param recipients: user recordset resolved by the rule.
+        :return: True.
+        """
+        emailed = recipients.sudo().filtered(
+            lambda user: (user.email or "").strip()
+        )
+        if not emailed:
+            return True
+        try:
+            self.sudo().message_notify(
+                subject=summary,
+                body=Markup("%s<br/>%s") % (note, self.name),
+                partner_ids=emailed.mapped("partner_id").ids,
+            )
+        except Exception:
+            pass
         return True
 
 

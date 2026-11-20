@@ -11,6 +11,8 @@ from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
+from unittest import mock
+
 from ..models.ncr_rework import plan_auto_consumption
 
 
@@ -544,3 +546,179 @@ class TestNcrNotifyInactive(TransactionCase):
             [("res_model", "=", "matiamobility.ncr"), ("res_id", "=", ncr.id)]
         )
         self.assertFalse(todos)
+
+
+@tagged("standard", "at_install")
+class TestNcrNotifyEmail(TransactionCase):
+    """Per-rule Send Email: mail queued only for addressed recipients.
+
+    The to-do flow is untouched; the email reuses the same summary and
+    note. No real mail leaves the test: the notification only queues
+    ``mail.mail`` records and the transaction rolls back.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Notify Email Warehouse", "code": "NEML"}
+            )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Notify Email Part", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Notify Email Category", "code": "notify_email"})
+        cls.emailed_user = cls.env["res.users"].create(
+            {"name": "Notify Emailed", "login": "notify_emailed"}
+        )
+        cls.emailed_user.partner_id.email = "emailed@example.com"
+        cls.addressless_user = cls.env["res.users"].create(
+            {"name": "Notify Addressless", "login": "notify_addressless"}
+        )
+        cls.addressless_user.partner_id.email = False
+
+    def _submit_rule(self, **overrides):
+        """Submit rule with to-dos scoped to the two extra users.
+
+        :return: submit rule record.
+        """
+        rule = self.env["matiamobility.ncr.notify.rule"].sudo()._ensure_stage(
+            "submit"
+        )
+        vals = {
+            "to_managers": False,
+            "to_reporter": False,
+            "extra_user_ids": [
+                (6, 0, (self.emailed_user | self.addressless_user).ids)
+            ],
+            "send_email": False,
+        }
+        vals.update(overrides)
+        rule.sudo().write(vals)
+        return rule
+
+    def _draft_ncr(self):
+        """Create a submittable draft NCR without submitting.
+
+        :return: draft NCR record.
+        """
+        return self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Crack on the edge.",
+                "spec_not_met": "DWG-1 §2",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": self.warehouse.lot_stock_id.id,
+                        },
+                    )
+                ],
+            }
+        )
+
+    def _submitted_ncr(self):
+        """Create a draft NCR and submit it.
+
+        :return: submitted NCR record.
+        """
+        ncr = self._draft_ncr()
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        return ncr
+
+    def _submit_mails(self, ncr, stage="submit"):
+        """Notify mails queued for an event, found by its summary.
+
+        :param ncr: NCR record the event fired on.
+        :param stage: event key.
+        :return: (mail.message, mail.mail) recordsets for the summary.
+        """
+        summary = str(
+            self.env["matiamobility.ncr"]._notify_texts(stage, ncr.name)[0]
+        )
+        messages = self.env["mail.message"].search(
+            [
+                ("model", "=", "matiamobility.ncr"),
+                ("res_id", "=", ncr.id),
+                ("subject", "=", summary),
+            ]
+        )
+        return messages, messages.mail_ids
+
+    def _submit_todos(self, ncr):
+        """To-dos scheduled on an NCR.
+
+        :param ncr: NCR record.
+        :return: mail.activity recordset.
+        """
+        return self.env["mail.activity"].search(
+            [("res_model", "=", "matiamobility.ncr"), ("res_id", "=", ncr.id)]
+        )
+
+    def test_email_on_queues_mail_for_addressed_only(self):
+        """Email on queues one mail for the addressed recipient only."""
+        self._submit_rule(send_email=True)
+        ncr = self._submitted_ncr()
+        messages, mails = self._submit_mails(ncr)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(len(mails), 1)
+        notified = mails.mapped("recipient_ids")
+        self.assertIn(self.emailed_user.partner_id.id, notified.ids)
+        self.assertNotIn(self.addressless_user.partner_id.id, notified.ids)
+        self.assertEqual(len(self._submit_todos(ncr)), 2)
+
+    def test_email_off_queues_nothing(self):
+        """Email off keeps the bells but queues no mail."""
+        self._submit_rule(send_email=False)
+        ncr = self._submitted_ncr()
+        messages, mails = self._submit_mails(ncr)
+        self.assertFalse(messages)
+        self.assertFalse(mails)
+        self.assertEqual(len(self._submit_todos(ncr)), 2)
+
+    def test_inactive_rule_sends_neither(self):
+        """Inactive rule silences both bells and mail, even opted in."""
+        self._submit_rule(send_email=True, active=False)
+        ncr = self._submitted_ncr()
+        self.assertFalse(self._submit_todos(ncr))
+        messages, mails = self._submit_mails(ncr)
+        self.assertFalse(messages)
+        self.assertFalse(mails)
+
+    def test_mail_failure_keeps_transition(self):
+        """A mail failure never breaks the NCR transition."""
+        self._submit_rule(send_email=True)
+        ncr = self._draft_ncr()
+        with mock.patch.object(
+            type(ncr), "message_notify", side_effect=Exception("SMTP down")
+        ):
+            ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        messages, mails = self._submit_mails(ncr)
+        self.assertFalse(messages)
+        self.assertFalse(mails)
