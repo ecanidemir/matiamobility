@@ -1447,7 +1447,6 @@ class TestVendorReturnReceipt(TransactionCase):
             )
         ncr = self._submitted_ncr(
             tracked,
-            qty=8.0,
             risk_assessment="Low risk left.",
             line_ids=[
                 (
@@ -1492,12 +1491,63 @@ class TestVendorReturnReceipt(TransactionCase):
             wizard.line_ids.mapped("source_line_id.id"), ncr.line_ids.ids
         )
         self.assertEqual(
-            wizard.line_ids.mapped("product_id.id"), ncr.line_ids.product_id.ids
+            [row.product_id for row in wizard.line_ids], [tracked, tracked]
         )
         self.assertEqual(
             wizard.line_ids.mapped("lot_id.id"), [first_lot.id, second_lot.id]
         )
         self.assertEqual(wizard.line_ids.mapped("line_qty"), [5.0, 3.0])
+
+    def test_split_wizard_write_relinks_a_cleared_source(self):
+        """A later save that clears a source is linked again."""
+
+        ncr = self._submitted_ncr(self.component, qty=2.0)
+        wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id})
+        )
+        wizard.line_ids.write({"source_line_id": False})
+        self.assertFalse(wizard.line_ids.source_line_id)
+        wizard.write(
+            {
+                "line_ids": [
+                    (1, wizard.line_ids.id, {"source_line_id": False})
+                ]
+            }
+        )
+        self.assertEqual(wizard.line_ids.source_line_id, ncr.line_ids)
+
+    def test_split_wizard_rejects_a_foreign_source(self):
+        """A row pointing at another NCR's batch is still rejected."""
+
+        ncr = self._submitted_ncr(
+            self.component, qty=2.0, risk_assessment="Low risk left."
+        )
+        other = self._submitted_ncr(
+            self.component, qty=2.0, risk_assessment="Low risk left."
+        )
+        wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "source_line_id": other.line_ids.id,
+                                "qty_scrap": 2.0,
+                            },
+                        )
+                    ],
+                }
+            )
+        )
+        with self.assertRaisesRegex(UserError, "must come from"):
+            wizard.action_confirm_split()
 
     def test_split_wizard_blocked_confirm_keeps_row_identity(self):
         """A short distribution blocks the split but keeps every row."""
