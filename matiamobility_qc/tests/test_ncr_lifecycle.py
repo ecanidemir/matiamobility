@@ -1232,8 +1232,8 @@ class TestVendorReturnReceipt(TransactionCase):
         other = self.env["res.company"].create({"name": "Other Vendor Co"})
         self.env.user.write({"company_ids": [(4, other.id)]})
         receipt.write({"company_id": other.id})
-        self.assertEqual(ncr._effective_return_receipt().id, receipt.id)
         self._decide_vendor_return(ncr, receipt=receipt)
+        self.assertEqual(ncr._effective_return_receipt().id, receipt.id)
         with self.assertRaisesRegex(UserError, "another company"):
             ncr.action_decide()
 
