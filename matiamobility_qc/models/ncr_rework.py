@@ -683,24 +683,6 @@ class NcrRework(models.Model):
                 _("Describe the work result of %s first.", self.name)
             )
 
-    def action_open_record(self):
-        """Open this job in its own form page (main content, no dialog).
-
-        The NCR Repair tab shows the jobs in an x2many list, whose row
-        click opens a dialog; this row button navigates to the full
-        page instead.
-
-        :return: act_window for this record.
-        """
-        self.ensure_one()
-        return {
-            "type": "ir.actions.act_window",
-            "name": self.name,
-            "res_model": "matiamobility.ncr.rework",
-            "res_id": self.id,
-            "view_mode": "form",
-        }
-
     def action_start(self):
         """Start the job (technician defaults to the starter).
 

@@ -3591,11 +3591,6 @@ msgid "Split by Decision"
 msgstr "Karara Göre Böl"
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Open Job"
-msgstr "İşi Aç"
-
-#. module: matiamobility_qc
 #. odoo-javascript
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Submit for review? After submitting, 1. Report locks and cannot change. Supplier Related: Yes%(vendor)s."
