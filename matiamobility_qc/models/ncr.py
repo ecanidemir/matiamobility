@@ -609,7 +609,7 @@ class Ncr(models.Model):
         string="Decision Transfer",
         comodel_name="stock.picking",
         readonly=True,
-        help="Draft transfer created at decision; the warehouse validates "
+        help="Confirmed transfer created at decision; the warehouse validates "
         "it in Inventory and closing only verifies it is done.",
     )
     return_picking_state = fields.Selection(
@@ -4084,9 +4084,9 @@ class Ncr(models.Model):
     def action_decide(self):
         """Record the decision and move to decided (manager only).
 
-        Locks containment and evaluation, and creates the draft
-        execution documents (transfer, scraps, rework jobs) so no
-        decision stays unexecuted. A receipt-based vendor return moves
+        Locks containment and evaluation, and creates the ready
+        execution documents (confirmed transfer, draft scraps, rework
+        jobs) so no decision stays unexecuted. A receipt-based vendor return moves
         stock back to source and leaves a note on the receipt chatter;
         the warehouse completes the standard Return there (the decider
         is often not the returner, so no wizard is forced open).
@@ -4332,9 +4332,9 @@ class Ncr(models.Model):
         labor, and finished repair jobs are never touched, and the
         previous decider stays in chatter. A new repair decision
         starts a fresh round (same pattern as the round button, so no
-        job opens twice); any other new decision rebuilds its draft
+        job opens twice); any other new decision rebuilds its ready
         execution documents through the same helpers the decision
-        uses — drafts are created, never executed.
+        uses — created ready, never auto-validated.
 
         :param new_decision: one of return_stock, scrap,
             vendor_return, or rework (another repair round).
@@ -4459,24 +4459,40 @@ class Ncr(models.Model):
         """Verify the decision's execution documents and close the NCR.
 
         Closing never moves stock. The decision already created its
-        documents as drafts, and the warehouse completes them in
+        documents ready (confirmed transfer, draft scraps), and the
+        warehouse completes them in
         Inventory (scrap orders, the decision transfer, or the
         receipt's standard return), so the decider and the executor stay
         separate people. Closing only verifies that everything is done:
         an unexecuted decision can never close.
 
         A missing document (deleted draft, or a record decided before
-        this flow existed) is recreated as a draft here, never executed,
-        so the warehouse still has the work and the next close verifies
-        it.
+        this flow existed) is recreated ready here, never executed,
+        so the warehouse still has the work — but it cannot be
+        verified in the same transaction (verifying would roll the
+        creation back and the next attempt would consume a fresh
+        sequence number while the transfer list stays empty). The
+        close therefore stops here with the new document open; the
+        next close verifies it.
 
-        :return: True.
+        :return: True, or the new execution document to validate.
         :raises UserError: when a document is missing or still open.
         """
         self.ensure_one()
         closable = self.with_context(ncr_execution=True)
         try:
-            closable._prepare_missing_execution_documents()
+            created = closable._prepare_missing_execution_documents()
+            if created:
+                closable.message_post(
+                    body=_(
+                        "Execution documents for %(ncr)s were missing, "
+                        "so they were created again as ready; validate "
+                        "them in Inventory, then close %(ncr)s.",
+                        ncr=self.name,
+                    ),
+                    subtype_xmlid="mail.mt_note",
+                )
+                return closable._open_execution_documents()
             if closable.decision in (
                 "return_stock",
                 "rework",
@@ -4873,24 +4889,22 @@ class Ncr(models.Model):
     def _prepare_missing_execution_documents(self):
         """Recreate execution documents that are missing (never execute).
 
-        Decision-time creation is the normal path, except for rework:
-        repair rounds can repeat, so the return transfer is normally
-        created here at closing instead. This rescue also covers a
-        draft that was deleted, or a record decided before the flow
-        existed. The documents land as drafts again: the warehouse
-        completes them in Inventory and closing keeps verifying them, so
-        closing still moves no stock.
+        Decision-time creation is the normal path; this rescue covers
+        a draft that was deleted, or a record decided before the flow
+        existed. The documents land ready again: the warehouse
+        completes them in Inventory and a later close verifies them,
+        so closing still moves no stock.
 
-        :return: None.
+        :return: True when at least one document was created.
         """
         self.ensure_one()
         if self.state != "decided" or not self.track_stock:
-            return
+            return False
         if self.decision == "scrap":
-            self._prepare_scrap()
+            return self._prepare_scrap()
         elif self.decision in ("return_stock", "rework", "vendor_return"):
             if self._is_receipt_return_flow():
-                return
+                return False
             if (
                 self.return_picking_id
                 and self.return_picking_id.state == "cancel"
@@ -4898,7 +4912,46 @@ class Ncr(models.Model):
                 # A cancelled transfer can never be validated; unlock a
                 # fresh draft so the warehouse still has the work.
                 self.return_picking_id = False
+            before = (
+                self.return_picking_id.id
+                if self.return_picking_id
+                else False
+            )
             self._prepare_execution_picking()
+            return bool(self.return_picking_id) and (
+                self.return_picking_id.id != before
+            )
+        return False
+
+    def _open_execution_documents(self):
+        """Open the NCR's execution documents for validation.
+
+        Used when closing recreates missing documents: the warehouse
+        validates them in Inventory, then the next close verifies
+        them. A rework or return decision opens its transfer; scrap
+        opens its scrap orders.
+
+        :return: window action on the transfer or the scrap orders.
+        """
+        self.ensure_one()
+        if self.return_picking_id:
+            return {
+                "type": "ir.actions.act_window",
+                "name": _("Decision Transfer"),
+                "res_model": "stock.picking",
+                "view_mode": "form",
+                "res_id": self.return_picking_id.id,
+            }
+        scraps = self.line_ids.mapped("scrap_id")
+        if scraps:
+            return {
+                "type": "ir.actions.act_window",
+                "name": _("Scrap Order"),
+                "res_model": "stock.scrap",
+                "view_mode": "list,form",
+                "domain": [("id", "in", scraps.ids)],
+            }
+        return True
 
     def _check_cancel_reversal(self):
         """Require the segregated quantity to be moved back before cancel.
@@ -4995,7 +5048,7 @@ class Ncr(models.Model):
     # re-verification before release; one rework job per batch is the
     # work record (no-BOM labor rework, traceable via origin).
     def _prepare_decision_moves(self):
-        """Create draft execution documents for the recorded decision.
+        """Create ready execution documents for the recorded decision.
 
         Called by :meth:`action_decide` right after the decided write, in
         the same transaction, so a failure rolls everything back atomically.
@@ -5024,18 +5077,24 @@ class Ncr(models.Model):
             self._prepare_scrap()
             return
         if self.decision == "rework":
-            # No execution transfer yet: repair rounds can repeat and
-            # the verdict can still turn into scrap or return, so the
-            # final outcome is unknown. The transfer is created as a
-            # draft at closing (missing-document rescue), once the
-            # repaired quantity and lot are known.
+            # The return transfer opens at decision as well (confirmed,
+            # so the warehouse catches it on its main screen): the
+            # repaired units return through it once the verdict
+            # passes. Done quantities stay zero and the lot stays
+            # open, so nothing reserves or validates early; a
+            # re-decision supersedes it through the normal path.
             self._prepare_rework_jobs()
+            self._prepare_execution_picking()
             return
         self._prepare_execution_picking()
 
     def _prepare_scrap(self):
-        """Create one draft scrap order per line (validated at closing)."""
+        """Create one draft scrap order per line (validated at closing).
+
+        :return: True when at least one scrap order was created.
+        """
         self.ensure_one()
+        created = False
         scrap_model = self.env["stock.scrap"]
         for line in self.line_ids:
             if line.scrap_id:
@@ -5051,6 +5110,8 @@ class Ncr(models.Model):
                     "company_id": self.company_id.id,
                 }
             ).id
+            created = True
+        return created
 
     def _effective_return_receipt(self):
         """Return the receipt running the vendor return (done incoming wins).
@@ -5317,15 +5378,18 @@ class Ncr(models.Model):
         )
 
     def _prepare_execution_picking(self):
-        """Create the draft decision transfer (internal or vendor return).
+        """Create the decision transfer, confirmed (internal/vendor return).
 
-        Internal decisions move NCR stock back to its origin. Vendor
-        returns from a done incoming receipt instead move stock back
-        to source and leave the return to the receipt's standard flow
-        (see :meth:`_prepare_receipt_return`); the standalone outgoing
-        branch below stays only for grandfathered rows decided before
-        the receipt-only rule (new vendor returns are blocked without
-        a done incoming receipt, so they never reach it).
+        The transfer opens confirmed instead of draft, so the
+        warehouse catches it on its main Inventory screen and the
+        stock is reserved. Internal decisions move NCR stock back to
+        its origin. Vendor returns from a done incoming receipt instead
+        move stock back to source and leave the return to the
+        receipt's standard flow (see :meth:`_prepare_receipt_return`);
+        the standalone outgoing branch below stays only for
+        grandfathered rows decided before the receipt-only rule (new
+        vendor returns are blocked without a done incoming receipt, so
+        they never reach it).
 
         :raises UserError: when the operation type or vendor location
             is missing.
@@ -5438,6 +5502,20 @@ class Ncr(models.Model):
         self.return_picking_id = picking.id
         for line, move in zip(self.line_ids, picking.move_ids):
             line.closing_move_id = move.id
+        # Confirmed, not draft: the warehouse works from its main
+        # Inventory screen and the NCR stock is reserved. Done
+        # quantities stay zero (and the rework lot stays open), so
+        # confirming reserves without validating anything early.
+        picking.action_confirm()
+        self.message_post(
+            body=_(
+                "Decision transfer %(picking)s is ready in Inventory; "
+                "validate it there, then close %(ncr)s.",
+                picking=picking.display_name,
+                ncr=self.name,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
         if self.decision == "vendor_return" and not self._use_receipt_return():
             self.message_post(
                 body=_(

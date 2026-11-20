@@ -36,7 +36,7 @@ class NcrRedecideWizard(models.TransientModel):
         ],
         required=True,
         help="New decision for the decided NCR. Repair starts a fresh "
-        "round; any other decision rebuilds its draft execution "
+        "round; any other decision rebuilds its ready execution "
         "documents.",
     )
     decision_note = fields.Text(

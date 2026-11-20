@@ -3605,8 +3605,8 @@ msgstr "İncelemeye gönderilsin mi? Gönderimden sonra 1. Bildir kilitlenir ve 
 #. module: matiamobility_qc
 #. odoo-javascript
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
-msgid "Record this decision? This creates the draft execution documents and locks 2. Segregate and 3. Decide."
-msgstr "Bu karar yazılsın mı? Taslak icra belgeleri oluşur, 2. Ayır ve 3. Karar Ver kilitlenir."
+msgid "Record this decision? This creates the ready execution documents and locks 2. Segregate and 3. Decide."
+msgstr "Bu karar yazılsın mı? Hazır icra belgeleri oluşur, 2. Ayır ve 3. Karar Ver kilitlenir."
 
 #. module: matiamobility_qc
 #. odoo-javascript
@@ -5085,8 +5085,20 @@ msgstr "Kararda oluşturulan hurda emri; depo Stok'ta onaylar, kapanış yalnız
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__return_picking_id
-msgid "Draft transfer created at decision; the warehouse validates it in Inventory and closing only verifies it is done."
-msgstr "Kararda oluşturulan taslak transfer; depo Stok'ta onaylar, kapanış yalnızca onaylandığını doğrular."
+msgid "Confirmed transfer created at decision; the warehouse validates it in Inventory and closing only verifies it is done."
+msgstr "Kararda oluşturulan onaylı transfer; depo Stok'ta onaylar, kapanış yalnızca onaylandığını doğrular."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Decision transfer %(picking)s is ready in Inventory; validate it there, then close %(ncr)s."
+msgstr "%(picking)s karar transferi Stok'ta hazır; orada onaylayın, sonra %(ncr)s kaydını kapatın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Execution documents for %(ncr)s were missing, so they were created again as ready; validate them in Inventory, then close %(ncr)s."
+msgstr "%(ncr)s yürütme belgeleri eksikti, hazır olarak yeniden oluşturuldu; Stok'ta onaylayın, sonra %(ncr)s kaydını kapatın."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -5371,8 +5383,8 @@ msgstr "Yeni Karar"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__new_decision
-msgid "New decision for the decided NCR. Repair starts a fresh round; any other decision rebuilds its draft execution documents."
-msgstr "Kararı yazılmış NCR için yeni karar. Tamir yeni tur başlatır; diğer kararlar taslak icra belgelerini yeniden oluşturur."
+msgid "New decision for the decided NCR. Repair starts a fresh round; any other decision rebuilds its ready execution documents."
+msgstr "Kararı yazılmış NCR için yeni karar. Tamir yeni tur başlatır; diğer kararlar hazır icra belgelerini yeniden oluşturur."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__decision_note
@@ -5413,8 +5425,8 @@ msgstr "Yeni Kararı Kaydet"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
-msgid "The NCR stays decided; only the decision changes. History stays: consumed parts, labor, and finished repair jobs are kept, and the previous decision stays in chatter. A new repair decision starts a fresh round; any other decision rebuilds its draft execution documents."
-msgstr "NCR kararı yazılmış olarak kalır; yalnızca karar değişir. Geçmiş korunur: tüketilen parçalar, işçilik ve bitmiş tamir işleri saklanır, önceki karar chatter'da kalır. Yeni tamir kararı yeni tur başlatır; diğer kararlar taslak icra belgelerini yeniden oluşturur."
+msgid "The NCR stays decided; only the decision changes. History stays: consumed parts, labor, and finished repair jobs are kept, and the previous decision stays in chatter. A new repair decision starts a fresh round; any other decision rebuilds its ready execution documents."
+msgstr "NCR kararı yazılmış olarak kalır; yalnızca karar değişir. Geçmiş korunur: tüketilen parçalar, işçilik ve bitmiş tamir işleri saklanır, önceki karar chatter'da kalır. Yeni tamir kararı yeni tur başlatır; diğer kararlar hazır icra belgelerini yeniden oluşturur."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
@@ -5423,8 +5435,8 @@ msgstr "Yeni Kararı Onayla"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
-msgid "Record the new decision? The previous decision stays in chatter; draft execution documents are rebuilt, never executed."
-msgstr "Yeni karar yazılsın mı? Önceki karar chatter'da kalır; taslak icra belgeleri yeniden oluşturulur, asla otomatik yürütülmez."
+msgid "Record the new decision? The previous decision stays in chatter; ready execution documents are rebuilt, never executed."
+msgstr "Yeni karar yazılsın mı? Önceki karar chatter'da kalır; hazır icra belgeleri yeniden oluşturulur, asla otomatik yürütülmez."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -5716,8 +5728,8 @@ msgstr "İlk kararını alacak gönderilmiş NCR."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
-msgid "Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its draft execution documents. For a concession, save first, approve it on the NCR form, then submit."
-msgstr "Kaydet, karar vermeden girdilerinizi NCR'de saklar. Kararı Gönder eksiksizliği denetler ve kararı taslak icra belgeleriyle birlikte kaydeder. Taviz için önce kaydedin, NCR formunda onaylayın, sonra gönderin."
+msgid "Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, save first, approve it on the NCR form, then submit."
+msgstr "Kaydet, karar vermeden girdilerinizi NCR'de saklar. Kararı Gönder eksiksizliği denetler ve kararı hazır icra belgeleriyle birlikte kaydeder. Taviz için önce kaydedin, NCR formunda onaylayın, sonra gönderin."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form

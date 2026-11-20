@@ -14,7 +14,7 @@
         <field name="arch" type="xml">
             <form string="Record Decision">
                 <div class="alert alert-info" role="alert">
-                    Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its draft execution documents. For a concession, save first, approve it on the NCR form, then submit.
+                    Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, save first, approve it on the NCR form, then submit.
                 </div>
                 <group>
                     <field name="decision"/>

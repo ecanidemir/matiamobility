@@ -1423,6 +1423,101 @@ class TestVendorReturnReceipt(TransactionCase):
         with self.assertRaisesRegex(UserError, "Decision transfer"):
             ncr.action_close()
 
+    def test_decide_rework_opens_confirmed_transfer(self):
+        """Deciding rework opens the return transfer confirmed, not draft."""
+        ncr = self._submitted_ncr(self.component)
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        self.assertTrue(
+            ncr.rework_job_ids, "Deciding rework must open a repair job."
+        )
+        picking = ncr.return_picking_id
+        self.assertTrue(picking.exists(), "Deciding rework must open a transfer.")
+        self.assertNotEqual(
+            picking.state,
+            "draft",
+            "The decision transfer must open ready (confirmed), "
+            "so the warehouse catches it on its main screen.",
+        )
+        self.assertTrue(
+            all(ncr.line_ids.mapped("closing_move_id")),
+            "Every batch must link its decision move.",
+        )
+
+    def test_close_rescue_persists_transfer_and_recloses(self):
+        """A close that recreates missing documents keeps them, then closes."""
+        ncr = self._submitted_ncr(self.component)
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+            }
+        )
+        ncr.action_decide()
+        # Finish the repair round first: closing a rework NCR needs the
+        # technician's findings and verdict.
+        job = ncr.rework_job_ids.filtered(
+            lambda j: j.state in ("open", "in_progress")
+        )[:1]
+        self.assertTrue(job, "A repair job must be open.")
+        job.write(
+            {
+                "operator_id": self.env.user.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
+            }
+        )
+        if job.state == "open":
+            job.action_start()
+        self.env["matiamobility.ncr.rework.finish.wizard"].create(
+            {
+                "job_id": job.id,
+                "verify_note": "Criterion met, measured OK.",
+                "verify_verdict": "pass",
+            }
+        ).action_confirm_finish()
+        self.assertEqual(job.state, "done")
+        # Simulate a record decided before the flow existed: the old
+        # transfer is gone and no links are left.
+        ncr.return_picking_id.action_cancel()
+        ncr.return_picking_id.unlink()
+        ncr.with_context(ncr_execution=True).write({"return_picking_id": False})
+        for line in ncr.line_ids:
+            line.with_context(ncr_execution=True).write(
+                {"closing_move_id": False}
+            )
+        action = ncr.action_close()
+        self.assertEqual(
+            ncr.state,
+            "decided",
+            "Recreating the transfer must not close the NCR by itself.",
+        )
+        self.assertEqual(action.get("res_model"), "stock.picking")
+        picking = self.env["stock.picking"].browse(action.get("res_id"))
+        self.assertTrue(
+            picking.exists(),
+            "The recreated transfer must persist instead of rolling back.",
+        )
+        # The warehouse validates the recreated transfer; closing passes.
+        for move in picking.move_ids:
+            move.quantity = move.product_uom_qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
     def _done_outgoing_picking(self, product, qty=5.0):
         dest = self.outgoing_type.default_location_dest_id
         stock = self.warehouse.lot_stock_id

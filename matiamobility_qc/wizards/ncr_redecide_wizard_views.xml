@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <form string="Record New Decision">
                 <div class="alert alert-warning" role="alert">
-                    The NCR stays decided; only the decision changes. History stays: consumed parts, labor, and finished repair jobs are kept, and the previous decision stays in chatter. A new repair decision starts a fresh round; any other decision rebuilds its draft execution documents.
+                    The NCR stays decided; only the decision changes. History stays: consumed parts, labor, and finished repair jobs are kept, and the previous decision stays in chatter. A new repair decision starts a fresh round; any other decision rebuilds its ready execution documents.
                 </div>
                 <group>
                     <field name="ncr_id" readonly="1"/>
@@ -28,7 +28,7 @@
                     <field name="rework_adverse_effect" required="new_decision == 'rework'" placeholder="Affected feature: ... / Why it matters: ..."/>
                 </group>
                 <footer>
-                    <button name="action_confirm_redecide" string="Confirm New Decision" type="object" class="btn-primary" confirm="Record the new decision? The previous decision stays in chatter; draft execution documents are rebuilt, never executed."/>
+                    <button name="action_confirm_redecide" string="Confirm New Decision" type="object" class="btn-primary" confirm="Record the new decision? The previous decision stays in chatter; ready execution documents are rebuilt, never executed."/>
                     <button string="Discard" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>
