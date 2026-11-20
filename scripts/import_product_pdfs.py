@@ -39,13 +39,14 @@ Kullanim: [python scripts/]import_product_pdfs[.exe] [--folder <dir>]
 Log: scratch/import_product_pdfs_<target>.log (resume: STEM -> doc-id sha1)
 Yetki: import kullanicisi Ayarlar yoneticisi (base.group_system) olmali;
 sistem yonetici-olmayan yuklemeyi reddeder (hata fail sayilir).
-Baglanti sirasi: --url/--db/--user > connection.ini (exe yaninda, yoksa
-calisma klasoru) > MATIAMOBILITY_ODOO_* env > hedef preseti. Sifre yalniz
-ini veya envden gelir (komut satirina --password YOK, ekrana ve loga YOK).
-Dosya ve env/user/password eksikse program soru SORMAZ: sablonu kopyalayip
-doldurun denir ve cikilir (scripts/connection.example.ini -> exe yanina
-connection.ini, 4 alan: url, db, user, password). --prod, url/db icin tum
-kaynaklari ezer (prod preset); kullanici/sifre her zamanki gibi cozulur.
+Baglanti sirasi: --url/--db/--user > exe'ye gomulu (build_exe.py ile) >
+connection.ini (exe yaninda, yoksa calisma klasoru) > MATIAMOBILITY_ODOO_*
+env > hedef preseti. Sifre yalniz gomulu/ini/envden gelir (komut satirina
+--password YOK, ekrana ve loga YOK). Hicbiri yoksa program soru SORMAZ:
+sablonu kopyalayip doldurun denir ve cikilir
+(scripts/connection.example.ini -> exe yanina connection.ini, 4 alan: url,
+db, user, password). --prod, url/db icin tum kaynaklari ezer (prod preset);
+kullanici/sifre her zamanki gibi cozulur.
 
 Tasima (yazma kosularinda): Odoo'da karsiligi olan her dosya (yeni olusturulan
 veya ayni-blob ile zaten mevcut oldugu dogrulanan) kaynak klasorun
@@ -66,6 +67,14 @@ import os
 import pathlib
 import sys
 import xmlrpc.client
+
+# Build-time baked credentials (see scripts/build_exe.py). Missing in
+# normal runs: ImportError means "not baked", fall back to ini/env.
+try:
+    import _baked_connection as _baked_conn
+    BAKED = dict(_baked_conn.BAKED)
+except ImportError:
+    BAKED = {}
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -90,14 +99,17 @@ def parse_args(argv=None):
                         help="Preview only, do not write (wins over "
                         "--write).")
     parser.add_argument("--url", default="",
-                        help="Odoo base URL (default: connection.ini, "
-                        "env MATIAMOBILITY_ODOO_URL, or target preset).")
+                        help="Odoo base URL (default: baked-in, "
+                        "connection.ini, env MATIAMOBILITY_ODOO_URL, "
+                        "or target preset).")
     parser.add_argument("--db", default="",
-                        help="Odoo database (default: connection.ini, "
-                        "env MATIAMOBILITY_ODOO_DB, or target preset).")
+                        help="Odoo database (default: baked-in, "
+                        "connection.ini, env MATIAMOBILITY_ODOO_DB, "
+                        "or target preset).")
     parser.add_argument("--user", default="",
-                        help="Odoo username (default: connection.ini or "
-                        "env MATIAMOBILITY_ODOO_USERNAME).")
+                        help="Odoo username (default: baked-in, "
+                        "connection.ini or env "
+                        "MATIAMOBILITY_ODOO_USERNAME).")
     return parser.parse_args(argv)
 
 
@@ -207,15 +219,15 @@ def main():
         base = args.url or presets["prod"][0]
         db = args.db or presets["prod"][1]
     else:
-        base = (args.url or conn.get("url", "")
+        base = (args.url or BAKED.get("url", "") or conn.get("url", "")
                 or os.environ.get("MATIAMOBILITY_ODOO_URL", "")
                 or presets["staging"][0])
-        db = (args.db or conn.get("db", "")
+        db = (args.db or BAKED.get("db", "") or conn.get("db", "")
               or os.environ.get("MATIAMOBILITY_ODOO_DB", "")
               or presets["staging"][1])
-    user = (args.user or conn.get("user", "")
+    user = (args.user or BAKED.get("user", "") or conn.get("user", "")
             or os.environ.get("MATIAMOBILITY_ODOO_USERNAME", ""))
-    pwd = (conn.get("password", "")
+    pwd = (BAKED.get("password", "") or conn.get("password", "")
            or os.environ.get("MATIAMOBILITY_ODOO_PASSWORD", ""))
     if not user or not pwd:
         print("baglanti eksik: user/password bulunamadi "
