@@ -381,21 +381,19 @@ class NcrLine(models.Model):
         Draft execution docs are stamped at decision (submitted) and
         completed at closing (decided), so the plain draft-only rule
         would block them. Narrowly scoped: execution context + closing
-        document fields only + NCR Manager.
+        document fields only + NCR Manager or administrator.
 
         :param vals: values being written.
-        :return: True when this is the manager's execution stamp.
+        :return: True when this is the manager-or-admin execution stamp.
         """
         return (
             self.env.context.get("ncr_execution")
             and set(vals) <= self._CLOSING_DOC_FIELDS
-            and self.env.user.has_group(
-                "matiamobility_qc.group_ncr_manager"
-            )
+            and self.env.user._is_ncr_manager_or_admin()
         )
 
     def _is_split_create(self):
-        """Allow the split wizard (manager) to build child lines.
+        """Allow the split wizard (manager or administrator) to build child lines.
 
         Children are born submitted with their description already locked,
         so the plain draft-only rule would block their creation.
@@ -404,13 +402,12 @@ class NcrLine(models.Model):
         creation path below additionally requires a submitted child
         NCR (``parent_id`` set).
 
-        :return: True when a manager builds lines under the split context.
+        :return: True when a manager-or-administrator builds lines under
+            the split context.
         """
         return (
             self.env.context.get("ncr_split")
-            and self.env.user.has_group(
-                "matiamobility_qc.group_ncr_manager"
-            )
+            and self.env.user._is_ncr_manager_or_admin()
         )
 
     @api.model_create_multi

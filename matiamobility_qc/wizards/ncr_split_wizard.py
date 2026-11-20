@@ -280,9 +280,7 @@ class NcrSplitWizard(models.TransientModel):
             quantity mismatch.
         """
         self.ensure_one()
-        if not self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ):
+        if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
                 _("Only the NCR Manager group can split an NCR.")
             )

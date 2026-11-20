@@ -41,16 +41,16 @@
                          paints nor blocks. Server guards in ncr.py stay the
                          enforcing fallback. -->
                     <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
-                    <button name="action_open_split" string="Split by Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted' or parent_id or child_ids or not x_splittable or decision != 'split'"/>
+                    <button name="action_open_split" string="Split by Decision" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state != 'submitted' or parent_id or child_ids or not x_splittable or decision != 'split'"/>
                     <!-- Initial decision (ncr-ux-05): the header opens the
                          decision mini-form; entry lives only there, the
                          Evaluation fields below stay a readonly report. -->
-                    <button name="%(matiamobility_qc.action_ncr_decide_wizard)d" string="Record Decision" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
+                    <button name="%(matiamobility_qc.action_ncr_decide_wizard)d" string="Record Decision" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state != 'submitted'"/>
                     <!-- Verification (ncr-ux-03): the header opens the
                          verify mini-form; entry lives only there, the
                          Repair fields below stay a readonly report. -->
-                    <button name="%(matiamobility_qc.action_ncr_verify_wizard)d" string="Save Verification" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="x_next_step != 'rework_verify'"/>
-                    <button name="action_rework_round" string="Start Next Repair Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="x_next_step != 'rework_fail'" confirm="Start a new repair round? This opens fresh jobs and clears the verification."/>
+                    <button name="%(matiamobility_qc.action_ncr_verify_wizard)d" string="Save Verification" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_verify'"/>
+                    <button name="action_rework_round" string="Start Next Repair Round" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_fail'" confirm="Start a new repair round? This opens fresh jobs and clears the verification."/>
                     <!-- Re-decision (user-locked): a decided repair NCR can
                          receive a new decision (scrap / return to stock /
                          vendor return / another repair round) through the
@@ -60,8 +60,8 @@
                          allowance that forged RPC could reuse. The wizard
                          carries the button context instead; the server
                          re-verifies everything in write(). -->
-                    <button name="action_open_redecide" string="Record New Decision" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="x_next_step != 'rework_fail'"/>
-                    <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="x_next_step != 'ready_close'"/>
+                    <button name="action_open_redecide" string="Record New Decision" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_fail'"/>
+                    <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'ready_close'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
                     <!-- One-click PDF: same action as the Print menu, no cog-menu needed. -->
                     <button name="%(matiamobility_qc.action_report_ncr)d" string="Print NCR Form" type="action"/>
@@ -259,7 +259,7 @@
                                 <field name="concession_justification" nolabel="1" invisible="decision != 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..." readonly="1"/>
                                 <label for="concession_approved_by" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
                                 <field name="concession_approved_by" nolabel="1" invisible="decision != 'return_stock'" readonly="1"/>
-                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="decision != 'return_stock'"/>
+                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="decision != 'return_stock'"/>
                                 <label for="customer_regulatory_ok" invisible="decision != 'return_stock'" class="matia-ncr-required"/>
                                 <field name="customer_regulatory_ok" nolabel="1" invisible="decision != 'return_stock'" readonly="1"/>
                                 <label for="rework_instructions" invisible="decision != 'rework'" class="matia-ncr-required"/>
@@ -355,7 +355,7 @@
                                 <field name="concession_justification" nolabel="1" readonly="1"/>
                                 <label for="concession_approved_by" class="matia-ncr-required"/>
                                 <field name="concession_approved_by" nolabel="1" readonly="1"/>
-                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager"/>
+                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
                                 <label for="customer_regulatory_ok" class="matia-ncr-required"/>
                                 <field name="customer_regulatory_ok" nolabel="1" readonly="1"/>
                             </group>
