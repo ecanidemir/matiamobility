@@ -1419,6 +1419,35 @@ class TestVendorReturnReceipt(TransactionCase):
         self.assertEqual(ncr.child_ids.decision, "scrap")
         self.assertEqual(ncr.child_ids.state, "submitted")
 
+    def test_split_note_lists_every_child(self):
+        """A multi-decision split names every child in the parent note."""
+
+        ncr = self._submitted_ncr(self.component, qty=5.0)
+        ncr.write({"risk_assessment": "Split across decisions."})
+        self.env["matiamobility.ncr.decide.wizard"].with_context(
+            default_ncr_id=ncr.id
+        ).create(
+            {
+                "ncr_id": ncr.id,
+                "decision": "split",
+                "decision_note": "Split across decisions.",
+                "risk_assessment": "Low risk left.",
+            }
+        ).action_submit_decision()
+        split_wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id})
+        )
+        split_wizard.line_ids.qty_scrap = 2.0
+        split_wizard.line_ids.qty_rework = 3.0
+        split_wizard.action_confirm_split()
+        self.assertEqual(len(ncr.child_ids), 2)
+        names = sorted(ncr.child_ids.mapped("name"))
+        self.assertIn("Split into 2 child NCR(s)", ncr.decision_note)
+        for name in names:
+            self.assertIn(name, ncr.decision_note)
+
     def test_split_wizard_rows_keep_their_batch_when_saved(self):
         """Rows saved without the hidden source still show product and lot.
 

@@ -559,7 +559,7 @@ class NcrSplitWizard(models.TransientModel):
                     ],
                 }
             )
-            child_names.append(child.name)
+                child_names.append(child.name)
         note = _("Split into %(count)d child NCR(s): %(names)s.",
                  count=len(child_names), names=", ".join(child_names))
         if self.decision_note:
