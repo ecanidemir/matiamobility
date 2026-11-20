@@ -15,14 +15,15 @@
                 <separator string="Parent Batches"/>
                 <field name="line_ids">
                     <list string="Batches by Decision" editable="bottom" create="0" delete="0">
-                        <!-- source_line_id stays in the arch (hidden): a
-                             fixed carrier so the link survives the client
-                             round-trip (proven invisible-carrier pattern,
-                             not the toggleable column variant). The confirm
-                             still attributes rows by their fixed 1:1 order
-                             and rejects an explicitly foreign source, so the
-                             split works whatever the client sent. -->
-                        <field name="source_line_id" invisible="1"/>
+                        <!-- source_line_id stays in the arch (column
+                              hidden): a fixed carrier so the link survives
+                              the client round-trip (column_invisible is the
+                              Odoo 19 list pattern; plain invisible leaves
+                              the column visible). The confirm still
+                              attributes rows by their fixed 1:1 order
+                              and rejects an explicitly foreign source, so the
+                              split works whatever the client sent. -->
+                        <field name="source_line_id" column_invisible="1"/>
                         <field name="product_id" readonly="1"/>
                         <field name="lot_id" readonly="1"/>
                         <field name="line_qty" readonly="1"/>

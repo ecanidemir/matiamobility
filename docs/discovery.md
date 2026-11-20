@@ -367,3 +367,5 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Takip (kullanici, onayli): cocuksuz decided split`te header "Split by Decision" butonu gri gorunuyordu; bekleyen asil is o oldugu icin `class="btn-primary"` verildi (o durumda diger birincil butonlar gizli, tek birincil kalir). Bump 19.0.1.3.181 (view icin staging otomatik -u).
 
 - Takip (kullanici, onayli): split wizard`inda salt-okunur NCR alani kaldirildi (fazla bilgi; model alani durur, sadece gorunumden cikti). Bump 19.0.1.3.182 (view icin staging otomatik -u).
+
+- Takip (kullanici, onayli): split wizard satirlarinda "Kaynak Parti" sutunu yer kapliyordu; `source_line_id` zaten `invisible="1"` tasiyordu ama Odoo 19 listede sutunu o gizlemez (`column_invisible` gerekir, HOT deseni) -> `column_invisible="1"` + yorum guncellendi. Tasiyici arch`ta durur (sutun secicide de yok). Bump 19.0.1.3.183 (view icin staging otomatik -u).
