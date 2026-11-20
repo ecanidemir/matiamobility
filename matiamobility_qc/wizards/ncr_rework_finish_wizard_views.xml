@@ -14,9 +14,11 @@
         <field name="arch" type="xml">
             <form string="Finish Repair Job">
                 <div class="alert alert-info" role="alert">
-                    Finishing executes the part consumption and rotates the lot; it cannot be undone. Record the re-examination findings and the verdict here — no job finishes unverified.
+                    Finishing executes the part consumption and rotates the lot; it cannot be undone. Record the labor time, the work performed, and the re-examination findings and verdict here — no job finishes unverified.
                 </div>
                 <group>
+                    <field name="labor_hours"/>
+                    <field name="work_note" placeholder="What was done: ... / Result: ..."/>
                     <field name="verify_note" placeholder="Criterion: ... / Measured: ... / Result: ..."/>
                     <field name="verify_verdict"/>
                 </group>

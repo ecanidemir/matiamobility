@@ -3209,16 +3209,19 @@ msgstr "Tamiri yapan teknisyen. İşi başlatan varsayılır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__labor_hours
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_finish_wizard__labor_hours
 msgid "Labor Duration (min)"
 msgstr "İşçilik Süresi (dk)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__labor_hours
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_finish_wizard__labor_hours
 msgid "Hands-on repair time, in minutes."
 msgstr "Dakika olarak fiili tamir süresi."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__work_note
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_finish_wizard__work_note
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Work Performed & Result"
@@ -3226,6 +3229,7 @@ msgstr "Yapılan İş ve Sonuç"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__work_note
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_finish_wizard__work_note
 msgid "What was done, and the outcome (mandatory when finishing). Guide: What was done / Result: ... Fill in the template or delete it."
 msgstr "Ne yapıldığı ve sonucu (bitirirken zorunlu). Şablon: Yapılan iş / Sonuç: ... (doldurun ya da silin)."
 
@@ -4872,6 +4876,7 @@ msgstr "Kim: ... / Tarih: ... / Kanal: ..."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_finish_wizard_form
 msgid "What was done: ... / Result: ..."
 msgstr "Yapılan iş: ... / Sonuç: ..."
 
@@ -5984,8 +5989,8 @@ msgstr "İşi Bitir"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_finish_wizard_form
-msgid "Finishing executes the part consumption and rotates the lot; it cannot be undone. Record the re-examination findings and the verdict here — no job finishes unverified."
-msgstr "Bitirme parça tüketimini yürütür ve partiyi döndürür; geri alınamaz. Tekrar muayene bulgularını ve hükmü buraya kaydedin — hiçbir iş doğrulanmadan bitmez."
+msgid "Finishing executes the part consumption and rotates the lot; it cannot be undone. Record the labor time, the work performed, and the re-examination findings and verdict here — no job finishes unverified."
+msgstr "Bitirme parça tüketimini yürütür ve partiyi döndürür; geri alınamaz. İşçilik süresini, yapılan işi ve tekrar muayene bulguları ile hükmü buraya kaydedin — hiçbir iş doğrulanmadan bitmez."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_concession_wizard_form

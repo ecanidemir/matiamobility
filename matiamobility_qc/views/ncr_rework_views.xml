@@ -43,13 +43,13 @@
                             <field name="uom_id"/>
                             <field name="lot_id" invisible="not lot_id"/>
                             <field name="operator_id" readonly="state not in ('open', 'in_progress')" invisible="not operator_id and state not in ('open', 'in_progress')"/>
-                            <field name="labor_hours" readonly="state not in ('open', 'in_progress')" invisible="not labor_hours and state not in ('open', 'in_progress')"/>
+                            <field name="labor_hours" readonly="1" invisible="not labor_hours"/>
                         </group>
                     </group>
                     <label for="rework_instructions" invisible="not rework_instructions"/>
                     <field name="rework_instructions" nolabel="1" readonly="1" invisible="not rework_instructions"/>
-                    <label for="work_note" invisible="not work_note and state not in ('open', 'in_progress')"/>
-                    <field name="work_note" nolabel="1" placeholder="What was done: ... / Result: ..." readonly="state not in ('open', 'in_progress')" invisible="not work_note and state not in ('open', 'in_progress')"/>
+                    <label for="work_note" invisible="not work_note"/>
+                    <field name="work_note" nolabel="1" readonly="1" invisible="not work_note"/>
                     <separator string="Verification" invisible="not verify_verdict"/>
                     <label for="verify_note" invisible="not verify_note"/>
                     <field name="verify_note" nolabel="1" readonly="1" invisible="not verify_note"/>
