@@ -719,3 +719,6 @@ class TestNcrNotifyEmail(TransactionCase):
         ):
             ncr.action_submit()
         self.assertEqual(ncr.state, "submitted")
+        messages, mails = self._submit_mails(ncr)
+        self.assertFalse(messages)
+        self.assertFalse(mails)

@@ -91,7 +91,10 @@ class NcrNotify(models.Model):
             except Exception:
                 continue
         if rule.send_email:
-            self._notify_email(summary, note, recipients)
+            try:
+                self._notify_email(summary, note, recipients)
+            except Exception:
+                pass
         return True
 
     def _notify_email(self, summary, note, recipients):
