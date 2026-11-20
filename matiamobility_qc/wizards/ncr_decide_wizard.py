@@ -308,12 +308,16 @@ class NcrDecideWizard(models.TransientModel):
 
         A plain write: no state change, no transition gates — the same
         writes inline editing would do. Phase locks and manager rights
-        are still enforced by the NCR ``write()``.
+        are still enforced by the NCR ``write()``. A ``split`` pick is
+        never persisted: Save is a draft, only Submit records a decision.
 
         :return: window-close action.
         """
         self.ensure_one()
-        self.ncr_id.write(self._decide_vals())
+        vals = self._decide_vals()
+        if vals.get("decision") == "split":
+            vals["decision"] = False
+        self.ncr_id.write(vals)
         return {"type": "ir.actions.act_window_close"}
 
     def action_submit_decision(self):
