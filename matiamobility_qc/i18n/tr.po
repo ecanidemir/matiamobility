@@ -5091,6 +5091,12 @@ msgstr "Kararda oluşturulan onaylı transfer; depo Stok'ta onaylar, kapanış y
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No return transfer for %(ncr)s; record a return decision first (Record New Decision), then close."
+msgstr "%(ncr)s için iade transferi yok; önce iade kararı verin (Yeni Kararı Kaydet), sonra kapatın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Decision transfer %(picking)s is ready in Inventory; validate it there, then close %(ncr)s."
 msgstr "%(picking)s karar transferi Stok'ta hazır; orada onaylayın, sonra %(ncr)s kaydını kapatın."
 

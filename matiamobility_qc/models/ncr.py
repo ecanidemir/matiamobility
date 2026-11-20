@@ -2437,6 +2437,17 @@ class Ncr(models.Model):
                 # stamps were written by the decision step and stay
                 # untouched; the split confirm re-checks readiness.
                 return
+            if (
+                self.env.context.get("ncr_concession_approve")
+                and self.env.user._is_ncr_manager_or_admin()
+                and changed <= {"concession_approved_by"}
+            ):
+                # A re-decided return to stock arrives decided but
+                # unapproved (the re-decision clears the old stamp), so
+                # the manager stamps it with the approval button.
+                # Independence and the rest of the concession trio are
+                # re-verified by the closing gate.
+                return
             if changed & self._PHASE1_FIELDS:
                 raise UserError(
                     _(
@@ -4019,7 +4030,10 @@ class Ncr(models.Model):
         approver differs from the decision maker) is enforced at
         decide/close time by :meth:`_check_concession`, so an
         approver cannot later record the decision, and a decider
-        cannot re-stamp afterwards.
+        cannot re-stamp afterwards. A re-decided return to stock
+        arrives decided but unapproved (the re-decision clears the
+        old stamp), so it is approved here afterwards; the same
+        independence check still applies at closing.
 
         :return: True.
         :raises UserError: when the caller is neither a manager nor an
@@ -4062,13 +4076,17 @@ class Ncr(models.Model):
             self.decision == "rework"
             and self.rework_verdict == "conditional"
         ):
-            raise UserError(
-                _(
-                    "The decision of %(ncr)s is already recorded; the "
-                    "concession approval cannot change afterwards.",
-                    ncr=self.name,
+            if not (
+                self.decision == "return_stock"
+                and not self.concession_approved_by
+            ):
+                raise UserError(
+                    _(
+                        "The decision of %(ncr)s is already recorded; the "
+                        "concession approval cannot change afterwards.",
+                        ncr=self.name,
+                    )
                 )
-            )
         self.with_context(ncr_concession_approve=True).write(
             {"concession_approved_by": self.env.user.id}
         )
@@ -4758,6 +4776,14 @@ class Ncr(models.Model):
             return
         picking = self.return_picking_id
         if not picking.exists():
+            if self.decision == "rework":
+                raise UserError(
+                    _(
+                        "No return transfer for %(ncr)s; record a return "
+                        "decision first (Record New Decision), then close.",
+                        ncr=self.name,
+                    )
+                )
             raise UserError(
                 _(
                     "No decision transfer on %(ncr)s; record it "
@@ -4902,7 +4928,7 @@ class Ncr(models.Model):
             return False
         if self.decision == "scrap":
             return self._prepare_scrap()
-        elif self.decision in ("return_stock", "rework", "vendor_return"):
+        elif self.decision in ("return_stock", "vendor_return"):
             if self._is_receipt_return_flow():
                 return False
             if (
@@ -4910,7 +4936,7 @@ class Ncr(models.Model):
                 and self.return_picking_id.state == "cancel"
             ):
                 # A cancelled transfer can never be validated; unlock a
-                # fresh draft so the warehouse still has the work.
+                # fresh document so the warehouse still has the work.
                 self.return_picking_id = False
             before = (
                 self.return_picking_id.id
@@ -5038,12 +5064,16 @@ class Ncr(models.Model):
 
     # -- Decision-time execution (no unexecuted decision) --------------------------
     # Recording the decision immediately creates the execution documents
-    # as DRAFTS: the decision transfer (internal or vendor return) and
-    # draft scrap orders (rework jobs are created too, with no stock moves
-    # of their own yet). Drafts stay visible in Inventory until closing
+    # as ready: the confirmed decision transfer (return and
+    # grandfathered vendor decisions) and draft scrap orders (rework
+    # jobs are created too, with no stock moves of their own yet).
+    # Ready transfers stay visible in Inventory until closing
     # completes them, so a decision can never silently stay unexecuted
     # (the 15-era "marked return, never executed" cases). Closing only
-    # verifies and completes these drafts. Rework follows ISO 13485 §8.3.4:
+    # verifies and completes these documents. A rework decision opens
+    # only repair jobs: the repaired units return through a later
+    # return decision (Record New Decision), never through the repair
+    # decision itself. Rework follows ISO 13485 §8.3.4:
     # documented instructions, adverse-effect assessment, and
     # re-verification before release; one rework job per batch is the
     # work record (no-BOM labor rework, traceable via origin).
@@ -5077,14 +5107,12 @@ class Ncr(models.Model):
             self._prepare_scrap()
             return
         if self.decision == "rework":
-            # The return transfer opens at decision as well (confirmed,
-            # so the warehouse catches it on its main screen): the
-            # repaired units return through it once the verdict
-            # passes. Done quantities stay zero and the lot stays
-            # open, so nothing reserves or validates early; a
-            # re-decision supersedes it through the normal path.
+            # A repair decision opens only repair jobs. The repaired
+            # units return through a later return decision (Record New
+            # Decision): repair rounds can repeat and the verdict can
+            # still turn into scrap, so the return transfer belongs to
+            # the decision that sends stock back, never to the repair.
             self._prepare_rework_jobs()
-            self._prepare_execution_picking()
             return
         self._prepare_execution_picking()
 

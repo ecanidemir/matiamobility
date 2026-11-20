@@ -1446,8 +1446,8 @@ class TestVendorReturnReceipt(TransactionCase):
         with self.assertRaisesRegex(UserError, "Decision transfer"):
             ncr.action_close()
 
-    def test_decide_rework_opens_confirmed_transfer(self):
-        """Deciding rework opens the return transfer confirmed, not draft."""
+    def test_decide_rework_opens_only_jobs(self):
+        """Deciding rework opens repair jobs and no transfer."""
         ncr = self._submitted_ncr(self.component)
         ncr.write(
             {
@@ -1463,21 +1463,51 @@ class TestVendorReturnReceipt(TransactionCase):
         self.assertTrue(
             ncr.rework_job_ids, "Deciding rework must open a repair job."
         )
-        picking = ncr.return_picking_id
-        self.assertTrue(picking.exists(), "Deciding rework must open a transfer.")
-        self.assertNotEqual(
-            picking.state,
-            "draft",
-            "The decision transfer must open ready (confirmed), "
-            "so the warehouse catches it on its main screen.",
-        )
-        self.assertTrue(
-            all(ncr.line_ids.mapped("closing_move_id")),
-            "Every batch must link its decision move.",
+        self.assertFalse(
+            ncr.return_picking_id,
+            "A repair decision must not open a transfer; the repaired "
+            "units return through a later return decision.",
         )
 
-    def test_close_rescue_persists_transfer_and_recloses(self):
-        """A close that recreates missing documents keeps them, then closes."""
+    def test_close_rescue_persists_scrap_and_recloses(self):
+        """A close that recreates missing scraps keeps them, then closes."""
+        ncr = self._submitted_ncr(self.component)
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Beyond repair.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        # Simulate a record whose draft scraps were deleted.
+        ncr.line_ids.mapped("scrap_id").unlink()
+        for line in ncr.line_ids:
+            line.with_context(ncr_execution=True).write({"scrap_id": False})
+        action = ncr.action_close()
+        self.assertEqual(
+            ncr.state,
+            "decided",
+            "Recreating the scraps must not close the NCR by itself.",
+        )
+        self.assertEqual(action.get("res_model"), "stock.scrap")
+        scraps = self.env["stock.scrap"].browse(
+            action.get("domain", [])[0][2]
+            if action.get("domain")
+            else []
+        )
+        self.assertTrue(
+            scraps.exists(),
+            "The recreated scraps must persist instead of rolling back.",
+        )
+        for scrap in scraps:
+            scrap.action_validate()
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
+    def test_rework_pass_redecide_return_closes(self):
+        """A passed repair returns through a later return decision."""
         ncr = self._submitted_ncr(self.component)
         ncr.write(
             {
@@ -1489,8 +1519,6 @@ class TestVendorReturnReceipt(TransactionCase):
             }
         )
         ncr.action_decide()
-        # Finish the repair round first: closing a rework NCR needs the
-        # technician's findings and verdict.
         job = ncr.rework_job_ids.filtered(
             lambda j: j.state in ("open", "in_progress")
         )[:1]
@@ -1512,28 +1540,44 @@ class TestVendorReturnReceipt(TransactionCase):
             }
         ).action_confirm_finish()
         self.assertEqual(job.state, "done")
-        # Simulate a record decided before the flow existed: the old
-        # transfer is gone and no links are left.
-        ncr.return_picking_id.action_cancel()
-        ncr.return_picking_id.unlink()
-        ncr.with_context(ncr_execution=True).write({"return_picking_id": False})
-        for line in ncr.line_ids:
-            line.with_context(ncr_execution=True).write(
-                {"closing_move_id": False}
-            )
-        action = ncr.action_close()
-        self.assertEqual(
-            ncr.state,
-            "decided",
-            "Recreating the transfer must not close the NCR by itself.",
+        # Closing a pure repair decision guides to a return decision.
+        with self.assertRaisesRegex(UserError, "return decision"):
+            ncr.action_close()
+        decider = self.env["res.users"].create(
+            {
+                "name": "Return Decider",
+                "login": "return_decider",
+                "group_ids": [
+                    (
+                        4,
+                        self.env.ref(
+                            "matiamobility_qc.group_ncr_manager"
+                        ).id,
+                    ),
+                    (4, self.env.ref("stock.group_stock_user").id),
+                ],
+            }
         )
-        self.assertEqual(action.get("res_model"), "stock.picking")
-        picking = self.env["stock.picking"].browse(action.get("res_id"))
+        ncr.with_user(decider).action_redecide(
+            "return_stock",
+            {
+                "decision_note": "Repaired, accept back to stock.",
+                "concession_justification": "Tested after repair, safe.",
+                "customer_regulatory_ok": True,
+            },
+        )
+        picking = ncr.return_picking_id
         self.assertTrue(
             picking.exists(),
-            "The recreated transfer must persist instead of rolling back.",
+            "The return decision must open the transfer.",
         )
-        # The warehouse validates the recreated transfer; closing passes.
+        self.assertNotEqual(
+            picking.state,
+            "draft",
+            "The decision transfer must open ready (confirmed).",
+        )
+        ncr.action_approve_concession()
+        self.assertEqual(ncr.concession_approved_by, self.env.user)
         for move in picking.move_ids:
             move.quantity = move.product_uom_qty
         picking.button_validate()
