@@ -30,18 +30,23 @@ two separate steps; a file growing in between is read fully anyway. The
 ceiling is a memory guard for datasheet/manual PDFs, not a security
 boundary, so no locking is added.
 
-CIFT TIK MODU (exe, bayraksiz): sorular sorulur -> klasor (varsayilan
-exe'nin klasoru), hedef (varsayilan staging), MOD = DIREKT YAZMA.
-Onizleme icin --dry-run, prod icin --prod gerekir.
+CIFT TIK MODU (exe, bayraksiz + ekranli terminal): kucuk bir pencere
+acilir (klasor + Gozat, Staging/Prod secimi, kullanici, gizli sifre,
+Dry-run isareti, Calistir dugmesi, kayan log alani). Is arka planda
+calisir, pencere duyarli kalir; sifre yalniz bellekte durur. Konsolsuz
+ortamda pencere acilmaz, konsol akisi aynen calisir.
+MOD = DIREKT YAZMA. Onizleme icin --dry-run (ya da pencerede isaretle),
+prod icin --prod gerekir.
 
 Kullanim: [python scripts/]import_product_pdfs[.exe] [--folder <dir>]
   [--prod] [--write] [--dry-run] [--url <https://...>] [--db <veritabani>]
   [--user <kullanici>]
-Etkilesimli akis (konsolda calisinca sirayla sorulur): (1) Staging mi
-Prod mu? [S/p], (2) klasor yolu (bos = varsayilan; surukle-birakta
-tirnaklar temizlenir, yanlis yol yeniden sorulur), (3) kullanici adi,
-(4) sifre (gizli sorulur, hicbir yere yazilmaz). Etkilesimsiz ortamda
-soru SORULMAZ: eksik deger = temiz hata + cikis.
+Etkilesimli akis: bayraksiz + ekranli calistirmada pencere acilir
+(yukarida); pencere acilamazsa konsolda sirayla sorulur:
+(1) Staging mi Prod mu? [S/p], (2) klasor yolu (bos = varsayilan;
+surukle-birakta tirnaklar temizlenir, yanlis yol yeniden sorulur),
+(3) kullanici adi, (4) sifre (gizli sorulur, hicbir yere yazilmaz).
+Etkilesimsiz ortamda soru SORULMAZ: eksik deger = temiz hata + cikis.
 Log: scratch/import_product_pdfs_<target>.log (resume: STEM -> doc-id sha1)
 Yetki: import kullanicisi Ayarlar yoneticisi (base.group_system) olmali;
 sistem yonetici-olmayan yuklemeyi reddeder (hata fail sayilir).
@@ -67,7 +72,9 @@ import getpass
 import hashlib
 import os
 import pathlib
+import queue
 import sys
+import threading
 import xmlrpc.client
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -170,16 +177,24 @@ def move_to_uploaded(folder, fname):
         return False
 
 
-def main():
-    """Read local PDFs, match stems to templates, dry-run or import."""
-    args = parse_args()
+def main(argv=None, interactive=None):
+    """Read local PDFs, match stems to templates, dry-run or import.
+
+    @param argv: argument list instead of sys.argv (GUI passes its own).
+    @param interactive: ask missing values on the console; None means
+        autodetect (stdin is a TTY). GUI always passes False.
+    @return: process exit code.
+    """
+    args = parse_args(argv)
     write = not args.dry_run
     target = "prod" if args.prod else "staging"
     presets = {"staging": ("https://test-matia.cloudpepper.site",
                             "test-matia"),
                "prod": ("https://matia.cloudpepper.site",
                         "matia.cloudpepper.site")}
-    tty = sys.stdin.isatty()
+    if interactive is None:
+        interactive = sys.stdin.isatty()
+    tty = interactive
 
     if not args.prod and not (args.url and args.db) and tty:
         while True:
@@ -458,5 +473,201 @@ def main():
     return 1 if fail else 0
 
 
+class _GuiWriter:
+    """Tee print output to the console and the GUI log queue.
+
+    Odoo import prints line by line with flush; complete lines go to
+    the queue for the main thread, the tail stays buffered.
+
+    @param out_queue: lines land here as ("line", text) tuples.
+    @param stream: original stdout, still written to.
+    """
+
+    def __init__(self, out_queue, stream):
+        self._queue = out_queue
+        self._stream = stream
+        self._buf = ""
+
+    def write(self, text):
+        """Mirror text to console and buffer complete lines."""
+        try:
+            self._stream.write(text)
+        except Exception:
+            pass
+        self._buf += text
+
+    def flush(self):
+        """Push buffered complete lines to the queue."""
+        try:
+            self._stream.flush()
+        except Exception:
+            pass
+        if "\n" in self._buf:
+            *lines, self._buf = self._buf.split("\n")
+            for line in lines:
+                self._queue.put(("line", line))
+
+    def close_tail(self):
+        """Push any unterminated tail as a final line."""
+        if self._buf:
+            self._queue.put(("line", self._buf))
+            self._buf = ""
+
+
+def run_gui():
+    """Open the small importer window (plain double-click mode).
+
+    Folder row (entry + Browse, default = exe dir), target radio
+    (staging default), username, hidden password, dry-run checkbox and
+    a Run button. The import runs in a worker thread reusing main();
+    lines stream into the log widget via queue + after() so only the
+    main thread touches widgets. The password lives in memory only and
+    is cleared from the entry when the run starts.
+    """
+    import tkinter as tk
+    from tkinter import filedialog, scrolledtext
+
+    root = tk.Tk()
+    root.title("Urun PDF Aktarici")
+
+    folder_var = tk.StringVar(value=default_folder())
+    target_var = tk.StringVar(value="staging")
+    user_var = tk.StringVar()
+    pwd_var = tk.StringVar()
+    dry_var = tk.BooleanVar(value=False)
+
+    frm = tk.Frame(root, padx=10, pady=10)
+    frm.pack(fill="both", expand=True)
+    frm.columnconfigure(1, weight=1)
+
+    tk.Label(frm, text="Klasor:").grid(row=0, column=0, sticky="w")
+    folder_entry = tk.Entry(frm, textvariable=folder_var, width=50)
+    folder_entry.grid(row=0, column=1, sticky="ew")
+
+    def _browse():
+        picked = filedialog.askdirectory(initialdir=folder_var.get())
+        if picked:
+            folder_var.set(picked)
+
+    tk.Button(frm, text="Gozat...", command=_browse).grid(row=0, column=2)
+
+    tk.Label(frm, text="Hedef:").grid(row=1, column=0, sticky="w")
+    radios = tk.Frame(frm)
+    radios.grid(row=1, column=1, sticky="w")
+    tk.Radiobutton(radios, text="Staging", variable=target_var,
+                   value="staging").pack(side="left")
+    tk.Radiobutton(radios, text="Prod", variable=target_var,
+                   value="prod").pack(side="left")
+
+    tk.Label(frm, text="Kullanici:").grid(row=2, column=0, sticky="w")
+    tk.Entry(frm, textvariable=user_var).grid(row=2, column=1,
+                                              columnspan=2, sticky="ew")
+    tk.Label(frm, text="Sifre:").grid(row=3, column=0, sticky="w")
+    pwd_entry = tk.Entry(frm, textvariable=pwd_var, show="*")
+    pwd_entry.grid(row=3, column=1, columnspan=2, sticky="ew")
+
+    tk.Checkbutton(frm, text="Dry-run (yazma yok)", variable=dry_var).grid(
+        row=4, column=1, sticky="w")
+
+    run_btn = tk.Button(frm, text="Calistir", width=20)
+    run_btn.grid(row=5, column=1, pady=(6, 0))
+
+    log_area = scrolledtext.ScrolledText(frm, height=18, width=80,
+                                         state="disabled", wrap="word")
+    log_area.grid(row=6, column=0, columnspan=3, sticky="nsew", pady=(6, 0))
+    frm.rowconfigure(6, weight=1)
+
+    out_queue = queue.Queue()
+
+    def _log_line(text):
+        log_area.configure(state="normal")
+        log_area.insert("end", text + "\n")
+        log_area.configure(state="disabled")
+        log_area.see("end")
+
+    def _poll():
+        try:
+            while True:
+                kind, payload = out_queue.get_nowait()
+                if kind == "done":
+                    run_btn.config(state="normal")
+                    _log_line(f"bitti (cikis: {payload})")
+                    return
+                _log_line(payload)
+        except queue.Empty:
+            pass
+        root.after(100, _poll)
+
+    def _run_worker(argv, password):
+        real_stdout = sys.stdout
+        writer = _GuiWriter(out_queue, real_stdout)
+        sys.stdout = writer
+        old_pwd = os.environ.get("MATIAMOBILITY_ODOO_PASSWORD")
+        os.environ["MATIAMOBILITY_ODOO_PASSWORD"] = password
+        try:
+            code = main(argv, interactive=False)
+        except Exception as exc:  # never strand the UI disabled
+            out_queue.put(("line", f"hata: {exc}"))
+            code = 1
+        finally:
+            try:
+                writer.close_tail()
+            finally:
+                sys.stdout = real_stdout
+            if old_pwd is None:
+                os.environ.pop("MATIAMOBILITY_ODOO_PASSWORD", None)
+            else:
+                os.environ["MATIAMOBILITY_ODOO_PASSWORD"] = old_pwd
+            out_queue.put(("done", code))
+
+    def _start():
+        user = user_var.get().strip()
+        password = pwd_var.get()
+        if not user or not password:
+            _log_line("kullanici ve sifre girin.")
+            return
+        pwd_var.set("")
+        argv = ["--folder", folder_var.get().strip() or default_folder(),
+                "--user", user]
+        if target_var.get() == "prod":
+            argv.append("--prod")
+        if dry_var.get():
+            argv.append("--dry-run")
+        run_btn.config(state="disabled")
+        threading.Thread(target=_run_worker, args=(argv, password),
+                         daemon=True).start()
+        root.after(100, _poll)
+
+    run_btn.config(command=_start)
+    root.mainloop()
+
+
+def _use_gui():
+    """Decide double-click window vs plain CLI flow.
+
+    GUI only when no CLI flag was given, stdin is a TTY (a real user
+    sits in front of it) and tkinter imports: scheduled/redirected
+    runs keep the existing CLI behavior untouched.
+
+    @return: True when the window should open.
+    """
+    if len(sys.argv) > 1:
+        return False
+    if not sys.stdin.isatty():
+        return False
+    try:
+        import tkinter  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    if _use_gui():
+        import tkinter
+        try:
+            run_gui()
+        except tkinter.TclError:
+            sys.exit(main())
+    else:
+        sys.exit(main())
