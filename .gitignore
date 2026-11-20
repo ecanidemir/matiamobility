@@ -31,3 +31,12 @@ scratch/
 
 # SSH Keys (asla commitlenmez)
 .ssh/
+
+# PyInstaller (exe build artifacts, commitlenmez)
+dist/
+build/
+*.spec
+
+# Importer connection (secret icerebilir, asla commitlenmez)
+connection.ini
+

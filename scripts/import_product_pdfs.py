@@ -30,12 +30,24 @@ two separate steps; a file growing in between is read fully anyway. The
 ceiling is a memory guard for datasheet/manual PDFs, not a security
 boundary, so no locking is added.
 
-Kullanim: py -3 scripts/import_product_pdfs.py --folder <dir> [--prod] [--write]
+CIFT TIK MODU (exe, bayraksiz): klasor = exe'nin klasoru, hedef = staging,
+MOD = DIREKT YAZMA. Onizleme icin --dry-run, prod icin --prod gerekir.
+
+Kullanim: [python scripts/]import_product_pdfs[.exe] [--folder <dir>]
+  [--prod] [--write] [--dry-run] [--url <https://...>] [--db <veritabani>]
+  [--user <kullanici>]
 Log: scratch/import_product_pdfs_<target>.log (resume: STEM -> doc-id sha1)
 Yetki: import kullanicisi Ayarlar yoneticisi (base.group_system) olmali;
 sistem yonetici-olmayan yuklemeyi reddeder (hata fail sayilir).
+Baglanti sirasi: --url/--db/--user > connection.ini (exe yaninda, yoksa
+calisma klasoru) > MATIAMOBILITY_ODOO_* env > hedef preseti. Sifre yalniz
+ini veya envden gelir (komut satirina --password YOK, ekrana ve loga YOK).
+Dosya ve env/user/password eksikse program soru SORMAZ: sablonu kopyalayip
+doldurun denir ve cikilir (scripts/connection.example.ini -> exe yanina
+connection.ini, 4 alan: url, db, user, password). --prod, url/db icin tum
+kaynaklari ezer (prod preset); kullanici/sifre her zamanki gibi cozulur.
 
-Tasima (--write only): Odoo'da karsiligi olan her dosya (yeni olusturulan
+Tasima (yazma kosularinda): Odoo'da karsiligi olan her dosya (yeni olusturulan
 veya ayni-blob ile zaten mevcut oldugu dogrulanan) kaynak klasorun
 ``uploaded/`` alt klasorune tasinir (yoksa acilir). Atlanan/hatali
 dosyalar yerinde kalir, yani kalanlar = ice aktarilmayanlar; resume ile
@@ -48,6 +60,7 @@ cakismalar sayisal son-ek alir, uzerine yazma olmaz.
 import argparse
 import base64
 import collections
+import configparser
 import hashlib
 import os
 import pathlib
@@ -63,14 +76,28 @@ MAX_PDF_BYTES = MAX_PDF_MB * 1024 * 1024
 
 
 def parse_args(argv=None):
-    """Command-line arguments (folder to read, target, dry-run default)."""
+    """Command-line arguments (folder, target, connection overrides)."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--folder", required=True,
-                        help="Local folder holding KOD.pdf files.")
+    parser.add_argument("--folder", default="",
+                        help="Local folder holding KOD.pdf files "
+                        "(default: exe directory, cwd for script).")
     parser.add_argument("--prod", action="store_true",
                         help="Write to prod (default: staging).")
     parser.add_argument("--write", action="store_true",
-                        help="Actually create documents (default: dry-run).")
+                        help="Write documents (default unless --dry-run; "
+                        "kept for compatibility).")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Preview only, do not write (wins over "
+                        "--write).")
+    parser.add_argument("--url", default="",
+                        help="Odoo base URL (default: connection.ini, "
+                        "env MATIAMOBILITY_ODOO_URL, or target preset).")
+    parser.add_argument("--db", default="",
+                        help="Odoo database (default: connection.ini, "
+                        "env MATIAMOBILITY_ODOO_DB, or target preset).")
+    parser.add_argument("--user", default="",
+                        help="Odoo username (default: connection.ini or "
+                        "env MATIAMOBILITY_ODOO_USERNAME).")
     return parser.parse_args(argv)
 
 
@@ -81,6 +108,57 @@ def read_raw(path):
             return handle.read()
     except OSError:
         return None
+
+
+def default_folder():
+    """Folder holding the PDFs when --folder is absent.
+
+    Frozen exe: the exe's own directory (double-click mode). Plain
+    script: the current working directory.
+
+    @return: directory path string.
+    """
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return os.getcwd()
+
+
+def connection_path():
+    """Local connection file: next to the exe, else the workdir.
+
+    @return: connection.ini path string.
+    """
+    if getattr(sys, "frozen", False):
+        base_dir = os.path.dirname(os.path.abspath(sys.executable))
+    else:
+        base_dir = os.getcwd()
+    return os.path.join(base_dir, "connection.ini")
+
+
+def load_connection(path):
+    """Saved connection values (url/db/user/password), or {}.
+
+    A missing, sectionless or unreadable file means the caller reports
+    how to copy the template instead of prompting.
+
+    @param path: connection.ini path.
+    @return: dict with any of the four keys present.
+    """
+    data = {}
+    try:
+        parser = configparser.ConfigParser()
+        if not parser.read(path, encoding="utf-8"):
+            return data
+        if not parser.has_section("odoo"):
+            return data
+        for key in ("url", "db", "user", "password"):
+            if parser.has_option("odoo", key):
+                value = parser.get("odoo", key).strip()
+                if value:
+                    data[key] = value
+    except (OSError, configparser.Error):
+        return {}
+    return data
 
 
 def move_to_uploaded(folder, fname):
@@ -112,18 +190,39 @@ def move_to_uploaded(folder, fname):
 def main():
     """Read local PDFs, match stems to templates, dry-run or import."""
     args = parse_args()
-    write = args.write
+    write = not args.dry_run
     target = "prod" if args.prod else "staging"
-    base = {"staging": "https://test-matia.cloudpepper.site",
-            "prod": "https://matia.cloudpepper.site"}[target]
-    db = {"staging": "test-matia", "prod": "matia.cloudpepper.site"}[target]
+    presets = {"staging": ("https://test-matia.cloudpepper.site",
+                            "test-matia"),
+               "prod": ("https://matia.cloudpepper.site",
+                        "matia.cloudpepper.site")}
 
-    user = os.environ.get("MATIAMOBILITY_ODOO_USERNAME", "")
-    pwd = os.environ.get("MATIAMOBILITY_ODOO_PASSWORD", "")
-
-    folder = args.folder
+    folder = args.folder or default_folder()
     if not os.path.isdir(folder):
         print(f"klasor yok: {folder}", flush=True)
+        return 2
+
+    conn = load_connection(connection_path())
+    if args.prod:
+        base = args.url or presets["prod"][0]
+        db = args.db or presets["prod"][1]
+    else:
+        base = (args.url or conn.get("url", "")
+                or os.environ.get("MATIAMOBILITY_ODOO_URL", "")
+                or presets["staging"][0])
+        db = (args.db or conn.get("db", "")
+              or os.environ.get("MATIAMOBILITY_ODOO_DB", "")
+              or presets["staging"][1])
+    user = (args.user or conn.get("user", "")
+            or os.environ.get("MATIAMOBILITY_ODOO_USERNAME", ""))
+    pwd = (conn.get("password", "")
+           or os.environ.get("MATIAMOBILITY_ODOO_PASSWORD", ""))
+    if not user or not pwd:
+        print("baglanti eksik: user/password bulunamadi "
+              "(ini, env ve CLI bos).", flush=True)
+        print("Cozum: connection.example.ini dosyasini exe'nin yanina "
+              "connection.ini adiyla kopyalayip 4 alani doldurun.",
+              flush=True)
         return 2
 
     all_files = sorted(f for f in os.listdir(folder)
@@ -315,6 +414,8 @@ def main():
             if k not in done_legacy and s not in done_shas.get(k, set())]
     print(f"resume: {len(done_legacy) + len(done_shas)} yazilmis, "
           f"{len(todo)} kaldi", flush=True)
+    print(f"HEDEF: {target} | url: {base} | klasor: {folder} | "
+          f"yazilacak: {len(todo)}", flush=True)
     log = open(log_path, "a", encoding="utf-8")
     ok, fail = 0, []
     for n, (key, vals, sha, fname) in enumerate(todo, 1):
