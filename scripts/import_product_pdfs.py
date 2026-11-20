@@ -34,6 +34,15 @@ Kullanim: py -3 scripts/import_product_pdfs.py --folder <dir> [--prod] [--write]
 Log: scratch/import_product_pdfs_<target>.log (resume: STEM -> doc-id sha1)
 Yetki: import kullanicisi Ayarlar yoneticisi (base.group_system) olmali;
 sistem yonetici-olmayan yuklemeyi reddeder (hata fail sayilir).
+
+Tasima (--write only): Odoo'da karsiligi olan her dosya (yeni olusturulan
+veya ayni-blob ile zaten mevcut oldugu dogrulanan) kaynak klasorun
+``uploaded/`` alt klasorune tasinir (yoksa acilir). Atlanan/hatali
+dosyalar yerinde kalir, yani kalanlar = ice aktarilmayanlar; resume ile
+atlananlar da yerinde kalir (hukum loga dayanir, bu kosuya degil).
+Dry-run'da tasima YOKTUR. Tasima basarisizligi (kilitli dosya, ...) importu
+bozmaz, ``tasima-hatasi`` uyarisi olarak raporlanir; ``uploaded/`` icindeki
+cakismalar sayisal son-ek alir, uzerine yazma olmaz.
 """
 
 import argparse
@@ -72,6 +81,32 @@ def read_raw(path):
             return handle.read()
     except OSError:
         return None
+
+
+def move_to_uploaded(folder, fname):
+    """Move an imported file into the folder's ``uploaded/`` subfolder.
+
+    Collisions get a numeric suffix (``STEM-1.pdf``...), never an
+    overwrite. Any filesystem failure is swallowed: the caller reports
+    it as a ``tasima-hatasi`` warning while the DB write stands.
+
+    @param folder: source folder holding the PDFs.
+    @param fname: file name inside the folder.
+    @return: True when the file was moved.
+    """
+    try:
+        dest_dir = os.path.join(folder, "uploaded")
+        os.makedirs(dest_dir, exist_ok=True)
+        base, ext = os.path.splitext(fname)
+        dest = os.path.join(dest_dir, fname)
+        n = 0
+        while os.path.exists(dest):
+            n += 1
+            dest = os.path.join(dest_dir, f"{base}-{n}{ext}")
+        os.rename(os.path.join(folder, fname), dest)
+        return True
+    except OSError:
+        return False
 
 
 def main():
@@ -147,6 +182,7 @@ def main():
             continue
         items.append({
             "stem": stem,
+            "fname": fname,
             "raw": raw,
             "sha1": hashlib.sha1(raw).hexdigest(),
             "size": len(raw),
@@ -228,10 +264,18 @@ def main():
                 have_names[r["res_id"]].add(r["name"])
     payloads = []
     new_version = 0
+    tasinan = 0
+    tasima_hatasi = 0
     for it in matched:
         if any(c == it["sha1"] and s == it["size"]
                for c, s in have.get(it["template_id"], [])):
             skip["ayni-blob"] += 1
+            if write:
+                if move_to_uploaded(folder, it["fname"]):
+                    tasinan += 1
+                else:
+                    tasima_hatasi += 1
+                    print(f"  tasima-hatasi: {it['fname']}", flush=True)
             continue
         vals = {"name": f"{it['code']}.pdf",
                 "res_model": "product.template",
@@ -240,13 +284,14 @@ def main():
                 "datas": base64.b64encode(it["raw"]).decode("ascii")}
         if vals["name"] in have_names.get(it["template_id"], set()):
             new_version += 1
-        payloads.append((it["stem"], vals, it["sha1"]))
+        payloads.append((it["stem"], vals, it["sha1"], it["fname"]))
     print(f"payload={len(payloads)} yeni-surum={new_version} "
           f"atlanan={dict(skip)}", flush=True)
 
     if not write:
         print("DRY-RUN: yazma yapilmadi.", flush=True)
-        for stem, vals, _sha in payloads[:10]:
+        print("DRY-RUN: tasima yok, uploaded/ degismedi.", flush=True)
+        for stem, vals, _sha, _fname in payloads[:10]:
             print(f"  yazilacak: {stem} -> sablon {vals['res_id']} "
                   f"({vals['name']})", flush=True)
         return 0
@@ -266,13 +311,13 @@ def main():
                         done_legacy.add(parts[0])
     except FileNotFoundError:
         pass
-    todo = [(k, v, s) for k, v, s in payloads
+    todo = [(k, v, s, f) for k, v, s, f in payloads
             if k not in done_legacy and s not in done_shas.get(k, set())]
     print(f"resume: {len(done_legacy) + len(done_shas)} yazilmis, "
           f"{len(todo)} kaldi", flush=True)
     log = open(log_path, "a", encoding="utf-8")
     ok, fail = 0, []
-    for n, (key, vals, sha) in enumerate(todo, 1):
+    for n, (key, vals, sha, fname) in enumerate(todo, 1):
         try:
             nid = m19.execute_kw(db, i19, pwd, "product.document",
                                  "create", [vals])
@@ -281,13 +326,19 @@ def main():
             log.write(f"{key} -> {nid} {sha}\n")
             log.flush()
             ok += 1
+            if move_to_uploaded(folder, fname):
+                tasinan += 1
+            else:
+                tasima_hatasi += 1
+                print(f"  tasima-hatasi: {fname}", flush=True)
         except Exception as e:
             fail.append((key, str(e)[:150]))
         if n % 100 == 0:
             print(f"  ilerleme: {n}/{len(todo)} ok={ok} fail={len(fail)}",
                   flush=True)
     log.close()
-    print(f"YAZMA: ok={ok} fail={len(fail)}", flush=True)
+    print(f"YAZMA: ok={ok} fail={len(fail)} tasinan={tasinan} "
+          f"tasima-hatasi={tasima_hatasi}", flush=True)
     for t, e in fail[:10]:
         print(f"  FAIL {t}: {e}", flush=True)
     return 1 if fail else 0
