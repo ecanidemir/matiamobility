@@ -411,3 +411,5 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Alternatifler elendi: SBS Document Management (ucretsiz ama vendor modulu, OCA degil), knowledge_kvs (wiki, dosya kutuphanesi degil + ucretli OPL).
 - Politika: temiz-kal geregi canli 3rd-party kod repoya girmez; once `docs/thirdparty.md` proseduru (bos dal/lisans/depends taramasi + pin). Degerlendirme tiketi acilmadi (kullanici karari bekler).
 - Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+
+- Sonuc (yayinlandi, main 386094f, `matiamobility_qc` 19.0.1.3.196): tamir karari YALNIZCA tamir isi acar; iade transferi iade kararinda acilir. Yayinda 2 ek bosluk kapandi: (1) tamir-pass sonrasi `action_approve_concession` "karar zaten kaydedildi" diye reddediyordu (re-decide stamp'i sildigi icin NCR onaysiz kaliyordu) -> karar sonrasi onaylayan bossa yonetici onaylayabilir (+`ncr_concession_approve` dar faz muafiyeti, yalniz `concession_approved_by`); bagimsizlik kapanista aynen denetlenir. (2) CI test depesinde internal operation type yoktu -> fixture ensure ediyor. CI yesil; staging otomatik `-u`, prod Apps Upgrade manuel.
