@@ -827,7 +827,8 @@ class NcrCreateWizard(models.TransientModel):
                         or _("standalone"),
                         count=len(ncr.line_ids),
                         loc=ncr_location.display_name,
-                    )
+                    ),
+                    subtype_xmlid="mail.mt_note",
                 )
                 ncrs |= ncr
         except AccessError:
