@@ -395,6 +395,7 @@ class NcrSplitWizard(models.TransientModel):
                         "splitting."
                     )
                 )
+            parent._check_vendor_return_eligible()
         splitter = self.env.user
         today = fields.Date.context_today(self)
         child_names = []
@@ -428,6 +429,7 @@ class NcrSplitWizard(models.TransientModel):
                     "source_location_id": parent.source_location_id.id,
                     "source_type": parent.source_type,
                     "picking_id": parent.picking_id.id or False,
+                    "receipt_picking_id": parent.receipt_picking_id.id or False,
                     "production_id": parent.production_id.id or False,
                     "qc_check_id": parent.qc_check_id.id or False,
                     "vendor_id": child_vendor_id,

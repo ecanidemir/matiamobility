@@ -186,12 +186,18 @@ class StockPicking(models.Model):
         try:
             ncrs = self.env["matiamobility.ncr"].sudo().search(
                 [
-                    ("picking_id", "=", receipt.id),
                     ("decision", "=", "vendor_return"),
                     ("state", "=", "decided"),
+                    "|",
+                    ("picking_id", "=", receipt.id),
+                    ("receipt_picking_id", "=", receipt.id),
                 ]
             )
             for ncr in ncrs:
+                if ncr.return_picking_id:
+                    continue
+                if ncr._effective_return_receipt().id != receipt.id:
+                    continue
                 ncr._compute_execution_status()
                 if self._ncr_documents_done(ncr, "_receipt_return_coverage"):
                     ncr.message_post(

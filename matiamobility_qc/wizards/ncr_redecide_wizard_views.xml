@@ -16,6 +16,7 @@
                 <group string="Vendor Return" invisible="new_decision != 'vendor_return'">
                     <field name="supplier_related" required="new_decision == 'vendor_return'"/>
                     <field name="vendor_id" required="new_decision == 'vendor_return'"/>
+                    <field name="receipt_picking_id"/>
                     <field name="return_type" required="new_decision == 'vendor_return'"/>
                 </group>
                 <group string="Concession" invisible="new_decision != 'return_stock'">

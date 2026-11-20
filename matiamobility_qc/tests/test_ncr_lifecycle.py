@@ -853,3 +853,314 @@ class TestNcrNotifyEmail(TransactionCase):
         messages, mails = self._submit_mails(ncr)
         self.assertFalse(messages)
         self.assertFalse(mails)
+
+
+@tagged("standard", "at_install")
+class TestVendorReturnReceipt(TransactionCase):
+    """Vendor return runs only through a done incoming receipt (ncr-ux-19).
+
+    Finished-good NCRs never offer it; component and standalone NCRs
+    need a linked done incoming receipt (source transfer or the
+    manager-picked Vendor Return Receipt). Legacy decided rows with a
+    standalone outgoing transfer keep closing through it.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Vendor Return Warehouse", "code": "VRET"}
+            )
+        cls.vendor = cls.env["res.partner"].create(
+            {"name": "Vendor Return Vendor", "is_company": True}
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Vendor Return Category", "code": "vendor_return"})
+        cls.component = cls.env["product.product"].create(
+            {"name": "Vendor Return Component", "is_storable": True}
+        )
+        cls.finished = cls.env["product.product"].create(
+            {"name": "Vendor Return Finished", "is_storable": True}
+        )
+        stock = cls.warehouse.lot_stock_id
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.component, stock, 10.0
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.finished, stock, 10.0
+        )
+        cls.incoming_type = cls.env["stock.picking.type"].search(
+            [
+                ("warehouse_id", "=", cls.warehouse.id),
+                ("code", "=", "incoming"),
+            ],
+            limit=1,
+        )
+        cls.outgoing_type = cls.env["stock.picking.type"].search(
+            [
+                ("warehouse_id", "=", cls.warehouse.id),
+                ("code", "=", "outgoing"),
+            ],
+            limit=1,
+        )
+        cls.assertTrue(cls.incoming_type, "Incoming operation type must exist.")
+        cls.assertTrue(cls.outgoing_type, "Outgoing operation type must exist.")
+        cls.bom = (
+            cls.env["mrp.bom"]
+            .create(
+                {
+                    "product_tmpl_id": cls.finished.product_tmpl_id.id,
+                    "product_qty": 1.0,
+                    "product_uom_id": cls.finished.uom_id.id,
+                    "bom_line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": cls.component.id,
+                                "product_qty": 1.0,
+                                "product_uom_id": cls.component.uom_id.id,
+                            },
+                        )
+                    ],
+                }
+            )
+        )
+        cls.mo = cls.env["mrp.production"].create(
+            {
+                "product_id": cls.finished.id,
+                "product_qty": 1.0,
+                "bom_id": cls.bom.id,
+            }
+        )
+
+    def _line_values(self, product, qty=1.0):
+        return [
+            (
+                0,
+                0,
+                {
+                    "product_id": product.id,
+                    "product_uom_qty": qty,
+                    "uom_id": product.uom_id.id,
+                    "origin_location_id": self.warehouse.lot_stock_id.id,
+                },
+            )
+        ]
+
+    def _draft_values(self, product, qty=1.0, **overrides):
+        values = {
+            "warehouse_id": self.warehouse.id,
+            "source_location_id": self.warehouse.lot_stock_id.id,
+            "source_type": "standalone",
+            "detected_at_location": "warehouse",
+            "reporter_id": self.env.user.id,
+            "report_date": fields.Date.today(),
+            "defect_description": "Crack on the edge.",
+            "spec_not_met": "DWG-1",
+            "requirement_category_ids": [(6, 0, self.category.ids)],
+            "severity": "critical",
+            "corrective_proposal_preset": "scrap",
+            "supplier_related": "yes",
+            "vendor_id": self.vendor.id,
+            "line_ids": self._line_values(product, qty),
+        }
+        values.update(overrides)
+        return values
+
+    def _submitted_ncr(self, product, qty=1.0, **overrides):
+        ncr = self.env["matiamobility.ncr"].create(
+            self._draft_values(product, qty, **overrides)
+        )
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        return ncr
+
+    def _done_incoming_receipt(self, product, qty=5.0):
+        supplier = self.incoming_type.default_location_src_id
+        dest = self.warehouse.lot_stock_id
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.incoming_type.id,
+                "partner_id": self.vendor.id,
+                "location_id": supplier.id,
+                "location_dest_id": dest.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "name": product.name,
+                            "product_id": product.id,
+                            "product_uom_qty": qty,
+                            "product_uom": product.uom_id.id,
+                            "location_id": supplier.id,
+                            "location_dest_id": dest.id,
+                        },
+                    )
+                ],
+            }
+        )
+        picking.action_confirm()
+        for move in picking.move_ids:
+            move.quantity = move.product_uom_qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        return picking
+
+    def _decide_vendor_return(self, ncr, receipt=False):
+        ncr.write(
+            {
+                "decision": "vendor_return",
+                "decision_note": "Return to vendor.",
+                "risk_assessment": "Low risk left.",
+                "supplier_related": "yes",
+                "vendor_id": self.vendor.id,
+                "return_type": "return",
+                "receipt_picking_id": receipt.id if receipt else False,
+            }
+        )
+
+    def test_finished_good_blocked(self):
+        """A finished-good NCR cannot decide a vendor return."""
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_from_button=True
+        ).create(
+            dict(
+                self._draft_values(self.finished),
+                source_type="production",
+                production_id=self.mo.id,
+            )
+        )
+        ncr.action_submit()
+        self.assertTrue(ncr._is_finished_good_ncr())
+        self.assertTrue(ncr._hide_vendor_return_option())
+        selection = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .fields_get(["decision"])["decision"]["selection"]
+        )
+        self.assertNotIn("vendor_return", [code for code, _label in selection])
+        self._decide_vendor_return(ncr)
+        with self.assertRaisesRegex(UserError, "only for components"):
+            ncr.action_decide()
+
+    def test_component_without_receipt_blocked(self):
+        """A component NCR without a receipt shows but blocks the return."""
+        ncr = self._submitted_ncr(self.component)
+        self.assertFalse(ncr._is_finished_good_ncr())
+        self.assertFalse(ncr._hide_vendor_return_option())
+        selection = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .fields_get(["decision"])["decision"]["selection"]
+        )
+        self.assertIn("vendor_return", [code for code, _label in selection])
+        self._decide_vendor_return(ncr)
+        with self.assertRaisesRegex(UserError, "done incoming receipt"):
+            ncr.action_decide()
+
+    def test_component_with_receipt_decide_ok(self):
+        """A component NCR with a done incoming receipt decides cleanly."""
+        ncr = self._submitted_ncr(self.component)
+        receipt = self._done_incoming_receipt(self.component)
+        ncr.write({"receipt_picking_id": receipt.id})
+        self.assertEqual(ncr._effective_return_receipt().id, receipt.id)
+        self.assertTrue(ncr._use_receipt_return())
+        self._decide_vendor_return(ncr, receipt=receipt)
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        self.assertFalse(ncr.segregated)
+
+    def test_redecide_without_receipt_blocked(self):
+        """A re-decision to vendor return needs the receipt as well."""
+        ncr = self._submitted_ncr(self.component, supplier_related="no",
+                                  vendor_id=False)
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.decision, "rework")
+        for job in ncr.rework_job_ids:
+            job.action_cancel()
+        ncr.write(
+            {
+                "rework_verification": "Fixed and tested.",
+                "rework_verified_by": self.env.user.id,
+                "rework_verify_date": fields.Date.today(),
+                "rework_verdict": "pass",
+            }
+        )
+        with self.assertRaisesRegex(UserError, "done incoming receipt"):
+            ncr.action_redecide(
+                "vendor_return",
+                {
+                    "decision_note": "Return instead.",
+                    "supplier_related": "yes",
+                    "vendor_id": self.vendor.id,
+                    "return_type": "return",
+                },
+            )
+
+    def test_split_vendor_slice_finished_blocked(self):
+        """A vendor slice on a finished NCR cannot split."""
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_from_button=True
+        ).create(
+            dict(
+                self._draft_values(self.finished, qty=2.0),
+                source_type="production",
+                production_id=self.mo.id,
+            )
+        )
+        ncr.action_submit()
+        ncr.write({"risk_assessment": "Low risk left."})
+        wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id})
+        )
+        self.assertEqual(len(wizard.line_ids), 1)
+        wizard.line_ids.qty_vendor_return = 2.0
+        with self.assertRaisesRegex(UserError, "only for components"):
+            wizard.action_confirm_split()
+
+    def test_legacy_out_uses_transfer_path(self):
+        """A grandfathered OUT transfer still closes through its transfer."""
+        ncr = self._submitted_ncr(self.component)
+        outgoing = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.outgoing_type.id,
+                "partner_id": self.vendor.id,
+                "location_id": ncr.ncr_location_id.id,
+                "location_dest_id": self.outgoing_type.default_location_dest_id.id,
+            }
+        )
+        ncr.with_context(ncr_migration=True).sudo().write(
+            {
+                "decision": "vendor_return",
+                "decision_note": "Legacy return.",
+                "risk_assessment": "Low risk left.",
+                "return_type": "return",
+                "state": "decided",
+                "decider_id": self.env.user.id,
+                "decide_date": fields.Date.today(),
+                "return_picking_id": outgoing.id,
+            }
+        )
+        self.assertFalse(ncr._is_receipt_return_flow())
+        with self.assertRaisesRegex(UserError, "Decision transfer"):
+            ncr.action_close()
