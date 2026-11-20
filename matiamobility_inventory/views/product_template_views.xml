@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <!-- Product form has no header; its top button area is oe_button_box. -->
+    <!-- Qty line comes from stock view 743; button lands right under it. -->
     <record id="view_product_template_form_product_pdf" model="ir.ui.view">
         <field name="name">product.template.form.product.pdf</field>
         <field name="model">product.template</field>
         <field name="inherit_id" ref="product.product_template_form_view"/>
         <field name="arch" type="xml">
-            <xpath expr="//div[@name='button_box']" position="inside">
+            <xpath expr="//div[field[@name='qty_available']]" position="after">
                 <button
                     name="action_open_product_pdf"
                     string="Product PDF"
