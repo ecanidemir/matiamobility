@@ -7,7 +7,7 @@ onaylayan kisidir, ikinci imza/kutucuk gerekmiyor.
 
 ## Karar
 - `matiamobility_ncr.concession_approved_by` + `customer_regulatory_ok`
-  stored alanlar SILINIR (sema degisikligi -> manifest bump 19.0.1.3.203 -> .204).
+  stored alanlar SILINIR (sema degisikligi -> manifest bump 19.0.1.3.204 -> .205; araya giren .204'ler yuzunden numara yukseltilmistir).
 - `Tavizi Onayla` butonu (`action_approve_concession`) ve `ncr_concession_approve`
   context'i SILINIR (tek isi approver damgasiydi).
 - Taviz kapisi (`_check_concession` + `_check_concession_write` + redecide
