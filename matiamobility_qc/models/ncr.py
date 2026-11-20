@@ -256,6 +256,7 @@ class Ncr(models.Model):
         selection=[
             ("draft_submit", "Reporter: Submit for review (1. Report)"),
             ("submitted_decide", "Manager: Record decision (3. Decide)"),
+            ("submitted_split", "Manager: Split into child NCRs (header)"),
             ("rework_jobs", "Manager: Finish repair jobs (4. Repair)"),
             ("rework_verify", "Manager: Save verification (4. Repair)"),
             ("rework_fail", "Manager: Start next round or new decision (4. Repair)"),
@@ -1156,7 +1157,10 @@ class Ncr(models.Model):
             if rec.state == "draft":
                 key = "draft_submit"
             elif rec.state == "submitted":
-                key = "submitted_decide"
+                if rec.decision == "split" and not rec.child_ids:
+                    key = "submitted_split"
+                else:
+                    key = "submitted_decide"
             elif rec.state != "decided" or not rec.decision:
                 key = False
             elif rec.decision == "rework":

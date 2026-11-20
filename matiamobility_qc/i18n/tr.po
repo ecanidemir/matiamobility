@@ -5722,6 +5722,11 @@ msgid "Manager: Record decision (3. Decide)"
 msgstr "Yönetici: Kararı kaydet (3. Karar Ver)"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__submitted_split
+msgid "Manager: Split into child NCRs (header)"
+msgstr "Yönetici: Alt NCR'lere böl (üst)"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__rework_jobs
 msgid "Manager: Finish repair jobs (4. Repair)"
 msgstr "Yönetici: Tamir işlerini bitir (4. Tamir Et)"
