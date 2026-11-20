@@ -44,9 +44,12 @@
                      vendor-return flag is computed from unsaved lines
                      and the client does not reliably re-evaluate the
                      invisible condition before confirm, which left the
-                     field hidden when the server asked for it. -->
+                     field hidden when the server asked for it. The
+                     required mark follows the same flag, so a vendor
+                     slice cannot be confirmed without a vendor; the
+                     server guard stays authoritative. -->
                 <field name="x_has_vendor_return" invisible="1"/>
-                <field name="vendor_id"/>
+                <field name="vendor_id" required="x_has_vendor_return"/>
                 <footer>
                     <button name="action_confirm_split" string="Split &amp; Decide" type="object" class="btn-primary" confirm="Create the child NCRs and lock the parent phases? This cannot be undone."/>
                     <button string="Discard" class="btn-secondary" special="cancel"/>

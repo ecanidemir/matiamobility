@@ -2201,6 +2201,12 @@ class Ncr(models.Model):
             "capa_ref",
         }
     )
+    # The supplier block a manager may still correct while the record is
+    # open (submitted or decided): a wrong supplier answer, its vendor,
+    # or the severity. Nothing else in the description follows it.
+    _MANAGER_FIX_FIELDS = frozenset(
+        {"severity", "supplier_related", "vendor_id"}
+    )
     # Mirrored from the jobs at finish time (plus the legacy verify
     # wizard); locked once closed.
     _VERIFY_FIELDS = frozenset(
@@ -2408,6 +2414,17 @@ class Ncr(models.Model):
                 # The re-decision flow owns these fields (manager,
                 # decided rework NCR, explicit context). Content is
                 # verified by _check_redecide_requirements in write().
+                return
+            if (
+                self.env.user._is_ncr_manager_or_admin()
+                and changed <= self._MANAGER_FIX_FIELDS
+            ):
+                # A decided record is still open: the manager keeps
+                # fixing the wrong supplier answer, the vendor, or the
+                # severity exactly as on a submitted record (the same
+                # narrow trio). Closed and cancelled records stay
+                # immutable in write(); vendor consistency is still
+                # enforced by _check_supplier_vendor on every write.
                 return
             if (
                 self.env.context.get("ncr_concession")

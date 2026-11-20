@@ -1523,6 +1523,37 @@ class TestVendorReturnReceipt(TransactionCase):
         self.assertEqual(row.line_qty, 2.0)
         self.assertEqual(row.qty_scrap, 1.0)
 
+    def test_manager_can_fix_supplier_block_after_decision(self):
+        """A decided NCR keeps the supplier answer, vendor and severity open."""
+
+        ncr = self._submitted_ncr(
+            self.component, supplier_related="no", vendor_id=False
+        )
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        ncr.write(
+            {
+                "supplier_related": "yes",
+                "vendor_id": self.vendor.id,
+                "severity": "critical",
+            }
+        )
+        self.assertEqual(ncr.supplier_related, "yes")
+        self.assertEqual(ncr.vendor_id, self.vendor)
+        self.assertEqual(ncr.severity, "critical")
+        # Only that trio opened; the rest of the description stays locked.
+        with self.assertRaisesRegex(UserError, "locked after submitting"):
+            ncr.write({"spec_not_met": "DWG-2"})
+
     def test_legacy_out_uses_transfer_path(self):
         """A grandfathered OUT transfer still closes through its transfer."""
         ncr = self._submitted_ncr(self.component)

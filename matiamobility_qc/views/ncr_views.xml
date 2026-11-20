@@ -97,7 +97,7 @@
                             <label for="detected_at_location" class="matia-ncr-required"/>
                             <field name="detected_at_location" nolabel="1" readonly="state != 'draft'"/>
                             <label for="severity" class="matia-ncr-required"/>
-                            <field name="severity" nolabel="1" readonly="state not in ('draft', 'submitted') or (state == 'submitted' and not x_is_ncr_manager)"/>
+                            <field name="severity" nolabel="1" readonly="state in ('closed', 'cancelled') or (state != 'draft' and not x_is_ncr_manager)"/>
                         </group>
                         <group string="Source">
                             <field name="source_type" readonly="1"/>
@@ -106,9 +106,9 @@
                             <field name="production_id" readonly="1"/>
                             <field name="qc_check_id" readonly="1"/>
                             <label for="supplier_related" class="matia-ncr-required"/>
-                            <field name="supplier_related" nolabel="1" required="1" readonly="state not in ('draft', 'submitted') or (state == 'submitted' and not x_is_ncr_manager)"/>
+                            <field name="supplier_related" nolabel="1" required="1" readonly="state in ('closed', 'cancelled') or (state != 'draft' and not x_is_ncr_manager)"/>
                             <label for="vendor_id" invisible="supplier_related != 'yes'" class="matia-ncr-required"/>
-                            <field name="vendor_id" nolabel="1" invisible="supplier_related != 'yes'" required="supplier_related == 'yes'" readonly="state not in ('draft', 'submitted') or (state == 'submitted' and not x_is_ncr_manager)"/>
+                            <field name="vendor_id" nolabel="1" invisible="supplier_related != 'yes'" required="supplier_related == 'yes'" readonly="state in ('closed', 'cancelled') or (state != 'draft' and not x_is_ncr_manager)"/>
                             <field name="available_product_ids" invisible="1"/>
                             <field name="parent_id" invisible="not parent_id"/>
                         </group>
