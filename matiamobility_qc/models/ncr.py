@@ -1017,6 +1017,8 @@ class Ncr(models.Model):
         "child_ids",
         "child_ids.state",
         "picking_id",
+        "picking_id.return_ids",
+        "picking_id.return_ids.state",
     )
     def _compute_execution_status(self):
         """Derive the read-only execution badge (visibility only).
