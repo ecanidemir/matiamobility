@@ -46,6 +46,10 @@
                          decision mini-form; entry lives only there, the
                          Evaluation fields below stay a readonly report. -->
                     <button name="%(matiamobility_qc.action_ncr_decide_wizard)d" string="Record Decision" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'submitted'"/>
+                    <!-- Verification (ncr-ux-03): the header opens the
+                         verify mini-form; entry lives only there, the
+                         Repair fields below stay a readonly report. -->
+                    <button name="%(matiamobility_qc.action_ncr_verify_wizard)d" string="Save Verification" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager" invisible="x_next_step != 'rework_verify'"/>
                     <button name="action_rework_round" string="Start Next Repair Round" type="object" groups="matiamobility_qc.group_ncr_manager" invisible="x_next_step != 'rework_fail'" confirm="Start a new repair round? This opens fresh jobs and clears the verification."/>
                     <!-- Re-decision (user-locked): a decided repair NCR can
                          receive a new decision (scrap / return to stock /
@@ -332,25 +336,28 @@
                                     <field name="operator_id"/>
                                 </list>
                             </field>
+                            <!-- Verification entry lives only in the Save
+                                 Verification wizard (header button): this tab
+                                 is a readonly report (ncr-ux-03). -->
                             <group col="4">
                                 <label for="rework_verification" class="matia-ncr-required"/>
-                                <field name="rework_verification" nolabel="1" placeholder="Criterion: ... / Measured: ... / Result: ..." readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="rework_verification" nolabel="1" placeholder="Criterion: ... / Measured: ... / Result: ..." readonly="1"/>
                                 <label for="rework_verdict" class="matia-ncr-required"/>
-                                <field name="rework_verdict" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="rework_verdict" nolabel="1" readonly="1"/>
                                 <field name="rework_round"/>
                                 <label for="rework_verified_by" class="matia-ncr-required"/>
-                                <field name="rework_verified_by" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="rework_verified_by" nolabel="1" readonly="1"/>
                                 <label for="rework_verify_date" class="matia-ncr-required"/>
-                                <field name="rework_verify_date" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="rework_verify_date" nolabel="1" readonly="1"/>
                             </group>
                             <group col="4" invisible="rework_verdict != 'conditional'">
                                 <label for="concession_justification" class="matia-ncr-required"/>
-                                <field name="concession_justification" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="concession_justification" nolabel="1" readonly="1"/>
                                 <label for="concession_approved_by" class="matia-ncr-required"/>
                                 <field name="concession_approved_by" nolabel="1" readonly="1"/>
                                 <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager"/>
                                 <label for="customer_regulatory_ok" class="matia-ncr-required"/>
-                                <field name="customer_regulatory_ok" nolabel="1" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                <field name="customer_regulatory_ok" nolabel="1" readonly="1"/>
                             </group>
                         </page>
                         <page string="5. Close" invisible="state in ('draft', 'submitted')">

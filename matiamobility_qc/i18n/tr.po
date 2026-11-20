@@ -49,6 +49,7 @@ msgstr "AQL Planı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verification
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verification
 msgid "Acceptance criteria and result after repair (mandatory at closing). Guide: Criterion / Measured / Result: ... Fill in the template or delete it."
 msgstr "Tamir sonrası kabul kriterleri ve sonucu (kapanışta zorunlu). Şablon: Kriter / Ölçülen / Sonuç: ... (doldurun ya da silin)."
 
@@ -484,6 +485,7 @@ msgstr "Şirket"
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__concession_approved_by
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__concession_approved_by
 msgid "Concession Approved By"
 msgstr "Tavizi Onaylayan"
 
@@ -492,6 +494,7 @@ msgstr "Tavizi Onaylayan"
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__concession_justification
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__concession_justification
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__concession_justification
 msgid "Concession Justification"
 msgstr "Taviz Gerekçesi"
 
@@ -508,6 +511,7 @@ msgstr "Şartlı Geçti"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__customer_regulatory_ok
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__customer_regulatory_ok
 msgid "Confirmed: no customer contract or regulatory rule forbids concession (use-as-is)."
 msgstr "Teyit edildi: tavize müşteri sözleşmesi/mevzuat engeli yok (olduğu gibi kullanım)."
 
@@ -671,6 +675,7 @@ msgstr "Tespit Aşaması"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
 msgid "Discard"
 msgstr "Vazgeç"
 
@@ -1380,6 +1385,7 @@ msgstr "N/A"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_search
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard__ncr_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__ncr_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__ncr_id
 msgid "NCR"
 msgstr "NCR"
 
@@ -1525,6 +1531,7 @@ msgstr ""
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__customer_regulatory_ok
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__customer_regulatory_ok
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__customer_regulatory_ok
 msgid "Customer / Regulatory Approval Confirmed"
 msgstr "Müşteri / Mevzuat Onayı Alındı"
 
@@ -1917,6 +1924,7 @@ msgstr "%(product)s için miktar pozitif olmalı."
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_verification
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verification
 msgid "Re-Verification Findings"
 msgstr "Tekrar Doğrulama Bulguları"
 
@@ -1924,6 +1932,7 @@ msgstr "Tekrar Doğrulama Bulguları"
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_verify_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verify_date
 msgid "Re-Verification Date"
 msgstr "Doğrulama Tarihi"
 
@@ -1931,6 +1940,7 @@ msgstr "Doğrulama Tarihi"
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_verified_by
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verified_by
 msgid "Re-Verified By"
 msgstr "Doğrulayan"
 
@@ -2668,6 +2678,7 @@ msgstr "Kararın yazıldığı tarih. Otomatik atanır."
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__concession_justification
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__concession_justification
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__concession_justification
 msgid "Why the nonconforming product may still be used without repair (concession). Guide: Why use-as-is is safe / Evidence (test, history): ... / Customer impact: ... Fill in the template or delete it."
 msgstr "Uygunsuz ürünün neden tamir edilmeden kullanılabileceği (taviz). Şablon: Olduğu gibi kullanım neden güvenli / Kanıt (test, geçmiş): ... / Müşteri etkisi: ... (doldurun ya da silin)."
 
@@ -2684,11 +2695,13 @@ msgstr "Üretim sahası için adım adım tamir talimatı. Şablon: Adım 1 / Ad
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verified_by
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verified_by
 msgid "Person who verified the repair. Must differ from the decision maker."
 msgstr "Tamiri doğrulayan kişi. Karar verenden farklı olmalı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verify_date
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verify_date
 msgid "Date the repair was verified."
 msgstr "Tamirin doğrulandığı tarih."
 
@@ -2716,11 +2729,13 @@ msgstr "Malzemeli (Stoktan Tüketir)"
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_verdict
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verdict
 msgid "Re-Verification Verdict"
 msgstr "Yeniden Doğrulama Hükmü"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verdict
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verdict
 msgid "Outcome of the re-verification. Pass returns the quantity to stock; conditional pass closes with a concession record; fail requires a new repair round or a new NCR."
 msgstr "Yeniden doğrulamanın sonucu. Geçti miktarı stoğa döndürür; şartlı geçti taviz kaydıyla kapanır; kaldı yeni tamir turu veya yeni NCR gerektirir."
 
@@ -2764,6 +2779,7 @@ msgstr "Bu NCR'nin karar bölünmeleri, her karar için bir alt NCR."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_rework_job_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__current_job_ids
 msgid "Repair Jobs"
 msgstr "Tamir İşleri"
 
@@ -4890,6 +4906,7 @@ msgstr "Raporlayanın ne tür işlem önerdiği. Seçim aşağıdaki notu asla d
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__conditional
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
 msgid "Concession"
 msgstr "Taviz"
 
@@ -4932,6 +4949,7 @@ msgstr "Etkilenen özellik: ... / Neden önemli: ..."
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
 msgid "Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."
 msgstr "Olduğu gibi kullanım neden güvenli: ... / Kanıt (test, geçmiş): ... / Müşteri etkisi: ..."
 
@@ -4961,6 +4979,7 @@ msgstr "Yapılan iş: ... / Sonuç: ..."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
 msgid "Criterion: ... / Measured: ... / Result: ..."
 msgstr "Kriter: ... / Ölçülen: ... / Sonuç: ..."
 
@@ -5764,6 +5783,7 @@ msgstr "Henüz tamir işi yok, ilk karar için normaldir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
 msgid "Save"
 msgstr "Kaydet"
 
@@ -5771,3 +5791,39 @@ msgstr "Kaydet"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
 msgid "Submit Decision"
 msgstr "Kararı Gönder"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_verify_wizard
+msgid "NCR Repair Verification"
+msgstr "NCR Tamir Doğrulaması"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__ncr_id
+msgid "Decided repair NCR receiving its verification."
+msgstr "Doğrulamasını alacak kararlı tamir NCR'si."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
+msgid "Save keeps your verification inputs on the NCR without closing. Submit Verification checks completeness with the same rules as closing, then records the verification; close the NCR separately afterwards. For a conditional pass, save first, approve the concession on the NCR form, then submit."
+msgstr "Kaydet, kapatmadan doğrulama girdilerinizi NCR'de saklar. Doğrulamayı Gönder eksiksizliği kapanışla aynı kurallara göre denetler ve doğrulamayı kaydeder; NCR'yi ayrıca kapatın. Şartlı geçti için önce kaydedin, tavizi NCR formunda onaylayın, sonra gönderin."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Save Verification"
+msgstr "Doğrulamayı Kaydet"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
+msgid "Current Repair Round"
+msgstr "Güncel Tamir Turu"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
+msgid "Submit Verification"
+msgstr "Doğrulamayı Gönder"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__current_job_ids
+msgid "Repair jobs of the current round, with their work notes."
+msgstr "Güncel turun tamir işleri ve iş notları."
