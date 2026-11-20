@@ -1407,9 +1407,7 @@ class Ncr(models.Model):
         verifier = (
             self.env["res.users"].sudo().browse(self.rework_verified_by.id)
         )
-        if not verifier.exists() or not verifier.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ):
+        if not verifier.exists() or not verifier._is_ncr_manager_or_admin():
             return (
                 False,
                 _("Re-verification must be done by an NCR Manager."),

@@ -6,7 +6,7 @@
     <menuitem id="menu_ncr_list" name="Nonconforming Products" parent="menu_qc_root" action="action_ncr" sequence="30" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_ncr_rework_list" name="Repair Jobs" parent="menu_qc_root" action="action_ncr_rework" sequence="35" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_settings" name="Settings" parent="menu_qc_root" sequence="80" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
-    <menuitem id="menu_qc_users" name="Users" parent="menu_qc_settings" action="action_qc_users" sequence="10" groups="matiamobility_qc.group_ncr_manager"/>
-    <menuitem id="menu_ncr_notify_rules" name="Notification Rules" parent="menu_qc_settings" action="action_ncr_notify_rules" sequence="20" groups="matiamobility_qc.group_ncr_manager"/>
-    <menuitem id="menu_ncr_audit" name="NCR Location Audit" parent="menu_qc_settings" action="action_ncr_audit" sequence="30" groups="matiamobility_qc.group_ncr_manager"/>
+    <menuitem id="menu_qc_users" name="Users" parent="menu_qc_settings" action="action_qc_users" sequence="10" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
+    <menuitem id="menu_ncr_notify_rules" name="Notification Rules" parent="menu_qc_settings" action="action_ncr_notify_rules" sequence="20" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
+    <menuitem id="menu_ncr_audit" name="NCR Location Audit" parent="menu_qc_settings" action="action_ncr_audit" sequence="30" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
 </odoo>

@@ -550,11 +550,11 @@ class TestNcrNotifyInactive(TransactionCase):
 
 @tagged("standard", "at_install")
 class TestNcrManagerOnlyGates(TransactionCase):
-    """Manager-or-admin gates reject reporters (ncr-ux-06 negative pins).
+    """Manager-or-admin gates reject reporters, pass sysadmins (ncr-ux-06).
 
     A reporter stamped as concession approver or repair verifier must
-    fail with the existing message; system administrators pass the same
-    gates through ``_is_ncr_manager_or_admin``.
+    fail with the existing message; a pure sysadmin (no NCR groups)
+    passes the same gates through ``_is_ncr_manager_or_admin``.
     """
 
     @classmethod
@@ -562,12 +562,20 @@ class TestNcrManagerOnlyGates(TransactionCase):
         super().setUpClass()
         manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
         reporter_group = cls.env.ref("matiamobility_qc.group_ncr_user")
+        sysadmin_group = cls.env.ref("base.group_system")
         cls.env.user.write({"group_ids": [(4, manager_group.id)]})
         cls.reporter = cls.env["res.users"].create(
             {
                 "name": "NCR Reporter Negative",
                 "login": "ncr_reporter_negative",
                 "group_ids": [(4, reporter_group.id)],
+            }
+        )
+        cls.sysadmin = cls.env["res.users"].create(
+            {
+                "name": "NCR Pure Sysadmin",
+                "login": "ncr_pure_sysadmin",
+                "group_ids": [(4, sysadmin_group.id)],
             }
         )
         cls.warehouse = cls.env["stock.warehouse"].search(
@@ -677,6 +685,84 @@ class TestNcrManagerOnlyGates(TransactionCase):
                     "rework_verdict": "pass",
                 },
             )
+
+    def test_sysadmin_can_approve_concession(self):
+        """A pure sysadmin stamped as approver passes the decide gate."""
+        self.assertFalse(
+            self.sysadmin.has_group("matiamobility_qc.group_ncr_manager"),
+            "The sysadmin fixture must carry no NCR Manager right.",
+        )
+        ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        # Same inputs as the reporter case, only the approver differs:
+        # the gate must pass instead of raising here.
+        ncr._check_state_requirements(
+            "decided",
+            {
+                "decision": "return_stock",
+                "decision_note": "Use as is.",
+                "risk_assessment": "Low risk left.",
+                "concession_justification": "Tested, safe.",
+                "concession_approved_by": self.sysadmin.id,
+                "customer_regulatory_ok": True,
+            },
+        )
+
+    def test_sysadmin_passes_verifier_check(self):
+        """A pure sysadmin named as verifier passes the close gate."""
+        self.assertFalse(
+            self.sysadmin.has_group("matiamobility_qc.group_ncr_manager"),
+            "The sysadmin fixture must carry no NCR Manager right.",
+        )
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_part=True
+        ).create(self._ncr_values(track_stock=False))
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag, "An active containment action must exist.")
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        job = ncr.rework_job_ids[:1]
+        self.assertTrue(job, "Deciding rework must open a repair job.")
+        job.write(
+            {
+                "operator_id": self.env.user.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
+            }
+        )
+        # Jobs move open -> in_progress -> done; finishing straight
+        # from open is rejected by the write gate.
+        job.action_start()
+        self.assertEqual(job.state, "in_progress")
+        job.action_finish()
+        self.assertEqual(job.state, "done")
+        # Same inputs as the reporter case, only the verifier differs:
+        # the gate must pass instead of raising here.
+        ncr._check_state_requirements(
+            "closed",
+            {
+                "decision": "rework",
+                "rework_verification": "Fixed and tested.",
+                "rework_verified_by": self.sysadmin.id,
+                "rework_verify_date": fields.Date.today(),
+                "rework_verdict": "pass",
+            },
+        )
 
 
 @tagged("standard", "at_install")
@@ -853,6 +939,7 @@ class TestNcrNotifyEmail(TransactionCase):
         messages, mails = self._submit_mails(ncr)
         self.assertFalse(messages)
         self.assertFalse(mails)
+
 
 @tagged("standard", "at_install")
 class TestReceiptReturnBadgeRefresh(TransactionCase):
