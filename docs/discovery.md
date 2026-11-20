@@ -339,3 +339,9 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Ayristirma: 125 TEKRMD bitmis-urun lotu sifir referansli + seri formati disi (bitmis seri `YYWWNN` olur) -> COP, silindi (tek psql, NOT EXISTS korumali; `431` korumaya takilip dogru sekilde kaldi). 2 baglantili (`431`/TEKRMD03 117 satir, `454`/M2WHAN04 5 satir) -> duruyor. 52 bilesen sayisali bos (tedarikci parti numarasi olabilir; 4-5 hanelilerde `V1.5`, `US02` gibi gercek semalar da var) -> dokunulmadi.
 - Kalan 4 kisa lotun detayi (`X`,`9`,`12`,`19` — hepsi N2TRAN06/US): sayimla girip parca parca teslim edilmis gercek partiler (orn. `X`: Mayis'ta +5 sayim, Mayis/Temmuz/Aralik'ta 1+1+2+1 teslimat; `9`: MO 25 uretimi + sayim + teslimat). Silinmedi, dogru karar.
 - Stok hareketi YOK, 15'e yazma YOK.
+
+## NCR urun girisi: 3 hareket sutunu kaldirildi (2026-11-20, kodlandi - CI bekleniyor)
+
+- Is (kullanici, onayli): NCR 1. Report sekmesindeki urun giris listesinde (line_ids, Batches) `Segregation Move`, `Decision Move`, `Scrap Order` sutunlari gereksiz gorunuyordu (ekran goruntulu).
+- Kapsam (SADECE `views/ncr_views.xml`, 3 satir silme): giris listesindeki `segregate_move_id` / `closing_move_id` / `scrap_id` `<field>` kayitlari arch'tan cikarildi (once `optional="hide"` ile sutun secicide gizliydiler, simdi listede hic yok). Model alanlari DURUR (karar/kapanis mantigi + 5. Close sekmesindeki belge zinciri + rapor aynen kullanir); sadece giris gorunumunden kalkti. Yeni metin YOK -> `tr.po` degismedi (msgid'ler model + Close + raporda yasamaya devam eder).
+- Kapi: `lint_i18n --strict` 0/0, XML parse OK, `check_manifest_bump` temiz. Stored alan YOK (pencere riski yok, bump gerekmez) ama view/registry icin `-u matiamobility_qc` yine SART. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.

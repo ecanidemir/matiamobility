@@ -155,9 +155,6 @@
                                     <field name="uom_id" readonly="1"/>
                                     <field name="available_lot_ids" column_invisible="1"/>
                                     <field name="available_location_ids" column_invisible="1"/>
-                                    <field name="segregate_move_id" optional="hide" readonly="1"/>
-                                    <field name="closing_move_id" optional="hide" readonly="1"/>
-                                    <field name="scrap_id" optional="hide" readonly="1"/>
                                 </list>
                             </field>
                             <!-- Description: same submit-gate fields, now in the
