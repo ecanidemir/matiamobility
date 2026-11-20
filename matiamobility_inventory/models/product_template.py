@@ -30,6 +30,14 @@ class ProductTemplate(models.Model):
 
     _inherit = "product.template"
 
+    has_product_pdf = fields.Boolean(
+        string="Has Product PDF",
+        compute="_compute_has_product_pdf",
+        store=False,
+        help="Whether at least one PDF document is attached to this product. "
+        "Imported files must be named <Internal Reference>.pdf.",
+    )
+
     name = fields.Char(translate=False)
     description_purchase = fields.Text(translate=False)
     description_pickingin = fields.Text(translate=False)
@@ -84,3 +92,64 @@ class ProductTemplate(models.Model):
                         "length": len(record.name),
                     }
                 )
+
+    def _product_pdf_domain(self):
+        """Domain matching PDF documents of this product template.
+
+        @return: Odoo domain list on ``product.document``.
+        """
+        self.ensure_one()
+        return [
+            ("res_model", "=", "product.template"),
+            ("res_id", "=", self.id),
+            ("type", "=", "binary"),
+            ("mimetype", "=", "application/pdf"),
+        ]
+
+    def _compute_has_product_pdf(self):
+        """Flag templates holding at least one PDF document.
+
+        Documents live outside the template's relational path, so this
+        non-stored flag is recomputed on every read. No database column
+        exists, hence no manifest bump on upgrade.
+        """
+        for template in self:
+            template.has_product_pdf = bool(
+                self.env["product.document"].search_count(
+                    template._product_pdf_domain()
+                )
+            )
+
+    def action_open_product_pdf(self):
+        """Open the product's PDF document, or its document list.
+
+        Exactly one PDF opens directly in a new browser tab through the
+        ``ir.attachment`` raw content URL. Zero or several PDFs fall
+        back to the Documents list so nothing stays hidden; imported
+        files follow the <default_code>.pdf naming convention.
+
+        @return: ``ir.actions.act_url`` or ``ir.actions.act_window`` dict.
+        """
+        self.ensure_one()
+        documents = self.env["product.document"].search(
+            self._product_pdf_domain()
+        )
+        if len(documents) == 1:
+            attachment = documents.ir_attachment_id
+            return {
+                "type": "ir.actions.act_url",
+                "url": "/web/content/ir.attachment/%s/raw?download=false"
+                % attachment.id,
+                "target": "new",
+            }
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Product Documents"),
+            "res_model": "product.document",
+            "view_mode": "kanban,list,form",
+            "domain": [
+                ("res_model", "=", "product.template"),
+                ("res_id", "=", self.id),
+            ],
+            "target": "current",
+        }
