@@ -94,12 +94,12 @@ def main():
         lines.append(f"    {key!r}: {values[key]!r},")
     lines.append("}")
     try:
-        baked_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    except OSError as exc:
-        print(f"gecici dosya yazilamadi: {baked_path} ({exc})", flush=True)
-        return 1
-
-    try:
+        try:
+            baked_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        except OSError as exc:
+            print(f"gecici dosya yazilamadi: {baked_path} ({exc})",
+                  flush=True)
+            return 1
         build = subprocess.run(
             [sys.executable, "-m", "PyInstaller", "--onefile", "--clean",
              "--name", "import_product_pdfs",
