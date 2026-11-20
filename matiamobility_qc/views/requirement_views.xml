@@ -51,5 +51,5 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <menuitem id="menu_ncr_requirement_categories" name="Requirement Categories" parent="menu_qc_settings" action="action_ncr_requirement_category" sequence="45" groups="matiamobility_qc.group_ncr_manager"/>
+    <menuitem id="menu_ncr_requirement_categories" name="Requirement Categories" parent="menu_qc_settings" action="action_ncr_requirement_category" sequence="45" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
 </odoo>

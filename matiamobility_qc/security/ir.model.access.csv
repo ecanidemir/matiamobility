@@ -40,3 +40,26 @@ access_ncr_requirement_category_user,Requirement Category (reporter),model_matia
 access_ncr_requirement_category_manager,Requirement Category (manager),model_matiamobility_ncr_requirement_category,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_notify_rule_manager,Notification Rule (manager),model_matiamobility_ncr_notify_rule,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_res_users_qc_manager,Users (QC manager read-only),base.model_res_users,matiamobility_qc.group_ncr_manager,1,0,0,0
+access_ncr_sysadmin,NCR (system administrator),model_matiamobility_ncr,base.group_system,1,1,1,1
+access_ncr_line_sysadmin,NCR Line (system administrator),model_matiamobility_ncr_line,base.group_system,1,1,1,1
+access_ncr_wizard_sysadmin,NCR Wizard (system administrator),model_matiamobility_ncr_wizard,base.group_system,1,1,1,0
+access_ncr_wizard_line_sysadmin,NCR Wizard Line (system administrator),model_matiamobility_ncr_wizard_line,base.group_system,1,1,1,1
+access_ncr_split_wizard_sysadmin,NCR Split Wizard (system administrator),model_matiamobility_ncr_split_wizard,base.group_system,1,1,1,0
+access_ncr_decide_wizard_sysadmin,NCR Decide Wizard (system administrator),model_matiamobility_ncr_decide_wizard,base.group_system,1,1,1,0
+access_ncr_redecide_wizard_sysadmin,NCR Redecide Wizard (system administrator),model_matiamobility_ncr_redecide_wizard,base.group_system,1,1,1,0
+access_ncr_split_wizard_line_sysadmin,NCR Split Wizard Line (system administrator),model_matiamobility_ncr_split_wizard_line,base.group_system,1,1,1,0
+access_ncr_evidence_wizard_sysadmin,NCR Evidence (system administrator),model_matiamobility_ncr_evidence_wizard,base.group_system,1,1,1,0
+access_ncr_audit_wizard_sysadmin,NCR Audit (system administrator),model_matiamobility_ncr_audit_wizard,base.group_system,1,1,1,0
+access_ncr_audit_line_sysadmin,NCR Audit Line (system administrator),model_matiamobility_ncr_audit_line,base.group_system,1,1,1,0
+access_ncr_rework_sysadmin,Repair Job (system administrator),model_matiamobility_ncr_rework,base.group_system,1,1,1,1
+access_ncr_rework_line_sysadmin,Consumed Part (system administrator),model_matiamobility_ncr_rework_line,base.group_system,1,1,1,1
+access_ncr_consume_wizard_sysadmin,NCR Consume Wizard (system administrator),model_matiamobility_ncr_rework_consume_wizard,base.group_system,1,1,1,0
+access_ncr_verify_wizard_sysadmin,NCR Verify Wizard (system administrator),model_matiamobility_ncr_verify_wizard,base.group_system,1,1,1,0
+access_qc_plan_sysadmin,QC Plan (system administrator),model_matiamobility_qc_plan,base.group_system,1,1,1,1
+access_qc_plan_line_sysadmin,QC Plan Line (system administrator),model_matiamobility_qc_plan_line,base.group_system,1,1,1,1
+access_qc_check_sysadmin,QC Check (system administrator),model_matiamobility_qc_check,base.group_system,1,1,1,1
+access_qc_check_line_sysadmin,QC Check Line (system administrator),model_matiamobility_qc_check_line,base.group_system,1,1,1,1
+access_ncr_containment_action_sysadmin,Containment Action (system administrator),model_matiamobility_ncr_containment_action,base.group_system,1,1,1,0
+access_ncr_requirement_category_sysadmin,Requirement Category (system administrator),model_matiamobility_ncr_requirement_category,base.group_system,1,1,1,0
+access_ncr_notify_rule_sysadmin,Notification Rule (system administrator),model_matiamobility_ncr_notify_rule,base.group_system,1,1,1,0
+access_res_users_qc_sysadmin,Users (QC system administrator read-only),base.model_res_users,base.group_system,1,0,0,0
