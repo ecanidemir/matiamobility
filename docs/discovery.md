@@ -401,3 +401,13 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi 26-00079'da kurtarma-kapanis (transferin listede gorunmesi + onay + kapatma) teyidi (TR/EN), sonra prod Upgrade (ayri onayli).
 
 - Duzeltme (kullanici, onayli): tamir karari transfer ACMAMALI — "tamir = sadece tamir isi, iade transferi iade kararinda acilir" (kodda re-decide akisi zaten boyle). Geri alindi: `_prepare_decision_moves` rework dali SADECE is acar; kurtarma rework'te yaratmaz; transfersiz tamir-kapanis "once iade karari ver (Yeni Karari Kaydet)" der. 26-00079'un cozumu kapanis-degil iade-kararidir (re-decide return_stock -> onayli INT -> onay -> kapat). Testler 3'e cikti (tamirde-transfer-yok + hurda-kurtarma + tamir-pass->iade->kapat uctan-uca). Bump 19.0.1.3.194. Kapi: py_compile + `lint_i18n --strict` 0/0 + bump temiz.
+
+## Genel belge agaci: Odoo Documents EE-only, CE icin OCA DMS (2026-11-20, web arastirmasi - kod yok)
+
+- Soru (kullanici): urune bagli olmayan, agac yapisinda genel dokuman kutuphanesi var mi?
+- Bulgu: Odoo'nun Documents uygulamasi Enterprise-only (CE kaynak agacinda `addons/documents` YOK; forum + karsilastirma tablosu dogruladi). Biz CE oldugumuz icin o yol kapali.
+- Aday: OCA `dms` reposu (LGPL-3, 19.0 dalinda `dms` 19.0.1.1.7 mevcut, default branch 19.0): kok dizinler + alt dizin agaci, dosya kayitlari, okuma/olusturma/yazma/silme ayri erisim gruplari, 3 depolama (Database/Attachment/File), etiket/kategori, portal + token'li paylasim linki, Documents gorunumu. Ekosistem: `dms_field` (herhangi bir kayda klasor agaci baglar), `dms_auto_classification` (ZIP yukleyip sablonla klasorlere dagitir - toplu yukleme senaryomuza uyar).
+- Not: `dms` Beta olgunlukta anilir; `dms_version` PR birlesmedi (surum takibi yok) - bizim urun-PDF surum mantigimiz (`product.document` + arsiv) ayri kalir, cakismaz.
+- Alternatifler elendi: SBS Document Management (ucretsiz ama vendor modulu, OCA degil), knowledge_kvs (wiki, dosya kutuphanesi degil + ucretli OPL).
+- Politika: temiz-kal geregi canli 3rd-party kod repoya girmez; once `docs/thirdparty.md` proseduru (bos dal/lisans/depends taramasi + pin). Degerlendirme tiketi acilmadi (kullanici karari bekler).
+- Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
