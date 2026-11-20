@@ -1165,6 +1165,117 @@ class TestVendorReturnReceipt(TransactionCase):
         with self.assertRaisesRegex(UserError, "Decision transfer"):
             ncr.action_close()
 
+    def _done_outgoing_picking(self, product, qty=5.0):
+        dest = self.outgoing_type.default_location_dest_id
+        stock = self.warehouse.lot_stock_id
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.outgoing_type.id,
+                "partner_id": self.vendor.id,
+                "location_id": stock.id,
+                "location_dest_id": dest.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "name": product.name,
+                            "product_id": product.id,
+                            "product_uom_qty": qty,
+                            "product_uom": product.uom_id.id,
+                            "location_id": stock.id,
+                            "location_dest_id": dest.id,
+                        },
+                    )
+                ],
+            }
+        )
+        picking.action_confirm()
+        for move in picking.move_ids:
+            move.quantity = move.product_uom_qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        return picking
+
+    def _submitted_outgoing_ncr(self, product, qty=1.0):
+        outgoing = self._done_outgoing_picking(product)
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_from_button=True
+        ).create(
+            dict(
+                self._draft_values(product, qty),
+                source_type="picking",
+                picking_id=outgoing.id,
+            )
+        )
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        return ncr
+
+    def test_outgoing_origin_blocked_even_with_receipt(self):
+        """An outgoing-origin NCR cannot decide a vendor return (RPC choke)."""
+        ncr = self._submitted_outgoing_ncr(self.component)
+        self.assertTrue(ncr._hide_vendor_return_option())
+        selection = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .fields_get(["decision"])["decision"]["selection"]
+        )
+        self.assertNotIn("vendor_return", [code for code, _label in selection])
+        receipt = self._done_incoming_receipt(self.component)
+        self._decide_vendor_return(ncr, receipt=receipt)
+        with self.assertRaisesRegex(UserError, "delivered goods"):
+            ncr.action_decide()
+
+    def test_cross_company_receipt_blocked(self):
+        """A receipt from another company cannot run the vendor return."""
+        ncr = self._submitted_ncr(self.component)
+        receipt = self._done_incoming_receipt(self.component)
+        other = self.env["res.company"].create({"name": "Other Vendor Co"})
+        self.env.user.write({"company_ids": [(4, other.id)]})
+        receipt.write({"company_id": other.id})
+        self.assertEqual(ncr._effective_return_receipt().id, receipt.id)
+        self._decide_vendor_return(ncr, receipt=receipt)
+        with self.assertRaisesRegex(UserError, "another company"):
+            ncr.action_decide()
+
+    def test_redecide_outgoing_origin_blocked(self):
+        """A re-decision to vendor return stays closed for outgoing origins."""
+        ncr = self._submitted_outgoing_ncr(self.component)
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.decision, "rework")
+        for job in ncr.rework_job_ids:
+            job.action_cancel()
+        ncr.write(
+            {
+                "rework_verification": "Fixed and tested.",
+                "rework_verified_by": self.env.user.id,
+                "rework_verify_date": fields.Date.today(),
+                "rework_verdict": "pass",
+            }
+        )
+        receipt = self._done_incoming_receipt(self.component)
+        with self.assertRaisesRegex(UserError, "delivered goods"):
+            ncr.action_redecide(
+                "vendor_return",
+                {
+                    "decision_note": "Return instead.",
+                    "supplier_related": "yes",
+                    "vendor_id": self.vendor.id,
+                    "return_type": "return",
+                    "receipt_picking_id": receipt.id,
+                },
+            )
+
 
 @tagged("standard", "at_install")
 class TestReceiptReturnBadgeRefresh(TransactionCase):

@@ -4967,19 +4967,49 @@ class Ncr(models.Model):
         """Require a linked done incoming receipt for a vendor return.
 
         Supplier and vendor stay validated by the callers with their
-        own messages; this choke only adds the receipt rules. Finished
-        goods never return to the vendor; every other vendor return
-        runs only through the linked done incoming receipt's standard
-        Return flow (no standalone outgoing transfer for new
-        decisions). ``vals`` carries a pending receipt write (decide
-        and re-decide validate before writing), so the gate sees the
-        new link instead of the stored one.
+        own messages; this choke adds the origin and receipt rules.
+        Delivered goods never return to the vendor this way: an NCR
+        from an outgoing transfer or detected in the field fails
+        closed (scrap or concession instead), even with a valid
+        receipt — the wizard hides the option, this gate stops an
+        RPC bypass. Finished goods never return to the vendor; every
+        other vendor return runs only through the linked done
+        incoming receipt's standard Return flow (no standalone
+        outgoing transfer for new decisions), and that receipt must
+        belong to the NCR's company. ``vals`` carries a pending
+        receipt write (decide and re-decide validate before writing),
+        so the gate sees the new link instead of the stored one.
 
         :param vals: pending write values (may hold receipt_picking_id).
-        :raises UserError: when finished, unresolvable, or without a
-            done incoming receipt.
+        :raises UserError: when delivered, finished, unresolvable,
+            cross-company, or without a done incoming receipt.
         """
         self.ensure_one()
+        if self.detected_at_location == "field":
+            raise UserError(
+                _(
+                    "NCR %(ncr)s was detected in the field; delivered "
+                    "goods cannot return to the vendor this way, scrap "
+                    "them or accept them under concession instead.",
+                    ncr=self.name,
+                )
+            )
+        picking = self.picking_id
+        if (
+            picking.exists()
+            and picking.picking_type_id
+            and picking.picking_type_id.code == "outgoing"
+        ):
+            raise UserError(
+                _(
+                    "NCR %(ncr)s comes from outgoing transfer %(picking)s; "
+                    "delivered goods cannot return to the vendor this "
+                    "way, scrap them or accept them under concession "
+                    "instead.",
+                    ncr=self.name,
+                    picking=picking.display_name,
+                )
+            )
         if self._is_finished_good_ncr():
             raise UserError(
                 _(
@@ -5033,6 +5063,15 @@ class Ncr(models.Model):
                     "%(receipt)s is still %(state)s.",
                     receipt=receipt.display_name,
                     state=receipt.state,
+                )
+            )
+        if receipt.company_id.id != self.company_id.id:
+            raise UserError(
+                _(
+                    "Vendor Return Receipt %(receipt)s belongs to another "
+                    "company; it must match the company of %(ncr)s.",
+                    receipt=receipt.display_name,
+                    ncr=self.name,
                 )
             )
 

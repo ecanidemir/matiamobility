@@ -5896,3 +5896,21 @@ msgstr "Tedarikçi iadesi için giriş fişi gerekli; %(receipt)s giriş fişi d
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Vendor return needs the receipt to be done; %(receipt)s is still %(state)s."
 msgstr "Tedarikçi iadesi için fişin onaylı olması gerekli; %(receipt)s hâlâ %(state)s durumunda."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR %(ncr)s was detected in the field; delivered goods cannot return to the vendor this way, scrap them or accept them under concession instead."
+msgstr "%(ncr)s sahada tespit edildi; teslim edilmiş ürünler bu yolla tedarikçiye iade edilemez, hurdaya ayırın veya tavizle kabul edin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR %(ncr)s comes from outgoing transfer %(picking)s; delivered goods cannot return to the vendor this way, scrap them or accept them under concession instead."
+msgstr "%(ncr)s giden transfer %(picking)s kaynaklı; teslim edilmiş ürünler bu yolla tedarikçiye iade edilemez, hurdaya ayırın veya tavizle kabul edin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Vendor Return Receipt %(receipt)s belongs to another company; it must match the company of %(ncr)s."
+msgstr "Tedarikçi İade Fişi %(receipt)s başka bir şirkete ait; %(ncr)s şirketiyle eşleşmelidir."
