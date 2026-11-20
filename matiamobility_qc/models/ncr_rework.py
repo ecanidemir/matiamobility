@@ -324,6 +324,22 @@ class NcrRework(models.Model):
         "Guide: What was done / Result: ... "
         "Fill in the template or delete it.",
     )
+    verify_note = fields.Text(
+        string="Verification Findings",
+        help="Re-examination after repair: acceptance criteria, measured "
+        "values, and result (mandatory when finishing). "
+        "Guide: Criterion / Measured / Result: ... "
+        "Fill in the template or delete it.",
+    )
+    verify_verdict = fields.Selection(
+        string="Verification Verdict",
+        selection=[
+            ("pass", "Pass"),
+            ("fail", "Fail"),
+        ],
+        help="Outcome of the re-examination: pass returns the quantity "
+        "toward closing; fail sends the NCR back for a new decision.",
+    )
     rework_instructions = fields.Text(
         related="ncr_id.rework_instructions",
         readonly=True,
@@ -709,8 +725,10 @@ class NcrRework(models.Model):
 
         Lot-tracked finished products move to a new round-suffixed
         lot in the NCR location (serials keep theirs, untracked need
-        none). Everything runs in one transaction, so a failure rolls
-        back consumption, rotation, and closing together.
+        none). When the job carries its re-examination (the finish
+        wizard wrote it just before), the NCR mirror updates in the
+        same transaction. Everything runs in one transaction, so a
+        failure rolls back consumption, rotation, and closing together.
 
         :return: True.
         :raises UserError: on missing data or insufficient stock.
@@ -729,6 +747,10 @@ class NcrRework(models.Model):
             line._execute()
         self._rotate_finished_lot()
         self.with_context(ncr_job_button="finish").write({"state": "done"})
+        if self.verify_verdict:
+            self.ncr_id.with_context(ncr_finish=True)._mirror_rework_verification(
+                self
+            )
         return True
 
     def _check_finished_lot_name(self):

@@ -50,7 +50,6 @@
                          verify mini-form; entry lives only there, the
                          Repair fields below stay a readonly report. -->
                     <button name="%(matiamobility_qc.action_ncr_verify_wizard)d" string="Save Verification" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_verify'"/>
-                    <button name="action_rework_round" string="Start Next Repair Round" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_fail'" confirm="Start a new repair round? This opens fresh jobs and clears the verification."/>
                     <!-- Re-decision (user-locked): a decided repair NCR can
                          receive a new decision (scrap / return to stock /
                          vendor return / another repair round) through the
@@ -345,9 +344,11 @@
                                     <field name="operator_id"/>
                                 </list>
                             </field>
-                            <!-- Verification entry lives only in the Save
-                                 Verification wizard (header button): this tab
-                                 is a readonly report (ncr-ux-03). -->
+                            <!-- Verification is recorded at job finish (finish
+                                 wizard); this tab is a readonly mirror of
+                                 the round's jobs. The legacy Save
+                                 Verification wizard applies only to jobs
+                                 finished before that flow existed. -->
                             <group col="4">
                                 <label for="rework_verification" class="matia-ncr-required"/>
                                 <field name="rework_verification" nolabel="1" placeholder="Criterion: ... / Measured: ... / Result: ..." readonly="1"/>
@@ -359,15 +360,18 @@
                                 <label for="rework_verify_date" class="matia-ncr-required"/>
                                 <field name="rework_verify_date" nolabel="1" readonly="1"/>
                             </group>
+                            <!-- Concession display (a Conditional Pass is
+                                 recorded through the Record Concession
+                                 button below, never by hand). -->
                             <group col="4" invisible="rework_verdict != 'conditional'">
                                 <label for="concession_justification" class="matia-ncr-required"/>
                                 <field name="concession_justification" nolabel="1" readonly="1"/>
                                 <label for="concession_approved_by" class="matia-ncr-required"/>
                                 <field name="concession_approved_by" nolabel="1" readonly="1"/>
-                                <button name="action_approve_concession" string="Approve Concession" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
                                 <label for="customer_regulatory_ok" class="matia-ncr-required"/>
                                 <field name="customer_regulatory_ok" nolabel="1" readonly="1"/>
                             </group>
+                            <button name="%(matiamobility_qc.action_ncr_concession_wizard)d" string="Record Concession" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'ready_close' or rework_verdict != 'pass'"/>
                         </page>
                         <page string="5. Close" invisible="state in ('draft', 'submitted')">
                             <!-- Close checklist (ncr-ux-04): read-only, one

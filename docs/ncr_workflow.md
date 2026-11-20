@@ -16,7 +16,8 @@ Kaynak: `matiamobility_qc/models/ncr.py` (butonlar `action_*`, kapılar
 | Karar Ver | İncelemede → Kararlı | Sadece manager | Karara göre taslak icra belgesi (altta) | — |
 | Kapat | Kararlı → Kapalı | Manager | **Stok oynatmaz**; depocunun Envanter'de yürüttüğünü doğrular | Karara göre (altta) |
 | Yeni Karar | Kararlı-tamir | Sadece manager | Yeni tur (hüküm Kaldıysa) veya hurda/iade/stok kararı | — |
-| Tamir: Başla / Bitir / İptal | İş: Açık → Devam → Bitti/İptal | Teknisyen veya manager | Bitir: tüketimi yürütür + lot döndürür | — |
+| Tamir: Başla / Bitir / İptal | İş: Açık → Devam → Bitti/İptal | Teknisyen veya manager | Bitir: tüketimi yürütür + lot döndürür + muayene bulgusu ve hükmü (Geçti/Kaldı) kaydeder, NCR aynasını günceller | — |
+| Taviz Kaydet | Kararlı-tamir (doğrulama Geçti) | Sadece manager | Şartlı Geçiş + taviz kaydı + onay | Taviz üçlüsü |
 
 ## Karara göre açılan belge ve kapanış şartı
 
@@ -25,7 +26,7 @@ Kaynak: `matiamobility_qc/models/ncr.py` (butonlar `action_*`, kapılar
 | Stoğa İade (tavizli) | İade transferi (NCR → kaynak) | Transfer `done` + miktar kapsama |
 | Hurda | Satır başına hurda emri | Hurdalar `done` + tam miktar |
 | Tedarikçiye İade | Ayrı iade transferi veya fişin standart iade akışı | İade `done` |
-| Tamir | Satır başına tamir işi (tüketim BOM'dan hazır) | Hüküm Geçti/Şartlı + doğrulama (bulgu + doğrulayan + tarih); Şartlı'da taviz kaydı; transfer `done` |
+| Tamir | Satır başına tamir işi (tüketim BOM'dan hazır) | Hüküm Geçti/Şartlı + doğrulama (iş bitiminde kaydedilen bulgu + bitiren + tarih); Şartlı taviz wizard'ıyla; transfer `done` |
 | Bölme | Çocuk NCR'lar | Çocukların hepsi kapalı |
 
 ## Bilerek böyle tasarlanan noktalar (kaçırmamak için)
@@ -38,6 +39,12 @@ Kaynak: `matiamobility_qc/models/ncr.py` (butonlar `action_*`, kapılar
 - **Karar transferi kararı verildiği an rezerve olmaz** (1.3.157).
   Eskiden satıra miktar yazıldığı için çekirdek otomatik onaylıyordu;
   şimdi satırlar miktarsız açılır, depocu kapatmada gerçeği girer.
+- **Doğrulama iş bitiminde yapılır** (1.3.187). Bitiren bulgu + Geçti/Kaldı
+  yazar; NCR aynası güncellenir, yönetici Record New Decision ile devam
+  eder. "Doğrulamayı Kaydet" yalnız bitmiş-ama-hükümsüz eski işler içindir;
+  "Sonraki Tamir Turunu Başlat" kalktı (yeni tur = tamirle yeni karar).
+  Kapanışta yönetici/farklılık kuralı yok; Şartlı Geçiş yalnız Record
+  Concession ile verilir.
 - **Tamir işi listesi karar anındaki BOM anlık görüntüsüdür.**
   Sonradan değişen ürün ağacı eski işleri etkilemez.
 - Takip NCR'ı (çıkan parça): stoksuz çocuk NCR, üstte izlenir;

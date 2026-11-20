@@ -51,10 +51,10 @@ digraph ncr_flow {
     jopen -> jprog [label="Basla"];
     jopen -> jcancel [label="Iptal"];
     jprog -> jcancel [label="Iptal"];
-    jprog -> jdone [label="Bitir\n(kapi: personel, tuketim, stok, lot)"];
+    jprog -> jdone [label="Bitir\n(kapi: personel, tuketim, stok, lot)\n+ muayene bulgusu + hukum (Gecti/Kaldi)"];
     jdone -> closed [label="hukum Gecti/Sartli + dogrulama", style=dotted];
 
-    verdict [label="Hukum: Kaldi -> yeni tur / yeni karar\n(hurda veya iade)", shape=diamond, fillcolor="#FFF3E0"];
+    verdict [label="Hukum: Kaldi -> yeni karar\n(tamir = yeni tur; hurda/iade de olur)", shape=diamond, fillcolor="#FFF3E0"];
     jdone -> verdict [style=dotted];
-    verdict -> jopen [label="yeni tur", style=dotted];
+    verdict -> jopen [label="yeni karar (tamir)", style=dotted];
 }

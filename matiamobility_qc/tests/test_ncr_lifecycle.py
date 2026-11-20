@@ -552,9 +552,11 @@ class TestNcrNotifyInactive(TransactionCase):
 class TestNcrManagerOnlyGates(TransactionCase):
     """Manager-or-admin gates reject reporters, pass sysadmins (ncr-ux-06).
 
-    A reporter stamped as concession approver or repair verifier must
-    fail with the existing message; a pure sysadmin (no NCR groups)
-    passes the same gates through ``_is_ncr_manager_or_admin``.
+    A reporter stamped as concession approver must fail with the
+    existing message; a repair verifier needs no group (verification
+    is recorded by whoever finishes the job). A pure sysadmin (no NCR
+    groups) passes the manager gates through
+    ``_is_ncr_manager_or_admin``.
     """
 
     @classmethod
@@ -645,11 +647,13 @@ class TestNcrManagerOnlyGates(TransactionCase):
         ):
             ncr.action_decide()
 
-    def test_reporter_cannot_verify_repair(self):
-        """A reporter named as verifier fails the close gate.
+    def test_reporter_verdict_passes_close_gate(self):
+        """A non-manager verifier passes the close gate.
 
-        Stock-free NCRs skip the execution check, so the close gate
-        reaches the verifier group check directly.
+        Verification is recorded by whoever finishes the job; the
+        close gate checks findings and verdict, not the verifier's
+        group. Stock-free NCRs skip the execution check, so the gate
+        reaches the verification rows directly.
         """
         ncr = self.env["matiamobility.ncr"].with_context(
             ncr_part=True
@@ -672,19 +676,17 @@ class TestNcrManagerOnlyGates(TransactionCase):
         )
         ncr.action_decide()
         self.assertEqual(ncr.state, "decided")
-        with self.assertRaisesRegex(
-            UserError, "Re-verification must be done by an NCR Manager"
-        ):
-            ncr._check_state_requirements(
-                "closed",
-                {
-                    "decision": "rework",
-                    "rework_verification": "Fixed and tested.",
-                    "rework_verified_by": self.reporter.id,
-                    "rework_verify_date": fields.Date.today(),
-                    "rework_verdict": "pass",
-                },
-            )
+        # Same inputs as before: the gate must pass instead of raising.
+        ncr._check_state_requirements(
+            "closed",
+            {
+                "decision": "rework",
+                "rework_verification": "Fixed and tested.",
+                "rework_verified_by": self.reporter.id,
+                "rework_verify_date": fields.Date.today(),
+                "rework_verdict": "pass",
+            },
+        )
 
     def test_sysadmin_can_approve_concession(self):
         """A pure sysadmin stamped as approver passes the decide gate."""
@@ -763,6 +765,103 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 "rework_verdict": "pass",
             },
         )
+
+    def _decided_stockfree_rework(self):
+        """Decide rework on a stock-free NCR (execution-free closes)."""
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_part=True
+        ).create(self._ncr_values(track_stock=False))
+        ncr.action_submit()
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag, "An active containment action must exist.")
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        return ncr
+
+    def _finish_job(self, ncr, verdict):
+        """Finish the NCR's open job through the finish wizard."""
+        job = ncr.rework_job_ids.filtered(
+            lambda j: j.state in ("open", "in_progress")
+        )[:1]
+        self.assertTrue(job, "A repair job must be open.")
+        job.write(
+            {
+                "operator_id": self.env.user.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
+            }
+        )
+        if job.state == "open":
+            job.action_start()
+        wizard = (
+            self.env["matiamobility.ncr.rework.finish.wizard"].create(
+                {
+                    "job_id": job.id,
+                    "verify_note": "Criterion met, measured OK.",
+                    "verify_verdict": verdict,
+                }
+            )
+        )
+        wizard.action_confirm_finish()
+        self.assertEqual(job.state, "done")
+        return job
+
+    def test_finish_pass_mirrors_and_closes(self):
+        """A passing finish mirrors verification and closes."""
+        ncr = self._decided_stockfree_rework()
+        self._finish_job(ncr, "pass")
+        self.assertEqual(ncr.rework_verdict, "pass")
+        self.assertEqual(ncr.rework_verified_by, self.env.user)
+        self.assertIn("Criterion met", ncr.rework_verification)
+        self.assertEqual(ncr.x_next_step, "ready_close")
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
+    def test_finish_fail_returns_for_new_decision(self):
+        """A failing finish routes to Record New Decision, then rework."""
+        ncr = self._decided_stockfree_rework()
+        self._finish_job(ncr, "fail")
+        self.assertEqual(ncr.rework_verdict, "fail")
+        self.assertEqual(ncr.x_next_step, "rework_fail")
+        ncr.action_redecide(
+            "rework", {"decision_note": "Try a second repair round."}
+        )
+        self.assertEqual(ncr.rework_round, 2)
+        self.assertFalse(ncr.rework_verdict)
+        new_job = ncr.rework_job_ids.filtered(
+            lambda j: j.round == 2 and j.state == "open"
+        )
+        self.assertTrue(new_job, "Redeciding rework must open round 2.")
+
+    def test_concession_records_conditional_pass(self):
+        """The concession wizard converts a pass into Conditional Pass."""
+        ncr = self._decided_stockfree_rework()
+        self._finish_job(ncr, "pass")
+        wizard = (
+            self.env["matiamobility.ncr.concession.wizard"].create(
+                {
+                    "ncr_id": ncr.id,
+                    "concession_justification": "Safe as is, tested.",
+                    "customer_regulatory_ok": True,
+                }
+            )
+        )
+        wizard.action_confirm_concession()
+        self.assertEqual(ncr.rework_verdict, "conditional")
+        self.assertEqual(ncr.concession_approved_by, self.env.user)
+        self.assertEqual(ncr.x_next_step, "ready_close")
 
 
 @tagged("standard", "at_install")

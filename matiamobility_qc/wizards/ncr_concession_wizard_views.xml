@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="action_ncr_concession_wizard" model="ir.actions.act_window">
+        <field name="name">Record Concession</field>
+        <field name="res_model">matiamobility.ncr.concession.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_ncr_id': active_id}</field>
+    </record>
+
+    <record id="view_ncr_concession_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.concession.wizard.form</field>
+        <field name="model">matiamobility.ncr.concession.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Record Concession">
+                <div class="alert alert-info" role="alert">
+                    Recording a concession sets a Conditional Pass with your approval. The repaired product may be used despite the deviation; confirm the justification and the customer/regulatory check.
+                </div>
+                <group>
+                    <field name="concession_justification" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."/>
+                    <field name="customer_regulatory_ok"/>
+                </group>
+                <footer>
+                    <button name="action_confirm_concession" string="Record Concession" type="object" class="btn-primary"/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

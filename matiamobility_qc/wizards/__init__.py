@@ -9,4 +9,6 @@ from . import ncr_split_wizard
 from . import ncr_redecide_wizard
 from . import ncr_location_audit_wizard
 from . import ncr_rework_consume_wizard
+from . import ncr_rework_finish_wizard
+from . import ncr_concession_wizard
 from . import ncr_verify_wizard

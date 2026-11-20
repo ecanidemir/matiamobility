@@ -57,8 +57,7 @@ class NcrVerifyWizard(models.TransientModel):
     rework_verified_by = fields.Many2one(
         string="Re-Verified By",
         comodel_name="res.users",
-        help="Person who verified the repair. "
-        "Must differ from the decision maker.",
+        help="Person who verified the repair (recorded at finish).",
     )
     rework_verify_date = fields.Date(
         string="Re-Verification Date",

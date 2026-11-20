@@ -267,7 +267,7 @@ class Ncr(models.Model):
             ("submitted_split", "Manager: Split into child NCRs (header)"),
             ("rework_jobs", "Manager: Finish repair jobs (4. Repair)"),
             ("rework_verify", "Manager: Save verification (4. Repair)"),
-            ("rework_fail", "Manager: Start next round or new decision (4. Repair)"),
+            ("rework_fail", "Manager: Record new decision (4. Repair)"),
             ("exec_pending", "Warehouse: Complete documents (5. Close)"),
             ("children_pending", "Manager: Close child NCRs (5. Close)"),
             ("ready_close", "Manager: Close (5. Close)"),
@@ -566,8 +566,7 @@ class Ncr(models.Model):
     rework_verified_by = fields.Many2one(
         string="Re-Verified By",
         comodel_name="res.users",
-        help="Person who verified the repair. "
-        "Must differ from the decision maker.",
+        help="Person who verified the repair (recorded at finish).",
     )
     rework_verify_date = fields.Date(
         string="Re-Verification Date",
@@ -1143,9 +1142,8 @@ class Ncr(models.Model):
         """Derive the single next-step hint plus who can do it (visibility only).
 
         Same resolver drives the banner and the header buttons: Close
-        shows only on ``ready_close`` (verification complete with a
-        pass or conditional verdict, or the other decisions executed),
-        while Next Round and New Decision show only on ``rework_fail``.
+        shows only on ``ready_close``, while Record New Decision shows
+        only on ``rework_fail``.
         Actor names are read live (reporter, job operators, group
         members via sudo, active users only, system administrators
         excluded); an empty actor set falls back to the step's
@@ -1184,28 +1182,29 @@ class Ncr(models.Model):
             elif rec.state != "decided" or not rec.decision:
                 key = False
             elif rec.decision == "rework":
-                if rec.rework_verdict == "fail":
+                jobs_open = any(
+                    job.state in ("open", "in_progress")
+                    for job in rec.rework_job_ids
+                )
+                done_with_verdict = any(
+                    job.state == "done" and job.verify_verdict
+                    for job in rec.rework_job_ids
+                )
+                if jobs_open or not rec.rework_job_ids:
+                    key = "rework_jobs"
+                elif rec.rework_verdict == "fail":
                     key = "rework_fail"
+                elif rec.rework_verdict in ("pass", "conditional"):
+                    key = "ready_close"
+                elif done_with_verdict:
+                    # Mirror verdict empty despite finished jobs with
+                    # verdicts (should not happen); stay safe.
+                    key = "rework_verify"
                 else:
-                    jobs_open = any(
-                        job.state in ("open", "in_progress")
-                        for job in rec.rework_job_ids
-                    )
-                    verification_done = (
-                        not self._is_empty_text(rec.rework_verification)
-                        and bool(rec.rework_verified_by)
-                        and bool(rec.rework_verify_date)
-                    )
-                    if (
-                        rec.rework_verdict in ("pass", "conditional")
-                        and verification_done
-                        and not jobs_open
-                    ):
-                        key = "ready_close"
-                    elif jobs_open or not rec.rework_job_ids:
-                        key = "rework_jobs"
-                    else:
-                        key = "rework_verify"
+                    # Legacy: jobs finished before the verdict moved to
+                    # the finish wizard, or a fully cancelled round.
+                    # The old Save Verification still applies there.
+                    key = "rework_verify"
             elif rec.decision == "split":
                 if rec.execution_status == "children_closed" or (
                     rec.child_ids
@@ -1418,26 +1417,8 @@ class Ncr(models.Model):
             return (False, need_msg(_("Re-Verification Date")))
         if not self.rework_verdict:
             return (False, need_msg(_("Re-Verification Verdict")))
-        verifier = (
-            self.env["res.users"].sudo().browse(self.rework_verified_by.id)
-        )
-        if not verifier.exists() or not verifier._is_ncr_manager_or_admin():
-            return (
-                False,
-                _("Re-verification must be done by an NCR Manager."),
-            )
-        if (
-            self.rework_verified_by.id
-            and self.decider_id.id
-            and self.rework_verified_by.id == self.decider_id.id
-        ):
-            return (
-                False,
-                _(
-                    "The person verifying repair must differ from "
-                    "the decision maker (independence)."
-                ),
-            )
+        # The verifier is whoever finished the job (recorded at finish
+        # time); no manager or independence rule applies anymore.
         if self.rework_verdict == "conditional":
             row = self._close_checklist_concession_row()
             if not row[0]:
@@ -1446,9 +1427,9 @@ class Ncr(models.Model):
             return (
                 False,
                 _(
-                    "Re-verification did not pass: start a new "
-                    "repair round, or open a new NCR for scrap "
-                    "or return."
+                    "Re-verification did not pass: record a new "
+                    "decision for %(ncr)s.",
+                    ncr=self.name,
                 ),
             )
         for line in self.line_ids:
@@ -1565,6 +1546,49 @@ class Ncr(models.Model):
                 _("Ready to Close")
             )
         return result
+
+    def _mirror_rework_verification(self, finished_job):
+        """Mirror the round's job verifications onto this NCR.
+
+        Called with the ``ncr_finish`` context right after a job
+        finishes: the findings join the NCR verification text, the
+        verifier and date follow the finisher, and the NCR verdict
+        follows the rule — fail if any finished job of the round
+        failed, pass once no round job is open anymore, empty while
+        work is still in progress.
+
+        :param finished_job: the job that just finished.
+        :return: None (writes the mirror fields).
+        """
+        self.ensure_one()
+        round_jobs = self.rework_job_ids.filtered(
+            lambda job: job.round == self.rework_round
+        )
+        done = round_jobs.filtered(
+            lambda job: job.state == "done" and job.verify_verdict
+        )
+        open_jobs = round_jobs.filtered(
+            lambda job: job.state in ("open", "in_progress")
+        )
+        notes = [
+            "%s: %s" % (job.name, job.verify_note)
+            for job in done
+            if not self._is_empty_text(job.verify_note)
+        ]
+        if any(job.verify_verdict == "fail" for job in done):
+            verdict = "fail"
+        elif done and not open_jobs:
+            verdict = "pass"
+        else:
+            verdict = False
+        self.write(
+            {
+                "rework_verification": "\n".join(notes) or False,
+                "rework_verified_by": finished_job.operator_id.id or False,
+                "rework_verify_date": fields.Date.context_today(self),
+                "rework_verdict": verdict,
+            }
+        )
 
     @api.depends("picking_id", "receipt_picking_id", "decision")
     def _compute_x_receipt_returns(self):
@@ -2177,7 +2201,8 @@ class Ncr(models.Model):
             "capa_ref",
         }
     )
-    # Filled by the closer while decided; locked once closed.
+    # Mirrored from the jobs at finish time (plus the legacy verify
+    # wizard); locked once closed.
     _VERIFY_FIELDS = frozenset(
         {
             "rework_verification",
@@ -2385,6 +2410,21 @@ class Ncr(models.Model):
                 # verified by _check_redecide_requirements in write().
                 return
             if (
+                self.env.context.get("ncr_concession")
+                and self.env.user._is_ncr_manager_or_admin()
+                and changed
+                <= {
+                    "concession_justification",
+                    "customer_regulatory_ok",
+                    "rework_verdict",
+                    "concession_approved_by",
+                }
+            ):
+                # The concession wizard records the trio, the
+                # Conditional Pass, and the approver stamp together;
+                # content is re-verified by _check_concession_write.
+                return
+            if (
                 self.env.context.get("ncr_split")
                 and self.env.user._is_ncr_manager_or_admin()
                 and changed
@@ -2482,6 +2522,104 @@ class Ncr(models.Model):
                         "select the vendor in the same save."
                     )
                 )
+
+    def _check_finish_mirror(self, vals):
+        """Re-validate finish-wizard mirror content (RPC fallback).
+
+        The button path already validated, but a forged context with
+        invalid content must fail the same way.
+
+        :param vals: mirror values being written.
+        :raises UserError: on an invalid verdict or missing content.
+        """
+        self.ensure_one()
+        verdict = vals.get("rework_verdict", self.rework_verdict)
+        if verdict and verdict not in ("pass", "fail"):
+            raise UserError(
+                _("Invalid verification verdict on %(ncr)s.", ncr=self.name)
+            )
+        if verdict:
+            verifier_id = vals.get("rework_verified_by")
+            if isinstance(verifier_id, models.Model):
+                verifier_id = verifier_id.id or False
+            elif verifier_id is None:
+                verifier = self.rework_verified_by
+                verifier_id = verifier.id if verifier else False
+            if (
+                self._is_empty_text(
+                    vals.get("rework_verification", self.rework_verification)
+                )
+                or not verifier_id
+                or not vals.get("rework_verify_date", self.rework_verify_date)
+            ):
+                raise UserError(
+                    _(
+                        "Finish verification of %(ncr)s needs findings, "
+                        "verifier, and date with the verdict.",
+                        ncr=self.name,
+                    )
+                )
+
+    def _check_concession_write(self, vals):
+        """Re-validate concession-wizard content (RPC fallback).
+
+        The button path already validated, but a forged context with
+        invalid content must fail the same way.
+
+        :param vals: concession values being written.
+        :raises UserError: on missing rights, wrong state, or missing
+            concession content.
+        """
+        self.ensure_one()
+        if not self.env.user._is_ncr_manager_or_admin():
+            raise UserError(
+                _(
+                    "Only the NCR Manager group can approve the "
+                    "concession on %(ncr)s.",
+                    ncr=self.name,
+                )
+            )
+        if self.state != "decided" or self.decision != "rework":
+            raise UserError(
+                _(
+                    "A concession needs a decided repair NCR "
+                    "(current: %(state)s).",
+                    state=self._state_label(self.state),
+                )
+            )
+        if vals.get("rework_verdict") != "conditional":
+            raise UserError(
+                _(
+                    "A concession always records a Conditional Pass "
+                    "on %(ncr)s.",
+                    ncr=self.name,
+                )
+            )
+        if self._is_empty_text(vals.get("concession_justification")):
+            raise UserError(
+                _(
+                    "Before recording the concession, fill in: %(label)s.",
+                    label=_("Concession Justification"),
+                )
+            )
+        if not vals.get("customer_regulatory_ok"):
+            raise UserError(
+                _(
+                    "Before recording the concession, fill in: %(label)s.",
+                    label=_("Customer / Regulatory Approval Confirmed"),
+                )
+            )
+        approver = vals.get("concession_approved_by")
+        if isinstance(approver, models.Model):
+            approver = approver.id or False
+        if approver != self.env.user.id:
+            raise UserError(
+                _(
+                    "The concession approver must be yourself "
+                    "on %(ncr)s.",
+                    ncr=self.name,
+                )
+            )
 
     @api.constrains("plan_id", "line_ids")
     def _check_plan_template(self):
@@ -2730,8 +2868,31 @@ class Ncr(models.Model):
                         ncr=rec.name,
                     )
                 )
+            if self.env.context.get("ncr_finish") and set(vals) <= set(
+                self._VERIFY_FIELDS
+            ):
+                # The finish wizard mirrors the job verification: the
+                # finisher (not necessarily a manager) writes the
+                # findings, the verifier, the date, and the pass/fail
+                # verdict. Content is re-verified here so a forged
+                # context with invalid content fails the same way.
+                if rec.state != "decided" or rec.decision != "rework":
+                    raise UserError(
+                        _(
+                            "Only the NCR Manager group can edit %(ncr)s in status %(state)s.",
+                            ncr=rec.name,
+                            state=rec._state_label(rec.state),
+                        )
+                    )
+                rec._check_finish_mirror(vals)
+                continue
             rec._check_supplier_vendor(vals)
             rec._check_phase_lock(vals, target)
+            if self.env.context.get("ncr_concession"):
+                # Concession content fallback (RPC): the button path
+                # already validated, but a forged context with invalid
+                # content must fail here too.
+                rec._check_concession_write(vals)
             if self.env.context.get("ncr_redecide") and "decision" in vals:
                 # Re-decision content fallback (RPC): the button path
                 # already validated, but a forged context with invalid
@@ -3240,32 +3401,17 @@ class Ncr(models.Model):
                 need("rework_verified_by", _("Re-Verified By"))
                 need("rework_verify_date", _("Re-Verification Date"))
                 need("rework_verdict", _("Re-Verification Verdict"))
-                verifier = self.env["res.users"].sudo().browse(
-                    val_id("rework_verified_by")
-                )
-                if not verifier.exists() or not verifier._is_ncr_manager_or_admin():
-                    raise UserError(
-                        _(
-                            "Re-verification must be done by an NCR Manager."
-                        )
-                    )
-                if val_id("rework_verified_by") and val_id(
-                    "decider_id"
-                ) and val_id("rework_verified_by") == val_id("decider_id"):
-                    raise UserError(
-                        _(
-                            "The person verifying repair must differ from "
-                            "the decision maker (independence)."
-                        )
-                    )
+                # The verdict is recorded by whoever finishes the job
+                # (re-examination at finish time); no manager or
+                # independence rule applies anymore.
                 if val("rework_verdict") == "conditional":
                     self._check_concession(val, val_id, target)
                 elif val("rework_verdict") != "pass":
                     raise UserError(
                         _(
-                            "Re-verification did not pass: start a new "
-                            "repair round, or open a new NCR for scrap "
-                            "or return."
+                            "Re-verification did not pass: record a new "
+                            "decision for %(ncr)s.",
+                            ncr=self.name,
                         )
                     )
                 for line in self.line_ids:
@@ -5364,71 +5510,6 @@ class Ncr(models.Model):
             subtype_xmlid="mail.mt_note",
         )
         return jobs
-
-    def action_rework_round(self):
-        """Start a new rework round after a failed verification (manager or administrator).
-
-        Opens fresh jobs for every batch, clears the verification, and
-        bumps the round counter. Finished jobs stay as history. If the
-        quantity is beyond rework, open a new NCR (for scrap or return)
-        instead.
-
-        :return: True.
-        :raises UserError: when the state, decision, rights, or job
-            situation forbids a new round.
-        """
-        self.ensure_one()
-        if not self.env.user._is_ncr_manager_or_admin():
-            raise UserError(
-                _(
-                    "Only the NCR Manager group can start a repair round on %(ncr)s.",
-                    ncr=self.name,
-                )
-            )
-        if self.state != "decided" or self.decision != "rework":
-            raise UserError(
-                _(
-                    "A new round needs a decided repair NCR (current: %(state)s).",
-                    state=self._state_label(self.state),
-                )
-            )
-        if self.rework_verdict != "fail":
-            raise UserError(
-                _(
-                    "A new repair round needs a failed verification first."
-                )
-            )
-        open_jobs = self.env["matiamobility.ncr.rework"].search(
-            [
-                ("ncr_id", "=", self.id),
-                ("state", "in", ("open", "in_progress")),
-            ]
-        )
-        if open_jobs:
-            raise UserError(
-                _(
-                    "Finish or cancel the open repair jobs first: %(jobs)s.",
-                    jobs=", ".join(open_jobs.mapped("name")),
-                )
-            )
-        self.with_context(ncr_rework_round=True).write(
-            {
-                "rework_round": self.rework_round + 1,
-                "rework_verification": False,
-                "rework_verified_by": False,
-                "rework_verify_date": False,
-                "rework_verdict": False,
-            }
-        )
-        self._prepare_rework_jobs()
-        self.message_post(
-            body=_(
-                "Repair round %(round)d started after failed verification.",
-                round=self.rework_round,
-            ),
-            subtype_xmlid="mail.mt_note",
-        )
-        return True
 
     def _make_internal_move(
         self, product, qty, uom, lot, source, dest, origin,

@@ -26,6 +26,9 @@ access_mrp_bom_line_ncr_user,BOM Line (NCR read),mrp.model_mrp_bom_line,matiamob
 access_ncr_consume_wizard_user,NCR Consume Wizard (reporter),model_matiamobility_ncr_rework_consume_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_consume_wizard_manager,NCR Consume Wizard (manager),model_matiamobility_ncr_rework_consume_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_verify_wizard_manager,NCR Verify Wizard (manager),model_matiamobility_ncr_verify_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_finish_wizard_user,NCR Finish Wizard (reporter),model_matiamobility_ncr_rework_finish_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_finish_wizard_manager,NCR Finish Wizard (manager),model_matiamobility_ncr_rework_finish_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_concession_wizard_manager,NCR Concession Wizard (manager),model_matiamobility_ncr_concession_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_qc_plan_user,QC Plan (reporter),model_matiamobility_qc_plan,matiamobility_qc.group_ncr_user,1,1,1,0
 access_qc_plan_manager,QC Plan (manager),model_matiamobility_qc_plan,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_qc_plan_line_user,QC Plan Line (reporter),model_matiamobility_qc_plan_line,matiamobility_qc.group_ncr_user,1,1,1,0
@@ -55,6 +58,8 @@ access_ncr_rework_sysadmin,Repair Job (system administrator),model_matiamobility
 access_ncr_rework_line_sysadmin,Consumed Part (system administrator),model_matiamobility_ncr_rework_line,base.group_system,1,1,1,1
 access_ncr_consume_wizard_sysadmin,NCR Consume Wizard (system administrator),model_matiamobility_ncr_rework_consume_wizard,base.group_system,1,1,1,0
 access_ncr_verify_wizard_sysadmin,NCR Verify Wizard (system administrator),model_matiamobility_ncr_verify_wizard,base.group_system,1,1,1,0
+access_ncr_finish_wizard_sysadmin,NCR Finish Wizard (system administrator),model_matiamobility_ncr_rework_finish_wizard,base.group_system,1,1,1,0
+access_ncr_concession_wizard_sysadmin,NCR Concession Wizard (system administrator),model_matiamobility_ncr_concession_wizard,base.group_system,1,1,1,0
 access_qc_plan_sysadmin,QC Plan (system administrator),model_matiamobility_qc_plan,base.group_system,1,1,1,1
 access_qc_plan_line_sysadmin,QC Plan Line (system administrator),model_matiamobility_qc_plan_line,base.group_system,1,1,1,1
 access_qc_check_sysadmin,QC Check (system administrator),model_matiamobility_qc_check,base.group_system,1,1,1,1
