@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Users: the list IS the screen; the right is switched by ticking
-         the checkbox (no row buttons, no user form page). -->
+         the checkbox (no row buttons, no user form page). The list is not
+         editable on purpose, so the cells use the autosave checkbox widget
+         (`ncr_user_toggle`); a plain boolean cell is inert in a read-only
+         list. -->
     <record id="view_qc_user_list" model="ir.ui.view">
         <field name="name">res.users.qc.settings.list</field>
         <field name="model">res.users</field>
@@ -9,8 +12,8 @@
             <list string="Users" create="0" delete="0">
                 <field name="name"/>
                 <field name="login"/>
-                <field name="x_ncr_manager" readonly="not x_ncr_can_manage_managers"/>
-                <field name="x_ncr_reporter" readonly="not x_ncr_can_manage_reporters or x_ncr_manager"/>
+                <field name="x_ncr_manager" widget="ncr_user_toggle" readonly="not x_ncr_can_manage_managers"/>
+                <field name="x_ncr_reporter" widget="ncr_user_toggle" readonly="not x_ncr_can_manage_reporters or x_ncr_manager"/>
                 <field name="x_ncr_can_manage_managers" column_invisible="1"/>
                 <field name="x_ncr_can_manage_reporters" column_invisible="1"/>
             </list>
