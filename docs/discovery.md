@@ -432,3 +432,12 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Test: `test_manager_can_fix_supplier_block_after_decision` (decided'da uclu yazilir, uclu disi alan hala "locked after submitting").
 - Kapi: py_compile + XML parse OK, `lint_i18n --strict` 0/0 (yeni kullanici metni YOK -> `tr.po` degismedi), `check_manifest_bump` temiz. Stored alan YOK; view/kod degistigi icin bump verildi -> staging otomatik `-u`. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Not (kapsam disi, bilerek): `picking_id`/`receipt_picking_id` decided'da kapali kaldi; tamir kararinin actigi belgelerin tedarikcisi sonradan degistirilirse belge eski tedarikciyi gostermeye devam eder (legacy fis-iade akisi).
+
+## Kaynak transfer karar sonrasi da baglanabilir (2026-11-21, kodlandi - CI bekleniyor)
+
+- Is (kullanici, onayli): "Kaynak Transfer" alani da Tedarikci Baglantili gibi aktif olmali; iade karari verildiginde secilebilmeli (manuel NCR acilisinda unutulabiliyor).
+- Duzeltme (`matiamobility_qc` 19.0.1.3.199 -> 1.3.200, 4 dosya): `_MANAGER_FIX_FIELDS` setine `picking_id` eklendi (manager/admin, submitted + decided; closed/cancelled kilitli); view `picking_id` readonly kosulu `state in ('closed','cancelled') or source_type != 'standalone' or (state != 'draft' and not x_is_ncr_manager)` — `source_type` sarti durur (uretim/kontrol kaynakli NCR'da alan iz olarak salt-okunur). Iade akisini de besliyor: `_effective_return_receipt` kaynak transferi done incoming ise onu kullanir, yoksa `receipt_picking_id`ye duser. UI onchange'i (`_onchange_picking_id`) secimde bos vendor/supplier cevabini doldurmaya devam eder.
+- Test: `test_manager_can_link_source_transfer_after_decision` (decided'da picking yazilir + `_effective_return_receipt` o transferi doner).
+- Kapi: py_compile + XML parse OK, `lint_i18n --strict` 0/0 (yeni kullanici metni YOK -> `tr.po` degismedi), `check_manifest_bump` temiz. Stored alan YOK; view/kod degisti -> bump 1.3.200 (staging otomatik `-u`). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+
+- Duzeltme notu: bir onceki girdideki 'picking_id/`receipt_picking_id` decided'da kapali' cumlesinin picking_id kismi bu girdiyle GECERSIZ; `receipt_picking_id` hala yalniz submitted'da duzeltilebilir.

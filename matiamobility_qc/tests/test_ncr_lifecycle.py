@@ -1604,6 +1604,25 @@ class TestVendorReturnReceipt(TransactionCase):
         with self.assertRaisesRegex(UserError, "locked after submitting"):
             ncr.write({"spec_not_met": "DWG-2"})
 
+    def test_manager_can_link_source_transfer_after_decision(self):
+        """A source transfer forgotten at opening can be linked later."""
+
+        ncr = self._submitted_ncr(self.component, qty=2.0)
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+            }
+        )
+        ncr.action_decide()
+        receipt = self._done_incoming_receipt(self.component, qty=5.0)
+        ncr.write({"picking_id": receipt.id})
+        self.assertEqual(ncr.picking_id, receipt)
+        self.assertEqual(ncr._effective_return_receipt(), receipt)
+
     def test_legacy_out_uses_transfer_path(self):
         """A grandfathered OUT transfer still closes through its transfer."""
         ncr = self._submitted_ncr(self.component)

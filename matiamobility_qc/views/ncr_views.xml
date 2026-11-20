@@ -101,7 +101,7 @@
                         </group>
                         <group string="Source">
                             <field name="source_type" readonly="1"/>
-                            <field name="picking_id" readonly="state not in ('draft', 'submitted') or source_type != 'standalone' or (state == 'submitted' and not x_is_ncr_manager)" options="{'no_create': True}" help="Link the incoming transfer this NCR belongs to (manual NCRs only, draft or manager correction). Vendor answer prefills from it; the vendor return runs through its standard Return flow."/>
+                            <field name="picking_id" readonly="state in ('closed', 'cancelled') or source_type != 'standalone' or (state != 'draft' and not x_is_ncr_manager)" options="{'no_create': True}" help="Link the incoming transfer this NCR belongs to (manual NCRs only, draft or manager correction). Vendor answer prefills from it; the vendor return runs through its standard Return flow."/>
                             <field name="x_purchase_order_id" string="Source PO" readonly="1" invisible="not x_purchase_order_id"/>
                             <field name="production_id" readonly="1"/>
                             <field name="qc_check_id" readonly="1"/>
