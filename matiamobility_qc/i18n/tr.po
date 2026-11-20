@@ -2871,12 +2871,6 @@ msgstr "%(ncr)s toplamda yalnızca %(qty)s içeriyor; bölmek için birden fazla
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Split %(ncr)s has no child NCRs; split it first."
-msgstr "Bölünmüş %(ncr)s alt NCR'si yok; önce bölün."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Split of %(ncr)s does not add up for %(product)s: parent %(parent_qty)s, children %(child_qty)s."
 msgstr "%(ncr)s bölünmesi %(product)s için tutmuyor: üst %(parent_qty)s, altlar %(child_qty)s."
 
@@ -2955,8 +2949,8 @@ msgstr "%(ncr)s zaten bölünmüş."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Only a submitted NCR can be split (current: %(state)s)."
-msgstr "Yalnızca gönderilmiş NCR bölünebilir (mevcut: %(state)s)."
+msgid "Only a submitted or decided NCR can be split (current: %(state)s)."
+msgstr "Yalnızca gönderilmiş veya kararı verilmiş NCR bölünebilir (mevcut: %(state)s)."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -3352,8 +3346,8 @@ msgstr "Karara Göre NCR Bölme"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard__ncr_id
-msgid "Submitted parent NCR being split."
-msgstr "Bölünen gönderilmiş üst NCR."
+msgid "Parent NCR being split."
+msgstr "Bölünen üst NCR."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard__line_ids

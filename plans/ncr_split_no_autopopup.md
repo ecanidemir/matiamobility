@@ -1,31 +1,35 @@
-# NCR split: otomatik popup kaldirma
+# NCR split: karar decided'a gecer, bolme butonla beklenir
 
 ## Amac
-Karar olarak Split secilip Submit Decision'a basilinca split wizard'inin
-otomatik acilmamasi; karar `split` olarak kaydedilip NCR formuna donulmesi,
-bolme isinin header'daki "Split by Decision" butonuyla beklenmesi.
+Karar olarak Split secilip Submit Decision'a basilinca split wizard'i
+OTOMATIK ACILMASIN; NCR `decided` duruma gecsin ve bolme isi header'daki
+"Split by Decision" butonuyla beklesin.
 
 ## Kapsam
-- `matiamobility_qc` SADECE `wizards/ncr_decide_wizard.py` (split dali:
-  `ncr.write(vals)` aynen, donus NCR form action) + docstring'ler + 1 test.
-- View degisikligi YOK: `ncr_views.xml:44` butonu zaten
-  `state == 'submitted' and decision == 'split'` iken gorunur; banner
-  `submitted_split` (`ncr.py:1180`) bu iki-adimli akisi zaten destekler.
+- `matiamobility_qc` SADECE `wizards/ncr_decide_wizard.py` (split ozel
+  dali silindi, tum kararlarla ayni yol), `models/ncr.py` (decide
+  gate + `action_open_split`), `wizards/ncr_split_wizard.py` (confirm
+  guard + yardim), `views/ncr_views.xml` (buton kosulu), `i18n/tr.po`
+  (2 msgid guncelleme + 1 stale dusus), test, manifest bump.
 
-## Neden bu yorum
-- "Karar verildi olsun" = `decision=split` NCR'a yazilir, state `submitted`
-  kalir. `decided`'a erken gecis mumkun DEGIL:
-  `_check_state_requirements("decided")` split'te `child_ids` ister
-  (`ncr.py:3167`); split confirm (`ncr_split_wizard.py:502`) bunun icin
-  `decided`'i cocuklarla birlikte yazar.
-- Split dali zaten decide-gate'i bypass ediyordu (cocuk yokken gate gecemez);
-  tek degisiklik donus action'i. Validasyon split confirm'deki
-  `_check_split_ready`'de aynen kalir.
+## Neden bu sekilde
+- `decided` erken gecis gate'i engelliyordu: decide gate split'te
+  `child_ids` istiyordu (`ncr.py`). Kaldirildi; cocuk kapsama sarti
+  kapanista duruyor (`_check_close_split` -> `_check_split_quantities`,
+  cocuksuz decided parent Close'ta "does not add up" yer).
+- `decision` `_PHASE3_FIELDS`'ta oldugu icin decided sonrasi karar
+  kilitli kalir (split olarak sabitlenir); `_prepare_decision_moves`
+  split'te zaten erken donuyordu (belge uretilmez).
+- Buton `submitted + decided` ikisinde gorunur (legacy submitted+split
+  kayitlar da bolunebilir); confirm guard da ikisini kabul eder.
+- Banner `children_pending` (`ncr.py` resolver) cocuksuz decided
+  split'i zaten destekler.
 
 ## Kabul kriteri
-- Submit(split) -> NCR formuna donus, `decision == 'split'`,
-  `state == 'submitted'`, split wizard ACILMAZ.
-- Header "Split by Decision" butonu gorunur sartlari aynen
-  (submitted + split + splittable + cocuksuz).
+- Submit(split) -> `decision == 'split'`, `state == 'decided'`,
+  cocuk yok, NCR formuna donus, split wizard ACILMAZ.
+- Header "Split by Decision" butonu decided split cocuksuzda gorunur.
+- Cocuksuz decided split Close'ta bloklanir.
 - `test_decide_split_returns_to_form_without_auto_popup` yesil.
-- `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (schema yok, bump yok).
+- `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (view arch
+  degisti -> bump 19.0.1.3.180, staging otomatik -u icin).

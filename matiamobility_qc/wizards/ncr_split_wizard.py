@@ -195,7 +195,7 @@ class NcrSplitWizard(models.TransientModel):
         comodel_name="matiamobility.ncr",
         required=True,
         readonly=True,
-        help="Submitted parent NCR being split.",
+        help="Parent NCR being split.",
     )
     line_ids = fields.One2many(
         string="Batches by Decision",
@@ -275,6 +275,10 @@ class NcrSplitWizard(models.TransientModel):
     def action_confirm_split(self):
         """Create one child per used decision and decide the parent.
 
+        The parent is usually already decided (the decision step runs
+        first without auto-popup); a still-submitted legacy pick is
+        decided here together with the split, in one transaction.
+
         :return: action opening the decided parent.
         :raises UserError: on missing rights, wrong state, or any
             quantity mismatch.
@@ -291,10 +295,11 @@ class NcrSplitWizard(models.TransientModel):
             raise UserError(
                 _("NCR %(ncr)s is already split.", ncr=parent.name)
             )
-        if parent.state != "submitted":
+        if parent.state not in ("submitted", "decided"):
             raise UserError(
                 _(
-                    "Only a submitted NCR can be split (current: %(state)s).",
+                    "Only a submitted or decided NCR can be split "
+                    "(current: %(state)s).",
                     state=dict(
                         parent._fields["state"]._description_selection(
                             self.env

@@ -1224,7 +1224,7 @@ class TestVendorReturnReceipt(TransactionCase):
             wizard.action_confirm_split()
 
     def test_decide_split_returns_to_form_without_auto_popup(self):
-        """Submitting a split decision records it without auto-opening."""
+        """Submitting a split decision decides without opening the wizard."""
 
         ncr = self._submitted_ncr(self.component, qty=2.0)
         ncr.write({"risk_assessment": "Split across decisions."})
@@ -1235,11 +1235,14 @@ class TestVendorReturnReceipt(TransactionCase):
         )
         action = wizard.action_submit_decision()
         self.assertEqual(ncr.decision, "split")
-        self.assertEqual(ncr.state, "submitted")
+        self.assertEqual(ncr.state, "decided")
         self.assertFalse(ncr.child_ids)
         self.assertEqual(action.get("res_model"), "matiamobility.ncr")
         self.assertEqual(action.get("res_id"), ncr.id)
         self.assertTrue(ncr.x_splittable)
+        self.assertEqual(ncr.x_next_step, "submitted_split")
+        with self.assertRaisesRegex(UserError, "does not add up"):
+            ncr.action_close()
 
     def test_legacy_out_uses_transfer_path(self):
         """A grandfathered OUT transfer still closes through its transfer."""

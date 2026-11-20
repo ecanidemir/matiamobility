@@ -1214,6 +1214,11 @@ class Ncr(models.Model):
                     )
                 ):
                     key = "ready_close"
+                elif not rec.child_ids:
+                    # Freshly decided, split not done yet: the header
+                    # button does the split (same banner as the legacy
+                    # submitted pick, no new label needed).
+                    key = "submitted_split"
                 else:
                     key = "children_pending"
             elif not rec.track_stock:
@@ -3164,14 +3169,11 @@ class Ncr(models.Model):
                     )
                 need("decision_note", _("Decision Justification"))
                 self._check_split_ready()
-                if not val("child_ids"):
-                    raise UserError(
-                        _(
-                            "Split %(ncr)s has no child NCRs; split it first.",
-                            ncr=self.name,
-                        )
-                    )
-                self._check_split_quantities()
+                # Children are NOT required here: the split itself runs
+                # afterwards through the header button, so a freshly
+                # decided parent never has children yet. Coverage is
+                # enforced at closing by _check_close_split instead, and
+                # the split wizard re-checks readiness at confirm time.
             elif decision == "return_stock":
                 self._check_concession(val, val_id, target)
             if decision == "rework":
@@ -3463,7 +3465,12 @@ class Ncr(models.Model):
         }
 
     def action_open_split(self):
-        """Open the split wizard (manager, submitted parent without children).
+        """Open the split wizard (manager, split-decided parent without children).
+
+        The decision is recorded first (decided, no auto-popup); the
+        actual split runs afterwards through the header button, so both
+        a still-submitted legacy pick and a freshly decided parent may
+        open the wizard.
 
         :return: wizard window action.
         """
@@ -3474,10 +3481,11 @@ class Ncr(models.Model):
             raise UserError(
                 _("NCR %(ncr)s is already split.", ncr=self.name)
             )
-        if self.state != "submitted":
+        if self.state not in ("submitted", "decided"):
             raise UserError(
                 _(
-                    "Only a submitted NCR can be split (current: %(state)s).",
+                    "Only a submitted or decided NCR can be split "
+                    "(current: %(state)s).",
                     state=self._state_label(self.state),
                 )
             )
