@@ -369,3 +369,5 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Takip (kullanici, onayli): split wizard`inda salt-okunur NCR alani kaldirildi (fazla bilgi; model alani durur, sadece gorunumden cikti). Bump 19.0.1.3.182 (view icin staging otomatik -u).
 
 - Takip (kullanici, onayli): split wizard satirlarinda "Kaynak Parti" sutunu yer kapliyordu; `source_line_id` zaten `invisible="1"` tasiyordu ama Odoo 19 listede sutunu o gizlemez (`column_invisible` gerekir, HOT deseni) -> `column_invisible="1"` + yorum guncellendi. Tasiyici arch`ta durur (sutun secicide de yok). Bump 19.0.1.3.183 (view icin staging otomatik -u).
+
+- Takip (kullanici, ekran goruntulu, onayli): 5. Close sekmesindeki "Kapanis Kontrol Listesi" dar sutuna sikisiyordu; Html alan `group` icinde tek hucreye dusuyordu -> grup kaldirilip `separator` + ciplak alan yapildi (ayni sayfadaki Child NCRs deseni, tam genislik). Yeni metin YOK. Bump 19.0.1.3.184 (view icin staging otomatik -u).

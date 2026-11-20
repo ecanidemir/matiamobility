@@ -372,10 +372,12 @@
                             <!-- Close checklist (ncr-ux-04): read-only, one
                                  row per close requirement. A missing row
                                  repeats the closing check's own message;
-                                 the gates stay authoritative. -->
-                            <group string="Close Checklist" name="trace_close_checklist">
-                                <field name="x_close_checklist" nolabel="1" readonly="1"/>
-                            </group>
+                                 the gates stay authoritative. Separator +
+                                 bare field (Child NCRs pattern below): a
+                                 group would squeeze the Html into one grid
+                                 cell, but the checklist needs full width. -->
+                            <separator string="Close Checklist" name="trace_close_checklist"/>
+                            <field name="x_close_checklist" nolabel="1" readonly="1"/>
                             <!-- Closing never moves stock: it verifies the
                                  documents the decision created and the
                                  warehouse completed in Inventory. The tab is
