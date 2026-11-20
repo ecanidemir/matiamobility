@@ -211,45 +211,6 @@ class NcrDecideWizard(models.TransientModel):
             rec.rework_job_ids = rec.ncr_id.rework_job_ids
 
     @api.model
-    def fields_get(self, allfields=None, attributes=None):
-        """Narrow the decision options for single-unit NCRs.
-
-        Selection fields cannot vary per record in the view, so the
-        ``split`` option is filtered here when the target NCR holds one
-        unit or less in total (same rule as ``x_splittable``). The NCR
-        is read from the ``default_ncr_id`` context (same source
-        ``default_get`` uses); when it cannot be resolved all five
-        options are shown (never block).
-
-        :param allfields: field names to describe (None for all).
-        :param attributes: attributes to include per field.
-        :return: field descriptions, with ``split`` removed for
-            single-unit NCRs.
-        """
-        res = super().fields_get(allfields=allfields, attributes=attributes)
-        if "decision" not in res:
-            return res
-        try:
-            ncr_id = self.env.context.get("default_ncr_id")
-            if isinstance(ncr_id, (list, tuple)):
-                ncr_id = ncr_id[0] if ncr_id else False
-            if not ncr_id:
-                return res
-            ncr = self.env["matiamobility.ncr"].browse(ncr_id)
-            if not ncr.exists():
-                return res
-            total = sum(ncr.line_ids.mapped("product_uom_qty"))
-            if total > 1:
-                return res
-            selection = res["decision"].get("selection") or []
-            res["decision"]["selection"] = [
-                opt for opt in selection if opt[0] != "split"
-            ]
-        except Exception:
-            return res
-        return res
-
-    @api.model
     def default_get(self, fields_list):
         """Prefill the wizard from the NCR's current decision inputs.
 
