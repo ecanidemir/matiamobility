@@ -4993,8 +4993,8 @@ msgstr "Tavizi Onayla"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Concession approval can only be set by the Approve Concession button."
-msgstr "Taviz onayı yalnızca Tavizi Onayla butonuyla verilebilir."
+msgid "Concession approval can only be set by its button."
+msgstr "Taviz onayı yalnızca kendi düğmesiyle verilebilir."
 
 #. module: matiamobility_qc
 #. odoo-python

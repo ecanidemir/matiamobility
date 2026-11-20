@@ -676,6 +676,19 @@ class TestNcrManagerOnlyGates(TransactionCase):
         )
         ncr.action_decide()
         self.assertEqual(ncr.state, "decided")
+        job = ncr.rework_job_ids[:1]
+        self.assertTrue(job, "Deciding rework must open a repair job.")
+        job.write(
+            {
+                "operator_id": self.env.user.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
+            }
+        )
+        job.action_start()
+        self.assertEqual(job.state, "in_progress")
+        job.action_finish()
+        self.assertEqual(job.state, "done")
         # Same inputs as before: the gate must pass instead of raising.
         ncr._check_state_requirements(
             "closed",

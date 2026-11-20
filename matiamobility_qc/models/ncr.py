@@ -2708,7 +2708,10 @@ class Ncr(models.Model):
             )
         if "concession_approved_by" in vals:
             if not (
-                self.env.context.get("ncr_concession_approve")
+                (
+                    self.env.context.get("ncr_concession_approve")
+                    or self.env.context.get("ncr_concession")
+                )
                 and self.env.user._is_ncr_manager_or_admin()
             ) and not (
                 self.env.context.get("ncr_redecide")
@@ -2717,8 +2720,7 @@ class Ncr(models.Model):
             ):
                 raise UserError(
                     _(
-                        "Concession approval can only be set by the "
-                        "Approve Concession button."
+                        "Concession approval can only be set by its button."
                     )
                 )
         if set(vals) & {"plan_id", "plan_version"} and not self.env.context.get(
