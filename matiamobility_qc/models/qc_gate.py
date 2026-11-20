@@ -332,7 +332,8 @@ class StockPickingQcGate(models.Model):
                         "without a passing inspection: %(details)s",
                         user=self.env.user.display_name,
                         details=picking._qc_gate_details(blockers),
-                    )
+                    ),
+                    subtype_xmlid="mail.mt_note",
                 )
 
     def _qc_gate_details(self, blockers):
@@ -502,7 +503,8 @@ class MrpProductionQcGate(models.Model):
                             "without a passing inspection: %(details)s",
                             user=self.env.user.display_name,
                             details=order._qc_gate_details(blockers),
-                        )
+                        ),
+                        subtype_xmlid="mail.mt_note",
                     )
                 continue
             raise UserError(

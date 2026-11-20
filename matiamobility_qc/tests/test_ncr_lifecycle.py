@@ -145,7 +145,7 @@ class TestNcrFormRework(TransactionCase):
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
                 "defect_description": "Crack on the edge.",
-                "spec_not_met": "DWG-1 §2",
+                "spec_not_met": "DWG-1 Â§2",
                 "requirement_category_ids": [(6, 0, self.category.ids)],
                 "severity": "critical",
                 "corrective_proposal_preset": "scrap",
@@ -489,7 +489,7 @@ class TestNcrNotifyInactive(TransactionCase):
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
                 "defect_description": "Crack on the edge.",
-                "spec_not_met": "DWG-1 §2",
+                "spec_not_met": "DWG-1 Â§2",
                 "requirement_category_ids": [(6, 0, self.category.ids)],
                 "severity": "critical",
                 "corrective_proposal_preset": "scrap",
@@ -596,7 +596,7 @@ class TestNcrManagerOnlyGates(TransactionCase):
             "reporter_id": self.env.user.id,
             "report_date": fields.Date.today(),
             "defect_description": "Crack on the edge.",
-            "spec_not_met": "DWG-1 §2",
+            "spec_not_met": "DWG-1 Â§2",
             "requirement_category_ids": [(6, 0, self.category.ids)],
             "severity": "critical",
             "corrective_proposal_preset": "scrap",
@@ -752,7 +752,7 @@ class TestNcrNotifyEmail(TransactionCase):
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
                 "defect_description": "Crack on the edge.",
-                "spec_not_met": "DWG-1 §2",
+                "spec_not_met": "DWG-1 Â§2",
                 "requirement_category_ids": [(6, 0, self.category.ids)],
                 "severity": "critical",
                 "corrective_proposal_preset": "scrap",
@@ -1164,3 +1164,177 @@ class TestVendorReturnReceipt(TransactionCase):
         self.assertFalse(ncr._is_receipt_return_flow())
         with self.assertRaisesRegex(UserError, "Decision transfer"):
             ncr.action_close()
+
+
+@tagged("standard", "at_install")
+class TestReceiptReturnBadgeRefresh(TransactionCase):
+    """Receipt-return validation refreshes the execution badge (ncr-ux-22).
+
+    A decided receipt-based vendor return shows awaiting_return until the
+    receipt return is validated. The stored execution_status depends on the
+    receipt return pickings and their state, so validating the return flips
+    the badge to returned (and the banner to ready_close) without the
+    chatter-nudge recompute. The nudge methods stay mocked out to prove the
+    depends chain alone drives the refresh.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Return Badge Warehouse", "code": "RETBADGE"}
+            )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Return Badge Part", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
+        cls.vendor = cls.env["res.partner"].create(
+            {"name": "Return Badge Vendor", "is_company": True}
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Return Badge Category", "code": "return_badge"})
+
+    def _decided_receipt_return_ncr(self):
+        """Create a decided receipt-based vendor return NCR.
+
+        :return: (NCR, receipt) with the badge on awaiting_return.
+        """
+        stock = self.warehouse.lot_stock_id
+        supplier = self.env["stock.location"].search(
+            [("usage", "=", "supplier")], limit=1
+        )
+        incoming_type = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "incoming"),
+                ("warehouse_id", "=", self.warehouse.id),
+            ],
+            limit=1,
+        )
+        receipt = self.env["stock.picking"].create(
+            {
+                "picking_type_id": incoming_type.id,
+                "location_id": supplier.id,
+                "location_dest_id": stock.id,
+            }
+        )
+        receipt.write({"state": "done"})
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_from_button=True
+        ).create(
+            {
+                "company_id": self.env.company.id,
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": stock.id,
+                "source_type": "picking",
+                "picking_id": receipt.id,
+                "vendor_id": self.vendor.id,
+                "supplier_related": "yes",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Crack on the edge.",
+                "spec_not_met": "DWG-1 section 2",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": stock.id,
+                        },
+                    )
+                ],
+            }
+        )
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        ncr.write(
+            {
+                "decision": "vendor_return",
+                "decision_note": "Return to vendor.",
+                "risk_assessment": "Low risk left.",
+                "vendor_id": self.vendor.id,
+                "return_type": "return",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        return ncr, receipt
+
+    def test_receipt_return_validation_flips_badge_without_nudge(self):
+        """Validating the receipt return flips awaiting_return to returned."""
+        ncr, receipt = self._decided_receipt_return_ncr()
+        self.assertEqual(ncr.execution_status, "awaiting_return")
+        stock = self.warehouse.lot_stock_id
+        supplier = self.env["stock.location"].search(
+            [("usage", "=", "supplier")], limit=1
+        )
+        outgoing_type = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "outgoing"),
+                ("warehouse_id", "=", self.warehouse.id),
+            ],
+            limit=1,
+        )
+        return_picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": outgoing_type.id,
+                "location_id": stock.id,
+                "location_dest_id": supplier.id,
+                "return_id": receipt.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "product_uom": self.product.uom_id.id,
+                            "location_id": stock.id,
+                            "location_dest_id": supplier.id,
+                            "company_id": self.env.company.id,
+                            "move_line_ids": [
+                                (
+                                    0,
+                                    0,
+                                    {
+                                        "product_id": self.product.id,
+                                        "product_uom_id": self.product.uom_id.id,
+                                        "quantity": 1.0,
+                                        "location_id": stock.id,
+                                        "location_dest_id": supplier.id,
+                                    },
+                                )
+                            ],
+                        },
+                    )
+                ],
+            }
+        )
+        self.assertEqual(ncr.execution_status, "awaiting_return")
+        picking_model = type(return_picking)
+        with mock.patch.object(
+            picking_model, "_notify_receipt_return", lambda self, picking: None
+        ), mock.patch.object(
+            picking_model,
+            "_notify_decision_transfer",
+            lambda self, picking: None,
+        ):
+            return_picking.button_validate()
+        self.assertEqual(return_picking.state, "done")
+        self.assertEqual(ncr.execution_status, "returned")
+        self.assertEqual(ncr.x_next_step, "ready_close")

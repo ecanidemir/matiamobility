@@ -1025,6 +1025,8 @@ class Ncr(models.Model):
         "child_ids.state",
         "picking_id",
         "receipt_picking_id",
+        "picking_id.return_ids",
+        "picking_id.return_ids.state",
     )
     def _compute_execution_status(self):
         """Derive the read-only execution badge (visibility only).
@@ -3662,12 +3664,12 @@ class Ncr(models.Model):
         """
         self.ensure_one()
         if self.picking_id:
-            self.picking_id.message_post(body=body)
+            self.picking_id.message_post(body=body, subtype_xmlid="mail.mt_note")
         receipt = self._effective_return_receipt()
         if receipt.exists() and receipt.id != self.picking_id.id:
-            receipt.message_post(body=body)
+            receipt.message_post(body=body, subtype_xmlid="mail.mt_note")
         if self.production_id:
-            self.production_id.message_post(body=body)
+            self.production_id.message_post(body=body, subtype_xmlid="mail.mt_note")
 
     @api.depends(
         "return_picking_id", "picking_id", "receipt_picking_id", "state"
@@ -3814,7 +3816,7 @@ class Ncr(models.Model):
                         docs=", ".join(sorted(set(freed_all))),
                     ),
                 )
-            self.message_post(body=body)
+            self.message_post(body=body, subtype_xmlid="mail.mt_note")
             self._post_source_note(
                 _(
                     "NCR %(ncr)s segregated %(lines)s to %(loc)s.",
@@ -3907,7 +3909,8 @@ class Ncr(models.Model):
             body=_(
                 "Concession approved by %(user)s.",
                 user=self.env.user.display_name,
-            )
+            ),
+            subtype_xmlid="mail.mt_note",
         )
         return True
 
@@ -4267,7 +4270,8 @@ class Ncr(models.Model):
                 old=labels.get(old_decision, old_decision),
                 new=labels.get(new_decision, new_decision),
                 user=redecider.display_name,
-            )
+            ),
+            subtype_xmlid="mail.mt_note",
         )
         if old_decider.exists() or old_date or old_note:
             self.message_post(
@@ -4279,7 +4283,8 @@ class Ncr(models.Model):
                     else "-",
                     date=old_date or "-",
                     note=old_note or "-",
-                )
+                ),
+                subtype_xmlid="mail.mt_note",
             )
         return True
 
@@ -4386,7 +4391,10 @@ class Ncr(models.Model):
                 )
         self.with_context(ncr_button="cancel").write({"state": "cancelled"})
         if self.segregated:
-            self.message_post(body=_("Cancelled; quantity moved back to source."))
+            self.message_post(
+                body=_("Cancelled; quantity moved back to source."),
+                subtype_xmlid="mail.mt_note",
+            )
             self._post_source_note(
                 _(
                     "NCR %(ncr)s returned %(lines)s to %(loc)s.",
@@ -4400,7 +4408,8 @@ class Ncr(models.Model):
             # nothing to move back (moving back blindly would fabricate
             # stock at the source).
             self.message_post(
-                body=_("Cancelled before segregation; no stock to move back.")
+                body=_("Cancelled before segregation; no stock to move back."),
+                subtype_xmlid="mail.mt_note",
             )
         return True
 
@@ -5087,7 +5096,8 @@ class Ncr(models.Model):
                 loc=self.source_location_id.display_name,
                 mode=mode,
                 receipt=receipt.display_name,
-            )
+            ),
+            subtype_xmlid="mail.mt_note",
         )
         self._post_source_note(
             _(
@@ -5230,7 +5240,8 @@ class Ncr(models.Model):
                     "transfer on the draft next time to run the return "
                     "through the receipt instead.",
                     picking=picking.display_name,
-                )
+                ),
+                subtype_xmlid="mail.mt_note",
             )
 
     def _prepare_rework_jobs(self):
@@ -5291,7 +5302,8 @@ class Ncr(models.Model):
                 "Repair jobs created: %(jobs)s (consumption prefilled "
                 "from BOM; later BOM changes do not affect jobs)",
                 jobs=", ".join(jobs.mapped("name")),
-            )
+            ),
+            subtype_xmlid="mail.mt_note",
         )
         return jobs
 
@@ -5355,7 +5367,8 @@ class Ncr(models.Model):
             body=_(
                 "Repair round %(round)d started after failed verification.",
                 round=self.rework_round,
-            )
+            ),
+            subtype_xmlid="mail.mt_note",
         )
         return True
 

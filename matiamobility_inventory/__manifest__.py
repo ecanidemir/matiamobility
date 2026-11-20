@@ -30,6 +30,7 @@ validation stops with ``ValidationError``.
         "views/stock_picking_views.xml",
         "views/stock_quant_views.xml",
         "views/stock_lot_views.xml",
+        "views/product_template_views.xml",
         "views/putaway_check_wizard_views.xml",
         "views/putaway_missing_wizard_views.xml",
         "data/stock_quant_cleanup.xml",

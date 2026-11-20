@@ -61,6 +61,7 @@ class NcrEvidenceWizard(models.TransientModel):
             }
         )
         self.ncr_id.message_post(
-            body=_("Evidence added: %s", name)
+            body=_("Evidence added: %s", name),
+            subtype_xmlid="mail.mt_note",
         )
         return {"type": "ir.actions.act_window_close"}
