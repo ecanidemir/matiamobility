@@ -365,3 +365,5 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Kilit teyitleri: `decision` PHASE3`te (decided sonrasi kilitli, split sabit); `_prepare_decision_moves` split`te erken donuyordu (belge yok); `_check_ncr_stock` submit`teki ayirma uzerinden gecer; `submitted -> decided -> closed` gecisleri aynen. Kapi: py_compile + XML OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (view arch degisti -> bump, staging otomatik -u icin). Yeni test `test_decide_split_returns_to_form_without_auto_popup` (decided + cocuk yok + form donusu + `submitted_split` banner + Close blok). Stored alan YOK. Stok hareketi YOK, 15`e yazma YOK, prod`a DOKUNULMADI.
 
 - Takip (kullanici, onayli): cocuksuz decided split`te header "Split by Decision" butonu gri gorunuyordu; bekleyen asil is o oldugu icin `class="btn-primary"` verildi (o durumda diger birincil butonlar gizli, tek birincil kalir). Bump 19.0.1.3.181 (view icin staging otomatik -u).
+
+- Takip (kullanici, onayli): split wizard`inda salt-okunur NCR alani kaldirildi (fazla bilgi; model alani durur, sadece gorunumden cikti). Bump 19.0.1.3.182 (view icin staging otomatik -u).

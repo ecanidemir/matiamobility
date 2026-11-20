@@ -12,9 +12,6 @@
                      never picks a source, so adding/removing rows is off.
                      The server still rejects any row whose source batch is
                      not from this parent (RPC bypass stays closed). -->
-                <group>
-                    <field name="ncr_id" readonly="1"/>
-                </group>
                 <separator string="Parent Batches"/>
                 <field name="line_ids">
                     <list string="Batches by Decision" editable="bottom" create="0" delete="0">
