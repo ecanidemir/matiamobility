@@ -167,7 +167,6 @@ class ProductDocument(models.Model):
             and doc.res_model == "product.template"
             and doc.res_id
             and doc.type == "binary"
-            and doc.mimetype == "application/pdf"
             and doc.name
         )
         if not candidates:
@@ -182,7 +181,6 @@ class ProductDocument(models.Model):
                     ("res_id", "=", res_id),
                     ("active", "=", True),
                     ("type", "=", "binary"),
-                    ("mimetype", "=", "application/pdf"),
                 ]
             )
             wanted = {(doc.name or "").lower() for doc in docs}
