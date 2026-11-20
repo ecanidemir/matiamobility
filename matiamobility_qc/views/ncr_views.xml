@@ -287,40 +287,52 @@
                                     <field name="state"/>
                                 </list>
                             </field>
-                            <!-- Impact & notifications: CAPA + delivery/advisory +
-                                 customer/vendor notifications in one visual
-                                 group. Server invisible/readonly/required
-                                 conditions and texts are byte-identical;
-                                 guards and PHASE sets are untouched, only the
-                                 visible grouping changed. -->
-                            <group string="Impact &amp; Notifications (if needed)" col="4">
-                                <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="capa_ref" invisible="not capa_required" class="matia-ncr-required"/>
-                                <field name="capa_ref" nolabel="1" invisible="not capa_required" required="capa_required" placeholder="CAPA-... / link ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="distributed_affected"/>
-                                <field name="distributed_affected" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="distributed_impact" invisible="not distributed_affected" class="matia-ncr-required"/>
-                                <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" placeholder="Customer: ... / Batch: ... / Quantity: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="advisory_required"/>
-                                <field name="advisory_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="advisory_ref" invisible="not distributed_affected or not advisory_required" class="matia-ncr-required"/>
-                                <label for="advisory_ref" invisible="not advisory_required or distributed_affected"/>
-                                <field name="advisory_ref" nolabel="1" invisible="not advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="advisory_no_reason" invisible="not distributed_affected or advisory_required" class="matia-ncr-required"/>
-                                <label for="advisory_no_reason" invisible="distributed_affected or advisory_required"/>
-                                <field name="advisory_no_reason" nolabel="1" invisible="advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="customer_notification_required"/>
-                                <field name="customer_notification_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="customer_notify_date" invisible="not customer_notification_required" class="matia-ncr-required"/>
-                                <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="supplier_notified"/>
-                                <field name="supplier_notified" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="supplier_notify_date" invisible="not supplier_notified" class="matia-ncr-required"/>
-                                <field name="supplier_notify_date" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="notify_channel" invisible="not supplier_notified"/>
-                                <field name="notify_channel" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
-                                <label for="external_party_note" invisible="not supplier_notified" class="matia-ncr-required"/>
-                                <field name="external_party_note" nolabel="1" invisible="not supplier_notified" placeholder="Who: ... / Date: ... / Channel: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                            <!-- Impact & notifications: two inner columns inside
+                                 one outer group (standard Odoo two-column
+                                 pattern). A single col="4" group leaves a
+                                 wide empty 1fr field column between two
+                                 booleans, pushing the right column to the
+                                 far edge (see screenshot 2026-11-20). With
+                                 nested groups each half owns its own
+                                 label+field grid, so checkboxes sit next
+                                 to their labels and Text details stack
+                                 below their flag at half width. Server
+                                 invisible/readonly/required conditions and
+                                 texts are byte-identical; guards and PHASE
+                                 sets are untouched, only the visible
+                                 grouping changed. -->
+                            <group string="Impact &amp; Notifications (if needed)">
+                                <group>
+                                    <field name="capa_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="capa_ref" invisible="not capa_required" class="matia-ncr-required"/>
+                                    <field name="capa_ref" nolabel="1" invisible="not capa_required" required="capa_required" placeholder="CAPA-... / link ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="advisory_required"/>
+                                    <field name="advisory_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="advisory_ref" invisible="not distributed_affected or not advisory_required" class="matia-ncr-required"/>
+                                    <label for="advisory_ref" invisible="not advisory_required or distributed_affected"/>
+                                    <field name="advisory_ref" nolabel="1" invisible="not advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="customer_notification_required"/>
+                                    <field name="customer_notification_required" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="customer_notify_date" invisible="not customer_notification_required" class="matia-ncr-required"/>
+                                    <field name="customer_notify_date" nolabel="1" invisible="not customer_notification_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                </group>
+                                <group>
+                                    <label for="distributed_affected"/>
+                                    <field name="distributed_affected" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="distributed_impact" invisible="not distributed_affected" class="matia-ncr-required"/>
+                                    <field name="distributed_impact" nolabel="1" invisible="not distributed_affected" placeholder="Customer: ... / Batch: ... / Quantity: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="advisory_no_reason" invisible="not distributed_affected or advisory_required" class="matia-ncr-required"/>
+                                    <label for="advisory_no_reason" invisible="distributed_affected or advisory_required"/>
+                                    <field name="advisory_no_reason" nolabel="1" invisible="advisory_required" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="supplier_notified"/>
+                                    <field name="supplier_notified" nolabel="1" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="supplier_notify_date" invisible="not supplier_notified" class="matia-ncr-required"/>
+                                    <field name="supplier_notify_date" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="notify_channel" invisible="not supplier_notified"/>
+                                    <field name="notify_channel" nolabel="1" invisible="not supplier_notified" readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                    <label for="external_party_note" invisible="not supplier_notified" class="matia-ncr-required"/>
+                                    <field name="external_party_note" nolabel="1" invisible="not supplier_notified" placeholder="Who: ... / Date: ... / Channel: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                </group>
                             </group>
                         </page>
                         <page string="4. Repair" invisible="decision != 'rework' or state == 'draft'">
