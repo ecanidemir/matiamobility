@@ -4,9 +4,10 @@
 
 One row per workflow event (submitted, decision, closed, rework
 assigned). Each row says WHO gets a to-do (managers, reporter,
-technician, extra people) and whether the event notifies at all.
-The NCR flow reads these rows (see ``ncr_notify.py``); there are no
-hardcoded recipients in the flow anymore.
+technician, extra people), whether the event notifies at all, and
+whether the same recipients also get an email. The NCR flow reads
+these rows (see ``ncr_notify.py``); there are no hardcoded recipients
+in the flow anymore.
 """
 
 from odoo import _, api, fields, models
@@ -18,6 +19,8 @@ class NcrNotifyRule(models.Model):
     Fixed set of four events (created by data file, never by hand):
     managers edit the flags from Quality / Settings / Notification
     Rules. Reads in the flow use sudo; the rows are manager-only.
+    An optional email goes to the same recipients when Send Email is
+    on (recipients without an email address are skipped).
     """
 
     _name = "matiamobility.ncr.notify.rule"
@@ -58,6 +61,12 @@ class NcrNotifyRule(models.Model):
         default=False,
         help="Send a to-do to the assigned repair technician "
         "(repair events only).",
+    )
+    send_email = fields.Boolean(
+        string="Send Email",
+        default=False,
+        help="Also email this event to the recipients above who have "
+        "an email address. Recipients without one are skipped.",
     )
     extra_user_ids = fields.Many2many(
         string="Additional People",
