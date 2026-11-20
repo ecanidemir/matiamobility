@@ -76,16 +76,15 @@
                     </div>
                     <field name="x_is_ncr_manager" invisible="1"/>
                     <field name="x_splittable" invisible="1"/>
-                    <div class="alert alert-info" role="alert" invisible="state != 'draft'">This NCR is a draft. Complete 1. Report, then submit it for review.</div>
-                    <div class="alert alert-warning" role="alert" invisible="state != 'submitted'">This NCR is under review. Only NCR Managers can edit it now.</div>
-                    <div class="alert alert-warning" role="alert" invisible="state != 'decided'">The decision is recorded. The warehouse completes the documents in Inventory (scrap order or decision transfer); only NCR Managers can close this NCR afterwards.</div>
+                    <!-- Single status line: the static draft/submitted/decided
+                         sentences duplicated the statusbar + x_next_step
+                         resolver and stacked a second banner. One banner
+                         only now (x_next_step + actors, bullet separator,
+                         no "Can be done by" label to stay on one line).
+                         Closed/cancelled have no next step, keep theirs. -->
+                    <div class="alert alert-info" role="alert" invisible="not x_next_step"><i class="fa fa-info-circle me-1"/><field name="x_next_step" readonly="1" nolabel="1"/><span class="ms-1 me-1" invisible="not x_next_step_actors">•</span><field name="x_next_step_actors" readonly="1" nolabel="1" invisible="not x_next_step_actors"/></div>
                     <div class="alert alert-secondary" role="alert" invisible="state != 'closed'">This NCR is closed. Read-only history.</div>
                     <div class="alert alert-secondary" role="alert" invisible="state != 'cancelled'">This NCR is cancelled. Read-only history.</div>
-                    <!-- Next step (ncr-ux-01): single banner from the same
-                         resolver as the header buttons (x_next_step). Shows
-                         role + action + tab; Close / Next Round / New Decision
-                         visibility follows the same key. -->
-                    <div class="alert alert-info" role="alert" invisible="not x_next_step"><i class="fa fa-info-circle me-1"/><field name="x_next_step" readonly="1" nolabel="1"/><label for="x_next_step_actors" class="ms-1" invisible="not x_next_step_actors"/><field name="x_next_step_actors" readonly="1" nolabel="1" invisible="not x_next_step_actors"/></div>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
