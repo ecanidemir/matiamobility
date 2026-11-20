@@ -120,14 +120,37 @@ class ProductTemplate(models.Model):
                 )
             )
 
-    def action_open_product_pdf(self):
-        """Open the product's PDF document, or its document list.
+    def _pick_product_pdf(self, documents):
+        """Pick the convention-named PDF from this template's documents.
 
-        Exactly one PDF opens directly in a new browser tab through the
-        ``ir.attachment`` raw content URL. With no PDF the button stays
-        hidden (``invisible="not has_product_pdf"``); with several PDFs
-        the Documents list opens so nothing stays hidden. Imported
-        files follow the <default_code>.pdf naming convention.
+        Pick rule (same priority as the bulk importer): exact
+        ``<default_code>.pdf`` name first; single case-insensitive
+        candidate second. Without a code only an unambiguous single PDF
+        opens directly.
+
+        @param documents: ``product.document`` recordset of this template.
+        @return: picked document or ``None`` when no name matches.
+        """
+        if not self.default_code:
+            return documents[:1] or None
+        expected = "%s.pdf" % self.default_code
+        exact = documents.filtered(lambda doc: doc.name == expected)
+        if exact:
+            return exact.sorted("id")[0]
+        ci = documents.filtered(
+            lambda doc: (doc.name or "").lower() == expected.lower()
+        )
+        return ci if len(ci) == 1 else None
+
+    def action_open_product_pdf(self):
+        """Open the convention-named PDF, or the document list.
+
+        The PDF named ``<default_code>.pdf`` opens directly in a new
+        browser tab through the ``ir.attachment`` raw content URL, even
+        when the product holds several documents. Only when no
+        name-matching PDF exists does the Documents list open; with no
+        PDF at all the button stays hidden
+        (``invisible="not has_product_pdf"``).
 
         @return: ``ir.actions.act_url`` or ``ir.actions.act_window`` dict.
         """
@@ -135,8 +158,9 @@ class ProductTemplate(models.Model):
         documents = self.env["product.document"].search(
             self._product_pdf_domain()
         )
-        if len(documents) == 1:
-            attachment = documents.ir_attachment_id
+        picked = self._pick_product_pdf(documents)
+        if picked is not None:
+            attachment = picked.ir_attachment_id
             return {
                 "type": "ir.actions.act_url",
                 "url": "/web/content/ir.attachment/%s/raw?download=false"
