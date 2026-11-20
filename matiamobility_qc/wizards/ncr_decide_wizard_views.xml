@@ -20,22 +20,8 @@
                     <field name="decision"/>
                     <field name="decision_note" placeholder="Facts: ... / Options considered: ... / Why this decision: ..."/>
                 </group>
-                <group string="Risk &amp; Corrective Action">
+                <group>
                     <field name="risk_assessment" placeholder="Impact: ... / Likelihood: ... / Rationale: ..."/>
-                    <field name="capa_required"/>
-                    <field name="capa_ref" invisible="not capa_required" placeholder="CAPA-... / link ..."/>
-                </group>
-                <group string="Delivered Product &amp; Notifications">
-                    <field name="distributed_affected"/>
-                    <field name="distributed_impact" invisible="not distributed_affected" placeholder="Customer: ... / Batch: ... / Quantity: ..."/>
-                    <field name="advisory_required" invisible="not distributed_affected"/>
-                    <field name="advisory_ref" invisible="not distributed_affected or not advisory_required"/>
-                    <field name="advisory_no_reason" invisible="not distributed_affected or advisory_required"/>
-                    <field name="customer_notification_required"/>
-                    <field name="customer_notify_date" invisible="not customer_notification_required"/>
-                    <field name="supplier_notified"/>
-                    <field name="supplier_notify_date" invisible="not supplier_notified"/>
-                    <field name="external_party_note" invisible="not supplier_notified" placeholder="Who: ... / Date: ... / Channel: ..."/>
                 </group>
                 <group string="Vendor Return" invisible="decision != 'vendor_return'">
                     <field name="supplier_related"/>

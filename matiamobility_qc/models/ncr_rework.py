@@ -910,7 +910,8 @@ class NcrRework(models.Model):
                 new=new_name,
                 round=self.round,
                 loc=ncr_location.display_name,
-            )
+            ),
+            subtype_xmlid="mail.mt_note",
         )
         return True
 

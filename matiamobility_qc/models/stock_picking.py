@@ -147,7 +147,8 @@ class StockPicking(models.Model):
                             picking=picking.name,
                             user=self.env.user.display_name,
                             ncr=ncr.name,
-                        )
+                        ),
+                        subtype_xmlid="mail.mt_note",
                     )
                 else:
                     ncr.message_post(
@@ -158,7 +159,8 @@ class StockPicking(models.Model):
                             picking=picking.name,
                             user=self.env.user.display_name,
                             ncr=ncr.name,
-                        )
+                        ),
+                        subtype_xmlid="mail.mt_note",
                     )
         except Exception:
             _logger.warning(
@@ -201,7 +203,8 @@ class StockPicking(models.Model):
                             picking=picking.name,
                             user=self.env.user.display_name,
                             ncr=ncr.name,
-                        )
+                        ),
+                        subtype_xmlid="mail.mt_note",
                     )
                 else:
                     ncr.message_post(
@@ -212,7 +215,8 @@ class StockPicking(models.Model):
                             picking=picking.name,
                             user=self.env.user.display_name,
                             ncr=ncr.name,
-                        )
+                        ),
+                        subtype_xmlid="mail.mt_note",
                     )
         except Exception:
             _logger.warning(

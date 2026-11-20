@@ -5839,16 +5839,6 @@ msgid "Repair jobs of the current round, with their work notes."
 msgstr "Güncel turun tamir işleri ve iş notları."
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
-msgid "Risk & Corrective Action"
-msgstr "Risk ve Düzeltici Faaliyet"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
-msgid "Delivered Product & Notifications"
-msgstr "Teslim Edilmiş Ürün ve Bildirimler"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_close_checklist
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Close Checklist"
