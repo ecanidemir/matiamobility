@@ -37,7 +37,3 @@ dist/
 build/
 *.spec
 
-# Importer connection (secret icerebilir, asla commitlenmez)
-connection.ini
-scripts/_baked_connection.py
-

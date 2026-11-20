@@ -30,23 +30,25 @@ two separate steps; a file growing in between is read fully anyway. The
 ceiling is a memory guard for datasheet/manual PDFs, not a security
 boundary, so no locking is added.
 
-CIFT TIK MODU (exe, bayraksiz): klasor = exe'nin klasoru, hedef = staging,
-MOD = DIREKT YAZMA. Onizleme icin --dry-run, prod icin --prod gerekir.
+CIFT TIK MODU (exe, bayraksiz): sorular sorulur -> klasor (varsayilan
+exe'nin klasoru), hedef (varsayilan staging), MOD = DIREKT YAZMA.
+Onizleme icin --dry-run, prod icin --prod gerekir.
 
 Kullanim: [python scripts/]import_product_pdfs[.exe] [--folder <dir>]
   [--prod] [--write] [--dry-run] [--url <https://...>] [--db <veritabani>]
   [--user <kullanici>]
+Etkilesimli akis (konsolda calisinca sirayla sorulur): (1) Staging mi
+Prod mu? [S/p], (2) klasor yolu (bos = varsayilan; surukle-birakta
+tirnaklar temizlenir, yanlis yol yeniden sorulur), (3) kullanici adi,
+(4) sifre (gizli sorulur, hicbir yere yazilmaz). Etkilesimsiz ortamda
+soru SORULMAZ: eksik deger = temiz hata + cikis.
 Log: scratch/import_product_pdfs_<target>.log (resume: STEM -> doc-id sha1)
 Yetki: import kullanicisi Ayarlar yoneticisi (base.group_system) olmali;
 sistem yonetici-olmayan yuklemeyi reddeder (hata fail sayilir).
-Baglanti sirasi: --url/--db/--user > exe'ye gomulu (build_exe.py ile) >
-connection.ini (exe yaninda, yoksa calisma klasoru) > MATIAMOBILITY_ODOO_*
-env > hedef preseti. Sifre yalniz gomulu/ini/envden gelir (komut satirina
---password YOK, ekrana ve loga YOK). Hicbiri yoksa program soru SORMAZ:
-sablonu kopyalayip doldurun denir ve cikilir
-(scripts/connection.example.ini -> exe yanina connection.ini, 4 alan: url,
-db, user, password). --prod, url/db icin tum kaynaklari ezer (prod preset);
-kullanici/sifre her zamanki gibi cozulur.
+Baglanti sirasi: --url/--db/--user > MATIAMOBILITY_ODOO_* env > hedef
+preseti (staging varsayilan; --prod prod presetini secer). Sifre yalniz
+envden alinir ya da etkilesimli calismada gizli sorulur (komut satirina
+--password YOK, ekrana ve loga YOK).
 
 Tasima (yazma kosularinda): Odoo'da karsiligi olan her dosya (yeni olusturulan
 veya ayni-blob ile zaten mevcut oldugu dogrulanan) kaynak klasorun
@@ -61,20 +63,12 @@ cakismalar sayisal son-ek alir, uzerine yazma olmaz.
 import argparse
 import base64
 import collections
-import configparser
+import getpass
 import hashlib
 import os
 import pathlib
 import sys
 import xmlrpc.client
-
-# Build-time baked credentials (see scripts/build_exe.py). Missing in
-# normal runs: ImportError means "not baked", fall back to ini/env.
-try:
-    import _baked_connection as _baked_conn
-    BAKED = dict(_baked_conn.BAKED)
-except ImportError:
-    BAKED = {}
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -99,17 +93,14 @@ def parse_args(argv=None):
                         help="Preview only, do not write (wins over "
                         "--write).")
     parser.add_argument("--url", default="",
-                        help="Odoo base URL (default: baked-in, "
-                        "connection.ini, env MATIAMOBILITY_ODOO_URL, "
-                        "or target preset).")
+                        help="Odoo base URL (default: env "
+                        "MATIAMOBILITY_ODOO_URL or target preset).")
     parser.add_argument("--db", default="",
-                        help="Odoo database (default: baked-in, "
-                        "connection.ini, env MATIAMOBILITY_ODOO_DB, "
-                        "or target preset).")
+                        help="Odoo database (default: env "
+                        "MATIAMOBILITY_ODOO_DB or target preset).")
     parser.add_argument("--user", default="",
-                        help="Odoo username (default: baked-in, "
-                        "connection.ini or env "
-                        "MATIAMOBILITY_ODOO_USERNAME).")
+                        help="Odoo username (default: env "
+                        "MATIAMOBILITY_ODOO_USERNAME, else asked).")
     return parser.parse_args(argv)
 
 
@@ -135,42 +126,22 @@ def default_folder():
     return os.getcwd()
 
 
-def connection_path():
-    """Local connection file: next to the exe, else the workdir.
+def ask(prompt, default=""):
+    """Ask once on the console, offering a default value.
 
-    @return: connection.ini path string.
+    Never raises on missing input: EOF/closed stdin yields None so the
+    caller can fail closed instead of hanging or crashing.
+
+    @param prompt: question text (without default hint).
+    @param default: offered value on empty answer.
+    @return: answer, default on empty, or None when input is unavailable.
     """
-    if getattr(sys, "frozen", False):
-        base_dir = os.path.dirname(os.path.abspath(sys.executable))
-    else:
-        base_dir = os.getcwd()
-    return os.path.join(base_dir, "connection.ini")
-
-
-def load_connection(path):
-    """Saved connection values (url/db/user/password), or {}.
-
-    A missing, sectionless or unreadable file means the caller reports
-    how to copy the template instead of prompting.
-
-    @param path: connection.ini path.
-    @return: dict with any of the four keys present.
-    """
-    data = {}
+    suffix = f" [{default}]" if default else ""
     try:
-        parser = configparser.ConfigParser()
-        if not parser.read(path, encoding="utf-8"):
-            return data
-        if not parser.has_section("odoo"):
-            return data
-        for key in ("url", "db", "user", "password"):
-            if parser.has_option("odoo", key):
-                value = parser.get("odoo", key).strip()
-                if value:
-                    data[key] = value
-    except (OSError, configparser.Error):
-        return {}
-    return data
+        value = input(f"{prompt}{suffix}: ").strip()
+    except (EOFError, OSError):
+        return None
+    return value or default or None
 
 
 def move_to_uploaded(folder, fname):
@@ -208,33 +179,63 @@ def main():
                             "test-matia"),
                "prod": ("https://matia.cloudpepper.site",
                         "matia.cloudpepper.site")}
+    tty = sys.stdin.isatty()
 
-    folder = args.folder or default_folder()
+    if not args.prod and not (args.url and args.db) and tty:
+        while True:
+            ans = ask("Staging mi Prod mu?", "S")
+            if ans is None:
+                print("baglanti eksik: hedef secilmedi.", flush=True)
+                return 2
+            if ans.strip().lower() in ("s", "p"):
+                if ans.strip().lower() == "p":
+                    target = "prod"
+                break
+            print("S ya da P girin.", flush=True)
+
+    folder = args.folder
+    if not folder:
+        if not tty:
+            print("klasor eksik: etkilesimsiz ortamda --folder verin.",
+                  flush=True)
+            return 2
+        default = default_folder()
+        while True:
+            ans = ask("Klasor", default)
+            if ans is None:
+                print("klasor eksik: klasor girilmedi.", flush=True)
+                return 2
+            cand = ans.strip().strip('"').strip("'").strip() or default
+            if os.path.isdir(cand):
+                folder = cand
+                break
+            print(f"klasor yok: {cand}", flush=True)
     if not os.path.isdir(folder):
         print(f"klasor yok: {folder}", flush=True)
         return 2
 
-    conn = load_connection(connection_path())
     if args.prod:
         base = args.url or presets["prod"][0]
         db = args.db or presets["prod"][1]
     else:
-        base = (args.url or BAKED.get("url", "") or conn.get("url", "")
-                or os.environ.get("MATIAMOBILITY_ODOO_URL", "")
+        base = (args.url or os.environ.get("MATIAMOBILITY_ODOO_URL", "")
                 or presets["staging"][0])
-        db = (args.db or BAKED.get("db", "") or conn.get("db", "")
-              or os.environ.get("MATIAMOBILITY_ODOO_DB", "")
+        db = (args.db or os.environ.get("MATIAMOBILITY_ODOO_DB", "")
               or presets["staging"][1])
-    user = (args.user or BAKED.get("user", "") or conn.get("user", "")
+    user = (args.user
             or os.environ.get("MATIAMOBILITY_ODOO_USERNAME", ""))
-    pwd = (BAKED.get("password", "") or conn.get("password", "")
-           or os.environ.get("MATIAMOBILITY_ODOO_PASSWORD", ""))
+    if not user and tty:
+        user = ask("Odoo kullanici")
+    pwd = os.environ.get("MATIAMOBILITY_ODOO_PASSWORD", "")
+    if not pwd and tty:
+        try:
+            pwd = getpass.getpass("Odoo sifre: ")
+        except (EOFError, OSError):
+            pwd = ""
     if not user or not pwd:
-        print("baglanti eksik: user/password bulunamadi "
-              "(ini, env ve CLI bos).", flush=True)
-        print("Cozum: connection.example.ini dosyasini exe'nin yanina "
-              "connection.ini adiyla kopyalayip 4 alani doldurun.",
-              flush=True)
+        print("baglanti eksik: user/password bulunamadi.", flush=True)
+        print("Etkilesimli calistirin ya da --user verin / "
+              "MATIAMOBILITY_ODOO_* env ayarlayin.", flush=True)
         return 2
 
     all_files = sorted(f for f in os.listdir(folder)
