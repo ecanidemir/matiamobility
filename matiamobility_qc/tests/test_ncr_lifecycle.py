@@ -1419,6 +1419,110 @@ class TestVendorReturnReceipt(TransactionCase):
         self.assertEqual(ncr.child_ids.decision, "scrap")
         self.assertEqual(ncr.child_ids.state, "submitted")
 
+    def test_split_wizard_rows_keep_their_batch_when_saved(self):
+        """Rows saved without the hidden source still show product and lot.
+
+        The browser drops the hidden source carrier when it saves the
+        dialog, so the saved rows arrive with an empty source. Without
+        the server-side positional link those rows read back with no
+        product, no lot, and a zero batch quantity.
+        """
+        tracked = self.env["product.product"].create(
+            {
+                "name": "Split Row Tracked",
+                "is_storable": True,
+                "tracking": "lot",
+            }
+        )
+        first_lot = self.env["stock.lot"].create(
+            {"name": "SPLIT-ROW-1", "product_id": tracked.id}
+        )
+        second_lot = self.env["stock.lot"].create(
+            {"name": "SPLIT-ROW-2", "product_id": tracked.id}
+        )
+        stock = self.warehouse.lot_stock_id
+        for lot, lot_qty in ((first_lot, 5.0), (second_lot, 3.0)):
+            self.env["stock.quant"]._update_available_quantity(
+                tracked, stock, lot_qty, lot_id=lot
+            )
+        ncr = self._submitted_ncr(
+            tracked,
+            qty=8.0,
+            risk_assessment="Low risk left.",
+            line_ids=[
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": tracked.id,
+                        "product_uom_qty": 5.0,
+                        "uom_id": tracked.uom_id.id,
+                        "lot_id": first_lot.id,
+                        "origin_location_id": stock.id,
+                    },
+                ),
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": tracked.id,
+                        "product_uom_qty": 3.0,
+                        "uom_id": tracked.uom_id.id,
+                        "lot_id": second_lot.id,
+                        "origin_location_id": stock.id,
+                    },
+                ),
+            ],
+        )
+        # Browser save: the hidden source carrier never round-trips.
+        wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "line_ids": [
+                        (0, 0, {"qty_scrap": 5.0}),
+                        (0, 0, {"qty_scrap": 3.0}),
+                    ],
+                }
+            )
+        )
+        self.assertEqual(
+            wizard.line_ids.mapped("source_line_id.id"), ncr.line_ids.ids
+        )
+        self.assertEqual(
+            wizard.line_ids.mapped("product_id.id"), ncr.line_ids.product_id.ids
+        )
+        self.assertEqual(
+            wizard.line_ids.mapped("lot_id.id"), [first_lot.id, second_lot.id]
+        )
+        self.assertEqual(wizard.line_ids.mapped("line_qty"), [5.0, 3.0])
+
+    def test_split_wizard_blocked_confirm_keeps_row_identity(self):
+        """A short distribution blocks the split but keeps every row."""
+
+        ncr = self._submitted_ncr(
+            self.component, qty=2.0, risk_assessment="Low risk left."
+        )
+        wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "line_ids": [(0, 0, {"qty_scrap": 1.0})],
+                }
+            )
+        )
+        with self.assertRaisesRegex(UserError, "adds up"):
+            wizard.action_confirm_split()
+        row = wizard.line_ids
+        self.assertEqual(row.source_line_id, ncr.line_ids)
+        self.assertEqual(row.product_id, self.component)
+        self.assertEqual(row.line_qty, 2.0)
+        self.assertEqual(row.qty_scrap, 1.0)
+
     def test_legacy_out_uses_transfer_path(self):
         """A grandfathered OUT transfer still closes through its transfer."""
         ncr = self._submitted_ncr(self.component)

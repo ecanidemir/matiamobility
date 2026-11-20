@@ -16,13 +16,16 @@
                 <field name="line_ids">
                     <list string="Batches by Decision" editable="bottom" create="0" delete="0">
                         <!-- source_line_id stays in the arch (column
-                              hidden): a fixed carrier so the link survives
-                              the client round-trip (column_invisible is the
-                              Odoo 19 list pattern; plain invisible leaves
-                              the column visible). The confirm still
-                              attributes rows by their fixed 1:1 order
-                              and rejects an explicitly foreign source, so the
-                              split works whatever the client sent. -->
+                              hidden): the row shows product, lot, unit and
+                              batch quantity through it, and the saved row
+                              is linked to its parent batch server-side
+                              (see wizards/ncr_split_wizard.py create /
+                              write), because the browser does not send
+                              the hidden carrier back on save. The confirm
+                              still attributes rows by their fixed 1:1
+                              order and rejects an explicitly foreign
+                              source, so the split works whatever the
+                              client sent. -->
                         <field name="source_line_id" column_invisible="1"/>
                         <field name="product_id" readonly="1"/>
                         <field name="lot_id" readonly="1"/>

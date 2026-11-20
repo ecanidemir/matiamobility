@@ -182,9 +182,11 @@ class NcrSplitWizard(models.TransientModel):
 
     Rows are fixed 1:1 with the parent batches (see default_get);
     the view forbids adding or removing rows, so the user never
-    picks a source. The server attributes rows by that fixed order
-    and still rejects an explicitly foreign source (RPC bypass
-    stays closed).
+    picks a source. The browser does not send the hidden source
+    carrier back when it saves a new row, so create/write link every
+    empty row to its parent batch in that fixed order; the server
+    also attributes rows positionally at confirm and still rejects an
+    explicitly foreign source (RPC bypass stays closed).
     """
 
     _name = "matiamobility.ncr.split.wizard"
@@ -241,6 +243,11 @@ class NcrSplitWizard(models.TransientModel):
     def default_get(self, fields_list):
         """Prefill one zeroed row per parent batch.
 
+        ``fields_list`` is deliberately ignored: the rows are the whole
+        point of the dialog. The ORM only calls this for fields missing
+        from the incoming values, and the values win in that merge, so a
+        client save never has its own rows overwritten.
+
         :param fields_list: fields to compute defaults for.
         :return: defaults dict.
         """
@@ -258,6 +265,59 @@ class NcrSplitWizard(models.TransientModel):
             if parent.vendor_id:
                 defaults["vendor_id"] = parent.vendor_id.id
         return defaults
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Create the wizard and pin every row to its parent batch.
+
+        The browser keeps the hidden source carrier out of the save it
+        sends for a new row, so a saved row arrives without its source
+        and reads back with no product, no lot, and a zero batch
+        quantity. Rows mirror the parent batches 1:1, so the source is
+        linked positionally right after creation; the confirm keeps its
+        own positional attribution and its foreign-source rejection.
+
+        :param vals_list: create values (one dict per wizard).
+        :return: created wizard recordset.
+        """
+        wizards = super().create(vals_list)
+        wizards._link_row_sources()
+        return wizards
+
+    def write(self, vals):
+        """Re-link empty row sources after a row write.
+
+        A later save may send new rows again (or clear a source over
+        RPC); linking here keeps the row identity of the saved data
+        instead of only in the dialog.
+
+        :param vals: write values.
+        :return: True on success.
+        """
+        result = super().write(vals)
+        if "line_ids" in vals:
+            self._link_row_sources()
+        return result
+
+    def _link_row_sources(self):
+        """Link every empty row source to the parent batch in its position.
+
+        Only an empty source is filled; an explicit source is left as
+        sent so the confirm guard can still reject a foreign batch. A
+        row count mismatch is left alone for the same guard to report.
+
+        :return: None (writes the row sources).
+        """
+        for wizard in self:
+            rows = wizard.line_ids
+            if not rows or all(row.source_line_id for row in rows):
+                continue
+            parent_lines = wizard.ncr_id.line_ids
+            if not parent_lines or len(rows) != len(parent_lines):
+                continue
+            for row, source in zip(rows, parent_lines):
+                if not row.source_line_id:
+                    row.source_line_id = source.id
 
     def _split_quantities(self, wizard_line):
         """Return the four decision quantities of a wizard row.
