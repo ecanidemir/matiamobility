@@ -1447,7 +1447,6 @@ class TestVendorReturnReceipt(TransactionCase):
             )
         ncr = self._submitted_ncr(
             tracked,
-            risk_assessment="Low risk left.",
             line_ids=[
                 (
                     0,
@@ -1473,6 +1472,7 @@ class TestVendorReturnReceipt(TransactionCase):
                 ),
             ],
         )
+        ncr.write({"risk_assessment": "Low risk left."})
         # Browser save: the hidden source carrier never round-trips.
         wizard = (
             self.env["matiamobility.ncr.split.wizard"]
@@ -1521,12 +1521,9 @@ class TestVendorReturnReceipt(TransactionCase):
     def test_split_wizard_rejects_a_foreign_source(self):
         """A row pointing at another NCR's batch is still rejected."""
 
-        ncr = self._submitted_ncr(
-            self.component, qty=2.0, risk_assessment="Low risk left."
-        )
-        other = self._submitted_ncr(
-            self.component, qty=2.0, risk_assessment="Low risk left."
-        )
+        ncr = self._submitted_ncr(self.component, qty=2.0)
+        ncr.write({"risk_assessment": "Low risk left."})
+        other = self._submitted_ncr(self.component, qty=2.0)
         wizard = (
             self.env["matiamobility.ncr.split.wizard"]
             .with_context(default_ncr_id=ncr.id)
@@ -1552,9 +1549,8 @@ class TestVendorReturnReceipt(TransactionCase):
     def test_split_wizard_blocked_confirm_keeps_row_identity(self):
         """A short distribution blocks the split but keeps every row."""
 
-        ncr = self._submitted_ncr(
-            self.component, qty=2.0, risk_assessment="Low risk left."
-        )
+        ncr = self._submitted_ncr(self.component, qty=2.0)
+        ncr.write({"risk_assessment": "Low risk left."})
         wizard = (
             self.env["matiamobility.ncr.split.wizard"]
             .with_context(default_ncr_id=ncr.id)
