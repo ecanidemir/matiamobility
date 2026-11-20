@@ -1072,8 +1072,8 @@ class TestVendorReturnReceipt(TransactionCase):
         receipt = self._done_incoming_receipt(self.component)
         ncr.write({"receipt_picking_id": receipt.id})
         self.assertEqual(ncr._effective_return_receipt().id, receipt.id)
-        self.assertTrue(ncr._use_receipt_return())
         self._decide_vendor_return(ncr, receipt=receipt)
+        self.assertTrue(ncr._use_receipt_return())
         ncr.action_decide()
         self.assertEqual(ncr.state, "decided")
         self.assertFalse(ncr.segregated)
@@ -1229,11 +1229,12 @@ class TestVendorReturnReceipt(TransactionCase):
         """A receipt from another company cannot run the vendor return."""
         ncr = self._submitted_ncr(self.component)
         receipt = self._done_incoming_receipt(self.component)
+        ncr.write({"receipt_picking_id": receipt.id})
+        self.assertEqual(ncr._effective_return_receipt().id, receipt.id)
         other = self.env["res.company"].create({"name": "Other Vendor Co"})
         self.env.user.write({"company_ids": [(4, other.id)]})
         receipt.write({"company_id": other.id})
         self._decide_vendor_return(ncr, receipt=receipt)
-        self.assertEqual(ncr._effective_return_receipt().id, receipt.id)
         with self.assertRaisesRegex(UserError, "another company"):
             ncr.action_decide()
 
