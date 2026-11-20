@@ -5,12 +5,15 @@
 - Beklenti: kaynak transfer onayli giris fisi ise ayni kayit kullanilsin, ikinci kez sorulmasin.
 
 ## Kok neden (kod-kanitli)
-- `models/ncr.py::_effective_return_receipt()`: `picking_id` done+incoming ise onu doner, yoksa `receipt_picking_id` doner. Gate `_check_vendor_return_eligible()` da ayni kurali uygular (kaynak yeterliyse wizard degeri yok sayilir).
+- `models/ncr.py::_effective_return_receipt()`: `picking_id` done+incoming ise onu doner, yoksa `receipt_picking_id` doner.
+- Gate `_check_vendor_return_eligible()` bos `receipt_picking_id` vals'ini direkt fail veriyordu (kaynak yeterli olsa bile); CI'daki yeni test bunu yakaladi.
 - `wizards/ncr_decide_wizard.py::default_get` + `wizards/ncr_redecide_wizard.py::default_get` yalniz `parent.receipt_picking_id` kopyaliyor; kaynak done-incoming olsa bile wizard bos aciliyor.
-- Sonuc: kayit dogru (gate gecer), gorunum yanlis (bos alan tekrar sorar).
+- Sonuc: kayit da patliyordu (bos submit fail), gorunum de yanlisti (bos alan tekrar sorar).
 
-## Duzeltme (SADECE 3 dosya + manifest + test)
-1. `wizards/ncr_decide_wizard.py`
+## Duzeltme (SADECE 4 dosya + manifest + test)
+1. `models/ncr.py::_check_vendor_return_eligible`
+   - `vals` bos receipt tasiyorsa kaynak done-incoming ise kaynak sayilir (once bos deger direkt fail veriyordu).
+2. `wizards/ncr_decide_wizard.py`
    - `default_get`: `receipt_picking_id = parent._effective_return_receipt().id or False`
    - `_decide_vals`: wizard degeri `ncr.picking_id` ile ayniysa `False` yaz (kaynak sayar, DB'de cift bag olusmaz; kapida ayni sonuc).
    - Docstring'e "kaynak sayar" notu.

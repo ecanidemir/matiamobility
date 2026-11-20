@@ -809,19 +809,15 @@ class TestNcrManagerOnlyGates(TransactionCase):
             lambda j: j.state in ("open", "in_progress")
         )[:1]
         self.assertTrue(job, "A repair job must be open.")
-        job.write(
-            {
-                "operator_id": self.env.user.id,
-                "labor_hours": 30.0,
-                "work_note": "Fixed.",
-            }
-        )
+        job.write({"operator_id": self.env.user.id})
         if job.state == "open":
             job.action_start()
         wizard = (
             self.env["matiamobility.ncr.rework.finish.wizard"].create(
                 {
                     "job_id": job.id,
+                    "labor_hours": 30.0,
+                    "work_note": "Fixed.",
                     "verify_note": "Criterion met, measured OK.",
                     "verify_verdict": verdict,
                 }
@@ -875,6 +871,40 @@ class TestNcrManagerOnlyGates(TransactionCase):
         self.assertEqual(ncr.rework_verdict, "conditional")
         self.assertEqual(ncr.concession_approved_by, self.env.user)
         self.assertEqual(ncr.x_next_step, "ready_close")
+
+    def test_finish_wizard_requires_labor_and_work(self):
+        """The finish wizard owns labor time and the work result."""
+        ncr = self._decided_stockfree_rework()
+        job = ncr.rework_job_ids.filtered(
+            lambda j: j.state in ("open", "in_progress")
+        )[:1]
+        self.assertTrue(job, "A repair job must be open.")
+        job.write({"operator_id": self.env.user.id})
+        if job.state == "open":
+            job.action_start()
+        base = {
+            "job_id": job.id,
+            "labor_hours": 30.0,
+            "work_note": "Fixed.",
+            "verify_note": "Criterion met, measured OK.",
+            "verify_verdict": "pass",
+        }
+        nospace = dict(base, labor_hours=0.0)
+        with self.assertRaisesRegex(UserError, "Labor Duration"):
+            self.env[
+                "matiamobility.ncr.rework.finish.wizard"
+            ].create(nospace).action_confirm_finish()
+        nowork = dict(base, work_note="   ")
+        with self.assertRaisesRegex(UserError, "Work Performed"):
+            self.env[
+                "matiamobility.ncr.rework.finish.wizard"
+            ].create(nowork).action_confirm_finish()
+        self.env[
+            "matiamobility.ncr.rework.finish.wizard"
+        ].create(base).action_confirm_finish()
+        self.assertEqual(job.state, "done")
+        self.assertEqual(job.labor_hours, 30.0)
+        self.assertEqual(job.work_note, "Fixed.")
 
 
 @tagged("standard", "at_install")
@@ -1779,18 +1809,14 @@ class TestVendorReturnReceipt(TransactionCase):
             lambda j: j.state in ("open", "in_progress")
         )[:1]
         self.assertTrue(job, "A repair job must be open.")
-        job.write(
-            {
-                "operator_id": self.env.user.id,
-                "labor_hours": 30.0,
-                "work_note": "Fixed.",
-            }
-        )
+        job.write({"operator_id": self.env.user.id})
         if job.state == "open":
             job.action_start()
         self.env["matiamobility.ncr.rework.finish.wizard"].create(
             {
                 "job_id": job.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
                 "verify_note": "Criterion met, measured OK.",
                 "verify_verdict": "pass",
             }
