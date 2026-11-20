@@ -745,6 +745,10 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 "work_note": "Fixed.",
             }
         )
+        # Jobs move open -> in_progress -> done; finishing straight
+        # from open is rejected by the write gate.
+        job.action_start()
+        self.assertEqual(job.state, "in_progress")
         job.action_finish()
         self.assertEqual(job.state, "done")
         # Same inputs as the reporter case, only the verifier differs:
