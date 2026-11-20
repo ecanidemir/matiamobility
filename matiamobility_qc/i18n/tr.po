@@ -5837,3 +5837,20 @@ msgstr "Risk ve Düzeltici Faaliyet"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
 msgid "Delivered Product & Notifications"
 msgstr "Teslim Edilmiş Ürün ve Bildirimler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_close_checklist
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Close Checklist"
+msgstr "Kapanış Kontrol Listesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_close_checklist
+msgid "Why this NCR can or cannot close: one row per close requirement. A missing row repeats the closing check's own message; when every row is done the NCR is ready to close. View aid only; never stored."
+msgstr "Bu NCR'nin neden kapanıp kapanamayacağı: her kapanış gereksinimi için bir satır. Eksik satır kapanış kontrolünün kendi mesajını tekrarlar; tüm satırlar tamam olduğunda NCR kapanmaya hazırdır. Yalnızca görünüm yardımcısıdır; saklanmaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "No stock moves required (stock-free)."
+msgstr "Stok hareketi gerekmez (stoksuz takip)."
