@@ -38,6 +38,14 @@ class ProductTemplate(models.Model):
         "to this product. The button opens that file directly.",
     )
 
+    has_product_pdf_history = fields.Boolean(
+        string="Has Product PDF History",
+        compute="_compute_has_product_pdf_history",
+        store=False,
+        help="Whether an older PDF version of this product is kept in "
+        "the read-only history.",
+    )
+
     name = fields.Char(translate=False)
     description_purchase = fields.Text(translate=False)
     description_pickingin = fields.Text(translate=False)
@@ -125,6 +133,39 @@ class ProductTemplate(models.Model):
                 is not None
             )
 
+    def _compute_has_product_pdf_history(self):
+        """Flag templates keeping an archived PDF version.
+
+        True when at least one inactive (archived) PDF document is
+        linked to this template. Like ``has_product_pdf`` this flag is
+        non-stored, so no database column exists and no manifest bump
+        is needed for it.
+
+        @return: None (values are set on the records).
+        """
+        for template in self:
+            template.has_product_pdf_history = bool(
+                self.env["product.document"].search_count(
+                    template._product_pdf_history_domain()
+                )
+            )
+
+    def _product_pdf_history_domain(self):
+        """Domain matching archived PDF versions of this template.
+
+        Inactive rows only; the current (active) PDF is never history.
+
+        @return: Odoo domain list on ``product.document``.
+        """
+        self.ensure_one()
+        return [
+            ("res_model", "=", "product.template"),
+            ("res_id", "=", self.id),
+            ("type", "=", "binary"),
+            ("mimetype", "=", "application/pdf"),
+            ("active", "=", False),
+        ]
+
     def _pick_product_pdf(self, documents):
         """Pick the convention-named PDF from this template's documents.
 
@@ -180,3 +221,44 @@ class ProductTemplate(models.Model):
             "domain": self._product_pdf_domain(),
             "target": "current",
         }
+
+    def action_open_product_pdf_history(self):
+        """Open archived PDF versions of this product, oldest first.
+
+        Rows are read-only (the history list hides Create/Delete and
+        the history form is fully read-only; the server also refuses
+        writes on archived rows). The current PDF keeps opening
+        through ``action_open_product_pdf``; this action never shows
+        it. Versions need no stored counter: record-id order makes
+        the earliest row v1 and the last archived row the previous
+        version.
+
+        @return: ``ir.actions.act_window`` dict.
+        """
+        self.ensure_one()
+        list_view = self.env.ref(
+            "matiamobility_inventory.view_product_document_list_pdf_history",
+            raise_if_not_found=False,
+        )
+        form_view = self.env.ref(
+            "matiamobility_inventory.view_product_document_form_pdf_history",
+            raise_if_not_found=False,
+        )
+        action = {
+            "type": "ir.actions.act_window",
+            "name": _("PDF History"),
+            "res_model": "product.document",
+            "domain": self._product_pdf_history_domain(),
+            "context": {"active_test": False},
+            "target": "current",
+        }
+        views = []
+        if list_view:
+            views.append((list_view.id, "list"))
+        if form_view:
+            views.append((form_view.id, "form"))
+        if views:
+            action["views"] = views
+        else:
+            action["view_mode"] = "list,form"
+        return action

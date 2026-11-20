@@ -11,11 +11,25 @@ are skipped and reported (no write).
 Skip-if-identical: when the template already holds a PDF with the same
 byte size and SHA1 checksum, no new document is created.
 
+Changed content on re-import creates a new version: the new document is
+created with the same name and the previous active row is archived by the
+server (``product.document`` override), so the old version stays readable
+in the PDF history. The resume log stores ``STEM -> doc-id sha1`` lines;
+a stem is skipped only when the current file checksum was already
+imported, so edited files are re-imported as new versions.
+
 Files over MAX_PDF_MB are skipped (asiri-buyuk) without reading them
 into memory. Non-.pdf files are counted (uzanti-disi), never read.
 
+NOTE (TOCTOU, documented-only): the size pre-check and the file read are
+two separate steps; a file growing in between is read fully anyway. The
+ceiling is a memory guard for datasheet/manual PDFs, not a security
+boundary, so no locking is added.
+
 Kullanim: py -3 scripts/import_product_pdfs.py --folder <dir> [--prod] [--write]
-Log: scratch/import_product_pdfs_<target>.log (resume: STEM -> doc id)
+Log: scratch/import_product_pdfs_<target>.log (resume: STEM -> doc-id sha1)
+Yetki: import kullanicisi Ayarlar yoneticisi (base.group_system) olmali;
+sistem yonetici-olmayan yuklemeyi reddeder (hata fail sayilir).
 """
 
 import argparse
@@ -106,6 +120,9 @@ def main():
             continue
         path = os.path.join(folder, fname)
         try:
+            # TOCTOU note (documented-only): a file growing between this
+            # check and the read below is still read fully; the ceiling
+            # is a memory guard, not a security boundary.
             if os.path.getsize(path) > MAX_PDF_BYTES:
                 skip["asiri-buyuk"] += 1
                 continue
@@ -187,6 +204,7 @@ def main():
 
     # ---------- identical blob skip (checksum + file_size) ----------
     have = collections.defaultdict(list)
+    have_names = collections.defaultdict(set)
     for k in range(0, len(tids), 500):
         for r in m19.execute_kw(
                 db, i19, pwd, "product.document", "search_read",
@@ -194,10 +212,16 @@ def main():
                   ["res_id", "in", tids[k:k + 500]],
                   ["type", "=", "binary"],
                   ["mimetype", "=", "application/pdf"]]],
-                {"fields": ["res_id", "checksum", "file_size"], "limit": 1000,
+                {"fields": ["res_id", "name", "checksum", "file_size",
+                           "active"], "limit": 1000,
                  "context": {"active_test": False}}):
+            if not r.get("active", True):
+                continue
             have[r["res_id"]].append((r.get("checksum"), r.get("file_size")))
+            if r.get("name"):
+                have_names[r["res_id"]].add(r["name"])
     payloads = []
+    new_version = 0
     for it in matched:
         if any(c == it["sha1"] and s == it["size"]
                for c, s in have.get(it["template_id"], [])):
@@ -208,35 +232,47 @@ def main():
                 "res_id": it["template_id"],
                 "type": "binary",
                 "datas": base64.b64encode(it["raw"]).decode("ascii")}
-        payloads.append((it["stem"], vals))
-    print(f"payload={len(payloads)} atlanan={dict(skip)}", flush=True)
+        if vals["name"] in have_names.get(it["template_id"], set()):
+            new_version += 1
+        payloads.append((it["stem"], vals, it["sha1"]))
+    print(f"payload={len(payloads)} yeni-surum={new_version} "
+          f"atlanan={dict(skip)}", flush=True)
 
     if not write:
         print("DRY-RUN: yazma yapilmadi.", flush=True)
-        for stem, vals in payloads[:10]:
+        for stem, vals, _sha in payloads[:10]:
             print(f"  yazilacak: {stem} -> sablon {vals['res_id']} "
                   f"({vals['name']})", flush=True)
         return 0
 
-    done = set()
-    log_path = str(ROOT / "scratch" / f"import_product_pdfs_{target}.log")
+    done_legacy = set()
+    done_shas = collections.defaultdict(set)
+    log_path = ROOT / "scratch" / f"import_product_pdfs_{target}.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         with open(log_path, encoding="utf-8") as f:
             for line in f:
-                done.add(line.strip().split(" -> ")[0])
+                parts = line.strip().split()
+                if len(parts) >= 3 and parts[1] == "->":
+                    if len(parts) >= 4:
+                        done_shas[parts[0]].add(parts[3])
+                    else:
+                        done_legacy.add(parts[0])
     except FileNotFoundError:
         pass
-    todo = [(k, v) for k, v in payloads if k not in done]
-    print(f"resume: {len(done)} yazilmis, {len(todo)} kaldi", flush=True)
+    todo = [(k, v, s) for k, v, s in payloads
+            if k not in done_legacy and s not in done_shas.get(k, set())]
+    print(f"resume: {len(done_legacy) + len(done_shas)} yazilmis, "
+          f"{len(todo)} kaldi", flush=True)
     log = open(log_path, "a", encoding="utf-8")
     ok, fail = 0, []
-    for n, (key, vals) in enumerate(todo, 1):
+    for n, (key, vals, sha) in enumerate(todo, 1):
         try:
             nid = m19.execute_kw(db, i19, pwd, "product.document",
                                  "create", [vals])
             if isinstance(nid, list):
                 nid = nid[0]
-            log.write(f"{key} -> {nid}\n")
+            log.write(f"{key} -> {nid} {sha}\n")
             log.flush()
             ok += 1
         except Exception as e:
@@ -248,7 +284,7 @@ def main():
     print(f"YAZMA: ok={ok} fail={len(fail)}", flush=True)
     for t, e in fail[:10]:
         print(f"  FAIL {t}: {e}", flush=True)
-    return 0
+    return 1 if fail else 0
 
 
 if __name__ == "__main__":

@@ -584,3 +584,31 @@ msgstr "Bu ürüne <İç Referans>.pdf belgesinin ekli olup olmadığını göst
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_product_template_form_product_pdf
 msgid "Product PDF"
 msgstr "Ürün PDF"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_product_template__has_product_pdf_history
+msgid "Has Product PDF History"
+msgstr "Ürün PDF Geçmişi Var"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_product_template__has_product_pdf_history
+msgid "Whether an older PDF version of this product is kept in the read-only history."
+msgstr "Bu ürünün eski bir PDF sürümünün salt okunur geçmişte saklanıp saklanmadığını gösterir."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/product_document.py:0
+msgid "Archived PDF versions are read-only; they cannot be changed, deleted or restored. Upload a new file to create the next version."
+msgstr "Arşivlenen PDF sürümleri salt okunur; değiştirilemez, silinemez veya geri yüklenemez. Sonraki sürümü oluşturmak için yeni bir dosya yükleyin."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_product_template_form_product_pdf
+#: code:addons/matiamobility_inventory/models/product_template.py:0
+msgid "PDF History"
+msgstr "PDF Geçmişi"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/product_document.py:0
+msgid "Only Settings administrators can upload, change or delete product PDFs."
+msgstr "Ürün PDF'lerini yalnızca Ayarlar yöneticileri yükleyebilir, değiştirebilir veya silebilir."
