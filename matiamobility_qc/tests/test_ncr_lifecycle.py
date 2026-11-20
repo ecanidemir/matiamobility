@@ -1223,6 +1223,24 @@ class TestVendorReturnReceipt(TransactionCase):
         with self.assertRaisesRegex(UserError, "only for components"):
             wizard.action_confirm_split()
 
+    def test_decide_split_returns_to_form_without_auto_popup(self):
+        """Submitting a split decision records it without auto-opening."""
+
+        ncr = self._submitted_ncr(self.component, qty=2.0)
+        ncr.write({"risk_assessment": "Split across decisions."})
+        wizard = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id, "decision": "split"})
+        )
+        action = wizard.action_submit_decision()
+        self.assertEqual(ncr.decision, "split")
+        self.assertEqual(ncr.state, "submitted")
+        self.assertFalse(ncr.child_ids)
+        self.assertEqual(action.get("res_model"), "matiamobility.ncr")
+        self.assertEqual(action.get("res_id"), ncr.id)
+        self.assertTrue(ncr.x_splittable)
+
     def test_legacy_out_uses_transfer_path(self):
         """A grandfathered OUT transfer still closes through its transfer."""
         ncr = self._submitted_ncr(self.component)

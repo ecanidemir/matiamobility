@@ -17,8 +17,10 @@ Two exits, no parallel logic:
   writing anything, so a blocked Submit persists nothing) and, when
   complete, performs the decided transition through the existing path
   (``action_decide`` mechanics: state/decider/date plus
-  ``_prepare_decision_moves``). Split redirects to the existing split
-  wizard instead of duplicating it.
+  ``_prepare_decision_moves``). Split only records ``decision='split'``
+  on the still-submitted NCR and returns to its form: the actual split
+  waits for the header "Split by Decision" button instead of popping
+  the split wizard open.
 
 Covers all five decision types with conditional inputs: Accept Under
 Concession (justification trio), Scrap, Vendor Return (return type plus
@@ -282,18 +284,27 @@ class NcrDecideWizard(models.TransientModel):
         gate (``_check_state_requirements`` for ``decided`` runs before
         anything is written, so a blocked Submit persists nothing).
         When complete, the decided transition runs through
-        ``action_decide`` (state/decider/date plus decision documents),
-        never a parallel implementation. A Split decision redirects to
-        the existing split wizard after saving.
+        ``action_decide`` (state/decider/date plus decision documents).
+        A Split pick only records ``decision='split'`` on the
+        still-submitted NCR and returns to its form; the split itself
+        waits for the header "Split by Decision" button (no auto-popup),
+        and the split wizard validates everything at confirm time.
 
-        :return: action opening the decided NCR (or the split wizard).
+        :return: action opening the decided NCR (or the submitted NCR
+            for a split pick).
         """
         self.ensure_one()
         ncr = self.ncr_id
         vals = self._decide_vals()
         if vals.get("decision") == "split":
             ncr.write(vals)
-            return ncr.action_open_split()
+            return {
+                "type": "ir.actions.act_window",
+                "name": ncr.name,
+                "res_model": "matiamobility.ncr",
+                "res_id": ncr.id,
+                "view_mode": "form",
+            }
         ncr._check_state_requirements("decided", vals)
         ncr.write(vals)
         ncr.action_decide()
