@@ -37,6 +37,11 @@ validation stops with ``ValidationError``.
         "data/putaway_check.xml",
         "data/putaway_missing.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "matiamobility_inventory/static/src/js/**/*",
+        ],
+    },
     "installable": True,
     "application": False,
     "auto_install": False,

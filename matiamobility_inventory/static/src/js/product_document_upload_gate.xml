@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates>
+    <!-- Gate the product Documents kanban Upload button to Settings admins.
+         Single-node replace carrying core's exact props plus `t-if` (kept in
+         sync by inspection against core file
+         product_document_kanban_controller.xml). The flag comes from the
+         patched kanban controller (fail-closed `false` until the group
+         check lands). -->
+    <t
+        t-name="matiamobility_inventory.ProductDocumentKanbanUploadGate"
+        t-inherit="product.ProductDocumentKanbanView.Buttons"
+        t-inherit-mode="extension"
+    >
+        <xpath expr="//UploadButton" position="replace">
+            <UploadButton
+                t-if="canUploadProductPdf"
+                formData="formData"
+                allowedMIMETypes="allowedMIMETypes"
+                load.bind="() => this.model.root.load()"
+                uploadRoute="uploadRoute"
+            />
+        </xpath>
+    </t>
+</templates>
