@@ -304,9 +304,10 @@ class NcrReworkConsumeWizard(models.TransientModel):
                     "Consumed parts can only be added to an open job."
                 )
             )
-        if not self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ) and job.operator_id != self.env.user:
+        if (
+            not self.env.user._is_ncr_manager_or_admin()
+            and job.operator_id != self.env.user
+        ):
             raise UserError(
                 _(
                     "Only the technician or a manager can change lines "

@@ -17,8 +17,6 @@ from odoo import _, models
 from odoo.exceptions import UserError
 from odoo.tools import float_is_zero
 
-_MANAGER_GROUP_XMLID = "matiamobility_qc.group_ncr_manager"
-
 
 def _decide_unit(checks, bridged_check_ids):
     """Decide one planned unit (product, or product/lot) from its checks.
@@ -309,13 +307,13 @@ class StockPickingQcGate(models.Model):
         :raises UserError: when a non-manager validates with blockers.
         :return: None.
         """
-        manager = self.env.user.has_group(_MANAGER_GROUP_XMLID)
+        manager_or_admin = self.env.user._is_ncr_manager_or_admin()
         bypassed = []
         for picking in self:
             blockers = picking._qc_gate_blockers()
             if not blockers:
                 continue
-            if manager:
+            if manager_or_admin:
                 bypassed.append((picking, blockers))
                 continue
             raise UserError(
@@ -491,12 +489,12 @@ class MrpProductionQcGate(models.Model):
         :raises UserError: when a non-manager closes with blockers.
         :return: None.
         """
-        manager = self.env.user.has_group(_MANAGER_GROUP_XMLID)
+        manager_or_admin = self.env.user._is_ncr_manager_or_admin()
         for order in self:
             blockers = order._qc_gate_blockers()
             if not blockers:
                 continue
-            if manager:
+            if manager_or_admin:
                 if notify_bypass:
                     order.message_post(
                         body=_(

@@ -93,6 +93,19 @@ class ResUsersQc(models.Model):
                 )
             )
 
+    def _is_ncr_manager_or_admin(self):
+        """Whether this user may act as an NCR Manager.
+
+        System administrators (``base.group_system``) carry every NCR
+        step for development/test ease. The decider/verifier and
+        approver/decider independence cross-checks stay untouched.
+
+        :return: True for NCR Managers and system administrators.
+        """
+        return self.has_group(_MANAGER_XMLID) or self.has_group(
+            _SYSADMIN_XMLID
+        )
+
     def action_grant_ncr_reporter(self):
         """Grant the reporter right (manager or administrator, sudo).
 

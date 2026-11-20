@@ -941,18 +941,17 @@ class Ncr(models.Model):
 
     @api.depends_context("uid")
     def _compute_x_is_ncr_manager(self):
-        """Flag whether the current user is an NCR Manager.
+        """Flag whether the current user may act as an NCR Manager.
 
         The form shows locked phases read-only to reporters while managers
-        keep editing the active phase; server guards stay authoritative.
+        (and system administrators) keep editing the active phase; server
+        guards stay authoritative.
 
         :return: None (writes computed fields).
         """
-        is_manager = self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        )
+        is_manager_or_admin = self.env.user._is_ncr_manager_or_admin()
         for rec in self:
-            rec.x_is_ncr_manager = is_manager
+            rec.x_is_ncr_manager = is_manager_or_admin
 
     @api.depends("line_ids.product_uom_qty")
     def _compute_x_splittable(self):
@@ -1909,9 +1908,7 @@ class Ncr(models.Model):
                     not split_parent.exists()
                     or split_parent.state != "submitted"
                     or split_parent.parent_id
-                    or not self.env.user.has_group(
-                        "matiamobility_qc.group_ncr_manager"
-                    )
+                    or not self.env.user._is_ncr_manager_or_admin()
                 ):
                     split_child = False
             if vals.get("track_stock") is False and not (
@@ -2223,10 +2220,11 @@ class Ncr(models.Model):
     )
 
     def _is_redecide_write(self, vals):
-        """Whether this write is the manager's re-decision on rework.
+        """Whether this write is the re-decision on rework.
 
         Narrow carve-out for the re-decision flow only: decided state,
-        current decision repair, manager caller, explicit re-decision
+        current decision repair, manager-or-admin caller, explicit
+        re-decision
         context, and nothing outside the re-decision field set. Content
         itself is verified by :meth:`_check_redecide_requirements` in
         :meth:`write`, so a forged context cannot smuggle other fields
@@ -2240,9 +2238,7 @@ class Ncr(models.Model):
             and "decision" in vals
             and self.state == "decided"
             and self.decision == "rework"
-            and self.env.user.has_group(
-                "matiamobility_qc.group_ncr_manager"
-            )
+            and self.env.user._is_ncr_manager_or_admin()
             and set(vals) <= self._REDECIDE_WRITABLE
         )
 
@@ -2322,9 +2318,7 @@ class Ncr(models.Model):
             if (
                 self.env.context.get("ncr_split")
                 and target == "decided"
-                and self.env.user.has_group(
-                    "matiamobility_qc.group_ncr_manager"
-                )
+                and self.env.user._is_ncr_manager_or_admin()
             ):
                 # The split wizard heals a vendorless parent in the same
                 # transaction (vendor asked in the wizard, saved with the
@@ -2340,9 +2334,7 @@ class Ncr(models.Model):
                 not phase1_changed
                 or (
                     target is None
-                    and self.env.user.has_group(
-                        "matiamobility_qc.group_ncr_manager"
-                    )
+                    and self.env.user._is_ncr_manager_or_admin()
                 )
             ):
                 # Narrow manager correction: a reporter may submit with the
@@ -2546,14 +2538,10 @@ class Ncr(models.Model):
         if "concession_approved_by" in vals:
             if not (
                 self.env.context.get("ncr_concession_approve")
-                and self.env.user.has_group(
-                    "matiamobility_qc.group_ncr_manager"
-                )
+                and self.env.user._is_ncr_manager_or_admin()
             ) and not (
                 self.env.context.get("ncr_redecide")
-                and self.env.user.has_group(
-                    "matiamobility_qc.group_ncr_manager"
-                )
+                and self.env.user._is_ncr_manager_or_admin()
                 and not vals["concession_approved_by"]
             ):
                 raise UserError(
@@ -2574,9 +2562,7 @@ class Ncr(models.Model):
         if "return_picking_id" in vals:
             if not (
                 self.env.context.get("ncr_execution")
-                and self.env.user.has_group(
-                    "matiamobility_qc.group_ncr_manager"
-                )
+                and self.env.user._is_ncr_manager_or_admin()
             ):
                 raise UserError(
                     _(
@@ -2587,9 +2573,7 @@ class Ncr(models.Model):
         if "rework_round" in vals:
             if not (
                 self.env.context.get("ncr_rework_round")
-                and self.env.user.has_group(
-                    "matiamobility_qc.group_ncr_manager"
-                )
+                and self.env.user._is_ncr_manager_or_admin()
             ):
                 raise UserError(
                     _(
@@ -2639,9 +2623,7 @@ class Ncr(models.Model):
                         rec.state == "draft"
                         or (
                             rec.state == "submitted"
-                            and self.env.user.has_group(
-                                "matiamobility_qc.group_ncr_manager"
-                            )
+                            and self.env.user._is_ncr_manager_or_admin()
                         )
                     )
                     for rec in self
@@ -2693,8 +2675,7 @@ class Ncr(models.Model):
                     "active company; they cannot be changed by hand."
                 )
             )
-        manager_group = "matiamobility_qc.group_ncr_manager"
-        is_manager = self.env.user.has_group(manager_group)
+        is_manager_or_admin = self.env.user._is_ncr_manager_or_admin()
         target = vals.get("state")
         for rec in self:
             if "line_ids" in vals and rec._count_lines_after(
@@ -2707,7 +2688,7 @@ class Ncr(models.Model):
                     )
                 )
             if rec.state in ("closed", "cancelled"):
-                if set(vals) == {"active"} and is_manager:
+                if set(vals) == {"active"} and is_manager_or_admin:
                     continue
                 raise UserError(
                     _(
@@ -2783,14 +2764,14 @@ class Ncr(models.Model):
                             ncr=rec.name,
                         )
                     )
-                if target in ("decided", "closed") and not is_manager:
+                if target in ("decided", "closed") and not is_manager_or_admin:
                     raise UserError(
                         _(
                             "Only the NCR Manager group can move %(ncr)s forward.",
                             ncr=rec.name,
                         )
                     )
-                if not is_manager:
+                if not is_manager_or_admin:
                     if rec.state != "draft":
                         raise UserError(
                             _(
@@ -2806,7 +2787,7 @@ class Ncr(models.Model):
                             )
                         )
                 rec._check_state_requirements(target, vals)
-            elif not is_manager:
+            elif not is_manager_or_admin:
                 if rec.state != "draft":
                     raise UserError(
                         _(
@@ -2913,7 +2894,7 @@ class Ncr(models.Model):
         Shared by the concession-bearing decisions
         (return to stock concession) and by a rework NCR
         closing on a conditional pass: the approver must be an NCR
-        Manager and differ from the decision maker.
+        Manager or an administrator, and differ from the decision maker.
 
         :param val: field resolver (new values with stored fallback).
         :param val_id: Many2one id resolver.
@@ -2934,9 +2915,7 @@ class Ncr(models.Model):
                 val_id("concession_approved_by")
             )
         )
-        if not approver.exists() or not approver.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ):
+        if not approver.exists() or not approver._is_ncr_manager_or_admin():
             raise UserError(
                 _(
                     "Concession must be approved by an NCR Manager."
@@ -3232,9 +3211,7 @@ class Ncr(models.Model):
                 verifier = self.env["res.users"].sudo().browse(
                     val_id("rework_verified_by")
                 )
-                if not verifier.exists() or not verifier.has_group(
-                    "matiamobility_qc.group_ncr_manager"
-                ):
+                if not verifier.exists() or not verifier._is_ncr_manager_or_admin():
                     raise UserError(
                         _(
                             "Re-verification must be done by an NCR Manager."
@@ -3829,14 +3806,12 @@ class Ncr(models.Model):
         cannot re-stamp afterwards.
 
         :return: True.
-        :raises UserError: when the caller is not a manager, the
-            state is not submitted/decided, or no concession path
-            is active.
+        :raises UserError: when the caller is neither a manager nor an
+            administrator, the state is not submitted/decided, or no
+            concession path is active.
         """
         self.ensure_one()
-        if not self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ):
+        if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
                 _(
                     "Only the NCR Manager group can approve the "
@@ -3921,19 +3896,17 @@ class Ncr(models.Model):
     def action_open_redecide(self):
         """Open the new-decision wizard on a decided repair NCR.
 
-        Manager only; the NCR must be decided with a repair decision.
-        The wizard collects the new decision and its inputs — the
-        decision itself can only change through the wizard confirm
-        (a forged direct write is rejected in :meth:`write`).
+        Manager or administrator only; the NCR must be decided with a
+        repair decision. The wizard collects the new decision and its
+        inputs — the decision itself can only change through the wizard
+        confirm (a forged direct write is rejected in :meth:`write`).
 
         :return: wizard window action.
-        :raises UserError: when the caller is not a manager, or the
-            NCR is not a decided repair.
+        :raises UserError: when the caller is neither a manager nor an
+            administrator, or the NCR is not a decided repair.
         """
         self.ensure_one()
-        if not self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ):
+        if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
                 _(
                     "Only the NCR Manager group can record a new "
@@ -3985,9 +3958,7 @@ class Ncr(models.Model):
                 return current
             return current
 
-        if not self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ):
+        if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
                 _(
                     "Only the NCR Manager group can record a new "
@@ -4136,7 +4107,7 @@ class Ncr(models.Model):
                     )
 
     def action_redecide(self, new_decision, options=None):
-        """Record a new decision on a decided repair NCR (manager only).
+        """Record a new decision on a decided repair NCR (manager or administrator).
 
         The NCR stays decided; the decision, its rationale, and the
         decision stamps move while history stays: consumed parts,
@@ -5112,7 +5083,7 @@ class Ncr(models.Model):
         return jobs
 
     def action_rework_round(self):
-        """Start a new rework round after a failed verification (manager).
+        """Start a new rework round after a failed verification (manager or administrator).
 
         Opens fresh jobs for every batch, clears the verification, and
         bumps the round counter. Finished jobs stay as history. If the
@@ -5124,9 +5095,7 @@ class Ncr(models.Model):
             situation forbids a new round.
         """
         self.ensure_one()
-        if not self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ):
+        if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
                 _(
                     "Only the NCR Manager group can start a repair round on %(ncr)s.",

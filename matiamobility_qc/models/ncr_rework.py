@@ -465,9 +465,7 @@ class NcrRework(models.Model):
                     "decision; they cannot be created by hand."
                 )
             )
-        if not self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        ):
+        if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
                 _(
                     "Only the NCR Manager group can create repair jobs "
@@ -508,13 +506,11 @@ class NcrRework(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().write(vals)
-        manager = self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        )
+        manager_or_admin = self.env.user._is_ncr_manager_or_admin()
         target = vals.get("state")
         for job in self:
             if job.state in ("done", "cancelled"):
-                if set(vals) == {"active"} and manager:
+                if set(vals) == {"active"} and manager_or_admin:
                     continue
                 raise UserError(
                     _(
@@ -522,7 +518,7 @@ class NcrRework(models.Model):
                         job=job.name,
                     )
                 )
-            if not manager and job.operator_id != self.env.user:
+            if not manager_or_admin and job.operator_id != self.env.user:
                 raise UserError(
                     _(
                         "Only the technician or a manager can change %(job)s.",
@@ -1218,9 +1214,7 @@ class NcrReworkLine(models.Model):
 
         :raises UserError: when the job is finished or foreign.
         """
-        manager = self.env.user.has_group(
-            "matiamobility_qc.group_ncr_manager"
-        )
+        manager_or_admin = self.env.user._is_ncr_manager_or_admin()
         for line in self:
             if line.job_id.state not in ("open", "in_progress"):
                 raise UserError(
@@ -1230,7 +1224,7 @@ class NcrReworkLine(models.Model):
                     )
                 )
             if (
-                not manager
+                not manager_or_admin
                 and line.job_id.operator_id != self.env.user
             ):
                 raise UserError(

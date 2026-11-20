@@ -549,6 +549,137 @@ class TestNcrNotifyInactive(TransactionCase):
 
 
 @tagged("standard", "at_install")
+class TestNcrManagerOnlyGates(TransactionCase):
+    """Manager-or-admin gates reject reporters (ncr-ux-06 negative pins).
+
+    A reporter stamped as concession approver or repair verifier must
+    fail with the existing message; system administrators pass the same
+    gates through ``_is_ncr_manager_or_admin``.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        reporter_group = cls.env.ref("matiamobility_qc.group_ncr_user")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        cls.reporter = cls.env["res.users"].create(
+            {
+                "name": "NCR Reporter Negative",
+                "login": "ncr_reporter_negative",
+                "group_ids": [(4, reporter_group.id)],
+            }
+        )
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Manager Gate Warehouse", "code": "MGRGATE"}
+            )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Manager Gate Part", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Manager Gate Category", "code": "manager_gate"})
+
+    def _ncr_values(self, **overrides):
+        values = {
+            "warehouse_id": self.warehouse.id,
+            "source_location_id": self.warehouse.lot_stock_id.id,
+            "source_type": "standalone",
+            "detected_at_location": "warehouse",
+            "reporter_id": self.env.user.id,
+            "report_date": fields.Date.today(),
+            "defect_description": "Crack on the edge.",
+            "spec_not_met": "DWG-1 §2",
+            "requirement_category_ids": [(6, 0, self.category.ids)],
+            "severity": "critical",
+            "corrective_proposal_preset": "scrap",
+            "supplier_related": "no",
+            "line_ids": [
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.product.uom_id.id,
+                        "origin_location_id": self.warehouse.lot_stock_id.id,
+                    },
+                )
+            ],
+        }
+        values.update(overrides)
+        return values
+
+    def test_reporter_cannot_approve_concession(self):
+        """A reporter stamped as concession approver blocks the decision."""
+        ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        ncr.with_context(ncr_concession_approve=True).write(
+            {
+                "decision": "return_stock",
+                "decision_note": "Use as is.",
+                "risk_assessment": "Low risk left.",
+                "concession_justification": "Tested, safe.",
+                "concession_approved_by": self.reporter.id,
+                "customer_regulatory_ok": True,
+            }
+        )
+        with self.assertRaisesRegex(
+            UserError, "Concession must be approved by an NCR Manager"
+        ):
+            ncr.action_decide()
+
+    def test_reporter_cannot_verify_repair(self):
+        """A reporter named as verifier fails the close gate.
+
+        Stock-free NCRs skip the execution check, so the close gate
+        reaches the verifier group check directly.
+        """
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_part=True
+        ).create(self._ncr_values(track_stock=False))
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag, "An active containment action must exist.")
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        with self.assertRaisesRegex(
+            UserError, "Re-verification must be done by an NCR Manager"
+        ):
+            ncr._check_state_requirements(
+                "closed",
+                {
+                    "decision": "rework",
+                    "rework_verification": "Fixed and tested.",
+                    "rework_verified_by": self.reporter.id,
+                    "rework_verify_date": fields.Date.today(),
+                    "rework_verdict": "pass",
+                },
+            )
+
+
+@tagged("standard", "at_install")
 class TestNcrNotifyEmail(TransactionCase):
     """Per-rule Send Email: mail queued only for addressed recipients.
 
