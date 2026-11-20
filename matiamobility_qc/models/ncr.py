@@ -139,6 +139,13 @@ class Ncr(models.Model):
         readonly=True,
         help="Manufacturing order the NCR was opened from, if any.",
     )
+    receipt_picking_id = fields.Many2one(
+        string="Vendor Return Receipt",
+        comodel_name="stock.picking",
+        help="Incoming receipt running the vendor return through its "
+        "standard Return flow. Free choice by the manager; the source "
+        "transfer counts when it is a done incoming receipt.",
+    )
     vendor_id = fields.Many2one(
         string="Vendor",
         comodel_name="res.partner",
@@ -1017,6 +1024,7 @@ class Ncr(models.Model):
         "child_ids",
         "child_ids.state",
         "picking_id",
+        "receipt_picking_id",
         "picking_id.return_ids",
         "picking_id.return_ids.state",
     )
@@ -1276,6 +1284,7 @@ class Ncr(models.Model):
         "return_picking_id",
         "return_picking_id.state",
         "picking_id",
+        "receipt_picking_id",
         "line_ids",
         "line_ids.product_id",
         "line_ids.uom_id",
@@ -1552,22 +1561,23 @@ class Ncr(models.Model):
             )
         return result
 
-    @api.depends("picking_id", "decision")
+    @api.depends("picking_id", "receipt_picking_id", "decision")
     def _compute_x_receipt_returns(self):
         """List the receipt's returns for a receipt-based vendor return.
 
-        The warehouse completes the return on the source receipt; these
-        are the documents the closing verifies, so the traceability tab
-        shows them as links.
+        The warehouse completes the return on the effective receipt;
+        these are the documents the closing verifies, so the
+        traceability tab shows them as links.
 
         :return: None (writes the computed field).
         """
         for rec in self:
-            if not rec.picking_id or rec.decision != "vendor_return":
+            receipt = rec._effective_return_receipt() if rec.id else False
+            if not receipt or rec.decision != "vendor_return":
                 rec.x_receipt_return_ids = False
                 rec.x_receipt_return_id = False
                 continue
-            returns = rec.picking_id.sudo().return_ids.filtered(
+            returns = receipt.sudo().return_ids.filtered(
                 lambda picking: picking.state != "cancel"
             )
             rec.x_receipt_return_ids = returns
@@ -1662,14 +1672,15 @@ class Ncr(models.Model):
             )
             rec.x_scrap_order_id = line.scrap_id if single else False
 
-    @api.depends("picking_id")
+    @api.depends("picking_id", "receipt_picking_id")
     def _compute_x_purchase_order(self):
         """Reach the receipt's purchase order, when there is one.
 
         :return: None (writes the computed field).
         """
         for rec in self:
-            if not rec.picking_id or not self.env.user.has_group(
+            receipt = rec._effective_return_receipt() if rec.id else False
+            if not receipt or not self.env.user.has_group(
                 "purchase.group_purchase_user"
             ):
                 # Reading a purchase order needs purchase rights; a
@@ -1677,7 +1688,7 @@ class Ncr(models.Model):
                 rec.x_purchase_order_id = False
                 continue
             orders = (
-                rec.picking_id.sudo().move_ids.purchase_line_id.order_id
+                receipt.sudo().move_ids.purchase_line_id.order_id
             )
             rec.x_purchase_order_id = orders[:1]
 
@@ -2119,6 +2130,7 @@ class Ncr(models.Model):
             "ncr_location_id",
             "source_type",
             "picking_id",
+            "receipt_picking_id",
             "production_id",
             "qc_check_id",
             "vendor_id",
@@ -2214,6 +2226,7 @@ class Ncr(models.Model):
             "rework_adverse_effect",
             "vendor_id",
             "supplier_related",
+            "receipt_picking_id",
             "decider_id",
             "decide_date",
         }
@@ -2330,6 +2343,7 @@ class Ncr(models.Model):
                 "supplier_related",
                 "severity",
                 "picking_id",
+                "receipt_picking_id",
             } and (
                 not phase1_changed
                 or (
@@ -2348,6 +2362,7 @@ class Ncr(models.Model):
                     "supplier_related",
                     "severity",
                     "picking_id",
+                    "receipt_picking_id",
                 }
             if phase1_changed:
                 raise UserError(
@@ -3180,6 +3195,8 @@ class Ncr(models.Model):
                 )
             if decision == "vendor_return":
                 need("return_type", _("Return Type"))
+            if decision == "vendor_return":
+                self._check_vendor_return_eligible(vals)
         elif target == "closed":
             need("decision", _("Decision Result"))
             decision = val("decision")
@@ -3528,6 +3545,28 @@ class Ncr(models.Model):
                 if not rec.supplier_related:
                     rec.supplier_related = "yes"
 
+    @api.onchange("receipt_picking_id")
+    def _onchange_receipt_picking_id(self):
+        """Prefill vendor and supplier answer from the return receipt.
+
+        Same rule as the source transfer: a linked incoming receipt
+        with a vendor means the fault came with the goods. Only fills
+        blanks, never overwrites a hand-picked vendor or answer.
+
+        :return: None.
+        """
+        for rec in self:
+            picking = rec.receipt_picking_id
+            if (
+                picking.exists()
+                and picking.picking_type_id.code == "incoming"
+                and picking.partner_id
+            ):
+                if not rec.vendor_id:
+                    rec.vendor_id = picking.partner_id
+                if not rec.supplier_related:
+                    rec.supplier_related = "yes"
+
     # -- Metrics --------------------------------------------------------------------
     def _compute_attachments(self):
         """List every file attached to this NCR (chatter uploads included).
@@ -3624,26 +3663,33 @@ class Ncr(models.Model):
         self.ensure_one()
         if self.picking_id:
             self.picking_id.message_post(body=body, subtype_xmlid="mail.mt_note")
+        receipt = self._effective_return_receipt()
+        if receipt.exists() and receipt.id != self.picking_id.id:
+            receipt.message_post(body=body, subtype_xmlid="mail.mt_note")
         if self.production_id:
             self.production_id.message_post(body=body, subtype_xmlid="mail.mt_note")
 
-    @api.depends("return_picking_id", "picking_id", "state")
+    @api.depends(
+        "return_picking_id", "picking_id", "receipt_picking_id", "state"
+    )
     def _compute_return_picking_count(self):
         """Count the linked execution transfer for the stat button.
 
         Direct decisions link one transfer; receipt-based vendor
-        returns count the receipt's standard returns instead.
+        returns count the effective receipt's standard returns instead.
 
         :return: None (writes computed fields).
         """
         for rec in self:
             if rec.return_picking_id:
                 rec.return_picking_count = 1
-            elif rec.picking_id and rec.state in ("decided", "closed"):
+                continue
+            receipt = rec._effective_return_receipt() if rec.id else False
+            if receipt and rec.state in ("decided", "closed"):
                 rec.return_picking_count = self.env[
                     "stock.picking"
                 ].search_count(
-                    [("return_id", "=", rec.picking_id.id)]
+                    [("return_id", "=", receipt.id)]
                 )
             else:
                 rec.return_picking_count = 0
@@ -3652,7 +3698,7 @@ class Ncr(models.Model):
         """Open the linked vendor-return transfer(s).
 
         Direct decisions open their transfer form; receipt-based
-        returns open the receipt's return list instead.
+        returns open the effective receipt's return list instead.
 
         :return: window action for the transfer or the return list.
         """
@@ -3665,7 +3711,8 @@ class Ncr(models.Model):
                 "res_id": self.return_picking_id.id,
                 "view_mode": "form",
             }
-        if not self.picking_id:
+        receipt = self._effective_return_receipt()
+        if not receipt.exists():
             raise UserError(
                 _(
                     "No decision transfer on %(ncr)s; record it "
@@ -3678,7 +3725,7 @@ class Ncr(models.Model):
             "type": "ir.actions.act_window",
             "res_model": "stock.picking",
             "view_mode": "list,form",
-            "domain": [("return_id", "=", self.picking_id.id)],
+            "domain": [("return_id", "=", receipt.id)],
         }
 
     def _segregate_stock(self):
@@ -4060,6 +4107,7 @@ class Ncr(models.Model):
                         fields=_("Return Type"),
                     )
                 )
+            self._check_vendor_return_eligible(vals)
         if new_decision == "rework":
             if self._is_empty_text(eff("rework_instructions")):
                 raise UserError(
@@ -4172,11 +4220,13 @@ class Ncr(models.Model):
                 "rework_adverse_effect",
                 "supplier_related",
                 "vendor_id",
+                "receipt_picking_id",
             ):
                 if field in options:
                     redecide_vals[field] = options[field]
             if new_decision != "vendor_return":
                 redecide_vals["return_type"] = False
+                redecide_vals["receipt_picking_id"] = False
             # The decision write comes BEFORE the round reset: the
             # write-path re-validation must still see the filled
             # verification (clearing first would fail the same gate
@@ -4419,7 +4469,7 @@ class Ncr(models.Model):
     def _receipt_return_shortfall(self):
         """First receipt-return shortfall, if any (shared check).
 
-        Sums done return moves of the source receipt per
+        Sums done return moves of the effective receipt per
         product/lot and requires them to cover this NCR plus every
         other decided or closed vendor-return NCR on the same receipt,
         so two NCRs can never close on the same returned units.
@@ -4431,7 +4481,7 @@ class Ncr(models.Model):
             None when everything is covered.
         """
         self.ensure_one()
-        receipt = self.picking_id
+        receipt = self._effective_return_receipt()
         done = {}
         returns = self.env["stock.picking"].search(
             [("return_id", "=", receipt.id), ("state", "=", "done")]
@@ -4450,12 +4500,18 @@ class Ncr(models.Model):
         required = {}
         claimants = self.env["matiamobility.ncr"].search(
             [
-                ("picking_id", "=", receipt.id),
                 ("decision", "=", "vendor_return"),
                 ("state", "in", ("decided", "closed")),
+                "|",
+                ("picking_id", "=", receipt.id),
+                ("receipt_picking_id", "=", receipt.id),
             ]
         )
         for ncr in claimants:
+            if ncr.return_picking_id:
+                continue
+            if ncr._effective_return_receipt().id != receipt.id:
+                continue
             for batch in ncr.line_ids:
                 key = (
                     batch.product_id.id,
@@ -4827,23 +4883,216 @@ class Ncr(models.Model):
                 }
             ).id
 
+    def _effective_return_receipt(self):
+        """Return the receipt running the vendor return (done incoming wins).
+
+        The source transfer counts when it is a done incoming receipt;
+        otherwise the manager-picked Vendor Return Receipt applies. Does
+        not overload ``picking_id``: the source link stays history while
+        this receipt is the execution document.
+
+        :return: stock.picking record (may be empty).
+        """
+        self.ensure_one()
+        picking = self.picking_id
+        if (
+            picking.exists()
+            and picking.state == "done"
+            and picking.picking_type_id.code == "incoming"
+        ):
+            return picking
+        return self.receipt_picking_id
+
+    def _is_finished_good_ncr(self):
+        """Whether this NCR holds finished (or byproduct) quantities.
+
+        Compares every batch product against the source manufacturing
+        order: products in ``move_finished_ids`` (finished plus
+        byproducts) are finished; products only in ``move_raw_ids``
+        are components. No order, no lines, empty moves, or a product
+        in neither set is unresolvable and counts as finished (blocked):
+        vendor return is only for components and purchased parts.
+
+        :return: True when vendor return must not be offered.
+        """
+        self.ensure_one()
+        production = self.production_id
+        if not production.exists():
+            return False
+        line_ids = set(self.line_ids.mapped("product_id").ids)
+        if not line_ids:
+            return True
+        try:
+            finished_ids = set(
+                production.move_finished_ids.mapped("product_id").ids
+            )
+            raw_ids = set(
+                production.move_raw_ids.mapped("product_id").ids
+            )
+        except Exception:
+            return True
+        if not finished_ids and not raw_ids:
+            return True
+        if line_ids & finished_ids:
+            return True
+        if line_ids <= raw_ids:
+            return False
+        return True
+
+    def _hide_vendor_return_option(self):
+        """Whether the vendor-return decision must be hidden.
+
+        Finished-good NCRs never offer it; outgoing transfers already
+        left the warehouse and field detections already left the
+        company. Supplier answers stay visible here: a non-Yes answer
+        is blocked at Submit instead (same messages as before).
+
+        :return: True to remove vendor_return from wizard selections.
+        """
+        self.ensure_one()
+        if self.detected_at_location == "field":
+            return True
+        picking = self.picking_id
+        if (
+            picking.exists()
+            and picking.picking_type_id
+            and picking.picking_type_id.code == "outgoing"
+        ):
+            return True
+        return self._is_finished_good_ncr()
+
+    def _check_vendor_return_eligible(self, vals=None):
+        """Require a linked done incoming receipt for a vendor return.
+
+        Supplier and vendor stay validated by the callers with their
+        own messages; this choke adds the origin and receipt rules.
+        Delivered goods never return to the vendor this way: an NCR
+        from an outgoing transfer or detected in the field fails
+        closed (scrap or concession instead), even with a valid
+        receipt — the wizard hides the option, this gate stops an
+        RPC bypass. Finished goods never return to the vendor; every
+        other vendor return runs only through the linked done
+        incoming receipt's standard Return flow (no standalone
+        outgoing transfer for new decisions), and that receipt must
+        belong to the NCR's company. ``vals`` carries a pending
+        receipt write (decide and re-decide validate before writing),
+        so the gate sees the new link instead of the stored one.
+
+        :param vals: pending write values (may hold receipt_picking_id).
+        :raises UserError: when delivered, finished, unresolvable,
+            cross-company, or without a done incoming receipt.
+        """
+        self.ensure_one()
+        if self.detected_at_location == "field":
+            raise UserError(
+                _(
+                    "NCR %(ncr)s was detected in the field; delivered "
+                    "goods cannot return to the vendor this way, scrap "
+                    "them or accept them under concession instead.",
+                    ncr=self.name,
+                )
+            )
+        picking = self.picking_id
+        if (
+            picking.exists()
+            and picking.picking_type_id
+            and picking.picking_type_id.code == "outgoing"
+        ):
+            raise UserError(
+                _(
+                    "NCR %(ncr)s comes from outgoing transfer %(picking)s; "
+                    "delivered goods cannot return to the vendor this "
+                    "way, scrap them or accept them under concession "
+                    "instead.",
+                    ncr=self.name,
+                    picking=picking.display_name,
+                )
+            )
+        if self._is_finished_good_ncr():
+            raise UserError(
+                _(
+                    "Vendor return is only for components and purchased "
+                    "parts; finished products of %(ncr)s cannot return "
+                    "to the vendor.",
+                    ncr=self.name,
+                )
+            )
+        if vals and "receipt_picking_id" in vals:
+            receipt_id = vals["receipt_picking_id"]
+            if isinstance(receipt_id, models.Model):
+                receipt_id = receipt_id.id or False
+            receipt = self.env["stock.picking"].browse(receipt_id or 0)
+            if not receipt_id:
+                receipt = self.env["stock.picking"].browse()
+            else:
+                # A pending receipt wins unless the stored source
+                # transfer itself is already a done incoming receipt
+                # (same rule as _effective_return_receipt).
+                picking = self.picking_id
+                if (
+                    picking.exists()
+                    and picking.state == "done"
+                    and picking.picking_type_id.code == "incoming"
+                ):
+                    receipt = picking
+        else:
+            receipt = self._effective_return_receipt()
+        if not receipt.exists():
+            raise UserError(
+                _(
+                    "Vendor return needs a done incoming receipt; link "
+                    "it as Vendor Return Receipt on %(ncr)s before "
+                    "deciding.",
+                    ncr=self.name,
+                )
+            )
+        if receipt.picking_type_id.code != "incoming":
+            raise UserError(
+                _(
+                    "Vendor return needs an incoming receipt; %(receipt)s "
+                    "is not incoming.",
+                    receipt=receipt.display_name,
+                )
+            )
+        if receipt.state != "done":
+            raise UserError(
+                _(
+                    "Vendor return needs the receipt to be done; "
+                    "%(receipt)s is still %(state)s.",
+                    receipt=receipt.display_name,
+                    state=receipt.state,
+                )
+            )
+        if receipt.company_id.id != self.company_id.id:
+            raise UserError(
+                _(
+                    "Vendor Return Receipt %(receipt)s belongs to another "
+                    "company; it must match the company of %(ncr)s.",
+                    receipt=receipt.display_name,
+                    ncr=self.name,
+                )
+            )
+
     def _use_receipt_return(self):
         """Whether vendor return runs through the source receipt.
 
-        True when this NCR came from a done incoming transfer: the
-        vendor return is executed with the receipt's standard Return
-        flow instead of a standalone NCR transfer, so vendor paperwork
-        stays tied to the purchase receipt.
+        True when the effective receipt (done incoming source transfer
+        wins, else the manager-picked Vendor Return Receipt) is a done
+        incoming receipt: the vendor return is executed with the
+        receipt's standard Return flow instead of a standalone NCR
+        transfer, so vendor paperwork stays tied to the purchase
+        receipt.
 
         :return: True for decided vendor returns from a done receipt.
         """
         self.ensure_one()
-        picking = self.picking_id
+        if self.decision != "vendor_return":
+            return False
+        receipt = self._effective_return_receipt()
         return bool(
-            self.decision == "vendor_return"
-            and picking.exists()
-            and picking.state == "done"
-            and picking.picking_type_id.code == "incoming"
+            receipt.exists()
+            and receipt.state == "done"
+            and receipt.picking_type_id.code == "incoming"
         )
 
     def _prepare_receipt_return(self):
@@ -4875,6 +5124,7 @@ class Ncr(models.Model):
         mode = dict(
             self._fields["return_type"]._description_selection(self.env)
         ).get(self.return_type, "")
+        receipt = self._effective_return_receipt()
         self.message_post(
             body=_(
                 "Returned %(lines)s to %(loc)s for %(mode)s; complete "
@@ -4882,7 +5132,7 @@ class Ncr(models.Model):
                 lines=self._batch_summary(),
                 loc=self.source_location_id.display_name,
                 mode=mode,
-                receipt=self.picking_id.display_name,
+                receipt=receipt.display_name,
             ),
             subtype_xmlid="mail.mt_note",
         )
@@ -4903,8 +5153,10 @@ class Ncr(models.Model):
         Internal decisions move NCR stock back to its origin. Vendor
         returns from a done incoming receipt instead move stock back
         to source and leave the return to the receipt's standard flow
-        (see :meth:`_prepare_receipt_return`); all other vendor
-        returns get a standalone outgoing transfer here.
+        (see :meth:`_prepare_receipt_return`); the standalone outgoing
+        branch below stays only for grandfathered rows decided before
+        the receipt-only rule (new vendor returns are blocked without
+        a done incoming receipt, so they never reach it).
 
         :raises UserError: when the operation type or vendor location
             is missing.

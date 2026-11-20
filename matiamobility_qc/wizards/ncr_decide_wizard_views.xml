@@ -26,6 +26,7 @@
                 <group string="Vendor Return" invisible="decision != 'vendor_return'">
                     <field name="supplier_related"/>
                     <field name="vendor_id"/>
+                    <field name="receipt_picking_id"/>
                     <field name="return_type"/>
                 </group>
                 <group string="Concession" invisible="decision != 'return_stock'">

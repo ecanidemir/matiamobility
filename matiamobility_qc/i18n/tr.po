@@ -5854,3 +5854,63 @@ msgstr "Bu NCR'nin neden kapanıp kapanamayacağı: her kapanış gereksinimi i�
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "No stock moves required (stock-free)."
 msgstr "Stok hareketi gerekmez (stoksuz takip)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__receipt_picking_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__receipt_picking_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__receipt_picking_id
+msgid "Vendor Return Receipt"
+msgstr "Tedarikçi İade Fişi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__receipt_picking_id
+msgid "Incoming receipt running the vendor return through its standard Return flow. Free choice by the manager; the source transfer counts when it is a done incoming receipt."
+msgstr "Tedarikçi iadesini standart İade akışıyla yürüten giriş fişi. Yönetici serbestçe seçer; kaynak transfer zaten onaylı giriş fişiyse o sayılır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__receipt_picking_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__receipt_picking_id
+msgid "Done incoming receipt running the vendor return through its standard Return flow. The source transfer counts when it is a done incoming receipt."
+msgstr "Tedarikçi iadesini standart İade akışıyla yürüten onaylı giriş fişi. Kaynak transfer zaten onaylı giriş fişiyse o sayılır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Vendor return is only for components and purchased parts; finished products of %(ncr)s cannot return to the vendor."
+msgstr "Tedarikçi iadesi yalnızca bileşen ve satın alınan parçalar içindir; %(ncr)s kaydındaki bitmiş ürünler tedarikçiye iade edilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Vendor return needs a done incoming receipt; link it as Vendor Return Receipt on %(ncr)s before deciding."
+msgstr "Tedarikçi iadesi için onaylı giriş fişi gerekli; karar vermeden önce %(ncr)s kaydına Tedarikçi İade Fişi olarak bağlayın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Vendor return needs an incoming receipt; %(receipt)s is not incoming."
+msgstr "Tedarikçi iadesi için giriş fişi gerekli; %(receipt)s giriş fişi değil."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Vendor return needs the receipt to be done; %(receipt)s is still %(state)s."
+msgstr "Tedarikçi iadesi için fişin onaylı olması gerekli; %(receipt)s hâlâ %(state)s durumunda."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR %(ncr)s was detected in the field; delivered goods cannot return to the vendor this way, scrap them or accept them under concession instead."
+msgstr "%(ncr)s sahada tespit edildi; teslim edilmiş ürünler bu yolla tedarikçiye iade edilemez, hurdaya ayırın veya tavizle kabul edin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR %(ncr)s comes from outgoing transfer %(picking)s; delivered goods cannot return to the vendor this way, scrap them or accept them under concession instead."
+msgstr "%(ncr)s giden transfer %(picking)s kaynaklı; teslim edilmiş ürünler bu yolla tedarikçiye iade edilemez, hurdaya ayırın veya tavizle kabul edin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Vendor Return Receipt %(receipt)s belongs to another company; it must match the company of %(ncr)s."
+msgstr "Tedarikçi İade Fişi %(receipt)s başka bir şirkete ait; %(ncr)s şirketiyle eşleşmelidir."

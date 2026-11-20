@@ -67,6 +67,14 @@ class NcrRedecideWizard(models.TransientModel):
         domain="[('is_company', '=', True)]",
         help="Responsible vendor (mandatory for a vendor return).",
     )
+    receipt_picking_id = fields.Many2one(
+        string="Vendor Return Receipt",
+        comodel_name="stock.picking",
+        domain="[('state', '=', 'done'), ('picking_type_id.code', '=', 'incoming')]",
+        help="Done incoming receipt running the vendor return through "
+        "its standard Return flow. The source transfer counts when it "
+        "is a done incoming receipt.",
+    )
     concession_justification = fields.Text(
         string="Concession Justification",
         help="Why the nonconforming product may still be used "
@@ -92,12 +100,51 @@ class NcrRedecideWizard(models.TransientModel):
     )
 
     @api.model
+    def fields_get(self, allfields=None, attributes=None):
+        """Hide vendor return for finished, outgoing, or field NCRs.
+
+        Selection fields cannot vary per record in the view, so the
+        ``vendor_return`` option is filtered here when the target NCR
+        must not offer it (same rule as ``_hide_vendor_return_option``).
+        The NCR is read from the ``default_ncr_id`` context (same source
+        ``default_get`` uses); when it cannot be resolved all four
+        options are shown (never block). Supplier answers stay visible:
+        a non-Yes answer is blocked at Confirm instead.
+
+        :param allfields: field names to describe (None for all).
+        :param attributes: attributes to include per field.
+        :return: field descriptions, with ``vendor_return`` removed for
+            finished, outgoing, or field NCRs.
+        """
+        res = super().fields_get(allfields=allfields, attributes=attributes)
+        if "new_decision" not in res:
+            return res
+        try:
+            ncr_id = self.env.context.get("default_ncr_id")
+            if isinstance(ncr_id, (list, tuple)):
+                ncr_id = ncr_id[0] if ncr_id else False
+            if not ncr_id:
+                return res
+            ncr = self.env["matiamobility.ncr"].browse(ncr_id)
+            if not ncr.exists():
+                return res
+            if not ncr._hide_vendor_return_option():
+                return res
+            selection = res["new_decision"].get("selection") or []
+            res["new_decision"]["selection"] = [
+                opt for opt in selection if opt[0] != "vendor_return"
+            ]
+        except Exception:
+            return res
+        return res
+
+    @api.model
     def default_get(self, fields_list):
         """Prefill contextual answers from the NCR (rationale stays empty).
 
-        Vendor, supplier answer, and repair instructions carry over so
-        the manager only corrects what changes; the new rationale and
-        the concession justification must always be written fresh.
+        Vendor, supplier answer, receipt, and repair instructions carry
+        over so the manager only corrects what changes; the new rationale
+        and the concession justification must always be written fresh.
 
         :param fields_list: fields to compute defaults for.
         :return: defaults dict.
@@ -110,6 +157,7 @@ class NcrRedecideWizard(models.TransientModel):
             defaults["ncr_id"] = parent.id
             defaults["supplier_related"] = parent.supplier_related
             defaults["vendor_id"] = parent.vendor_id.id or False
+            defaults["receipt_picking_id"] = parent.receipt_picking_id.id or False
             defaults["rework_instructions"] = parent.rework_instructions
             defaults["rework_adverse_effect"] = parent.rework_adverse_effect
         return defaults
@@ -137,6 +185,7 @@ class NcrRedecideWizard(models.TransientModel):
             options["return_type"] = self.return_type or False
             options["supplier_related"] = self.supplier_related or False
             options["vendor_id"] = self.vendor_id.id or False
+            options["receipt_picking_id"] = self.receipt_picking_id.id or False
         if self.new_decision == "return_stock":
             options["concession_justification"] = (
                 self.concession_justification
