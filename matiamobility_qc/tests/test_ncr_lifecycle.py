@@ -1075,6 +1075,29 @@ class TestVendorReturnReceipt(TransactionCase):
             cls.warehouse = cls.env["stock.warehouse"].create(
                 {"name": "Vendor Return Warehouse", "code": "VRET"}
             )
+        internal_type = cls.env["stock.picking.type"].search(
+            [
+                ("code", "=", "internal"),
+                ("warehouse_id", "=", cls.warehouse.id),
+            ],
+            limit=1,
+        )
+        if not internal_type:
+            # Synthetic CI warehouses can lack an internal operation
+            # type; a real configured warehouse always has one, and
+            # deciding now opens a confirmed transfer through it.
+            stock = cls.warehouse.lot_stock_id
+            internal_type = cls.env["stock.picking.type"].create(
+                {
+                    "name": "Vendor Return Internal",
+                    "code": "internal",
+                    "sequence_code": "VRET-INT",
+                    "warehouse_id": cls.warehouse.id,
+                    "default_location_src_id": stock.id,
+                    "default_location_dest_id": stock.id,
+                }
+            )
+        cls.internal_type = internal_type
         cls.vendor = cls.env["res.partner"].create(
             {"name": "Vendor Return Vendor", "is_company": True}
         )
