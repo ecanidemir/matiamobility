@@ -131,8 +131,9 @@ class ProductTemplate(models.Model):
         @param documents: ``product.document`` recordset of this template.
         @return: picked document or ``None`` when no name matches.
         """
+        self.ensure_one()
         if not self.default_code:
-            return documents[:1] or None
+            return documents if len(documents) == 1 else None
         expected = "%s.pdf" % self.default_code
         exact = documents.filtered(lambda doc: doc.name == expected)
         if exact:
