@@ -4396,13 +4396,13 @@ msgstr "Olay başına bir bildirim kuralı; mevcut satırı düzenleyin."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_res_users__x_ncr_reporter
-msgid "Grants NCR Reporter: open NCRs, file reports, run inspection checks and plans. NCR Managers always carry this right."
-msgstr "NCR Raporlayan hakkı verir: NCR açma, rapor yazma, muayene kontrol ve planları. NCR Yöneticileri bu hakkı her zaman taşır."
+msgid "Tick to give NCR Reporter rights: open NCRs, file reports, run inspection checks and plans. Untick to take them back. NCR Managers always carry this right."
+msgstr "NCR Raporlayan hakkı vermek için işaretleyin: NCR açma, rapor yazma, muayene kontrol ve planları. Geri almak için işareti kaldırın. NCR Yöneticileri bu hakkı her zaman taşır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_res_users__x_ncr_manager
-msgid "Read-only: managers are assigned by the system administrator, here or in Settings, Users."
-msgstr "Salt okunur: yöneticiler sistem yöneticisi tarafından buradan veya Ayarlar, Kullanıcılar ekranından atanır."
+msgid "Tick to give NCR Manager rights; untick to step the user back to reporter. Only a system administrator can change this."
+msgstr "NCR Yönetici hakkı vermek için işaretleyin; işareti kaldırırsanız kullanıcı raporlayan olarak kalır. Yalnız sistem yöneticisi bunu değiştirebilir."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -4483,40 +4483,6 @@ msgstr "Kullanıcılar"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_notify_rule_list
 msgid "Notification Rules"
 msgstr "Bildirim Kuralları"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_list
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
-msgid "Grant Reporter"
-msgstr "Raportörlük Ver"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_list
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
-msgid "Revoke Reporter"
-msgstr "Raportörlüğü Geri Al"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_list
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
-msgid "Grant Manager"
-msgstr "Yöneticilik Ver"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_list
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
-msgid "Revoke Manager"
-msgstr "Yöneticiliği Geri Al"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
-msgid "User"
-msgstr "Kullanıcı"
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_form
-msgid "Reporter rights are managed here by NCR Managers. System administrators can also grant or revoke the Manager right here."
-msgstr "Raporlayan hakları burada NCR Yöneticileri tarafından yönetilir. Sistem yöneticileri ayrıca Yöneticilik hakkını buradan verebilir veya geri alabilir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_user_search

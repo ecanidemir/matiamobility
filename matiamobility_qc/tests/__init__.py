@@ -4,3 +4,4 @@
 
 from . import test_ncr_lifecycle
 from . import test_ncr_legacy_parse
+from . import test_qc_users

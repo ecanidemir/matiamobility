@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <!-- Users (internal only; manager toggles reporter rights here) -->
+    <!-- Users: the list IS the screen; the right is switched by ticking
+         the checkbox (no row buttons, no user form page). -->
     <record id="view_qc_user_list" model="ir.ui.view">
         <field name="name">res.users.qc.settings.list</field>
         <field name="model">res.users</field>
@@ -8,43 +9,11 @@
             <list string="Users" create="0" delete="0">
                 <field name="name"/>
                 <field name="login"/>
-                <field name="x_ncr_manager"/>
-                <field name="x_ncr_reporter"/>
-                <button name="action_grant_ncr_reporter" string="Grant Reporter" type="object" invisible="x_ncr_reporter or x_ncr_manager"/>
-                <button name="action_revoke_ncr_reporter" string="Revoke Reporter" type="object" invisible="not x_ncr_reporter or x_ncr_manager"/>
-                <button name="action_grant_ncr_manager" string="Grant Manager" type="object" invisible="x_ncr_manager" groups="base.group_system"/>
-                <button name="action_revoke_ncr_manager" string="Revoke Manager" type="object" invisible="not x_ncr_manager" groups="base.group_system"/>
+                <field name="x_ncr_manager" readonly="not x_ncr_can_manage_managers"/>
+                <field name="x_ncr_reporter" readonly="not x_ncr_can_manage_reporters or x_ncr_manager"/>
+                <field name="x_ncr_can_manage_managers" column_invisible="1"/>
+                <field name="x_ncr_can_manage_reporters" column_invisible="1"/>
             </list>
-        </field>
-    </record>
-
-    <record id="view_qc_user_form" model="ir.ui.view">
-        <field name="name">res.users.qc.settings.form</field>
-        <field name="model">res.users</field>
-        <field name="arch" type="xml">
-            <form string="User">
-                <header>
-                    <button name="action_grant_ncr_reporter" string="Grant Reporter" type="object" class="btn-primary" invisible="x_ncr_reporter or x_ncr_manager"/>
-                    <button name="action_revoke_ncr_reporter" string="Revoke Reporter" type="object" invisible="not x_ncr_reporter or x_ncr_manager"/>
-                    <button name="action_grant_ncr_manager" string="Grant Manager" type="object" invisible="x_ncr_manager" groups="base.group_system"/>
-                    <button name="action_revoke_ncr_manager" string="Revoke Manager" type="object" invisible="not x_ncr_manager" groups="base.group_system"/>
-                </header>
-                <sheet>
-                    <div class="oe_title">
-                        <h1><field name="name" readonly="1"/></h1>
-                    </div>
-                    <group>
-                        <group>
-                            <field name="login" readonly="1"/>
-                        </group>
-                        <group>
-                            <field name="x_ncr_reporter" readonly="1"/>
-                            <field name="x_ncr_manager" readonly="1"/>
-                        </group>
-                    </group>
-                    <p class="text-muted">Reporter rights are managed here by NCR Managers. System administrators can also grant or revoke the Manager right here.</p>
-                </sheet>
-            </form>
         </field>
     </record>
 
@@ -62,8 +31,8 @@
     <record id="action_qc_users" model="ir.actions.act_window">
         <field name="name">Users</field>
         <field name="res_model">res.users</field>
-        <field name="view_mode">list,form</field>
-        <field name="view_ids" eval="[(5,), (0, 0, {'view_mode': 'list', 'view_id': ref('view_qc_user_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_qc_user_form')})]"/>
+        <field name="view_mode">list</field>
+        <field name="view_ids" eval="[(5,), (0, 0, {'view_mode': 'list', 'view_id': ref('view_qc_user_list')})]"/>
         <field name="search_view_id" ref="view_qc_user_search"/>
         <field name="domain">[('share', '=', False)]</field>
     </record>
