@@ -5116,20 +5116,27 @@ class Ncr(models.Model):
             receipt_id = vals["receipt_picking_id"]
             if isinstance(receipt_id, models.Model):
                 receipt_id = receipt_id.id or False
-            receipt = self.env["stock.picking"].browse(receipt_id or 0)
-            if not receipt_id:
-                receipt = self.env["stock.picking"].browse()
+            # The source transfer counts when it is a done incoming
+            # receipt (same rule as _effective_return_receipt): an empty
+            # pending receipt still passes then, and a picked receipt
+            # never overrides the qualifying source.
+            picking_val = vals.get("picking_id", self.picking_id)
+            if isinstance(picking_val, models.Model):
+                picking_val = picking_val
+            elif picking_val:
+                picking_val = self.env["stock.picking"].browse(picking_val)
             else:
-                # A pending receipt wins unless the stored source
-                # transfer itself is already a done incoming receipt
-                # (same rule as _effective_return_receipt).
-                picking = self.picking_id
-                if (
-                    picking.exists()
-                    and picking.state == "done"
-                    and picking.picking_type_id.code == "incoming"
-                ):
-                    receipt = picking
+                picking_val = self.env["stock.picking"].browse()
+            if (
+                picking_val.exists()
+                and picking_val.state == "done"
+                and picking_val.picking_type_id.code == "incoming"
+            ):
+                receipt = picking_val
+            elif receipt_id:
+                receipt = self.env["stock.picking"].browse(receipt_id)
+            else:
+                receipt = self.env["stock.picking"].browse()
         else:
             receipt = self._effective_return_receipt()
         if not receipt.exists():

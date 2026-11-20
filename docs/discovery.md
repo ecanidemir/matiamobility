@@ -482,7 +482,6 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Dogrulama (staging, `-u` sonrasi DB): aksiyon adlari 2->0, secimler 29->5 (kalan 5 `mail.activity.mixin` cekirdek sorumlulugu), alan etiketleri decide wizard dahil Turkceye dondu (kullanicinin ekran goruntusundeki etiketler + baslik cozuldu). KALAN: 39 view dugumu + 9 alan yardimi (hepsi PO-OK, keep-existing sinifi) + Ayir paragrafi.
 - Siradaki (ayri onayli): staging'de `odoo-bin -u matiamobility_qc --i18n-overwrite` + servis restart (yedekli) -> DB re-audit sifirlanmali; sonra prod Apps Upgrade + ayni overwrite + dogrulama. Kullanici overwrite'i "bekle" dedi; staging'de etiket/aksiyon/secimlerin Turkce gorundugu teyidi istendi.
 - Surec notu: kirli worktree'de kardes oturumun uncommitted sadelestirmesi vardi; bu is TEMIZ worktree'de yapildi (`wt-qc-i18n`, `qc-i18n-coverage`), onlarin dosyasina dokunulmadi. Sibling `qc-receipt-same-field` de 1.3.204 istemisti; once davran merge edildi, onlar rebase edecek (ayni numara cakismamasi icin sira onlarda).
-
 ## Kullanicilar kutulari tiklanmiyordu: `ncr_user_toggle` (2026-11-21, kodlandi - CI bekleniyor)
 
 - Ariza (kullanici, staging, 1.3.202): NCR > Ayarlar > Kullanicilar listesinde iki kutu da pasif gorunuyor, tiklayinca hicbir sey olmuyor.
@@ -500,3 +499,11 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Rebase notu (2 tur): araya `bb831d1` (kardes i18n coverage, .204) ve `3f26fa2` (kutu tiklama duzeltmesi, .206) girdigi icin bump .207'ye tasindi; `tr.po` + discovery conflict'leri cozuldu (wizard occurrence ekleyen taraf dustu, alanlar silindigi icin; discovery'de iki girdi de duruyor); CI yesili sonrasi merge.
 - CI notu: ilk push kirmiziydi (`test_return_stock_needs_only_justification` -> `No internal operation type in warehouse`; karar belgeleri sentetik CI deposunda ic tip bulamadi) -> test gate-seviyesine cekildi, yesil alindi; rebase sonrasi son push CI'si bekleniyor.
 - Siradaki: `qc-no-concession-approval` push + `wait_ci` yesili -> `main` merge+push (ayri onayli) -> staging otomatik `-u` sonrasi return_stock NCR'de buton/alan yoklugu + gerekceli kapanis teyidi (TR/EN), sonra prod Apps Upgrade (ayri onayli).
+=======
+## Karar fisi kaynak transferle ayni: wizard tekrar sormayacak (2026-11-21, kodlandi - CI bekleniyor)
+
+- Ariza (kullanici, onayli): staging `WHTR/NCR/26-00080-3` Kaynak Transfer `WHTR/IN/26-00198` seciliyken karar wizard'i `Tedarikci Iade Fisi` alanini bos gosterip tekrar soruyordu; ayni alan olmali.
+- Kok neden (kod): `_effective_return_receipt()` kaynagi done-incoming ise kaynak sayiyordu; ama decide/redecide `default_get` yalniz `parent.receipt_picking_id` kopyaliyordu, kaynak done-incoming olsa bile wizard bos aciliyordu. Ayrica gate bos `receipt_picking_id` vals'ini direkt fail veriyordu (CI yakaladi, ayni is icinde duzeltildi).
+- Duzeltme (`matiamobility_qc` 19.0.1.3.207 -> 1.3.208, SADECE 5 dosya + plan): decide + redecide `default_get` artik `_effective_return_receipt()` ile acar (kaynak yeterliyse ayni fis gorunur); `_decide_vals` / redecide confirm kaynagin aynisini `False` normalize eder (kaynak sayar, DB'de cift bag yok); gate bos receipt'te kaynagi done-incoming ise kaynagi sayar; help metni degismedi (i18n churn yok). Yeni test `test_decide_wizard_prefills_source_receipt` (done-incoming kaynakli NCR'da wizard kaynagi gosterir, submit gecer, NCR receipt bos kalir, effective kaynagi doner).
+- Kapi: py_compile OK, XML 28/28 OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK (pencere riski yok) ama kod degisikligi icin `-u matiamobility_qc` SART (staging otomatik, bump verildi). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: dal push + `wait_ci` yesili -> `main` merge+push -> staging otomatik `-u` sonrasi 26-00080-3'te karar wizard'inin fis alaninda `WHTR/IN/26-00198` gorunumu teyidi (TR/EN), sonra prod Upgrade (ayri onayli).

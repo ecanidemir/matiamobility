@@ -191,7 +191,9 @@ class NcrDecideWizard(models.TransientModel):
 
         Reopening resumes where the manager left off: every editable
         input carries over, including a previously saved (but not yet
-        submitted) decision.
+        submitted) decision. The receipt defaults to the effective
+        return receipt, so a done incoming source transfer already
+        shows as the receipt instead of asking again.
 
         :param fields_list: fields to compute defaults for.
         :return: defaults dict.
@@ -206,7 +208,9 @@ class NcrDecideWizard(models.TransientModel):
             defaults["decision_note"] = parent.decision_note or False
             defaults["supplier_related"] = parent.supplier_related or False
             defaults["vendor_id"] = parent.vendor_id.id or False
-            defaults["receipt_picking_id"] = parent.receipt_picking_id.id or False
+            defaults["receipt_picking_id"] = (
+                parent._effective_return_receipt().id or False
+            )
             defaults["return_type"] = parent.return_type or False
             defaults["concession_justification"] = (
                 parent.concession_justification or False
@@ -223,15 +227,23 @@ class NcrDecideWizard(models.TransientModel):
     def _decide_vals(self):
         """Map wizard inputs to NCR values (plain-write compatible).
 
+        A receipt equal to the source transfer is stored as
+        empty: the source already counts as the receipt, so no duplicate
+        link is kept.
+
         :return: values for a plain NCR write.
         """
         self.ensure_one()
+        receipt_id = self.receipt_picking_id.id or False
+        source_id = self.ncr_id.picking_id.id or False
+        if receipt_id and source_id and receipt_id == source_id:
+            receipt_id = False
         return {
             "decision": self.decision or False,
             "decision_note": self.decision_note or False,
             "supplier_related": self.supplier_related or False,
             "vendor_id": self.vendor_id.id or False,
-            "receipt_picking_id": self.receipt_picking_id.id or False,
+            "receipt_picking_id": receipt_id,
             "return_type": self.return_type or False,
             "concession_justification": self.concession_justification
             or False,

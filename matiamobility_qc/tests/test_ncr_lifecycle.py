@@ -1298,6 +1298,33 @@ class TestVendorReturnReceipt(TransactionCase):
         self.assertEqual(ncr.state, "decided")
         self.assertFalse(ncr.segregated)
 
+    def test_decide_wizard_prefills_source_receipt(self):
+        """A done incoming source shows as the receipt instead of asking again."""
+        ncr = self._submitted_ncr(self.component)
+        receipt = self._done_incoming_receipt(self.component)
+        ncr.write({"picking_id": receipt.id})
+        self.assertEqual(ncr._effective_return_receipt().id, receipt.id)
+        wizard = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id})
+        )
+        self.assertEqual(wizard.receipt_picking_id.id, receipt.id)
+        wizard.write(
+            {
+                "decision": "vendor_return",
+                "decision_note": "Return to vendor.",
+                "risk_assessment": "Low risk left.",
+                "supplier_related": "yes",
+                "vendor_id": self.vendor.id,
+                "return_type": "return",
+            }
+        )
+        wizard.action_submit_decision()
+        self.assertEqual(ncr.state, "decided")
+        self.assertFalse(ncr.receipt_picking_id)
+        self.assertEqual(ncr._effective_return_receipt().id, receipt.id)
+
     def test_redecide_without_receipt_blocked(self):
         """A re-decision to vendor return needs the receipt as well."""
         ncr = self._submitted_ncr(self.component, supplier_related="no",

@@ -140,6 +140,9 @@ class NcrRedecideWizard(models.TransientModel):
         Vendor, supplier answer, receipt, and repair instructions carry
         over so the manager only corrects what changes; the new rationale
         and the concession justification must always be written fresh.
+        The receipt defaults to the effective return receipt, so a done
+        incoming source transfer already shows as the receipt instead of
+        asking again.
 
         :param fields_list: fields to compute defaults for.
         :return: defaults dict.
@@ -152,7 +155,9 @@ class NcrRedecideWizard(models.TransientModel):
             defaults["ncr_id"] = parent.id
             defaults["supplier_related"] = parent.supplier_related
             defaults["vendor_id"] = parent.vendor_id.id or False
-            defaults["receipt_picking_id"] = parent.receipt_picking_id.id or False
+            defaults["receipt_picking_id"] = (
+                parent._effective_return_receipt().id or False
+            )
             defaults["rework_instructions"] = parent.rework_instructions
             defaults["rework_adverse_effect"] = parent.rework_adverse_effect
         return defaults
@@ -180,7 +185,11 @@ class NcrRedecideWizard(models.TransientModel):
             options["return_type"] = self.return_type or False
             options["supplier_related"] = self.supplier_related or False
             options["vendor_id"] = self.vendor_id.id or False
-            options["receipt_picking_id"] = self.receipt_picking_id.id or False
+            receipt_id = self.receipt_picking_id.id or False
+            source_id = self.ncr_id.picking_id.id or False
+            if receipt_id and source_id and receipt_id == source_id:
+                receipt_id = False
+            options["receipt_picking_id"] = receipt_id
         if self.new_decision == "return_stock":
             options["concession_justification"] = (
                 self.concession_justification
