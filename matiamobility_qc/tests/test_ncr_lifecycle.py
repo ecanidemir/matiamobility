@@ -1275,6 +1275,56 @@ class TestVendorReturnReceipt(TransactionCase):
                 },
             )
 
+    def test_field_origin_blocked_even_with_receipt(self):
+        """A field-detected NCR cannot decide a vendor return (RPC choke)."""
+        ncr = self._submitted_ncr(
+            self.component, detected_at_location="field"
+        )
+        self.assertTrue(ncr._hide_vendor_return_option())
+        selection = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .fields_get(["decision"])["decision"]["selection"]
+        )
+        self.assertNotIn("vendor_return", [code for code, _label in selection])
+        receipt = self._done_incoming_receipt(self.component)
+        self._decide_vendor_return(ncr, receipt=receipt)
+        with self.assertRaisesRegex(UserError, "detected in the field"):
+            ncr.action_decide()
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+                "receipt_picking_id": False,
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.decision, "rework")
+        for job in ncr.rework_job_ids:
+            job.action_cancel()
+        ncr.write(
+            {
+                "rework_verification": "Fixed and tested.",
+                "rework_verified_by": self.env.user.id,
+                "rework_verify_date": fields.Date.today(),
+                "rework_verdict": "pass",
+            }
+        )
+        with self.assertRaisesRegex(UserError, "detected in the field"):
+            ncr.action_redecide(
+                "vendor_return",
+                {
+                    "decision_note": "Return instead.",
+                    "supplier_related": "yes",
+                    "vendor_id": self.vendor.id,
+                    "return_type": "return",
+                    "receipt_picking_id": receipt.id,
+                },
+            )
+
 
 @tagged("standard", "at_install")
 class TestReceiptReturnBadgeRefresh(TransactionCase):
