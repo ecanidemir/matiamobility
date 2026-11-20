@@ -81,7 +81,7 @@ class ProductDocument(models.Model):
         @param vals: write values.
         @return: super result.
         """
-        self._check_product_pdf_admin()
+        self._check_product_pdf_admin(vals)
         self._check_pdf_history_readonly()
         result = super().write(vals)
         if "name" in vals or vals.get("active") is True:
@@ -111,16 +111,23 @@ class ProductDocument(models.Model):
                 )
             )
 
-    def _check_product_pdf_admin(self):
+    def _check_product_pdf_admin(self, vals=None):
         """Require Settings administration for product-PDF rows.
 
-        Scoped to product-owned binary documents, so quote and
-        manufacturing sends (read path) and other-model documents
-        pass through untouched.
+        Gates on effective values (``vals`` over stored), so a
+        non-admin cannot flip a non-product document into a
+        product-owned binary row via ``write``. Anything not
+        explicitly ``"url"`` counts as binary-gated. Scoped to
+        product-owned documents, so quote and manufacturing sends
+        (read path) and other-model documents pass through untouched.
+
+        @param vals: pending write values, if any.
         """
+        vals = vals or {}
         pdfs = self.filtered(
-            lambda doc: doc.res_model in PDF_OWNER_MODELS
-            and doc.type == "binary"
+            lambda doc: vals.get("res_model", doc.res_model)
+            in PDF_OWNER_MODELS
+            and vals.get("type", doc.type or "binary") != "url"
         )
         if pdfs:
             self._require_product_pdf_admin()

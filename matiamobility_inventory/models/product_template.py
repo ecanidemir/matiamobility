@@ -172,7 +172,10 @@ class ProductTemplate(models.Model):
         Pick rule (same priority as the bulk importer): exact
         ``<default_code>.pdf`` name first; single case-insensitive
         candidate second. Without a code only an unambiguous single PDF
-        opens directly.
+        opens directly. A code rename orphans the current file (the name
+        no longer matches); an importer re-run with the new stem heals
+        it. Codeless products stay form-only by design (the importer
+        needs a stem to match).
 
         @param documents: ``product.document`` recordset of this template.
         @return: picked document or ``None`` when no name matches.
@@ -183,7 +186,7 @@ class ProductTemplate(models.Model):
         expected = "%s.pdf" % self.default_code
         exact = documents.filtered(lambda doc: doc.name == expected)
         if exact:
-            return exact.sorted("id")[0]
+            return exact.sorted("id")[-1]
         ci = documents.filtered(
             lambda doc: (doc.name or "").lower() == expected.lower()
         )

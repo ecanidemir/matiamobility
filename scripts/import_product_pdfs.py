@@ -9,7 +9,9 @@ exactly one template matches; empty stem, duplicate and missing matches
 are skipped and reported (no write).
 
 Skip-if-identical: when the template already holds a PDF with the same
-byte size and SHA1 checksum, no new document is created.
+byte size and SHA1 checksum, no new document is created. The comparison
+runs against the active document only, so a skip means the file is
+already current.
 
 Changed content on re-import creates a new version: the new document is
 created with the same name and the previous active row is archived by the
@@ -20,6 +22,8 @@ imported, so edited files are re-imported as new versions.
 
 Files over MAX_PDF_MB are skipped (asiri-buyuk) without reading them
 into memory. Non-.pdf files are counted (uzanti-disi), never read.
+The cap applies to the importer only; form uploads are uncapped
+by design.
 
 NOTE (TOCTOU, documented-only): the size pre-check and the file read are
 two separate steps; a file growing in between is read fully anyway. The
@@ -101,7 +105,9 @@ def main():
         i19 = c19.authenticate(db, user, pwd, {})
     except Exception:
         i19 = c19.authenticate(db, user, pwd)
-    assert i19, f"19 {target} auth fail"
+    if not i19:
+        print(f"19 {target} auth fail", flush=True)
+        return 1
     print(f"hedef: {target}", flush=True)
 
     # ---------- collect + validate ----------
