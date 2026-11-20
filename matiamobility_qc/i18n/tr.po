@@ -4809,21 +4809,6 @@ msgstr "Bu NCR'nin tek ürünü, kod ve ad olarak; lotlar parti satırlarında k
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "This NCR is a draft. Complete 1. Report, then submit it for review."
-msgstr "Bu NCR taslak. 1. Bildir sekmesini tamamlayıp incelemeye gönderin."
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "This NCR is under review. Only NCR Managers can edit it now."
-msgstr "Bu NCR incelemede. Düzenleme yalnızca NCR yöneticisi tarafından yapılabilir."
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "The decision is recorded. The warehouse completes the documents in Inventory (scrap order or decision transfer); only NCR Managers can close this NCR afterwards."
-msgstr "Karar kaydedildi. Belgeler depoda Stok'ta tamamlanır (hurda emri veya karar transferi); bu NCR'yi sonrasında yalnızca NCR yöneticisi kapatabilir."
-
-#. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "This NCR is closed. Read-only history."
 msgstr "Bu NCR kapalı. Salt okunur geçmiş."
 
