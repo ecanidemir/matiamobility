@@ -1543,22 +1543,7 @@ class TestVendorReturnReceipt(TransactionCase):
         # Closing a pure repair decision guides to a return decision.
         with self.assertRaisesRegex(UserError, "return decision"):
             ncr.action_close()
-        decider = self.env["res.users"].create(
-            {
-                "name": "Return Decider",
-                "login": "return_decider",
-                "group_ids": [
-                    (
-                        4,
-                        self.env.ref(
-                            "matiamobility_qc.group_ncr_manager"
-                        ).id,
-                    ),
-                    (4, self.env.ref("stock.group_stock_user").id),
-                ],
-            }
-        )
-        ncr.with_user(decider).action_redecide(
+        ncr.action_redecide(
             "return_stock",
             {
                 "decision_note": "Repaired, accept back to stock.",
@@ -1576,6 +1561,8 @@ class TestVendorReturnReceipt(TransactionCase):
             "draft",
             "The decision transfer must open ready (confirmed).",
         )
+        # Small-team rule: the decider may approve their own
+        # concession; only the manager role is required.
         ncr.action_approve_concession()
         self.assertEqual(ncr.concession_approved_by, self.env.user)
         for move in picking.move_ids:

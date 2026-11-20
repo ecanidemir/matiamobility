@@ -97,8 +97,9 @@ class ResUsersQc(models.Model):
         """Whether this user may act as an NCR Manager.
 
         System administrators (``base.group_system``) carry every NCR
-        step for development/test ease. The decider/verifier and
-        approver/decider independence cross-checks stay untouched.
+        step for development/test ease. A manager may also approve the
+        concession they decided themselves (small team; the role is
+        what counts).
 
         :return: True for NCR Managers and system administrators.
         """

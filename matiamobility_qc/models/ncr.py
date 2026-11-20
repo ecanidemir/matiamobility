@@ -3101,7 +3101,10 @@ class Ncr(models.Model):
         Shared by the concession-bearing decisions
         (return to stock concession) and by a rework NCR
         closing on a conditional pass: the approver must be an NCR
-        Manager or an administrator, and differ from the decision maker.
+        Manager or an administrator. The approver may be the decision
+        maker as well (the team is small; a second signer would block
+        the flow), so only the role and the recorded content are
+        enforced.
 
         :param val: field resolver (new values with stored fallback).
         :param val_id: Many2one id resolver.
@@ -3126,14 +3129,6 @@ class Ncr(models.Model):
             raise UserError(
                 _(
                     "Concession must be approved by an NCR Manager."
-                )
-            )
-        decider = val_id("decider_id") or self.env.user.id
-        if val_id("concession_approved_by") == decider:
-            raise UserError(
-                _(
-                    "The concession approver must differ from the "
-                    "decision maker (independence)."
                 )
             )
         if not val("customer_regulatory_ok"):
@@ -4026,14 +4021,12 @@ class Ncr(models.Model):
         """Stamp the concession approval with the clicking manager.
 
         The approver is the button presser, never a typed name: the
-        stamp always equals the current user. Independence (the
-        approver differs from the decision maker) is enforced at
-        decide/close time by :meth:`_check_concession`, so an
-        approver cannot later record the decision, and a decider
-        cannot re-stamp afterwards. A re-decided return to stock
+        stamp always equals the current user. The approver may also be
+        the decision maker (the team is small; a second signer would
+        block the flow), so the manager role is the only requirement.
+        A re-decided return to stock
         arrives decided but unapproved (the re-decision clears the
-        old stamp), so it is approved here afterwards; the same
-        independence check still applies at closing.
+        old stamp), so it is approved here afterwards.
 
         :return: True.
         :raises UserError: when the caller is neither a manager nor an
