@@ -504,13 +504,21 @@ class NcrSplitWizard(models.TransientModel):
                  count=len(child_names), names=", ".join(child_names))
         if self.decision_note:
             note = "%s\n%s" % (note, self.decision_note)
-        decide_vals = {
-            "state": "decided",
-            "decision": "split",
-            "decision_note": note,
-            "decider_id": splitter.id,
-            "decide_date": today,
-        }
+        decide_vals = {"decision_note": note}
+        if parent.state == "submitted":
+            # Legacy pick decided here together with the split. A parent
+            # decided by the decision step already carries its state,
+            # decision, and stamps; rewriting them would trip the
+            # transition guard, so only the note (and the vendor healing
+            # below) is written in that case.
+            decide_vals.update(
+                {
+                    "state": "decided",
+                    "decision": "split",
+                    "decider_id": splitter.id,
+                    "decide_date": today,
+                }
+            )
         if vendor_total and vendor_effective.id != parent.vendor_id.id:
             # The wizard vendor heals the vendorless parent in the same
             # transaction; the split context opens only these two

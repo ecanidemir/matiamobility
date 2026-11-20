@@ -1244,6 +1244,32 @@ class TestVendorReturnReceipt(TransactionCase):
         with self.assertRaisesRegex(UserError, "does not add up"):
             ncr.action_close()
 
+    def test_split_after_decided_creates_children(self):
+        """A decided split parent splits without re-deciding."""
+
+        ncr = self._submitted_ncr(self.component, qty=2.0)
+        ncr.write({"risk_assessment": "Split across decisions."})
+        wizard = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id, "decision": "split"})
+        )
+        wizard.action_submit_decision()
+        self.assertEqual(ncr.state, "decided")
+        split_wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id})
+        )
+        self.assertEqual(len(split_wizard.line_ids), 1)
+        split_wizard.line_ids.qty_scrap = 2.0
+        split_wizard.action_confirm_split()
+        self.assertEqual(ncr.state, "decided")
+        self.assertEqual(ncr.decision, "split")
+        self.assertEqual(len(ncr.child_ids), 1)
+        self.assertEqual(ncr.child_ids.decision, "scrap")
+        self.assertEqual(ncr.child_ids.state, "submitted")
+
     def test_legacy_out_uses_transfer_path(self):
         """A grandfathered OUT transfer still closes through its transfer."""
         ncr = self._submitted_ncr(self.component)

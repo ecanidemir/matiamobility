@@ -1922,7 +1922,7 @@ class Ncr(models.Model):
                 )
                 if (
                     not split_parent.exists()
-                    or split_parent.state != "submitted"
+                    or split_parent.state not in ("submitted", "decided")
                     or split_parent.parent_id
                     or not self.env.user._is_ncr_manager_or_admin()
                 ):
@@ -2383,6 +2383,19 @@ class Ncr(models.Model):
                 # The re-decision flow owns these fields (manager,
                 # decided rework NCR, explicit context). Content is
                 # verified by _check_redecide_requirements in write().
+                return
+            if (
+                self.env.context.get("ncr_split")
+                and self.env.user._is_ncr_manager_or_admin()
+                and changed
+                <= {"decision_note", "vendor_id", "supplier_related"}
+            ):
+                # The split wizard finalizes an already-decided split
+                # parent: the children-list note, plus the vendor healing
+                # for a vendor slice (the submitted parent locks its
+                # description, so a vendorless parent heals here). State
+                # stamps were written by the decision step and stay
+                # untouched; the split confirm re-checks readiness.
                 return
             if changed & self._PHASE1_FIELDS:
                 raise UserError(
