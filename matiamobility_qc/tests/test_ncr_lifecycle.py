@@ -1330,7 +1330,14 @@ class TestVendorReturnReceipt(TransactionCase):
         wizard = (
             self.env["matiamobility.ncr.decide.wizard"]
             .with_context(default_ncr_id=ncr.id)
-            .create({"ncr_id": ncr.id, "decision": "split"})
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "decision": "split",
+                    "decision_note": "Split across decisions.",
+                    "risk_assessment": "Low risk left.",
+                }
+            )
         )
         action = wizard.action_submit_decision()
         self.assertEqual(ncr.decision, "split")
@@ -1351,7 +1358,14 @@ class TestVendorReturnReceipt(TransactionCase):
         wizard = (
             self.env["matiamobility.ncr.decide.wizard"]
             .with_context(default_ncr_id=ncr.id)
-            .create({"ncr_id": ncr.id, "decision": "split"})
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "decision": "split",
+                    "decision_note": "Split across decisions.",
+                    "risk_assessment": "Low risk left.",
+                }
+            )
         )
         wizard.action_submit_decision()
         self.assertEqual(ncr.state, "decided")
