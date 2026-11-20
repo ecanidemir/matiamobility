@@ -125,68 +125,6 @@ class NcrDecideWizard(models.TransientModel):
         "Guide: Impact: ... / Likelihood: ... / Rationale: ... "
         "Fill in the template or delete it.",
     )
-    capa_required = fields.Boolean(
-        string="Corrective Action Candidate (CAPA)",
-        default=False,
-        help="Tick when a corrective action may be needed (critical, "
-        "recurring, field-affecting, or systemic supplier issue). "
-        "The reference below becomes mandatory.",
-    )
-    capa_ref = fields.Char(
-        string="Corrective Action Reference (CAPA)",
-        help="Corrective action number/link (mandatory when a corrective "
-        "action is flagged; tracked outside this module).",
-    )
-    distributed_affected = fields.Boolean(
-        string="Delivered Product Affected",
-        default=False,
-        help="Tick when the same batch may already be delivered.",
-    )
-    distributed_impact = fields.Text(
-        string="Delivery Impact",
-        help="Affected customers, batches, and quantities (mandatory when delivered product is affected).",
-    )
-    advisory_required = fields.Boolean(
-        string="Advisory Notice Required",
-        default=False,
-        help="Tick when an advisory notice is needed because delivered "
-        "product may be affected. The reference below becomes mandatory.",
-    )
-    advisory_ref = fields.Text(
-        string="Advisory Notice Reference",
-        help="Notice number, date, and owner of the advisory notice "
-        "(Part 806 evaluation).",
-    )
-    advisory_no_reason = fields.Text(
-        string="No Advisory Notice Rationale",
-        help="Why no advisory notice is needed although delivered product "
-        "may be affected (mandatory when no advisory notice is issued).",
-    )
-    customer_notification_required = fields.Boolean(
-        string="Customer Notification Required",
-        default=False,
-        help="Tick when the customer must be told about this nonconformity. "
-        "The notification date below becomes mandatory.",
-    )
-    customer_notify_date = fields.Date(
-        string="Customer Notification Date",
-        help="Date the customer was notified. "
-        "Mandatory when customer notification is required.",
-    )
-    supplier_notified = fields.Boolean(
-        string="Vendor / External Party Notified",
-        default=False,
-        help="Tick when the vendor or another external party is told. "
-        "The notification date and note below become mandatory.",
-    )
-    supplier_notify_date = fields.Date(
-        string="External Party Notification Date",
-        help="Date the external party was notified.",
-    )
-    external_party_note = fields.Text(
-        string="External Party Notification Notes",
-        help="Who was notified, when, and how (email, phone, or visit).",
-    )
     rework_verdict = fields.Selection(
         string="Re-Verification Verdict",
         related="ncr_id.rework_verdict",
@@ -245,26 +183,6 @@ class NcrDecideWizard(models.TransientModel):
                 parent.rework_adverse_effect or False
             )
             defaults["risk_assessment"] = parent.risk_assessment or False
-            defaults["capa_required"] = parent.capa_required
-            defaults["capa_ref"] = parent.capa_ref or False
-            defaults["distributed_affected"] = parent.distributed_affected
-            defaults["distributed_impact"] = parent.distributed_impact or False
-            defaults["advisory_required"] = parent.advisory_required
-            defaults["advisory_ref"] = parent.advisory_ref or False
-            defaults["advisory_no_reason"] = parent.advisory_no_reason or False
-            defaults["customer_notification_required"] = (
-                parent.customer_notification_required
-            )
-            defaults["customer_notify_date"] = (
-                parent.customer_notify_date or False
-            )
-            defaults["supplier_notified"] = parent.supplier_notified
-            defaults["supplier_notify_date"] = (
-                parent.supplier_notify_date or False
-            )
-            defaults["external_party_note"] = (
-                parent.external_party_note or False
-            )
         return defaults
 
     def _decide_vals(self):
@@ -289,18 +207,6 @@ class NcrDecideWizard(models.TransientModel):
             "rework_instructions": self.rework_instructions or False,
             "rework_adverse_effect": self.rework_adverse_effect or False,
             "risk_assessment": self.risk_assessment or False,
-            "capa_required": self.capa_required,
-            "capa_ref": self.capa_ref or False,
-            "distributed_affected": self.distributed_affected,
-            "distributed_impact": self.distributed_impact or False,
-            "advisory_required": self.advisory_required,
-            "advisory_ref": self.advisory_ref or False,
-            "advisory_no_reason": self.advisory_no_reason or False,
-            "customer_notification_required": self.customer_notification_required,
-            "customer_notify_date": self.customer_notify_date or False,
-            "supplier_notified": self.supplier_notified,
-            "supplier_notify_date": self.supplier_notify_date or False,
-            "external_party_note": self.external_party_note or False,
         }
 
     def action_save_decision(self):

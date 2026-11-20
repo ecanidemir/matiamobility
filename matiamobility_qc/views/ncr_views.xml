@@ -244,7 +244,7 @@
                             <p class="text-muted">Evaluate the risk, then record one decision. Draft execution documents are created at decision; closing completes them.</p>
                             <group col="4">
                                 <label for="risk_assessment" class="matia-ncr-required"/>
-                                <field name="risk_assessment" nolabel="1" placeholder="Impact: ... / Likelihood: ... / Rationale: ..." readonly="state != 'submitted' or not x_is_ncr_manager"/>
+                                <field name="risk_assessment" nolabel="1" placeholder="Impact: ... / Likelihood: ... / Rationale: ..." readonly="1"/>
                             </group>
                             <group col="4">
                                 <label for="decision" class="matia-ncr-required"/>
