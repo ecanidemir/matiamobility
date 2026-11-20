@@ -3278,9 +3278,13 @@ msgstr "Eldeki"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__available_qty
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__available_qty
 msgid "Free quantity of this product at the source location (lot-aware when a lot is set); without a source, the NCR warehouse stock (and its spare locations) in total. The consumed quantity cannot exceed it."
 msgstr "Bu ürünün kaynak lokasyondaki serbest miktarı (lot seçiliyse lota göre); kaynak boşsa NCR deposunun Stok ve Yedek Parça toplamı. Tüketilen miktar bunu aşamaz."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__available_qty
+msgid "Free quantity of this product at the source location (lot-aware when a lot is set); without a source, the NCR warehouse stock (and its spare locations) in total."
+msgstr "Bu ürünün kaynak lokasyondaki serbest miktarı (lot seçiliyse lota göre); kaynak boşsa NCR deposunun Stok ve Yedek Parça toplamı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__source_location_id
@@ -4237,8 +4241,8 @@ msgstr "Mevcut Ürünler"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__available_product_ids
-msgid "Products with on-hand stock in this warehouse's Stock and Spare locations."
-msgstr "Bu deponun Stok ve Yedek Parça lokasyonlarında elinde stok bulunan ürünler."
+msgid "Products with on-hand stock in this warehouse's Stock and Spare locations. The batch product can only be picked from here."
+msgstr "Bu deponun Stok ve Yedek Parça lokasyonlarında elinde stok bulunan ürünler. Parti ürünü yalnızca buradan seçilebilir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_wizard__available_product_ids
