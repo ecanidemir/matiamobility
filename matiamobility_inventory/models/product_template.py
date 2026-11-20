@@ -124,8 +124,9 @@ class ProductTemplate(models.Model):
         """Open the product's PDF document, or its document list.
 
         Exactly one PDF opens directly in a new browser tab through the
-        ``ir.attachment`` raw content URL. Zero or several PDFs fall
-        back to the Documents list so nothing stays hidden; imported
+        ``ir.attachment`` raw content URL. With no PDF the button stays
+        hidden (``invisible="not has_product_pdf"``); with several PDFs
+        the Documents list opens so nothing stays hidden. Imported
         files follow the <default_code>.pdf naming convention.
 
         @return: ``ir.actions.act_url`` or ``ir.actions.act_window`` dict.
@@ -147,9 +148,6 @@ class ProductTemplate(models.Model):
             "name": _("Product Documents"),
             "res_model": "product.document",
             "view_mode": "kanban,list,form",
-            "domain": [
-                ("res_model", "=", "product.template"),
-                ("res_id", "=", self.id),
-            ],
+            "domain": self._product_pdf_domain(),
             "target": "current",
         }
