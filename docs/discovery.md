@@ -451,5 +451,8 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Kapi: py_compile + XML parse OK, `lint_i18n --strict` 0/0 (8 modul), `check_manifest_bump` temiz. Sema degisikligi YOK (2 yeni compute alan, store yok) ama view/kod degisti -> bump 1.3.201 (staging otomatik `-u`). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki (kullanicida): staging otomatik `-u` sonrasi kutularin tiklanabilir oldugu (admin: iki kutu; manager-only: yalniz raportor kutusu, yonetici kutusu pasif) + satira tiklayinca sayfa acilmadigi + TR/EN etiketler teyidi; sonra prod Apps Upgrade (ayri onayli).
 
+- Yayin (2026-11-21): kardes oturumun kaynak-transfer duzeltmesiyle birlikte `main`e alindi (`e243bed`); manifest 1.3.201 -> 1.3.202 (onlarin duzeltmesi ikinci artisi yapti). Staging otomatik `-u` TAMAM ve salt-okunur psql ile dogrulandi: `latest_version=19.0.1.3.202`, `view_qc_user_list` arch'inda buton yok + `readonly`/`column_invisible` tasiyicilar var (TR cevirisi de yerinde), `action_qc_users.view_mode = list`, `res.users.qc.settings.form` kaydi yok, `fields_get` iki kutuyu `readonly: false` bildiriyor. Prod'a DOKUNULMADI: kod geldi ama view/data degistigi icin prod'da Apps > matiamobility_qc > Upgrade gerekiyor (prod `latest_version` hala 1.3.176).
+
+
 
 - Ek duzeltme (ayni girdi): kaynak baglanti guard'i (`write`, `source_type/picking_id/production_id` blogu) `picking_id`i yalniz draft ve submitted'da serbest birakiyordu; decided eklendi (manager/admin). Aksi halde faz kilidi acik olsa da yazim "The source is set automatically ..." ile reddediliyordu (CI testi yakaladi).
