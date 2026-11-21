@@ -697,14 +697,12 @@ class TestNcrManagerOnlyGates(TransactionCase):
         ncr._check_state_requirements("decided", base_vals)
 
     def test_ncr_part_child_cannot_flip_track_stock_via_write(self):
-        """An ncr_part-born stock-free NCR still rejects track_stock writes.
+        """A stock-free NCR still rejects track_stock writes.
 
-        Stock-free NCRs are born through the removed-part path
-        (``ncr_part`` context with lineage); the flag is set at create
-        and frozen after. The fixture uses the trusted setup (same
-        frozen flag) while lineage itself is pinned in the round-2
-        test. An RPC-style plain write flipping it back must fail
-        in ``write`` like any forged hand edit.
+        The flag is set at create and frozen after. The fixture uses
+        the trusted setup (same frozen flag) while lineage itself is
+        pinned in the round-2 test. An RPC-style plain write flipping
+        it back must fail in ``write`` like any forged hand edit.
         """
         ncr = (
             self.env["matiamobility.ncr"]
@@ -2391,7 +2389,11 @@ class TestQcDeep08R2(TransactionCase):
             {"name": "R2 Vendor", "is_company": True}
         )
         cls.technician = cls.env["res.users"].create(
-            {"name": "R2 Technician", "login": "r2_technician"}
+            {
+                "name": "R2 Technician",
+                "login": "r2_technician",
+                "group_ids": [(4, reporter_group.id)],
+            }
         )
         cls.outsider = cls.env["res.users"].create(
             {
@@ -2437,9 +2439,11 @@ class TestQcDeep08R2(TransactionCase):
         """Forged ncr_part without lineage fails; legit follow-up passes.
 
         The stock-free child is bound to its removed-part line via
-        ``ncr_part_line_id``; a bare ``ncr_part`` context (no lineage)
-        is rejected with the existing removed-part message, while
-        ``_open_part_ncr`` carries the lineage and succeeds.
+        ``ncr_part_line_id`` and to that line's NCR via ``parent_id``;
+        a bare ``ncr_part`` context (no lineage) and a valid line id
+        with the wrong parent are both rejected with the existing
+        removed-part message, while ``_open_part_ncr`` carries the
+        lineage and succeeds.
         """
         with self.assertRaisesRegex(
             UserError, "Stock-free NCRs can only be created"
@@ -2478,6 +2482,19 @@ class TestQcDeep08R2(TransactionCase):
                 }
             )
         )
+        wrong_parent = self.env["matiamobility.ncr"].create(
+            self._ncr_values()
+        )
+        with self.assertRaisesRegex(
+            UserError, "Stock-free NCRs can only be created"
+        ):
+            self.env["matiamobility.ncr"].with_context(
+                ncr_part=True, ncr_part_line_id=line.id
+            ).create(
+                self._ncr_values(
+                    track_stock=False, parent_id=wrong_parent.id
+                )
+            )
         child = job._open_part_ncr(line)
         self.assertFalse(child.track_stock)
         self.assertEqual(child.parent_id, parent)
@@ -2638,21 +2655,14 @@ class TestQcDeep08R2(TransactionCase):
         ncr_b.with_context(ncr_execution=True).write(
             {"return_picking_id": standalone_picking.id}
         )
-        claimants = self.env["matiamobility.ncr"].search(
-            [
-                ("decision", "=", "vendor_return"),
-                ("state", "in", ("decided", "closed")),
-                ("return_picking_id", "=", False),
-                "|",
-                ("picking_id", "=", receipt.id),
-                ("receipt_picking_id", "=", receipt.id),
-            ]
-        )
-        self.assertIn(ncr_a, claimants)
-        self.assertNotIn(ncr_b, claimants)
-        # The pooled check still runs (None or shortfall) without the
-        # standalone claimant inflating the required quantity.
-        ncr_a._receipt_return_shortfall()
+        # The pooled check runs on the receipt flow without the
+        # standalone claimant inflating the required quantity: with
+        # no done returns, the shortfall names 1.0 (ncr_a alone),
+        # not 2.0 (both NCRs pooled).
+        shortfall = ncr_a._receipt_return_shortfall()
+        self.assertIsNotNone(shortfall)
+        self.assertEqual(shortfall[0], 1.0)
+        self.assertEqual(shortfall[1], self.product)
 
     def test_spare_scope_memoized(self):
         """Multi-row scope resolves once per warehouse with same values.

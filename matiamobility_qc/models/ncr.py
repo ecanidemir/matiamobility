@@ -1949,6 +1949,12 @@ class Ncr(models.Model):
                             "Stock-free NCRs can only be created from a removed part."
                         )
                     )
+                if vals.get("parent_id") != lineage.job_id.ncr_id.id:
+                    raise UserError(
+                        _(
+                            "Stock-free NCRs can only be created from a removed part."
+                        )
+                    )
             if vals.get("state", "draft") != "draft" and not (
                 migration or split_child
             ):
