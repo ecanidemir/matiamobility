@@ -2705,12 +2705,14 @@ class Ncr(models.Model):
             missing data, or insufficient rights.
         :return: True.
         """
-        if is_trusted_migration(self.env):
-            return super().write(vals)
         if "track_stock" in vals:
+            # The flag is set at create and frozen after: migration may
+            # create stock-free records, never flip the flag by hand.
             raise UserError(
                 _("Stock tracking cannot be changed by hand.")
             )
+        if is_trusted_migration(self.env):
+            return super().write(vals)
         if set(vals) & {"plan_id", "plan_version"} and not self.env.context.get(
             "ncr_sync_plan"
         ):
