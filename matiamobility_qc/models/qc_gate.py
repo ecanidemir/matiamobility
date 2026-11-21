@@ -97,6 +97,117 @@ def _decide_unit_qty(checks_qty, bridged_check_ids, required_qty, rounding):
     return (status, ref, covered, missing)
 
 
+def _lineage_covered_check_ids(env, specs):
+    """List the failed checks their closed NCR lineage fully covers.
+
+    The lineage of a check is every closed, stock-tracking NCR pointing
+    at it — the parent plus its split children (children inherit the
+    check link) — except a closed split parent (its quantities live on
+    the children; counting it too would double them). Returns and
+    vendor returns count whole; scraps count (destroyed units are
+    accounted for, not missing); rework counts only with a passing
+    verdict (pass or conditional), like the concession it records.
+    Lines convert to the product base UoM and must match the check's
+    product (and lot, unless the caller pools lots); a check is
+    covered only when its matched lineage total reaches the check
+    quantity, so a partial NCR no longer bridges the whole check.
+
+    :param env: Odoo environment.
+    :param specs: list of ``(check_id, product_id, lot_id_or_False,
+        qty_base, match_lot)``; ``match_lot`` False pools every lot
+        (MO checks carry no lot).
+    :return: set of covered check ids.
+    """
+    wanted = [spec[0] for spec in specs]
+    ncr_rows = (
+        env["matiamobility.ncr"]
+        .sudo()
+        .search_read(
+            [("qc_check_id", "in", wanted), ("state", "=", "closed")],
+            ["qc_check_id", "decision", "rework_verdict", "track_stock"],
+        )
+    )
+    lineage_of = {}
+    for row in ncr_rows:
+        if not row.get("track_stock"):
+            continue
+        decision = row.get("decision")
+        if decision == "split":
+            continue
+        if decision == "rework" and row.get("rework_verdict") not in (
+            "pass",
+            "conditional",
+        ):
+            continue
+        if decision not in (
+            "return_stock",
+            "scrap",
+            "vendor_return",
+            "rework",
+        ):
+            continue
+        lineage_of[row["id"]] = row["qc_check_id"][0]
+    if not lineage_of:
+        return set()
+    line_rows = (
+        env["matiamobility.ncr.line"]
+        .sudo()
+        .search_read(
+            [("ncr_id", "in", list(lineage_of))],
+            ["ncr_id", "product_id", "lot_id", "product_uom_qty", "uom_id"],
+        )
+    )
+    product_ids = {row["product_id"][0] for row in line_rows}
+    bases = {
+        product.id: product.uom_id
+        for product in env["product.product"].browse(list(product_ids))
+    }
+    line_uom_ids = {
+        row["uom_id"][0] for row in line_rows if row.get("uom_id")
+    }
+    line_uoms = (
+        {unit.id: unit for unit in env["uom.uom"].browse(list(line_uom_ids))}
+        if line_uom_ids
+        else {}
+    )
+    totals = {}
+    for row in line_rows:
+        product_id = row["product_id"][0]
+        base = bases.get(product_id)
+        if not base:
+            continue
+        line_uom = line_uoms.get(row["uom_id"][0] if row.get("uom_id") else False)
+        qty = row["product_uom_qty"] or 0.0
+        qty_base = (
+            line_uom._compute_quantity(qty, base) if line_uom else qty
+        )
+        key = (
+            lineage_of[row["ncr_id"][0]],
+            product_id,
+            row["lot_id"][0] if row["lot_id"] else False,
+        )
+        totals[key] = totals.get(key, 0.0) + qty_base
+    covered = set()
+    for check_id, product_id, lot_id, qty_base, match_lot in specs:
+        if qty_base <= 0:
+            continue
+        if match_lot:
+            total = totals.get((check_id, product_id, lot_id), 0.0)
+        else:
+            total = sum(
+                qty
+                for (cid, pid, _lot), qty in totals.items()
+                if cid == check_id and pid == product_id
+            )
+        base = bases.get(product_id)
+        rounding = (base.rounding if base else 0.01) or 0.01
+        if total >= qty_base or float_is_zero(
+            qty_base - total, precision_rounding=rounding
+        ):
+            covered.add(check_id)
+    return covered
+
+
 class StockPickingQcGate(models.Model):
     """Compute the QC blockers of a transfer (server-side, batched reads)."""
 
@@ -136,10 +247,14 @@ class StockPickingQcGate(models.Model):
         """List the planned received units still missing a passing QC.
 
         One plan search, one check search and (only when failed checks
-        exist) one NCR search per transfer; no per-line queries. Quantity
-        coverage is enforced per unit: finished passes (plus bridged
-        concessions, UoM-converted) must cover the validated quantity,
-        otherwise the unit blocks with ``short``.
+        exist) one NCR search plus one batch-line search per transfer;
+        no per-line queries. Quantity coverage is enforced per unit:
+        finished passes (plus bridged concessions, UoM-converted) must
+        cover the validated quantity, otherwise the unit blocks with
+        ``short``. A failed check bridges only through its closed NCR
+        lineage (parent plus split children): the lineage batch
+        quantities, UoM-converted and product/lot matched, must reach
+        the check quantity.
 
         :return: list of ``(label, check_name_or_None, status, covered_qty,
             required_qty, uom_name)`` for the units that block validation
@@ -210,26 +325,36 @@ class StockPickingQcGate(models.Model):
             for row in check_rows
             if row["state"] == "done" and row["verdict"] != "pass"
         ]
+        base_by_product = {p.id: p.uom_id for p in planned}
         bridged = set()
         if failed_ids:
-            bridged = {
-                row["qc_check_id"][0]
-                for row in self.env["matiamobility.ncr"]
-                .sudo()
-                .search_read(
-                    [
-                        ("qc_check_id", "in", failed_ids),
-                        ("state", "=", "closed"),
-                        "|",
-                        ("decision", "=", "return_stock"),
-                        "&",
-                        ("decision", "=", "rework"),
-                        ("rework_verdict", "in", ["pass", "conditional"]),
-                    ],
-                    ["qc_check_id"],
+            specs = []
+            for row in check_rows:
+                if row["id"] not in failed_ids:
+                    continue
+                base = base_by_product.get(row["product_id"][0])
+                if not base:
+                    continue
+                check_uom = check_uoms.get(
+                    row["uom_id"][0] if row.get("uom_id") else False
                 )
-            }
-        base_by_product = {p.id: p.uom_id for p in planned}
+                qty_base = (
+                    check_uom._compute_quantity(
+                        row["product_uom_qty"] or 0.0, base
+                    )
+                    if check_uom
+                    else row["product_uom_qty"] or 0.0
+                )
+                specs.append(
+                    (
+                        row["id"],
+                        row["product_id"][0],
+                        row["lot_id"][0] if row["lot_id"] else False,
+                        qty_base,
+                        True,
+                    )
+                )
+            bridged = _lineage_covered_check_ids(self.env, specs)
         move_req = {}
         for move in moves:
             base = base_by_product.get(move.product_id.id)
@@ -394,11 +519,13 @@ class MrpProductionQcGate(models.Model):
     def _qc_gate_blockers(self):
         """List the missing QC of this order (empty when it may close).
 
-        One plan search plus one check search (plus one NCR search only
-        when a failed check exists). Quantity coverage is enforced: the
-        finished passes (plus bridged concessions, UoM-converted) must
-        cover the produced quantity. A backorder remainder carries its own
-        check, symmetric with partial receipts.
+        One plan search plus one check search (plus one NCR search and
+        one batch-line search only when a failed check exists). Quantity
+        coverage is enforced: the finished passes (plus bridged
+        concessions, UoM-converted) must cover the produced quantity. A
+        failed check bridges only through its closed NCR lineage, like
+        receipts. A backorder remainder carries its own check, symmetric
+        with partial receipts.
 
         :return: list of ``(label, check_name_or_None, status, covered_qty,
             required_qty, uom_name)``.
@@ -446,26 +573,24 @@ class MrpProductionQcGate(models.Model):
                 qty_base = row["product_uom_qty"] or 0.0
             checks_qty.append((row["id"], row["state"], row["verdict"], qty_base))
         names = {row["id"]: row["name"] for row in check_rows}
+        qty_by_check = {
+            cid: qty for cid, _state, _verdict, qty in checks_qty
+        }
         failed_ids = [cid for cid, state, verdict, _qty in checks_qty if state == "done" and verdict != "pass"]
         bridged = set()
         if failed_ids:
-            bridged = {
-                row["qc_check_id"][0]
-                for row in self.env["matiamobility.ncr"]
-                .sudo()
-                .search_read(
-                    [
-                        ("qc_check_id", "in", failed_ids),
-                        ("state", "=", "closed"),
-                        "|",
-                        ("decision", "=", "return_stock"),
-                        "&",
-                        ("decision", "=", "rework"),
-                        ("rework_verdict", "in", ["pass", "conditional"]),
-                    ],
-                    ["qc_check_id"],
+            specs = [
+                (
+                    row["id"],
+                    self.product_id.id,
+                    False,
+                    qty_by_check[row["id"]],
+                    False,
                 )
-            }
+                for row in check_rows
+                if row["id"] in failed_ids
+            ]
+            bridged = _lineage_covered_check_ids(self.env, specs)
         required = self.product_uom_id._compute_quantity(self.qty_produced, base)
         status, ref, covered, _missing = _decide_unit_qty(
             checks_qty, bridged, required, rounding

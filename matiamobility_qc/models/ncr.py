@@ -1538,8 +1538,28 @@ class Ncr(models.Model):
 
         :param finished_job: the job that just finished.
         :return: None (writes the mirror fields).
+        :raises UserError: when the job is not done, or the caller is
+            neither its operator nor a manager.
         """
         self.ensure_one()
+        if finished_job.state != "done":
+            raise UserError(
+                _(
+                    "Only a finished job can mirror its verification "
+                    "on %(ncr)s.",
+                    ncr=self.name,
+                )
+            )
+        if not (
+            self.env.user._is_ncr_manager_or_admin()
+            or finished_job.operator_id == self.env.user
+        ):
+            raise UserError(
+                _(
+                    "Only the technician or a manager can finish %(job)s.",
+                    job=finished_job.name,
+                )
+            )
         round_jobs = self.rework_job_ids.filtered(
             lambda job: job.round == self.rework_round
         )
@@ -1930,13 +1950,11 @@ class Ncr(models.Model):
                     or not self.env.user._is_ncr_manager_or_admin()
                 ):
                     split_child = False
-            if vals.get("track_stock") is False and not migration:
-                if not self.env.context.get("ncr_part"):
-                    raise UserError(
-                        _(
-                            "Stock-free NCRs can only be created from a removed part."
-                        )
-                    )
+            if self.env.context.get("ncr_part") and not migration:
+                # The removed-part follow-up is bound to its line whatever
+                # the stock flag says: a forged context with a tracked
+                # flag must still prove the lineage instead of slipping
+                # past the stock-free branch into the child path unchecked.
                 line_id = self.env.context.get("ncr_part_line_id")
                 lineage = (
                     self.env["matiamobility.ncr.rework.line"].browse(line_id)
@@ -1955,6 +1973,23 @@ class Ncr(models.Model):
                             "Stock-free NCRs can only be created from a removed part."
                         )
                     )
+                if (
+                    lineage.job_id.ncr_id.company_id
+                    and lineage.job_id.ncr_id.company_id.id != company.id
+                ):
+                    raise UserError(
+                        _(
+                            "The removed-part NCR must stay in the company "
+                            "of %(ncr)s.",
+                            ncr=lineage.job_id.ncr_id.name,
+                        )
+                    )
+            elif vals.get("track_stock") is False and not migration:
+                raise UserError(
+                    _(
+                        "Stock-free NCRs can only be created from a removed part."
+                    )
+                )
             if vals.get("state", "draft") != "draft" and not (
                 migration or split_child
             ):
@@ -2625,6 +2660,33 @@ class Ncr(models.Model):
                     label=_("Concession Justification"),
                 )
             )
+        # Wizard preconditions, re-verified for forged contexts: the
+        # round must be finished (no open jobs) and already passing —
+        # a concession downgrades a pass to Conditional Pass, it never
+        # invents one for a failed or unfinished round.
+        open_jobs = self.rework_job_ids.filtered(
+            lambda job: job.state in ("open", "in_progress")
+        )
+        if open_jobs:
+            raise UserError(
+                _(
+                    "Finish or cancel the open repair jobs first: %(jobs)s.",
+                    jobs=", ".join(open_jobs.mapped("name")),
+                )
+            )
+        if self.rework_verdict != "pass":
+            verdict_label = dict(
+                self._fields["rework_verdict"]._description_selection(
+                    self.env
+                )
+            ).get(self.rework_verdict, self.rework_verdict or "-")
+            raise UserError(
+                _(
+                    "A concession needs a passing verification first "
+                    "(current: %(verdict)s).",
+                    verdict=verdict_label,
+                )
+            )
 
     @api.constrains("plan_id", "line_ids")
     def _check_plan_template(self):
@@ -2744,6 +2806,28 @@ class Ncr(models.Model):
                         "round button."
                     )
                 )
+            # The exemption is the round reset only: the exact reset
+            # field set with the round advancing by exactly one. A
+            # forged jump (or a partial write keeping a stale pass
+            # verdict into the new round) is rejected here.
+            reset_fields = {
+                "rework_round",
+                "rework_verification",
+                "rework_verified_by",
+                "rework_verify_date",
+                "rework_verdict",
+            }
+            for rec in self:
+                if (
+                    set(vals) != reset_fields
+                    or vals["rework_round"] != rec.rework_round + 1
+                ):
+                    raise UserError(
+                        _(
+                            "Repair rounds can only be started by the repair "
+                            "round button."
+                        )
+                    )
         if "segregated" in vals:
             for rec in self:
                 new_val = vals["segregated"]
@@ -2761,9 +2845,13 @@ class Ncr(models.Model):
                         )
                     )
                 if not rec.segregated and new_val:
-                    if rec.state == "draft":
-                        # The submit flow stamps the flag right before the
-                        # state moves to submitted (same transaction).
+                    if rec.state == "draft" and self.env.context.get(
+                        "ncr_segregate"
+                    ):
+                        # The submit flow stamps the flag right after
+                        # moving the batches (same transaction). A forged
+                        # draft write without that context is rejected, so
+                        # a hand-set flag can never skip the segregation.
                         continue
                     raise UserError(
                         _(
@@ -3755,8 +3843,13 @@ class Ncr(models.Model):
         """
         self.ensure_one()
         self._sync_plan()
-        if self.track_stock and not self.segregated:
-            self._segregate_stock()
+        if self.track_stock and any(
+            not line.segregate_move_id.exists() for line in self.line_ids
+        ):
+            # Presence of the segregation moves — not the flag — proves
+            # the stock moved: a forged flag without moves still
+            # segregates here instead of submitting unsegregated.
+            self.with_context(ncr_segregate=True)._segregate_stock()
         self.with_context(ncr_button="submit").write(
             {
                 "state": "submitted",
@@ -3889,6 +3982,10 @@ class Ncr(models.Model):
         try:
             freed_all = []
             for line in self.line_ids:
+                if line.segregate_move_id.exists():
+                    # Already segregated (migration history or a retried
+                    # submit): never move the same batch twice.
+                    continue
                 needed = line.uom_id._compute_quantity(
                     line.product_uom_qty, line.product_id.uom_id
                 )
@@ -4585,8 +4682,10 @@ class Ncr(models.Model):
             ]
         )
         for ncr in claimants:
-            if ncr.return_picking_id:
-                continue
+            # The claimant search already narrows to receipt-flow NCRs
+            # without a decision transfer; only the effective receipt
+            # still needs matching (a done incoming source counts the
+            # same as the picked receipt).
             if ncr._effective_return_receipt().id != receipt.id:
                 continue
             for batch in ncr.line_ids:

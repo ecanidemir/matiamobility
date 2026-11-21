@@ -217,7 +217,8 @@ class NcrLine(models.Model):
         """
         scope_cache = {}
         for line in self:
-            warehouse = line.ncr_id.warehouse_id
+            warehouse_id = line.ncr_id.warehouse_id.id
+            warehouse = self.env["stock.warehouse"].browse(warehouse_id)
             if not warehouse.exists():
                 warehouse = (
                     self.env["matiamobility.ncr"]
@@ -249,7 +250,8 @@ class NcrLine(models.Model):
         """
         scope_cache = {}
         for line in self:
-            warehouse = line.ncr_id.warehouse_id
+            warehouse_id = line.ncr_id.warehouse_id.id
+            warehouse = self.env["stock.warehouse"].browse(warehouse_id)
             if not warehouse.exists():
                 warehouse = (
                     self.env["matiamobility.ncr"]
@@ -301,7 +303,8 @@ class NcrLine(models.Model):
             if line.product_id:
                 line.uom_id = line.product_id.uom_id
                 line.lot_id = False
-                warehouse = line.ncr_id.warehouse_id
+                warehouse_id = line.ncr_id.warehouse_id.id
+                warehouse = self.env["stock.warehouse"].browse(warehouse_id)
                 if not warehouse.exists():
                     warehouse = (
                         self.env["matiamobility.ncr"]
@@ -326,7 +329,8 @@ class NcrLine(models.Model):
         """
         for line in self:
             if line.lot_id and line.origin_location_id and line.product_id:
-                warehouse = line.ncr_id.warehouse_id
+                warehouse_id = line.ncr_id.warehouse_id.id
+                warehouse = self.env["stock.warehouse"].browse(warehouse_id)
                 if not warehouse.exists():
                     warehouse = (
                         self.env["matiamobility.ncr"]
@@ -630,8 +634,13 @@ class NcrLine(models.Model):
 
         The manager execution context alone could otherwise stamp an
         unrelated move or scrap order onto the batch. The linked
-        document must carry this batch's product out of this
-        NCR's location.
+        document must carry this batch's product out of this NCR's
+        location, and its lot must match the segregated batch lot
+        (move lines for moves, the lot field for scraps). A lot-less
+        move is accepted only when it is chained to this line's
+        segregation move through ``origin_returned_move_id`` — the
+        segregate-lineage link — so a foreign same-product move can
+        never pass as this batch's document.
 
         :param vals: values being written.
         :raises UserError: when the linked document belongs elsewhere.
@@ -649,6 +658,12 @@ class NcrLine(models.Model):
                         "The decision move does not belong to this batch."
                     )
                 )
+            if not self._closing_move_lot_ok(move):
+                raise UserError(
+                    _(
+                        "The decision move lot does not match this batch."
+                    )
+                )
         if vals.get("scrap_id"):
             scrap = self.env["stock.scrap"].browse(vals["scrap_id"])
             if (
@@ -661,6 +676,39 @@ class NcrLine(models.Model):
                         "The scrap order does not belong to this batch."
                     )
                 )
+            if (self.lot_id.id or False) != (scrap.lot_id.id or False):
+                raise UserError(
+                    _(
+                        "The scrap order lot does not match this batch."
+                    )
+                )
+
+    def _closing_move_lot_ok(self, move):
+        """Check the closing move carries this batch's lot.
+
+        The lot lives on the move lines (a move header carries no
+        lot). A move with no lot detail is accepted only when it is
+        chained to this line's segregation move — the segregate-lineage
+        link — which proves it is this batch's own document.
+
+        :param move: stock.move record being stamped.
+        :return: True when the lot matches or the lineage links it.
+        """
+        self.ensure_one()
+        move_lot_ids = set(
+            move.move_line_ids.mapped("lot_id").ids
+        ) - {False}
+        batch_lot_id = self.lot_id.id or False
+        if batch_lot_id:
+            if batch_lot_id in move_lot_ids:
+                return True
+        elif not move_lot_ids:
+            return True
+        segregate_move = self.segregate_move_id
+        return bool(
+            segregate_move
+            and move.origin_returned_move_id.id == segregate_move.id
+        )
 
     def _check_availability(self):
         """Verify the batch quantity exists at the origin location.

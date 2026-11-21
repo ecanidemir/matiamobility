@@ -2726,3 +2726,572 @@ class TestQcDeep08R2(TransactionCase):
             set(lines[0].available_source_location_ids.ids),
             set(lines[1].available_source_location_ids.ids),
         )
+
+
+@tagged("standard", "at_install")
+class TestQcDeep09Harden(TransactionCase):
+    """qc-deep-09 behavior hardening (items 1-7).
+
+    Each test pins one narrow behavior change; all run in-transaction
+    with rollback (no staging writes).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        reporter_group = cls.env.ref("matiamobility_qc.group_ncr_user")
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "H09 Warehouse", "code": "H09W"}
+            )
+        internal_type = cls.env["stock.picking.type"].search(
+            [
+                ("code", "=", "internal"),
+                ("warehouse_id", "=", cls.warehouse.id),
+            ],
+            limit=1,
+        )
+        if not internal_type:
+            # Synthetic CI warehouses can lack an internal operation
+            # type; a real configured warehouse always has one, and
+            # deciding now opens a confirmed transfer through it.
+            stock = cls.warehouse.lot_stock_id
+            internal_type = cls.env["stock.picking.type"].create(
+                {
+                    "name": "H09 Internal",
+                    "code": "internal",
+                    "sequence_code": "H09-INT",
+                    "warehouse_id": cls.warehouse.id,
+                    "default_location_src_id": stock.id,
+                    "default_location_dest_id": stock.id,
+                }
+            )
+        cls.internal_type = internal_type
+        cls.incoming_type = cls.env["stock.picking.type"].search(
+            [
+                ("warehouse_id", "=", cls.warehouse.id),
+                ("code", "=", "incoming"),
+            ],
+            limit=1,
+        )
+        cls.assertTrue(cls.incoming_type, "Incoming operation type must exist.")
+        cls.product = cls.env["product.product"].create(
+            {"name": "H09 Part", "is_storable": True}
+        )
+        cls.tracked = cls.env["product.product"].create(
+            {"name": "H09 Tracked", "is_storable": True, "tracking": "lot"}
+        )
+        stock = cls.warehouse.lot_stock_id
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, stock, 20.0
+        )
+        cls.lot_a = cls.env["stock.lot"].create(
+            {"name": "H09-LOT-A", "product_id": cls.tracked.id}
+        )
+        cls.lot_b = cls.env["stock.lot"].create(
+            {"name": "H09-LOT-B", "product_id": cls.tracked.id}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.tracked, stock, 10.0, lot_id=cls.lot_a
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "H09 Category", "code": "h09_cat"})
+        cls.vendor = cls.env["res.partner"].create(
+            {"name": "H09 Vendor", "is_company": True}
+        )
+        cls.technician = cls.env["res.users"].create(
+            {
+                "name": "H09 Technician",
+                "login": "h09_technician",
+                "group_ids": [(4, reporter_group.id)],
+            }
+        )
+        cls.outsider = cls.env["res.users"].create(
+            {
+                "name": "H09 Outsider",
+                "login": "h09_outsider",
+                "group_ids": [(4, reporter_group.id)],
+            }
+        )
+
+    def _ncr_values(self, product=None, qty=1.0, **overrides):
+        product = product or self.product
+        values = {
+            "warehouse_id": self.warehouse.id,
+            "source_location_id": self.warehouse.lot_stock_id.id,
+            "source_type": "standalone",
+            "detected_at_location": "warehouse",
+            "reporter_id": self.env.user.id,
+            "report_date": fields.Date.today(),
+            "defect_description": "Crack on the edge.",
+            "spec_not_met": "DWG-1 section 2",
+            "requirement_category_ids": [(6, 0, self.category.ids)],
+            "severity": "critical",
+            "corrective_proposal_preset": "scrap",
+            "supplier_related": "no",
+            "line_ids": [
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": product.id,
+                        "product_uom_qty": qty,
+                        "uom_id": product.uom_id.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            ],
+        }
+        values.update(overrides)
+        return values
+
+    def _submitted_ncr(self, product=None, qty=1.0, **overrides):
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values(product, qty, **overrides)
+        )
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        return ncr
+
+    def _removed_line(self, parent):
+        job = (
+            self.env["matiamobility.ncr.rework"]
+            .with_context(ncr_migration=True)
+            .create(
+                {
+                    "name": "TEST-H09-PART-R1",
+                    "ncr_id": parent.id,
+                    "product_id": self.product.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.product.uom_id.id,
+                    "round": 1,
+                }
+            )
+        )
+        line = (
+            self.env["matiamobility.ncr.rework.line"]
+            .with_context(ncr_migration=True)
+            .create(
+                {
+                    "job_id": job.id,
+                    "product_id": self.product.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.product.uom_id.id,
+                    "removed_mode": "ncr",
+                    "removed_product_id": self.product.id,
+                    "removed_product_uom_qty": 1.0,
+                    "removed_uom_id": self.product.uom_id.id,
+                }
+            )
+        )
+        return job, line
+
+    def _decided_rework_ncr(self):
+        ncr = self._submitted_ncr()
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        return ncr
+
+    def test_ncr_part_lineage_independent_of_track_stock(self):
+        """A tracked follow-up needs the removed-line lineage too.
+
+        The lineage guard used to run only for stock-free creates, so a
+        forged ``ncr_part`` context with the default tracked flag
+        slipped past it into the child path unchecked. Now the lineage
+        (removed-mode line, matching parent, matching company) is
+        verified whatever the flag says; a valid removed line may still
+        open a tracked child.
+        """
+        parent = self.env["matiamobility.ncr"].create(self._ncr_values())
+        _job, line = self._removed_line(parent)
+        Ncr = self.env["matiamobility.ncr"]
+        with self.assertRaisesRegex(
+            UserError, "Stock-free NCRs can only be created"
+        ):
+            Ncr.with_context(ncr_part=True).create(
+                self._ncr_values(parent_id=parent.id)
+            )
+        other = self.env["matiamobility.ncr"].create(self._ncr_values())
+        with self.assertRaisesRegex(
+            UserError, "Stock-free NCRs can only be created"
+        ):
+            Ncr.with_context(
+                ncr_part=True, ncr_part_line_id=line.id
+            ).create(self._ncr_values(parent_id=other.id))
+        child = Ncr.with_context(
+            ncr_part=True, ncr_part_line_id=line.id
+        ).create(self._ncr_values(parent_id=parent.id))
+        self.assertTrue(child.track_stock)
+        self.assertEqual(child.parent_id, parent)
+        company2 = self.env["res.company"].create({"name": "H09 Other"})
+        warehouse2 = self.env["stock.warehouse"].create(
+            {"name": "H09 Other WH", "code": "H092", "company_id": company2.id}
+        )
+        with self.assertRaisesRegex(UserError, "must stay in the company"):
+            Ncr.with_context(
+                ncr_part=True, ncr_part_line_id=line.id
+            ).create(
+                self._ncr_values(
+                    parent_id=parent.id,
+                    company_id=company2.id,
+                    warehouse_id=warehouse2.id,
+                )
+            )
+
+    def test_submit_cannot_skip_segregation_with_forged_flag(self):
+        """A hand-set segregated flag never skips the submit move.
+
+        The draft flip now needs the submit-transaction context, so a
+        forged write fails; and submit checks the segregation moves
+        (not the flag), so a flag-only record still segregates.
+        """
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values(qty=2.0)
+        )
+        with self.assertRaisesRegex(UserError, "automatically on submit"):
+            ncr.write({"segregated": True})
+        flagged = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(self._ncr_values(qty=2.0, segregated=True))
+        )
+        self.assertFalse(flagged.line_ids.mapped("segregate_move_id"))
+        flagged.action_submit()
+        self.assertEqual(flagged.state, "submitted")
+        self.assertTrue(flagged.segregated)
+        self.assertTrue(
+            all(
+                line.segregate_move_id.exists()
+                for line in flagged.line_ids
+            )
+        )
+
+    def test_gate_lineage_total_short_blocks_and_complete_bridges(self):
+        """The gate bridges only when the closed lineage covers the check.
+
+        A failed 10-unit check stays blocked while its split lineage is
+        short (only the 2-unit return-to-stock child closed); closing
+        the 8-unit scrap child completes the lineage total and the gate
+        opens — the split flow keeps working, now for the full quantity.
+        """
+        self.env["matiamobility.qc.plan"].create(
+            {
+                "name": "H09 Rev 1",
+                "product_tmpl_id": self.product.product_tmpl_id.id,
+                "version": 1,
+                "active": True,
+                "line_ids": [(0, 0, {"name": "Visual", "sequence": 1})],
+            }
+        )
+        stock = self.warehouse.lot_stock_id
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.incoming_type.id,
+                "partner_id": self.vendor.id,
+                "location_id": self.incoming_type.default_location_src_id.id,
+                "location_dest_id": stock.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 10.0,
+                            "product_uom": self.product.uom_id.id,
+                            "location_id": (
+                                self.incoming_type.default_location_src_id.id
+                            ),
+                            "location_dest_id": stock.id,
+                        },
+                    )
+                ],
+            }
+        )
+        picking.action_confirm()
+        for move in picking.move_ids:
+            move.quantity = move.product_uom_qty
+        check = self.env["matiamobility.qc.check"].create(
+            {
+                "picking_id": picking.id,
+                "source_type": "picking",
+                "product_id": self.product.id,
+                "product_uom_qty": 10.0,
+                "uom_id": self.product.uom_id.id,
+            }
+        )
+        check.line_ids.result = "fail"
+        check.action_finish()
+        self.assertEqual(check.state, "done")
+        blockers = picking._qc_gate_blockers()
+        self.assertTrue(blockers)
+        self.assertEqual(blockers[0][2], "failed")
+        ncr = self._submitted_ncr(qty=10.0, qc_check_id=check.id)
+        ncr.write({"risk_assessment": "Split across decisions."})
+        self.env["matiamobility.ncr.decide.wizard"].with_context(
+            default_ncr_id=ncr.id
+        ).create(
+            {
+                "ncr_id": ncr.id,
+                "decision": "split",
+                "decision_note": "Split across decisions.",
+                "risk_assessment": "Split across decisions.",
+            }
+        ).action_submit_decision()
+        self.assertEqual(ncr.state, "decided")
+        split_wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id})
+        )
+        self.assertEqual(len(split_wizard.line_ids), 1)
+        split_wizard.line_ids.qty_return_stock = 2.0
+        split_wizard.line_ids.qty_scrap = 8.0
+        split_wizard.action_confirm_split()
+        self.assertEqual(len(ncr.child_ids), 2)
+        stock_child = ncr.child_ids.filtered(
+            lambda child: child.decision == "return_stock"
+        )
+        scrap_child = ncr.child_ids.filtered(
+            lambda child: child.decision == "scrap"
+        )
+        self.assertEqual(len(stock_child), 1)
+        self.assertEqual(len(scrap_child), 1)
+        stock_child.write(
+            {
+                "decision_note": "Usable as is.",
+                "risk_assessment": "Low risk left.",
+                "concession_justification": "Tested, safe to stock.",
+            }
+        )
+        stock_child.action_decide()
+        scrap_child.write(
+            {
+                "decision_note": "Beyond repair.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        scrap_child.action_decide()
+        self.assertTrue(
+            picking._qc_gate_blockers(),
+            "A short lineage (2 of 10) must stay blocked.",
+        )
+        transfer = stock_child.return_picking_id
+        self.assertTrue(transfer.exists())
+        for move in transfer.move_ids:
+            move.quantity = move.product_uom_qty
+        transfer.button_validate()
+        stock_child.action_close()
+        self.assertEqual(stock_child.state, "closed")
+        self.assertTrue(
+            picking._qc_gate_blockers(),
+            "A short lineage (2 of 10) must stay blocked.",
+        )
+        for scrap in scrap_child.line_ids.mapped("scrap_id"):
+            scrap.action_validate()
+        scrap_child.action_close()
+        self.assertEqual(scrap_child.state, "closed")
+        self.assertFalse(picking._qc_gate_blockers())
+
+    def test_concession_write_needs_pass_first_and_closed_jobs(self):
+        """A forged concession write needs closed jobs and a pass.
+
+        The wizard already requires finished jobs and a passing
+        verification; the write fallback re-checks both, so a forged
+        context with open jobs (or a failing verdict) fails the same
+        way the button path does.
+        """
+        ncr = self._decided_rework_ncr()
+        job = ncr.rework_job_ids[:1]
+        self.assertTrue(job, "Deciding rework must open a repair job.")
+        forged = {
+            "concession_justification": "Forged concession.",
+            "rework_verdict": "conditional",
+        }
+        with self.assertRaisesRegex(UserError, "open repair jobs"):
+            ncr.with_context(ncr_concession=True).write(dict(forged))
+        job.write(
+            {
+                "operator_id": self.technician.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
+            }
+        )
+        if job.state == "open":
+            job.action_start()
+        self.env["matiamobility.ncr.rework.finish.wizard"].create(
+            {
+                "job_id": job.id,
+                "verify_note": "Crack remains.",
+                "verify_verdict": "fail",
+            }
+        ).action_confirm_finish()
+        self.assertEqual(job.state, "done")
+        self.assertEqual(ncr.rework_verdict, "fail")
+        with self.assertRaisesRegex(UserError, "passing verification"):
+            ncr.with_context(ncr_concession=True).write(dict(forged))
+
+    def test_finish_mirror_requires_done_job_and_operator(self):
+        """The mirror needs a done job and its own operator.
+
+        ``_mirror_rework_verification`` is the only writer of the
+        mirror fields on the button path; calling it directly with an
+        open job — or as an uninvolved user — fails, while the related
+        operator re-mirroring their done job passes.
+        """
+        ncr = self._decided_rework_ncr()
+        job = ncr.rework_job_ids[:1]
+        self.assertTrue(job, "Deciding rework must open a repair job.")
+        job.write({"operator_id": self.technician.id})
+        with self.assertRaises(UserError):
+            ncr.with_user(self.outsider)._mirror_rework_verification(job)
+        with self.assertRaisesRegex(UserError, "finished job"):
+            ncr.with_user(self.technician)._mirror_rework_verification(job)
+        job.write({"labor_hours": 30.0, "work_note": "Fixed."})
+        if job.state == "open":
+            job.action_start()
+        self.env["matiamobility.ncr.rework.finish.wizard"].create(
+            {
+                "job_id": job.id,
+                "verify_note": "Criterion met, measured OK.",
+                "verify_verdict": "pass",
+            }
+        ).action_confirm_finish()
+        self.assertEqual(job.state, "done")
+        ncr.with_user(self.technician)._mirror_rework_verification(job)
+        self.assertEqual(ncr.rework_verdict, "pass")
+        with self.assertRaisesRegex(UserError, "technician or a manager"):
+            ncr.with_user(self.outsider)._mirror_rework_verification(job)
+
+    def test_rework_round_forged_value_rejected(self):
+        """Only the round reset may touch the round number.
+
+        The ``ncr_rework_round`` exemption covers exactly the reset
+        field set with the round advancing by one; a forged jump is
+        rejected while the true reset shape still passes.
+        """
+        ncr = self._decided_rework_ncr()
+        self.assertEqual(ncr.rework_round, 1)
+        forged_reset = {
+            "rework_round": 99,
+            "rework_verification": False,
+            "rework_verified_by": False,
+            "rework_verify_date": False,
+            "rework_verdict": False,
+        }
+        with self.assertRaisesRegex(UserError, "repair round button"):
+            ncr.with_context(ncr_rework_round=True).write(dict(forged_reset))
+        ncr.with_context(ncr_rework_round=True).write(
+            {
+                "rework_round": 2,
+                "rework_verification": False,
+                "rework_verified_by": False,
+                "rework_verify_date": False,
+                "rework_verdict": False,
+            }
+        )
+        self.assertEqual(ncr.rework_round, 2)
+
+    def test_closing_docs_reject_foreign_lot_move(self):
+        """A same-product move from another lot cannot close the batch.
+
+        The closing link now matches the lot (and the NCR origin); a
+        foreign move — same product and same shared NCR location, but
+        a different lot — is rejected, and so is a lot-mismatched
+        scrap, while the real documents still stamp cleanly.
+        """
+        ncr = self._submitted_ncr(
+            product=self.tracked,
+            qty=2.0,
+            line_ids=[
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.tracked.id,
+                        "product_uom_qty": 2.0,
+                        "uom_id": self.tracked.uom_id.id,
+                        "lot_id": self.lot_a.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            ],
+        )
+        ncr.write(
+            {
+                "decision": "return_stock",
+                "decision_note": "Usable as is.",
+                "risk_assessment": "Low risk left.",
+                "concession_justification": "Tested, safe to stock.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        line = ncr.line_ids[:1]
+        real_move = line.closing_move_id
+        self.assertTrue(real_move.exists())
+        foreign_move = self.env["stock.move"].create(
+            {
+                "product_id": self.tracked.id,
+                "product_uom_qty": 2.0,
+                "product_uom": self.tracked.uom_id.id,
+                "location_id": ncr.ncr_location_id.id,
+                "location_dest_id": self.warehouse.lot_stock_id.id,
+                "move_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.tracked.id,
+                            "product_uom_id": self.tracked.uom_id.id,
+                            "quantity": 0.0,
+                            "location_id": ncr.ncr_location_id.id,
+                            "location_dest_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                            "lot_id": self.lot_b.id,
+                        },
+                    )
+                ],
+            }
+        )
+        with self.assertRaisesRegex(UserError, "lot does not match"):
+            line.with_context(ncr_execution=True).write(
+                {"closing_move_id": foreign_move.id}
+            )
+        foreign_scrap = self.env["stock.scrap"].create(
+            {
+                "product_id": self.tracked.id,
+                "product_uom_id": self.tracked.uom_id.id,
+                "scrap_qty": 2.0,
+                "lot_id": self.lot_b.id,
+                "location_id": ncr.ncr_location_id.id,
+                "origin": ncr.name,
+                "company_id": ncr.company_id.id,
+            }
+        )
+        with self.assertRaisesRegex(UserError, "lot does not match"):
+            line.with_context(ncr_execution=True).write(
+                {"scrap_id": foreign_scrap.id}
+            )
+        line.with_context(ncr_execution=True).write(
+            {"closing_move_id": real_move.id}
+        )

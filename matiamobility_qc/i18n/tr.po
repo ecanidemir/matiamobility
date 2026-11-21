@@ -4179,6 +4179,12 @@ msgstr "Stoksuz NCR'ler yalnızca çıkan bir parçadan oluşturulabilir."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The removed-part NCR must stay in the company of %(ncr)s."
+msgstr "Çıkarılan parça NCR'si %(ncr)s şirketinde kalmalıdır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Stock tracking cannot be changed by hand."
 msgstr "Stok izleme elle değiştirilemez."
 
@@ -4887,8 +4893,18 @@ msgstr "Karar hareketi bu partiye ait değil."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "The decision move lot does not match this batch."
+msgstr "Karar hareketi lotu bu partiyle eşleşmiyor."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "The scrap order does not belong to this batch."
 msgstr "Hurda emri bu partiye ait değil."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "The scrap order lot does not match this batch."
+msgstr "Hurda emri lotu bu partiyle eşleşmiyor."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
@@ -6048,9 +6064,16 @@ msgstr "Bitirmeden önce doldurun: %(label)s."
 
 #. module: matiamobility_qc
 #. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: code:addons/matiamobility_qc/wizards/ncr_rework_finish_wizard.py:0
 msgid "Only the technician or a manager can finish %(job)s."
 msgstr "Yalnızca teknisyen veya yönetici %(job)s işini bitirebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only a finished job can mirror its verification on %(ncr)s."
+msgstr "Yalnızca bitmiş bir iş doğrulamasını %(ncr)s üzerine yansıtabilir."
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_concession_wizard
@@ -6069,12 +6092,14 @@ msgstr "Tamirli ürünün sapmaya rağmen neden kullanılabileceğini açıklar.
 
 #. module: matiamobility_qc
 #. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: code:addons/matiamobility_qc/wizards/ncr_concession_wizard.py:0
 msgid "Only the NCR Manager group can record a concession on %(ncr)s."
 msgstr "Yalnızca NCR Yöneticisi grubu %(ncr)s üzerinde taviz kaydedebilir."
 
 #. module: matiamobility_qc
 #. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 #: code:addons/matiamobility_qc/wizards/ncr_concession_wizard.py:0
 msgid "A concession needs a passing verification first (current: %(verdict)s)."
 msgstr "Taviz için önce geçen bir doğrulama gerekir (mevcut: %(verdict)s)."
