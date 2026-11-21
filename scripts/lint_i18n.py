@@ -106,8 +106,15 @@ def unescape_xml(value):
 
 
 def normalize(text):
-    """msgid karsilastirmasi icin bosluk/satir sonu normalizasyonu."""
-    return " ".join(text.split())
+    """msgid karsilastirmasi icin bosluk/satir sonu normalizasyonu.
+
+    `&amp;` -> `&` eslemesi: XML kaynaktaki `&amp;` ile po'daki ayni yazi
+    ayni msgid sayilir. Odoo cekirdek konvansiyonu view-terim msgid'lerini
+    `&amp;` formda tutar (or. core `Terms &amp; Conditions`); DB terimi de
+    bu formdadir (get_trans_terms cozumlemez). Kaynak-dil ve bos-ceviri
+    kapilari normalize ONCESI ham metne bakar, etkilenmez.
+    """
+    return " ".join(text.split()).replace("&amp;", "&")
 
 
 RE_PO_QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')

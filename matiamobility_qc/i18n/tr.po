@@ -483,8 +483,8 @@ msgstr "Karar Hareketi"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Closure & Traceability"
-msgstr "Kapanış & İzlenebilirlik"
+msgid "Closure &amp; Traceability"
+msgstr "Kapanış &amp; İzlenebilirlik"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__company_id
@@ -1076,8 +1076,8 @@ msgstr "Talimat"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
-msgid "Instruction & Results"
-msgstr "Talimat & Sonuçlar"
+msgid "Instruction &amp; Results"
+msgstr "Talimat &amp; Sonuçlar"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__plan_html
@@ -2025,6 +2025,7 @@ msgstr "Raporlayanın önerdiği işlem (bağlayıcı değil). Yukarıdan türü
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__lot_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__lot_id
 msgid "Required for lot/serial tracked products."
 msgstr "Lot/seri takipli ürünlerde zorunlu."
 
@@ -2199,8 +2200,8 @@ msgstr "Plan Ara"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
-msgid "Segregate & Create NCR"
-msgstr "NCR'ye Al & NCR Oluştur"
+msgid "Segregate &amp; Create NCR"
+msgstr "NCR'ye Al &amp; NCR Oluştur"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__segregated
@@ -2245,6 +2246,7 @@ msgstr "%(receipt)s fişinin %(product)s ürününden %(qty)s adedini karşılay
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__product_uom_qty
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__line_qty
 msgid "Segregated quantity in the line unit."
 msgstr "Satır birimiyle ayrılan miktar."
 
@@ -2607,6 +2609,9 @@ msgstr "Yaşam döngüsü aşaması: taslak, incelemede, karar verildi, kapalı 
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__company_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_line__company_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__company_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__company_id
 msgid "Company that owns the nonconforming quantity."
 msgstr "Uygunsuz miktara sahip şirket."
 
@@ -2798,6 +2803,7 @@ msgstr "Yeniden Doğrulama Hükmü"
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verdict
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verdict
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__rework_verdict
 msgid "Outcome of the re-verification. Pass returns the quantity to stock; conditional pass closes with a concession record; fail requires a new repair round or a new NCR."
 msgstr "Yeniden doğrulamanın sonucu. Geçti miktarı stoğa döndürür; şartlı geçti taviz kaydıyla kapanır; kaldı yeni tamir turu veya yeni NCR gerektirir."
 
@@ -3294,6 +3300,12 @@ msgid "Work Performed & Result"
 msgstr "Yapılan İş ve Sonuç"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Work Performed &amp; Result"
+msgstr "Yapılan İş ve Sonuç"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__work_note
 msgid "What was done, and the outcome (mandatory when finishing). Guide: What was done / Result: ... Fill in the template or delete it."
 msgstr "Ne yapıldığı ve sonucu (bitirirken zorunlu). Şablon: Yapılan iş / Sonuç: ... (doldurun ya da silin)."
@@ -3606,20 +3618,20 @@ msgstr "5. Kapat"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Impact & Notifications (if needed)"
+msgid "Impact &amp; Notifications (if needed)"
 msgstr "Etki ve bildirim (gerekirse)"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Containment & Segregation"
-msgstr "Muhafaza & Ayırma"
+msgid "Containment &amp; Segregation"
+msgstr "Muhafaza &amp; Ayırma"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Evaluation & Decision"
-msgstr "Değerlendirme & Karar"
+msgid "Evaluation &amp; Decision"
+msgstr "Değerlendirme &amp; Karar"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -3767,11 +3779,11 @@ msgstr "NCR başına tek ürün"
 msgid "Split into %(count)d child NCR(s): %(names)s."
 msgstr "%(count)d alt NCR'ye bölündü: %(names)s."
 
+
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
-msgid "Split & Decide"
+msgid "Split &amp; Decide"
 msgstr "Böl ve Kararlaştır"
-
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__ncr_names
@@ -4870,12 +4882,12 @@ msgstr "Bu NCR iptal edildi. Salt okunur geçmiş."
 msgid "Reporter Suggestion Type"
 msgstr "Öneri Türü"
 
+
+
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__corrective_proposal_preset
 msgid "What kind of handling the reporter suggests. The choice never fills the note below; write the reason in Reporter Suggestion."
 msgstr "Raporlayanın ne tür işlem önerdiği. Seçim aşağıdaki notu asla doldurmaz; gerekçeyi Raporlayan Önerisi alanına yazın."
-
-
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__conditional
@@ -4885,14 +4897,14 @@ msgstr "Raporlayanın ne tür işlem önerdiği. Seçim aşağıdaki notu asla d
 msgid "Concession"
 msgstr "Taviz"
 
+
+
+
+
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__investigate
 msgid "Investigation"
 msgstr "İnceleme"
-
-
-
-
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -4932,6 +4944,7 @@ msgstr "Etkilenen özellik: ... / Neden önemli: ..."
 msgid "Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."
 msgstr "Olduğu gibi kullanım neden güvenli: ... / Kanıt (test, geçmiş): ... / Müşteri etkisi: ..."
 
+
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
@@ -4939,18 +4952,17 @@ msgstr "Olduğu gibi kullanım neden güvenli: ... / Kanıt (test, geçmiş): ..
 msgid "Step 1: ... / Step 2: ... / Verify: ..."
 msgstr "Adım 1: ... / Adım 2: ... / Doğrulama: ..."
 
-
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Customer: ... / Batch: ... / Quantity: ..."
 msgstr "Müşteri: ... / Parti: ... / Miktar: ..."
 
+
+
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Who: ... / Date: ... / Channel: ..."
 msgstr "Kim: ... / Tarih: ... / Kanal: ..."
-
-
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
@@ -5411,12 +5423,12 @@ msgstr "Satıcı iade modu: düz iade veya yerine ürün beklenen iade."
 msgid "Choose Yes when the fault comes from a supplier; the vendor below becomes mandatory."
 msgstr "Hata tedarikçiden geliyorsa Evet'i seçin; aşağıdaki tedarikçi zorunlu olur."
 
+
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__vendor_id
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__vendor_id
 msgid "Responsible vendor (mandatory for a vendor return)."
 msgstr "Sorumlu tedarikçi (tedarikçi iadesinde zorunlu)."
-
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__rework_adverse_effect
@@ -5866,12 +5878,12 @@ msgstr "%(ncr)s sahada tespit edildi; teslim edilmiş ürünler bu yolla tedarik
 msgid "NCR %(ncr)s comes from outgoing transfer %(picking)s; delivered goods cannot return to the vendor this way, scrap them or accept them under concession instead."
 msgstr "%(ncr)s giden transfer %(picking)s kaynaklı; teslim edilmiş ürünler bu yolla tedarikçiye iade edilemez, hurdaya ayırın veya tavizle kabul edin."
 
+
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Vendor Return Receipt %(receipt)s belongs to another company; it must match the company of %(ncr)s."
 msgstr "Tedarikçi İade Fişi %(receipt)s başka bir şirkete ait; %(ncr)s şirketiyle eşleşmelidir."
-
 
 #. module: matiamobility_qc
 #. odoo-python

@@ -178,13 +178,16 @@ def main():
     # ---- 4. view terms: po msgstr must occur in view tr arch ----
     vrows = run_psql(args.db,
         "SELECT d.module || '.' || d.name || chr(31) || coalesce(v.arch_db->>'tr_TR','<NOTR>')"
+        " || chr(31) || coalesce(v.arch_db->>'en_US','<NOEN>')"
         " FROM ir_ui_view v JOIN ir_model_data d ON d.model='ir.ui.view'"
         " AND d.res_id=v.id AND d.module='%s'" % mod)
     archs = {}
+    enarchs = {}
     for r in vrows:
-        p = r.split(chr(31), 1)
-        if len(p) == 2:
+        p = r.split(chr(31), 2)
+        if len(p) == 3:
             archs[p[0]] = p[1]
+            enarchs[p[0]] = p[2]
     byview = {}
     for k, v in po.items():
         for blk in v:
@@ -203,8 +206,13 @@ def main():
             gaps_actionable += 1
             tot += 1
             continue
+        en = enarchs.get(xmlid, '')
+        en_noterms = re.sub(r'<!--.*?-->', '', en, flags=re.S)
         for k, mstr in byview[xmlid]:
             if not mstr:
+                continue
+            if k not in en_noterms and k.replace('&', '&amp;') not in en_noterms:
+                print('ORPHAN|%s|%s' % (xmlid, k[:110]))
                 continue
             if (mstr not in tr and mstr.replace('&', '&amp;') not in tr
                     and mstr.replace("'", '&#39;') not in tr):
