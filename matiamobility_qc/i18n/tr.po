@@ -3294,8 +3294,6 @@ msgstr "Dakika olarak fiili tamir süresi."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__work_note
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Work Performed & Result"
 msgstr "Yapılan İş ve Sonuç"
 
