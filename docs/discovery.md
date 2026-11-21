@@ -521,3 +521,51 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Yanlis alarm dersi: substring-eslesme `Users` (Search Users icinde gecer) + `Can be done by` (XML yorumunda gecer) + rapor basliklarini once "ceviri calismiyor" sandirdi; `check_tr_db_coverage.py` yorum-satiri eleme + `&amp;` varyanti eklendi. Po'da olup DB'de karsiligi olmayan msgid = stale/orphan (zararsiz); DB'de olup po'da olmayan = gercek eksik.
 - Surec notu: kirli worktree'deki kardes sadelestirmesine dokunulmadi; tum is TEMIZ worktree'de (`wt-qc-i18n`). Kullanici overwrite'i once "bekle" dedi, sonra "devamet" ile onayladi; prod icin AYRI onay sart (prod Apps Upgrade tek basina YETMEZ - ayni overwrite gerekir).
 - Siradaki (ayri onayli): prod Apps Upgrade + prod `--i18n-overwrite` + dogrulama (DB taramasi + karar popup/ayir sekmesi/rapor teyidi TR).
+
+## QC derin inceleme otonom tur (2026-11-21, 00-07 tamam - 3 merge karari bekliyor)
+
+- Is (kullanici, onayli, otonom): kalite modulu bastan sona detayli inceleme (olu kod, optimizasyon, performans, UI, ceviri + guvenlik/dogruluk/yapi/test-belge). 8 bilet (00-07 + takip 08); orchestrator + 7 worker oturumu, dal+CI, staging -u YOK, prod write YOK.
+- Sonuc: KOD change 2 adet (01: 1 satir olu import; 06: tr.po +71 occurrence + bump 209->210), ikisi de CI yesil + review temiz. ANALIZ 5 bilet (00/02/03/04/05 saf rapor, commit yok). BELGE 07 (md/dot/png senkronu, 16 sapma kapandi).
+- Olcu: ncr.py 5337 satir/93 metot, ncr_rework 1593/34; exact-match 236/236, occ boslugu 0; lint 0/0; testler parse OK (49+6+12). Kod tabani siki cikti - guvenli subset bilerek minik tutuldu, zorlamak kural ihlali olurdu.
+- Takip 08 (todo, onay bekler): 03 P3x2 + 04 F1-F6 + 05 D1-D5 + JS isTextBlank Html-parity - davranis degisikligi oldugu icin ayri bilet.
+- Kapi: 01 CI yesil (44877601275), 06 CI yesil (44878867644, review bloklayicisiz), 07 CI kosuyor. Stok hareketi YOK, 15e yazma YOK, proda DOKUNULMADI (merge yok).
+- Siradaki (kullanicida): 01 + 06 + 07 merge karari (tek tek veya toplu) -> staging otomatik -u (bump 06+07) + basili PDF Turkce teyidi, sonra prod Upgrade (ayri onayli).
+
+## QC derin inceleme merge (2026-11-21, main=1ad92a5 - staging teyidi + prod upgrade bekliyor)
+
+- Merge (kullanici onayli): 01 (ea26ad0 fast-forward) + 06 (eb9220d merge-commit, --no-ff, force YOK) + 07 (1ad92a5 merge-commit). Hedef basi sabit 712467e idi, senkron gerekmedi. Kapilar her merge-SHAda tekrar yesil (lint 0/0, bump temiz, XML 28/28, node OK). Push main yapildi (webhook code-pull tetikler).
+- CI: 3 dal yesil (44877601275, 44878867644, 44879231526); main CI kosuyordu (44889462563).
+- Worktree'ler kaldirildi (dogrulandi); 3 dal korunuyor. 08 takip demeti todo (onay bekler).
+- Siradaki: staging otomatik -u sonrasi basili PDF Turkce teyidi (TR/EN) + prod Apps > matiamobility_qc > Upgrade (manuel, ayri onayli).
+
+## QC 08 Tur 1 merge (2026-11-21, main=c86b486)
+
+- Merge (kullanici onayli): 08-r1 fast-forward e94419e + polish c86b486 (test-only +23). Hedef basi sabit, senkron gerekmedi, force YOK. Kapilar merge-SHAda yesil; 2 dal CI yesil (44810233248 + 44910708789); review bloklayicisiz, duzeltme kabul edildi.
+- Icerik: 2 yorum (iptal docstring + kural kabul-notu) + 3 yeni test (lot-filtresi negatif, ncr_part negatif, receipt-tazelik) + 2 hijyen (mapped hoist, dict tekrari). Manifest 210->211 (staging otomatik -u alir).
+- Worktree'ler kaldirildi; dal korunuyor. Tur 2 (davranis: 1,2,3,10,11) ayri onay bekler.
+- Siradaki: staging -u sonrasi yeni testlerin CI/staging teyidi + prod Apps Upgrade manuel.
+
+## QC derin inceleme TAMAMLANDI (2026-11-21, main=0c3aa76)
+
+- Tur 2 merge (kullanici onayli): 08-r2 fast-forward 9f86a10 + c3ce484 + 0c3aa76. Kapilar merge-SHAda yesil; CI final yesil (44935486642); review 3 tur temiz. Push main yapildi.
+- Tur 2 icerik: 5 davranis sertlestirmesi (parca-soy bagi, bitirme-aynasi actor-check, JS Html-parite, arama daraltma, depo-memo) + testler; yolda CI 2 gercek hata yakaladi (actor fixture, write-guard regresyonu) ikisi de kapatildi. Bump 212->213.
+- Kapanis: 00-07 done + 08 (13/13) done. Tum worktree'ler kaldirildi; dallar korunuyor.
+- Siradaki: staging otomatik -u sonrasi davranis teyitleri (ozellikle JS tiklama testi + yeni gate testleri) TR/EN + prod Apps Upgrade manuel.
+
+## QC 09 merge (2026-11-21, main=1a5ac16) - inceleme TAMAMLANDI
+
+- Merge (kullanici onayli): 09-harden fast-forward (7fad9f9 + 1a5ac16). Kapilar merge-SHAda yesil; CI final yesil (44951804591); review 4 tur temiz. Push main yapildi.
+- Icerik: 9 gate/soya dayali sertlestirme + 8 test; CI 1 gercek hata yakaladi (test-yolu kusuru), kapatildi. Bump 213->215 (yeni msgid -u ister).
+- Kapanis: 00-09 TUMU done (10 bilet). Tum worktree'ler kaldirildi; dallar korunuyor.
+- Siradaki: staging otomatik -u sonrasi davranis teyitleri (QC gate soy-toplami + split akisi, TR/EN) + prod Apps Upgrade manuel.
+
+## QC 10 merge: close-gate is-verdict invariant + N2/N3/N4 (2026-11-22, main=272ecbe)
+
+- Kaynak: dis denetim tur-2 (09 sonrasi 4 kalinti: N1 orta + N2/N3/N4 dusuk). Kullanici onayi: 4 bulgu tek bilet (`qc-deep-10-closeverdict`).
+- Merge (kullanici onayli, "ok"): fast-forward `1a5ac16..272ecbe`; taban hareket etmemisti, senkron/force yok. 4 commit (fd315af + b2e6acb + 065057b + 272ecbe), 5 dosya, review 8 tur bloklayicisiz, CI yesil (44958017778, 3m20s).
+- Icerik (`matiamobility_qc` 19.0.1.3.215 -> 217): (1) N1 — `_check_state_requirements(closed)` rework dalinda close-gate invariant: cari turun HERHANGI done isi `verify_verdict=fail` ise pass/conditional kapanis BLOK (write-fallback + round-muafiyeti yollarini tek noktada kapatir); UI aynasi (`_close_checklist_rework_row`) ayni kurali gosterir; helper'lar `_current_round_failed_job` / `_current_round_open_jobs` gate + checklist tarafindan paylasilir. (2) N2 — `ncr_rework_round` muafiyeti YALNIZ tam 5-alan reset + `round==current+1`; anahtarsiz partial verdict write'i faz kilidine carpar (`write()` tam-sekil kontrolu savunma olarak durur). (3) N3 — lot'suz (untracked) batch'te kapanis belgesi segregate-lineage (`origin_returned_move_id == segregate_move_id`) veya `origin == NCR adi` sarti; lot'suz hurda da `origin == NCR adi` ister; docstring'ler kodla esitlendi. (4) N4 — "Draft execution docs" docstring'i confirmed/ready diline; `ncr_stock` memo'sunda `exists()` cache-key cozumunden SONRA.
+- Test: `TestQcDeep10CloseVerdict` 7 test (forged-pass-on-failed-job blok + checklist blok, temiz tur kapanir, acik is blok, anahtarsiz partial round write reddi + legit +1 reset gecer, lot'suz yabanci move/scrap reddi + gercek re-stamp temiz, fail->redecide->round-2-pass->close round-trip). Round-trip testi all-rounds regresyonunu yakalar (round-1 fail satiri kapanis aninda DB'de kanitli).
+- CI'nin yakaladigi 2 test-kurulumu hatasi (uretim kodu sucsuz): (a) open-jobs testi bulgu-eksikligine takildi (findings-first sira base'de de ayni); (b) duzeltmeden sonra iade-transfer dalina takildi — kanit: tracked-rework yolunda `_check_close_execution` (no-transfer) open-jobs'tan ONCE kosar ve rework transfer ACMAZ, yani "Finish the repair jobs" o yolda URETIMDE ulasilamaz; fixture stock-free'a cevrildi (uretim `action_close` ile ayni yol) ve yesil alindi. Dis model gate-sirasi teyidi birebir tuttu.
+- Reddedilen/deferred: lot-mismatch sikilastirmasi (yanlis-lot + NCR-origin'i reddetmek) — davranis degisikligi, staging kaniti ister; kayda gecti, uygulanmadi.
+- Kapi: py_compile + `lint_i18n --strict` 0/0 (yeni msgid YOK, tr.po degismedi) + `check_manifest_bump` SKIP'siz temiz (bump 217) + XML 28/28 + legacy 12/12; TransactionCase lokal kosulamaz (odoo modulu yok) — CI'da kosar. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki (kullanicida): staging otomatik `-u` (217) sonrasi teyitler — failed-done isli NCR'de Close'un bloklandigi + temiz turun kapandigi, anahtarsiz partial round write'in reddi, lot'suz yabanci belge reddi (TR/EN); sonra prod Apps > matiamobility_qc > Upgrade (manuel, ayri onayli).
