@@ -90,8 +90,8 @@ class TestQcUserToggles(TransactionCase):
                 {"name": "Renamed By Manager"}
             )
 
-    def test_can_manage_flags_mark_editable_boxes(self):
-        """The list keeps a box read-only when the caller lacks the right."""
+    def test_can_manage_flags_report_the_caller(self):
+        """The helper flags tell what the caller may switch."""
         admin_view = self.target.with_user(self.env.user)
         self.assertTrue(admin_view.x_ncr_can_manage_reporters)
         self.assertTrue(admin_view.x_ncr_can_manage_managers)

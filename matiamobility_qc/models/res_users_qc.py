@@ -4,7 +4,9 @@
 
 The rights are switched with the ``NCR Reporter`` / ``NCR Manager``
 checkboxes of the user list — the list itself is the whole screen (no
-user form page). Ticking a box grants the right, clearing it revokes
+user form page). The list is editable (like the Notification Rules
+screen) so a plain checkbox cell toggles on click, while every other
+column is readonly. Ticking a box grants the right, clearing it revokes
 it. NCR Managers only hold read access to ``res.users`` on purpose
 (real write access would expose passwords and groups), so a one-key
 checkbox write is routed to the guarded action methods
@@ -73,8 +75,9 @@ class ResUsersQc(models.Model):
         """Read both flags from real group membership (sudo).
 
         The two ``x_ncr_can_manage_*`` helpers repeat what the caller
-        may switch, so the list can keep the checkboxes read-only for
-        callers who hold no right over them.
+        may switch (kept for API/reporting use; the screen itself keeps
+        the boxes clickable and refuses the forbidden switch with a
+        clear message).
 
         :return: None (writes computed fields).
         """
