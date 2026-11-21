@@ -8,7 +8,7 @@ unexpected rows (present but unexplained) are listed; matching rows
 are hidden. Read-only snapshot — fix the stock in Inventory.
 """
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.tools import float_compare
 
 from ..ncr_location import resolve_ncr_location
