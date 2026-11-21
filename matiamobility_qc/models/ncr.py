@@ -1955,6 +1955,16 @@ class Ncr(models.Model):
                 # the stock flag says: a forged context with a tracked
                 # flag must still prove the lineage instead of slipping
                 # past the stock-free branch into the child path unchecked.
+                # Tracked follow-ups (the default) name the follow-up;
+                # the stock-free wording stays for stock-free creates.
+                if vals.get("track_stock") is False:
+                    lineage_msg = _(
+                        "Stock-free NCRs can only be created from a removed part."
+                    )
+                else:
+                    lineage_msg = _(
+                        "Follow-up NCRs can only be created from a removed part."
+                    )
                 line_id = self.env.context.get("ncr_part_line_id")
                 lineage = (
                     self.env["matiamobility.ncr.rework.line"].browse(line_id)
@@ -1962,17 +1972,9 @@ class Ncr(models.Model):
                     else self.env["matiamobility.ncr.rework.line"].browse()
                 )
                 if not lineage.exists() or lineage.removed_mode != "ncr":
-                    raise UserError(
-                        _(
-                            "Stock-free NCRs can only be created from a removed part."
-                        )
-                    )
+                    raise UserError(lineage_msg)
                 if vals.get("parent_id") != lineage.job_id.ncr_id.id:
-                    raise UserError(
-                        _(
-                            "Stock-free NCRs can only be created from a removed part."
-                        )
-                    )
+                    raise UserError(lineage_msg)
                 if (
                     lineage.job_id.ncr_id.company_id
                     and lineage.job_id.ncr_id.company_id.id != company.id

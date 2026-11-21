@@ -2917,20 +2917,27 @@ class TestQcDeep09Harden(TransactionCase):
         slipped past it into the child path unchecked. Now the lineage
         (removed-mode line, matching parent, matching company) is
         verified whatever the flag says; a valid removed line may still
-        open a tracked child.
+        open a tracked child. Tracked forgeries name the follow-up;
+        stock-free forgeries keep the stock-free wording.
         """
         parent = self.env["matiamobility.ncr"].create(self._ncr_values())
         _job, line = self._removed_line(parent)
         Ncr = self.env["matiamobility.ncr"]
         with self.assertRaisesRegex(
-            UserError, "Stock-free NCRs can only be created"
+            UserError, "Follow-up NCRs can only be created"
         ):
             Ncr.with_context(ncr_part=True).create(
                 self._ncr_values(parent_id=parent.id)
             )
-        other = self.env["matiamobility.ncr"].create(self._ncr_values())
         with self.assertRaisesRegex(
             UserError, "Stock-free NCRs can only be created"
+        ):
+            Ncr.with_context(ncr_part=True).create(
+                self._ncr_values(parent_id=parent.id, track_stock=False)
+            )
+        other = self.env["matiamobility.ncr"].create(self._ncr_values())
+        with self.assertRaisesRegex(
+            UserError, "Follow-up NCRs can only be created"
         ):
             Ncr.with_context(
                 ncr_part=True, ncr_part_line_id=line.id
@@ -3151,18 +3158,37 @@ class TestQcDeep09Harden(TransactionCase):
         """The mirror needs a done job and its own operator.
 
         ``_mirror_rework_verification`` is the only writer of the
-        mirror fields on the button path; calling it directly with an
-        open job — or as an uninvolved user — fails, while the related
-        operator re-mirroring their done job passes.
+        mirror fields on the button path, always called with the
+        ``ncr_finish`` context (see ``action_finish``); calling it
+        directly with an open job — or as an uninvolved user — fails,
+        while the related operator re-mirroring their done job passes.
         """
         ncr = self._decided_rework_ncr()
         job = ncr.rework_job_ids[:1]
         self.assertTrue(job, "Deciding rework must open a repair job.")
         job.write({"operator_id": self.technician.id})
+        other_tech = self.env["res.users"].create(
+            {
+                "name": "H09 Unrelated Technician",
+                "login": "h09_unrelated_technician",
+                "group_ids": [
+                    (
+                        4,
+                        self.env.ref(
+                            "matiamobility_qc.group_ncr_user"
+                        ).id,
+                    )
+                ],
+            }
+        )
         with self.assertRaises(UserError):
-            ncr.with_user(self.outsider)._mirror_rework_verification(job)
+            ncr.with_user(self.outsider).with_context(
+                ncr_finish=True
+            )._mirror_rework_verification(job)
         with self.assertRaisesRegex(UserError, "finished job"):
-            ncr.with_user(self.technician)._mirror_rework_verification(job)
+            ncr.with_user(self.technician).with_context(
+                ncr_finish=True
+            )._mirror_rework_verification(job)
         job.write({"labor_hours": 30.0, "work_note": "Fixed."})
         if job.state == "open":
             job.action_start()
@@ -3174,10 +3200,18 @@ class TestQcDeep09Harden(TransactionCase):
             }
         ).action_confirm_finish()
         self.assertEqual(job.state, "done")
-        ncr.with_user(self.technician)._mirror_rework_verification(job)
+        ncr.with_user(self.technician).with_context(
+            ncr_finish=True
+        )._mirror_rework_verification(job)
         self.assertEqual(ncr.rework_verdict, "pass")
         with self.assertRaisesRegex(UserError, "technician or a manager"):
-            ncr.with_user(self.outsider)._mirror_rework_verification(job)
+            ncr.with_user(other_tech).with_context(
+                ncr_finish=True
+            )._mirror_rework_verification(job)
+        with self.assertRaisesRegex(UserError, "technician or a manager"):
+            ncr.with_user(self.outsider).with_context(
+                ncr_finish=True
+            )._mirror_rework_verification(job)
 
     def test_rework_round_forged_value_rejected(self):
         """Only the round reset may touch the round number.

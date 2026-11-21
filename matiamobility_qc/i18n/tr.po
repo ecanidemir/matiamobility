@@ -4179,6 +4179,12 @@ msgstr "Stoksuz NCR'ler yalnızca çıkan bir parçadan oluşturulabilir."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Follow-up NCRs can only be created from a removed part."
+msgstr "Takip NCR'leri yalnızca çıkarılan bir parçadan oluşturulabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "The removed-part NCR must stay in the company of %(ncr)s."
 msgstr "Çıkarılan parça NCR'si %(ncr)s şirketinde kalmalıdır."
 
