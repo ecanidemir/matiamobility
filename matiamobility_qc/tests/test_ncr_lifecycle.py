@@ -3510,12 +3510,18 @@ class TestQcDeep10CloseVerdict(TransactionCase):
     def test_close_blocks_open_jobs(self):
         """An unfinished round blocks closing when findings exist (N1 order).
 
-        The closed gate checks the findings-trio before open jobs, so
-        the fixture must carry findings: with two batches, finishing
-        one job mirrors real findings while the other job stays open,
-        then the verdict is set via the manager fallback (the real
-        mirror only passes with no jobs open). The gate must report
-        the open jobs, not a findings gap.
+        Gate order confirmed: the closed gate checks track_stock
+        execution docs BEFORE the rework verification/open-jobs rows
+        (`_check_close_execution` fires first for tracked rework, and
+        rework decisions never open return transfers, so the open-jobs
+        branch is unreachable on the tracked path). The stock-free
+        path skips execution docs, exactly as production
+        `action_close` does, and reaches open-jobs. Fixture: two
+        stock-free batches, one job finished (real mirror writes
+        findings; verdict stays empty while the other job is open),
+        then verdict via the manager fallback (the real mirror only
+        passes with no jobs open). The gate must report the open
+        jobs, not a findings gap.
         """
         line_vals = {
             "product_id": self.product.id,
@@ -3523,12 +3529,24 @@ class TestQcDeep10CloseVerdict(TransactionCase):
             "uom_id": self.product.uom_id.id,
             "origin_location_id": self.warehouse.lot_stock_id.id,
         }
-        ncr = self.env["matiamobility.ncr"].create(
-            self._ncr_values(
-                line_ids=[(0, 0, dict(line_vals)), (0, 0, dict(line_vals))]
+        ncr = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(
+                self._ncr_values(
+                    track_stock=False,
+                    line_ids=[
+                        (0, 0, dict(line_vals)),
+                        (0, 0, dict(line_vals)),
+                    ],
+                )
             )
         )
         ncr.action_submit()
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag, "An active containment action must exist.")
         ncr.write(
             {
                 "decision": "rework",
@@ -3536,10 +3554,12 @@ class TestQcDeep10CloseVerdict(TransactionCase):
                 "risk_assessment": "Low risk left.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
+                "containment_actions": [(6, 0, tag.ids)],
             }
         )
         ncr.action_decide()
         self.assertEqual(ncr.state, "decided")
+        self.assertFalse(ncr.track_stock)
         self.assertEqual(
             len(
                 ncr.rework_job_ids.filtered(
