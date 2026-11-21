@@ -105,6 +105,29 @@ class TestNcrLifecycle(TransactionCase):
             user_visible_lot_ids(self.env, sudo_ids + [999999999]),
             visible,
         )
+        tracked = self.env["product.product"].create(
+            {
+                "name": "Lot Filter Tracked",
+                "is_storable": True,
+                "tracking": "lot",
+            }
+        )
+        kept_lot = self.env["stock.lot"].create(
+            {"name": "LOT-FILTER-KEEP-1", "product_id": tracked.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            tracked, self.warehouse.lot_stock_id, 5.0, lot_id=kept_lot
+        )
+        tracked_sudo_ids = stocked_lot_ids(
+            self.env, self.warehouse, tracked, None
+        )
+        self.assertIn(kept_lot.id, tracked_sudo_ids)
+        tracked_visible = user_visible_lot_ids(self.env, tracked_sudo_ids)
+        self.assertIn(kept_lot.id, tracked_visible)
+        self.assertEqual(
+            user_visible_lot_ids(self.env, tracked_sudo_ids + [999999999]),
+            tracked_visible,
+        )
 
 
 @tagged("standard", "at_install")
