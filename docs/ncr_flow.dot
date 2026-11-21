@@ -7,36 +7,36 @@ digraph ncr_flow {
 
     draft [label="Taslak (Draft)\nRaporlayan yazar", fillcolor="#E3F2FD"];
     submitted [label="Incelemede (Submitted)\nStok NCR konumunda", fillcolor="#FFF9C4"];
-    decided [label="Kararli (Decided)\nKarar + taslak belgeler", fillcolor="#FFE0B2"];
+    decided [label="Kararli (Decided)\nKarar + hazir belgeler", fillcolor="#FFE0B2"];
     closed [label="Kapali (Closed)", shape=doubleoctagon, fillcolor="#C8E6C9"];
     cancelled [label="Iptal (Cancelled)\nStok geri alinir", shape=octagon, fillcolor="#FFCDD2"];
 
     draft -> submitted [label="Gonder\n(stok yetersizse durur)"];
     draft -> cancelled [label="Iptal"];
     submitted -> cancelled [label="Iptal\n(ayrilmissa geri tasir)"];
-    submitted -> splitkids [label="Bol (manager)\n1 NCR -> N cocuk"];
-    submitted -> decided [label="Karar Ver (sadece manager)"];
+    submitted -> splitkids [label="Bol (manager/sysadmin)\nsubmitted/decided 1 NCR -> N cocuk"];
+    submitted -> decided [label="Karar Ver (manager/sysadmin)"];
     decided -> closed [label="Kapat\n(karara gore kontrol)"];
 
     subgraph cluster_exec {
-        label="Karara gore acilan icra belgesi (hepsi TASLAK; depocu Envanterde yurutur)";
+        label="Karara gore acilan icra belgesi (hazir: onayli transfer / taslak hurda / acik tamir isi; bolmede belge yok; depocu Envanterde yurutur)";
         style=dashed;
         ret [label="Iade transferi (INT)\nNCR konumu -> kaynak"];
         scr [label="Hurda emirleri\n(adet basina)"];
         ven [label="Tedarikci iadesi\nayri transfer veya fis iade akisi"];
-        rew [label="Tamir isleri (satir basina)\nTuketim BOMdan on-doldurulur"];
+        rew [label="Tamir isleri (satir basina, transfer YOK)\nTuketim BOMdan on-doldurulur"];
         spl [label="Cocuk NCRlar\n(her biri kendi karariyla)"];
     }
 
-    decided -> ret [label="Stoga iade", style=dotted];
+    decided -> ret [label="Stoga iade (tavizli: gerekce)", style=dotted];
     decided -> scr [label="Hurda", style=dotted];
     decided -> ven [label="Tedarikciye iade", style=dotted];
     decided -> rew [label="Tamir", style=dotted];
     decided -> spl [label="Bolme", style=dotted];
-    ret -> closed [label="transfer done + miktar", style=dotted];
+    ret -> closed [label="transfer done + miktar + gerekce", style=dotted];
     scr -> closed [label="hurda done", style=dotted];
     ven -> closed [label="iade done", style=dotted];
-    spl -> closed [label="cocuklar kapali", style=dotted];
+    spl -> closed [label="cocuklar kapali + miktar", style=dotted];
 
     subgraph cluster_job {
         label="Tamir isi dongusu (is basina)";
@@ -51,8 +51,9 @@ digraph ncr_flow {
     jopen -> jprog [label="Basla"];
     jopen -> jcancel [label="Iptal"];
     jprog -> jcancel [label="Iptal"];
-    jprog -> jdone [label="Bitir\n(kapi: personel, tuketim, stok, lot)\n+ muayene bulgusu + hukum (Gecti/Kaldi)"];
-    jdone -> closed [label="hukum Gecti/Sartli + dogrulama", style=dotted];
+    jprog -> jdone [label="Bitir\n(kapi: personel, tuketim, stok, lot)\n+ muayene bulgusu + hukum (Gecti/Kaldi;\nSartli yalniz Taviz Kaydet ile)"];
+    jdone -> closed [label="stoksuz: hukum Gecti/Sartli + dogrulama;\nstoklu: Yeni Karar ile iade", style=dotted];
+    decided -> decided [label="Yeni Karar / Taviz Kaydet\n(fail->yeni tur; pass->Sartli)", style=dotted];
 
     verdict [label="Hukum: Kaldi -> yeni karar\n(tamir = yeni tur; hurda/iade de olur)", shape=diamond, fillcolor="#FFF3E0"];
     jdone -> verdict [style=dotted];
