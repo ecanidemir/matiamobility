@@ -1067,9 +1067,9 @@ class Ncr(models.Model):
                 )
                 continue
             if rec.decision == "scrap":
-                if rec.line_ids.mapped("scrap_id") and all(
-                    scrap.state == "done"
-                    for scrap in rec.line_ids.mapped("scrap_id")
+                scraps = rec.line_ids.mapped("scrap_id")
+                if scraps and all(
+                    scrap.state == "done" for scrap in scraps
                 ):
                     rec.execution_status = "scrapped"
                 else:
@@ -4397,11 +4397,14 @@ class Ncr(models.Model):
     def action_cancel(self):
         """Cancel a draft or submitted NCR and move the quantity back.
 
-        Stock-free follow-ups (removed part) have nothing to move back.
-        Submitted NCRs return to cancelled the same way as drafts; the
-        ``cancelled`` gate in :meth:`write` verifies the reversal, so a
-        forged cancel without the moves is rejected. A never-segregated
-        NCR moves nothing back (there is nothing to return).
+        Draft cancel stays reporter-or-manager; submitted cancel is
+        manager-only (the ``write`` gate rejects a reporter cancel past
+        draft). Stock-free follow-ups (removed part) have nothing to
+        move back. Submitted NCRs return to cancelled the same way as
+        drafts; the ``cancelled`` gate in :meth:`write` verifies the
+        reversal, so a forged cancel without the moves is rejected.
+        A never-segregated NCR moves nothing back (there is nothing
+        to return).
 
         :return: True.
         """
@@ -5502,10 +5505,6 @@ class Ncr(models.Model):
                     if origin_returned_move
                     else False
                 ),
-                "location_dest_id": dest.id,
-                "company_id": self.company_id.id,
-                "origin": origin,
-                "picked": True,
                 "move_line_ids": [
                     (
                         0,

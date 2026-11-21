@@ -83,6 +83,29 @@ class TestNcrLifecycle(TransactionCase):
         self.assertTrue(ncr.track_stock, "Tracked stock is the default for new NCRs.")
         self.assertFalse(ncr.segregated, "Nothing is segregated before submit.")
 
+    def test_lot_filter_drops_unknown_ids(self):
+        """Sudo-found lot ids never reach the form unfiltered (fails closed).
+
+        Grep-verified: every ``stocked_lot_ids`` call site assigns
+        through ``user_visible_lot_ids`` (ncr_line, ncr_rework,
+        ncr_create_wizard, ncr_rework_consume_wizard); the remaining
+        sudo quant reads are counts or location scopes, never lot
+        assignments. The filter below is the gate: unknown ids drop
+        out instead of raising or leaking.
+        """
+        from ..ncr_stock import stocked_lot_ids, user_visible_lot_ids
+
+        self.assertEqual(user_visible_lot_ids(self.env, []), [])
+        self.assertEqual(user_visible_lot_ids(self.env, [999999999]), [])
+        sudo_ids = stocked_lot_ids(
+            self.env, self.warehouse, self.product, None
+        )
+        visible = user_visible_lot_ids(self.env, sudo_ids)
+        self.assertEqual(
+            user_visible_lot_ids(self.env, sudo_ids + [999999999]),
+            visible,
+        )
+
 
 @tagged("standard", "at_install")
 class TestNcrFormRework(TransactionCase):
@@ -649,6 +672,23 @@ class TestNcrManagerOnlyGates(TransactionCase):
             ncr._check_state_requirements("decided", dict(base_vals))
         base_vals["concession_justification"] = "Tested, safe."
         ncr._check_state_requirements("decided", base_vals)
+
+    def test_ncr_part_child_cannot_flip_track_stock_via_write(self):
+        """An ncr_part-born stock-free NCR still rejects track_stock writes.
+
+        Stock-free NCRs are born through the removed-part path
+        (``ncr_part`` context); the flag is set at create and frozen
+        after. An RPC-style plain write flipping it back must fail
+        in ``write`` like any forged hand edit.
+        """
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_part=True
+        ).create(self._ncr_values(track_stock=False))
+        self.assertFalse(ncr.track_stock)
+        with self.assertRaisesRegex(
+            UserError, "Stock tracking cannot be changed"
+        ):
+            ncr.write({"track_stock": True})
 
     def test_reporter_verdict_passes_close_gate(self):
         """A non-manager verifier passes the close gate.
@@ -1685,6 +1725,7 @@ class TestVendorReturnReceipt(TransactionCase):
                 "location_dest_id": self.outgoing_type.default_location_dest_id.id,
             }
         )
+        # Do not copy to production: trusted-migration + sudo is test-only.
         ncr.with_context(ncr_migration=True).sudo().write(
             {
                 "decision": "vendor_return",
@@ -2158,3 +2199,119 @@ class TestReceiptReturnBadgeRefresh(TransactionCase):
         self.assertEqual(return_picking.state, "done")
         self.assertEqual(ncr.execution_status, "returned")
         self.assertEqual(ncr.x_next_step, "ready_close")
+
+    def test_second_ncr_on_same_receipt_keeps_live_close_gate(self):
+        """NCR-B on receipt R does not corrupt NCR-A; the gate re-checks live.
+
+        Both NCRs claim 1.0 on the same receipt while only 1.0 is
+        returned. The live pooled shortfall still names the gap, the
+        badge stays awaiting_return, and the close coverage gate
+        blocks. The test asserts the live re-check, not the badge
+        value alone.
+        """
+        ncr_a, receipt = self._decided_receipt_return_ncr()
+        stock = self.warehouse.lot_stock_id
+        ncr_b = self.env["matiamobility.ncr"].with_context(
+            ncr_from_button=True
+        ).create(
+            {
+                "company_id": self.env.company.id,
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": stock.id,
+                "source_type": "picking",
+                "picking_id": receipt.id,
+                "vendor_id": self.vendor.id,
+                "supplier_related": "yes",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Crack on the edge.",
+                "spec_not_met": "DWG-1 section 2",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": stock.id,
+                        },
+                    )
+                ],
+            }
+        )
+        ncr_b.action_submit()
+        ncr_b.write(
+            {
+                "decision": "vendor_return",
+                "decision_note": "Return to vendor.",
+                "risk_assessment": "Low risk left.",
+                "vendor_id": self.vendor.id,
+                "return_type": "return",
+            }
+        )
+        ncr_b.action_decide()
+        self.assertEqual(ncr_b.state, "decided")
+        supplier = self.env["stock.location"].search(
+            [("usage", "=", "supplier")], limit=1
+        )
+        outgoing_type = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "outgoing"),
+                ("warehouse_id", "=", self.warehouse.id),
+            ],
+            limit=1,
+        )
+        return_picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": outgoing_type.id,
+                "location_id": stock.id,
+                "location_dest_id": supplier.id,
+                "return_id": receipt.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "product_uom": self.product.uom_id.id,
+                            "location_id": stock.id,
+                            "location_dest_id": supplier.id,
+                            "company_id": self.env.company.id,
+                            "move_line_ids": [
+                                (
+                                    0,
+                                    0,
+                                    {
+                                        "product_id": self.product.id,
+                                        "product_uom_id": self.product.uom_id.id,
+                                        "quantity": 1.0,
+                                        "location_id": stock.id,
+                                        "location_dest_id": supplier.id,
+                                    },
+                                )
+                            ],
+                        },
+                    )
+                ],
+            }
+        )
+        picking_model = type(return_picking)
+        with mock.patch.object(
+            picking_model, "_notify_receipt_return", lambda self, picking: None
+        ), mock.patch.object(
+            picking_model,
+            "_notify_decision_transfer",
+            lambda self, picking: None,
+        ):
+            return_picking.button_validate()
+        self.assertEqual(return_picking.state, "done")
+        self.assertIsNotNone(ncr_a._receipt_return_shortfall())
+        self.assertEqual(ncr_a.execution_status, "awaiting_return")
+        with self.assertRaisesRegex(UserError, "No completed return"):
+            ncr_a._receipt_return_coverage()

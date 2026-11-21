@@ -5,7 +5,11 @@
              their lines are visible across companies (read side only; phase
              locks and company-scoped stock moves are unchanged). Their stale
              rows are unlinked in migrations/19.0.1.3.143/pre-migrate.py
-             because noupdate="0" deletions do not drop DB rows on upgrade. -->
+             because noupdate="0" deletions do not drop DB rows on upgrade.
+             ACCEPTANCE NOTE: cross-company NCR readability is deliberate
+             design (read-only visibility for traceability); stock moves,
+             quants, and company guards stay company-scoped. Do not
+             re-add company rules here to "fix" visibility. -->
         <record id="rule_qc_check_company" model="ir.rule">
             <field name="name">QC Check: multi-company</field>
             <field name="model_id" ref="model_matiamobility_qc_check"/>
