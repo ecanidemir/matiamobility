@@ -1360,16 +1360,59 @@ class Ncr(models.Model):
             _("Concession"),
         )
 
+    def _current_round_failed_job(self):
+        """Return a failed done job of the current round, if any.
+
+        Shared by the closed gate (:meth:`_check_state_requirements`)
+        and its checklist mirror
+        (:meth:`_close_checklist_rework_row`): a failed done job of the
+        current round blocks a pass/conditional close, even when the
+        NCR verdict reads pass. Scoping is the current round only, so
+        a new round after re-decision starts clean.
+
+        :return: failed done job record (limit 1, may be empty).
+        """
+        self.ensure_one()
+        return self.env["matiamobility.ncr.rework"].search(
+            [
+                ("ncr_id", "=", self.id),
+                ("round", "=", self.rework_round),
+                ("state", "=", "done"),
+                ("verify_verdict", "=", "fail"),
+            ],
+            limit=1,
+        )
+
+    def _current_round_open_jobs(self, line):
+        """Return open jobs of the current round for one batch line.
+
+        Shared by the closed gate and its checklist mirror: every
+        current-round job must be done before closing.
+
+        :param line: ``matiamobility.ncr.line`` record (single).
+        :return: open job recordset for this line and round (may be empty).
+        """
+        self.ensure_one()
+        return self.env["matiamobility.ncr.rework"].search(
+            [
+                ("ncr_id", "=", self.id),
+                ("ncr_line_id", "=", line.id),
+                ("round", "=", self.rework_round),
+                ("state", "!=", "done"),
+            ]
+        )
+
     def _close_checklist_rework_row(self):
         """Format the rework-verification checklist row.
 
-        No callable helper exists for this branch (the closed gate in
-        :meth:`_check_state_requirements` checks it inline through a
-        ``val()``/``val_id()`` closure over write values), so the exact
-        conditions are mirrored here with the gate's own messages, in
-        gate order. Reads use stored values, which equal ``val()``
-        with empty ``vals`` on a saved record. The conditional
-        concession itself reuses :meth:`_check_concession`.
+        The verdict and concession conditions are mirrored here with
+        the gate's own messages, in gate order; the failed-job and
+        open-job lookups are shared with the closed gate via
+        :meth:`_current_round_failed_job` and
+        :meth:`_current_round_open_jobs`. Reads use stored values,
+        which equal ``val()`` with empty ``vals`` on a saved record.
+        The conditional concession itself reuses
+        :meth:`_check_concession`.
 
         :return: ``(done, text)`` for the rework-verification
             requirement (first blocker, or the translated verdict when
@@ -1414,16 +1457,7 @@ class Ncr(models.Model):
         # Mirror of the close-gate invariant (qc-deep-10 N1): a failed
         # done job of the current round keeps the row blocked even when
         # the NCR verdict reads pass.
-        failed_jobs = self.env["matiamobility.ncr.rework"].search(
-            [
-                ("ncr_id", "=", self.id),
-                ("round", "=", self.rework_round),
-                ("state", "=", "done"),
-                ("verify_verdict", "=", "fail"),
-            ],
-            limit=1,
-        )
-        if failed_jobs:
+        if self._current_round_failed_job():
             return (
                 False,
                 _(
@@ -1433,14 +1467,7 @@ class Ncr(models.Model):
                 ),
             )
         for line in self.line_ids:
-            round_jobs = self.env["matiamobility.ncr.rework"].search(
-                [
-                    ("ncr_id", "=", self.id),
-                    ("ncr_line_id", "=", line.id),
-                    ("round", "=", self.rework_round),
-                    ("state", "!=", "done"),
-                ]
-            )
+            round_jobs = self._current_round_open_jobs(line)
             if round_jobs:
                 return (
                     False,
@@ -3506,16 +3533,7 @@ class Ncr(models.Model):
                 # of the current round blocks a pass/conditional close,
                 # even when the NCR verdict was forged to pass via the
                 # write fallback. Re-open requires a new decision/round.
-                failed_jobs = self.env["matiamobility.ncr.rework"].search(
-                    [
-                        ("ncr_id", "=", self.id),
-                        ("round", "=", self.rework_round),
-                        ("state", "=", "done"),
-                        ("verify_verdict", "=", "fail"),
-                    ],
-                    limit=1,
-                )
-                if failed_jobs:
+                if self._current_round_failed_job():
                     raise UserError(
                         _(
                             "Re-verification did not pass: record a new "
@@ -3524,16 +3542,7 @@ class Ncr(models.Model):
                         )
                     )
                 for line in self.line_ids:
-                    round_jobs = self.env[
-                        "matiamobility.ncr.rework"
-                    ].search(
-                        [
-                            ("ncr_id", "=", self.id),
-                            ("ncr_line_id", "=", line.id),
-                            ("round", "=", self.rework_round),
-                            ("state", "!=", "done"),
-                        ]
-                    )
+                    round_jobs = self._current_round_open_jobs(line)
                     if round_jobs:
                         raise UserError(
                             _(

@@ -3637,3 +3637,38 @@ class TestQcDeep10CloseVerdict(TransactionCase):
         line.with_context(ncr_execution=True).write(
             {"scrap_id": real_scrap.id}
         )
+
+    def test_close_passes_after_fail_then_redecide_round2(self):
+        """Fail round 1, redecide rework, pass round 2, close (N1 scoping).
+
+        The close-gate failed-job check is scoped to the current
+        round: the round-1 failure stays in the database but must not
+        block the round-2 pass. An all-rounds regression (blocking on
+        any fail ever) fails this test.
+        """
+        ncr = self._decided_stockfree_rework()
+        self._finish_job(ncr, "fail")
+        self.assertEqual(ncr.rework_verdict, "fail")
+        ncr.action_redecide(
+            "rework", {"decision_note": "Try a second repair round."}
+        )
+        self.assertEqual(ncr.rework_round, 2)
+        self.assertFalse(ncr.rework_verdict)
+        round1_fails = self.env["matiamobility.ncr.rework"].search(
+            [
+                ("ncr_id", "=", ncr.id),
+                ("round", "=", 1),
+                ("state", "=", "done"),
+                ("verify_verdict", "=", "fail"),
+            ]
+        )
+        self.assertTrue(
+            round1_fails,
+            "The round-1 failure must still be present for scoping.",
+        )
+        self._finish_job(ncr, "pass")
+        self.assertEqual(ncr.rework_verdict, "pass")
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+        done, _text = ncr._close_checklist_rework_row()
+        self.assertTrue(done, "Checklist must be done after round-2 pass.")
