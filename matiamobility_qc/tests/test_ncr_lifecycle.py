@@ -3508,11 +3508,57 @@ class TestQcDeep10CloseVerdict(TransactionCase):
         self.assertEqual(ncr.state, "closed")
 
     def test_close_blocks_open_jobs(self):
-        """An unfinished round blocks closing (gate cheap check)."""
-        ncr = self._decided_stockfree_rework()
-        job = ncr.rework_job_ids[:1]
-        self.assertTrue(job)
-        self.assertNotEqual(job.state, "done")
+        """An unfinished round blocks closing when findings exist (N1 order).
+
+        The closed gate checks the findings-trio before open jobs, so
+        the fixture must carry findings: with two batches, finishing
+        one job mirrors real findings while the other job stays open,
+        then the verdict is set via the manager fallback (the real
+        mirror only passes with no jobs open). The gate must report
+        the open jobs, not a findings gap.
+        """
+        line_vals = {
+            "product_id": self.product.id,
+            "product_uom_qty": 1.0,
+            "uom_id": self.product.uom_id.id,
+            "origin_location_id": self.warehouse.lot_stock_id.id,
+        }
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values(
+                line_ids=[(0, 0, dict(line_vals)), (0, 0, dict(line_vals))]
+            )
+        )
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        self.assertEqual(
+            len(
+                ncr.rework_job_ids.filtered(
+                    lambda j: j.state in ("open", "in_progress")
+                )
+            ),
+            2,
+        )
+        self._finish_job(ncr, "pass")
+        self.assertTrue(
+            ncr.rework_verification,
+            "Finishing one job must mirror findings.",
+        )
+        remaining = ncr.rework_job_ids.filtered(
+            lambda j: j.state in ("open", "in_progress")
+        )
+        self.assertTrue(remaining, "One job must stay open.")
+        ncr.with_context(ncr_finish=True).write({"rework_verdict": "pass"})
+        self.assertEqual(ncr.rework_verdict, "pass")
         with self.assertRaisesRegex(UserError, "Finish the repair jobs"):
             ncr._check_state_requirements("closed", {"decision": "rework"})
 
