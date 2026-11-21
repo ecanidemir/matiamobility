@@ -215,6 +215,7 @@ class NcrLine(models.Model):
 
         :return: None (writes computed fields).
         """
+        scope_cache = {}
         for line in self:
             warehouse = line.ncr_id.warehouse_id
             if not warehouse.exists():
@@ -223,7 +224,11 @@ class NcrLine(models.Model):
                     ._default_warehouse_for_company(self.env.company)
                 )
             sudo_ids = stocked_lot_ids(
-                self.env, warehouse, line.product_id, line.origin_location_id
+                self.env,
+                warehouse,
+                line.product_id,
+                line.origin_location_id,
+                _scope_cache=scope_cache,
             )
             visible_ids = user_visible_lot_ids(
                 self.env, sudo_ids, line.lot_id
@@ -242,6 +247,7 @@ class NcrLine(models.Model):
 
         :return: None (writes computed fields).
         """
+        scope_cache = {}
         for line in self:
             warehouse = line.ncr_id.warehouse_id
             if not warehouse.exists():
@@ -249,7 +255,9 @@ class NcrLine(models.Model):
                     self.env["matiamobility.ncr"]
                     ._default_warehouse_for_company(self.env.company)
                 )
-            avail = stocked_location_ids(self.env, warehouse, line.product_id)
+            avail = stocked_location_ids(
+                self.env, warehouse, line.product_id, _scope_cache=scope_cache
+            )
             own = (
                 line.origin_location_id.id
                 if line.origin_location_id

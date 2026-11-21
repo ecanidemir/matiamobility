@@ -67,7 +67,7 @@ def _loc_cname(location):
             return ""
 
 
-def stock_spare_location_ids(env, warehouse):
+def stock_spare_location_ids(env, warehouse, _scope_cache=None):
     """Internal Stock + Spare location ids of one warehouse.
 
     Stock means the whole ``lot_stock_id`` subtree (shelves included);
@@ -76,10 +76,18 @@ def stock_spare_location_ids(env, warehouse):
 
     :param env: Odoo environment.
     :param warehouse: ``stock.warehouse`` record (single, may be empty).
+    :param _scope_cache: optional dict keyed by warehouse id for one
+        compute batch; when given, the per-warehouse search runs once
+        and later rows reuse the cached ids (same env).
     :return: sorted list of location ids (may be empty).
     """
+    cache_key = warehouse.id if warehouse and warehouse.exists() else 0
+    if _scope_cache is not None and cache_key in _scope_cache:
+        return _scope_cache[cache_key]
     location_model = env["stock.location"].sudo()
     if not warehouse or not warehouse.exists():
+        if _scope_cache is not None:
+            _scope_cache[cache_key] = []
         return []
     found = set()
     stock_root = warehouse.lot_stock_id
@@ -105,7 +113,10 @@ def stock_spare_location_ids(env, warehouse):
                 continue
             if SPARE_NAME_PART in cname:
                 found.add(location.id)
-    return sorted(found)
+    result = sorted(found)
+    if _scope_cache is not None:
+        _scope_cache[cache_key] = result
+    return result
 
 
 def stocked_product_ids(env, warehouse):
@@ -135,7 +146,7 @@ def stocked_product_ids(env, warehouse):
     return sorted(set(quants.mapped("product_id").ids))
 
 
-def stocked_lot_ids(env, warehouse, product, location=None):
+def stocked_lot_ids(env, warehouse, product, location=None, _scope_cache=None):
     """Lot ids of one product with free stock in the Stock/Spare scope.
 
     Free means on-hand minus reserved (``quantity - reserved_quantity``),
@@ -150,11 +161,13 @@ def stocked_lot_ids(env, warehouse, product, location=None):
     :param location: optional ``stock.location`` to narrow the scope to;
         when set, only lots with free stock at that location are listed
         (the NCR batch flow uses this after the source location is picked).
+    :param _scope_cache: optional per-batch warehouse scope cache,
+        forwarded to :func:`stock_spare_location_ids`.
     :return: sorted list of lot ids (may be empty).
     """
     if not product or not product.exists():
         return []
-    location_ids = stock_spare_location_ids(env, warehouse)
+    location_ids = stock_spare_location_ids(env, warehouse, _scope_cache)
     if not location_ids:
         return []
     domain = [
@@ -212,7 +225,7 @@ def user_visible_lot_ids(env, sudo_ids, own=None):
     return env["stock.lot"].search([("id", "in", sorted(candidates))]).ids
 
 
-def stocked_location_ids(env, warehouse, product):
+def stocked_location_ids(env, warehouse, product, _scope_cache=None):
     """Location ids holding on-hand stock of one product (Stock/Spare scope).
 
     This is the location picker behind the NCR batch flow: after the
@@ -222,11 +235,13 @@ def stocked_location_ids(env, warehouse, product):
     :param env: Odoo environment.
     :param warehouse: ``stock.warehouse`` record (single, may be empty).
     :param product: ``product.product`` record (single, may be empty).
+    :param _scope_cache: optional per-batch warehouse scope cache,
+        forwarded to :func:`stock_spare_location_ids`.
     :return: sorted list of location ids (may be empty).
     """
     if not product or not product.exists():
         return []
-    location_ids = stock_spare_location_ids(env, warehouse)
+    location_ids = stock_spare_location_ids(env, warehouse, _scope_cache)
     if not location_ids:
         return []
     quants = (

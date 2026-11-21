@@ -1930,14 +1930,25 @@ class Ncr(models.Model):
                     or not self.env.user._is_ncr_manager_or_admin()
                 ):
                     split_child = False
-            if vals.get("track_stock") is False and not (
-                migration or self.env.context.get("ncr_part")
-            ):
-                raise UserError(
-                    _(
-                        "Stock-free NCRs can only be created from a removed part."
+            if vals.get("track_stock") is False and not migration:
+                if not self.env.context.get("ncr_part"):
+                    raise UserError(
+                        _(
+                            "Stock-free NCRs can only be created from a removed part."
+                        )
                     )
+                line_id = self.env.context.get("ncr_part_line_id")
+                lineage = (
+                    self.env["matiamobility.ncr.rework.line"].browse(line_id)
+                    if line_id
+                    else self.env["matiamobility.ncr.rework.line"].browse()
                 )
+                if not lineage.exists() or lineage.removed_mode != "ncr":
+                    raise UserError(
+                        _(
+                            "Stock-free NCRs can only be created from a removed part."
+                        )
+                    )
             if vals.get("state", "draft") != "draft" and not (
                 migration or split_child
             ):
@@ -2519,12 +2530,26 @@ class Ncr(models.Model):
         """Re-validate finish-wizard mirror content (RPC fallback).
 
         The button path already validated, but a forged context with
-        invalid content must fail the same way.
+        invalid content must fail the same way. The actor is re-checked
+        here too: only the round technician or a manager may mirror,
+        mirroring the finish wizard gate.
 
         :param vals: mirror values being written.
-        :raises UserError: on an invalid verdict or missing content.
+        :raises UserError: on an invalid verdict, missing content, or
+            a non-operator reporter.
         """
         self.ensure_one()
+        if not self.env.user._is_ncr_manager_or_admin():
+            operators = self.rework_job_ids.filtered(
+                lambda job: job.round == self.rework_round
+            ).mapped("operator_id")
+            if self.env.user not in operators:
+                raise UserError(
+                    _(
+                        "Only the technician or a manager can finish %(job)s.",
+                        job=self.name,
+                    )
+                )
         verdict = vals.get("rework_verdict", self.rework_verdict)
         if verdict and verdict not in ("pass", "fail"):
             raise UserError(
@@ -4545,6 +4570,7 @@ class Ncr(models.Model):
             [
                 ("decision", "=", "vendor_return"),
                 ("state", "in", ("decided", "closed")),
+                ("return_picking_id", "=", False),
                 "|",
                 ("picking_id", "=", receipt.id),
                 ("receipt_picking_id", "=", receipt.id),

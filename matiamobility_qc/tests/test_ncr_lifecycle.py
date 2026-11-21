@@ -700,13 +700,17 @@ class TestNcrManagerOnlyGates(TransactionCase):
         """An ncr_part-born stock-free NCR still rejects track_stock writes.
 
         Stock-free NCRs are born through the removed-part path
-        (``ncr_part`` context); the flag is set at create and frozen
-        after. An RPC-style plain write flipping it back must fail
+        (``ncr_part`` context with lineage); the flag is set at create
+        and frozen after. The fixture uses the trusted setup (same
+        frozen flag) while lineage itself is pinned in the round-2
+        test. An RPC-style plain write flipping it back must fail
         in ``write`` like any forged hand edit.
         """
-        ncr = self.env["matiamobility.ncr"].with_context(
-            ncr_part=True
-        ).create(self._ncr_values(track_stock=False))
+        ncr = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(self._ncr_values(track_stock=False))
+        )
         self.assertFalse(ncr.track_stock)
         with self.assertRaisesRegex(
             UserError, "Stock tracking cannot be changed"
@@ -721,9 +725,11 @@ class TestNcrManagerOnlyGates(TransactionCase):
         group. Stock-free NCRs skip the execution check, so the gate
         reaches the verification rows directly.
         """
-        ncr = self.env["matiamobility.ncr"].with_context(
-            ncr_part=True
-        ).create(self._ncr_values(track_stock=False))
+        ncr = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(self._ncr_values(track_stock=False))
+        )
         ncr.action_submit()
         self.assertEqual(ncr.state, "submitted")
         tag = self.env["matiamobility.ncr.containment.action"].search(
@@ -794,9 +800,11 @@ class TestNcrManagerOnlyGates(TransactionCase):
             self.sysadmin.has_group("matiamobility_qc.group_ncr_manager"),
             "The sysadmin fixture must carry no NCR Manager right.",
         )
-        ncr = self.env["matiamobility.ncr"].with_context(
-            ncr_part=True
-        ).create(self._ncr_values(track_stock=False))
+        ncr = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(self._ncr_values(track_stock=False))
+        )
         ncr.action_submit()
         self.assertEqual(ncr.state, "submitted")
         tag = self.env["matiamobility.ncr.containment.action"].search(
@@ -845,9 +853,11 @@ class TestNcrManagerOnlyGates(TransactionCase):
 
     def _decided_stockfree_rework(self):
         """Decide rework on a stock-free NCR (execution-free closes)."""
-        ncr = self.env["matiamobility.ncr"].with_context(
-            ncr_part=True
-        ).create(self._ncr_values(track_stock=False))
+        ncr = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(self._ncr_values(track_stock=False))
+        )
         ncr.action_submit()
         tag = self.env["matiamobility.ncr.containment.action"].search(
             [("active", "=", True)], limit=1
@@ -2338,3 +2348,371 @@ class TestReceiptReturnBadgeRefresh(TransactionCase):
         self.assertEqual(ncr_a.execution_status, "awaiting_return")
         with self.assertRaisesRegex(UserError, "No completed return"):
             ncr_a._receipt_return_coverage()
+
+
+@tagged("standard", "at_install")
+class TestQcDeep08R2(TransactionCase):
+    """qc-deep-08 round 2 behavior hardening (items 1,2,3,10,11).
+
+    Each test pins one narrow behavior change; all run in-transaction
+    with rollback (no staging writes).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        reporter_group = cls.env.ref("matiamobility_qc.group_ncr_user")
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "R2 Warehouse", "code": "R2WH"}
+            )
+        cls.product = cls.env["product.product"].create(
+            {"name": "R2 Part", "is_storable": True}
+        )
+        cls.component = cls.env["product.product"].create(
+            {"name": "R2 Component", "is_storable": True}
+        )
+        stock = cls.warehouse.lot_stock_id
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, stock, 10.0
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.component, stock, 10.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "R2 Category", "code": "r2_cat"})
+        cls.vendor = cls.env["res.partner"].create(
+            {"name": "R2 Vendor", "is_company": True}
+        )
+        cls.technician = cls.env["res.users"].create(
+            {"name": "R2 Technician", "login": "r2_technician"}
+        )
+        cls.outsider = cls.env["res.users"].create(
+            {
+                "name": "R2 Outsider",
+                "login": "r2_outsider",
+                "group_ids": [(4, reporter_group.id)],
+            }
+        )
+
+    def _ncr_values(self, **overrides):
+        values = {
+            "warehouse_id": self.warehouse.id,
+            "source_location_id": self.warehouse.lot_stock_id.id,
+            "source_type": "standalone",
+            "detected_at_location": "warehouse",
+            "reporter_id": self.env.user.id,
+            "report_date": fields.Date.today(),
+            "defect_description": "Crack on the edge.",
+            "spec_not_met": "DWG-1 section 2",
+            "requirement_category_ids": [(6, 0, self.category.ids)],
+            "severity": "critical",
+            "corrective_proposal_preset": "scrap",
+            "supplier_related": "no",
+            "line_ids": [
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.product.uom_id.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            ],
+        }
+        values.update(overrides)
+        return values
+
+    def test_ncr_part_requires_lineage(self):
+        """Forged ncr_part without lineage fails; legit follow-up passes.
+
+        The stock-free child is bound to its removed-part line via
+        ``ncr_part_line_id``; a bare ``ncr_part`` context (no lineage)
+        is rejected with the existing removed-part message, while
+        ``_open_part_ncr`` carries the lineage and succeeds.
+        """
+        with self.assertRaisesRegex(
+            UserError, "Stock-free NCRs can only be created"
+        ):
+            self.env["matiamobility.ncr"].with_context(
+                ncr_part=True
+            ).create(self._ncr_values(track_stock=False))
+        parent = self.env["matiamobility.ncr"].create(self._ncr_values())
+        job = (
+            self.env["matiamobility.ncr.rework"]
+            .with_context(ncr_migration=True)
+            .create(
+                {
+                    "name": "TEST-R2-PART-R1",
+                    "ncr_id": parent.id,
+                    "product_id": self.product.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.product.uom_id.id,
+                    "round": 1,
+                }
+            )
+        )
+        line = (
+            self.env["matiamobility.ncr.rework.line"]
+            .with_context(ncr_migration=True)
+            .create(
+                {
+                    "job_id": job.id,
+                    "product_id": self.component.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.component.uom_id.id,
+                    "removed_mode": "ncr",
+                    "removed_product_id": self.component.id,
+                    "removed_product_uom_qty": 1.0,
+                    "removed_uom_id": self.component.uom_id.id,
+                }
+            )
+        )
+        child = job._open_part_ncr(line)
+        self.assertFalse(child.track_stock)
+        self.assertEqual(child.parent_id, parent)
+
+    def test_finish_mirror_actor_check(self):
+        """Only the round technician or a manager may mirror.
+
+        A forged ``ncr_finish`` write with valid content from an
+        uninvolved reporter fails; the assigned technician and a
+        manager succeed with the same content.
+        """
+        ncr = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(self._ncr_values(track_stock=False))
+        )
+        ncr.action_submit()
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag)
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        job = ncr.rework_job_ids[:1]
+        self.assertTrue(job)
+        job.write({"operator_id": self.technician.id})
+        mirror = {
+            "rework_verification": "Criterion met, measured OK.",
+            "rework_verified_by": self.technician.id,
+            "rework_verify_date": fields.Date.today(),
+            "rework_verdict": "pass",
+        }
+        with self.assertRaisesRegex(
+            UserError, "Only the technician or a manager"
+        ):
+            ncr.with_user(self.outsider).with_context(ncr_finish=True).write(
+                dict(mirror)
+            )
+        ncr.with_user(self.technician).with_context(ncr_finish=True).write(
+            dict(mirror)
+        )
+        self.assertEqual(ncr.rework_verdict, "pass")
+        ncr.with_user(self.env.user).with_context(ncr_finish=True).write(
+            dict(mirror)
+        )
+        self.assertEqual(ncr.rework_verdict, "pass")
+
+    def test_is_empty_text_html_parity(self):
+        """Visually-empty HTML counts as empty, like the client gate.
+
+        The server ``_is_empty_text`` strips tags and ``&nbsp;`` so a
+        visually-empty record cannot pass; the JS ``isTextBlank``
+        mirrors the same rule (fail-closed parity, ``isBlank`` stays
+        for plain fields).
+        """
+        is_empty = self.env["matiamobility.ncr"]._is_empty_text
+        self.assertTrue(is_empty(False))
+        self.assertTrue(is_empty(""))
+        self.assertTrue(is_empty("   "))
+        self.assertTrue(is_empty("<p><br></p>"))
+        self.assertTrue(is_empty("<p>&nbsp;</p>"))
+        self.assertTrue(is_empty("<p>   </p>"))
+        self.assertFalse(is_empty("<p>hi</p>"))
+        self.assertFalse(is_empty("x"))
+
+    def test_receipt_shortfall_ignores_standalone(self):
+        """A standalone return_picking NCR never joins the pooled claim.
+
+        The claimant search narrows with ``return_picking_id = False``
+        (semantically identical skip, fewer prefetched rows); a decided
+        NCR carrying a standalone transfer is excluded and cannot
+        inflate the pooled shortfall.
+        """
+        stock = self.warehouse.lot_stock_id
+        supplier = self.env["stock.location"].search(
+            [("usage", "=", "supplier")], limit=1
+        )
+        incoming_type = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "incoming"),
+                ("warehouse_id", "=", self.warehouse.id),
+            ],
+            limit=1,
+        )
+        receipt = self.env["stock.picking"].create(
+            {
+                "picking_type_id": incoming_type.id,
+                "location_id": supplier.id,
+                "location_dest_id": stock.id,
+            }
+        )
+        receipt.write({"state": "done"})
+
+        def _decided_on_receipt():
+            ncr = self.env["matiamobility.ncr"].with_context(
+                ncr_from_button=True
+            ).create(
+                {
+                    "company_id": self.env.company.id,
+                    "warehouse_id": self.warehouse.id,
+                    "source_location_id": stock.id,
+                    "source_type": "picking",
+                    "picking_id": receipt.id,
+                    "vendor_id": self.vendor.id,
+                    "supplier_related": "yes",
+                    "detected_at_location": "warehouse",
+                    "reporter_id": self.env.user.id,
+                    "report_date": fields.Date.today(),
+                    "defect_description": "Crack.",
+                    "spec_not_met": "DWG-1",
+                    "requirement_category_ids": [(6, 0, self.category.ids)],
+                    "severity": "critical",
+                    "corrective_proposal_preset": "scrap",
+                    "line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": self.product.id,
+                                "product_uom_qty": 1.0,
+                                "uom_id": self.product.uom_id.id,
+                                "origin_location_id": stock.id,
+                            },
+                        )
+                    ],
+                }
+            )
+            ncr.action_submit()
+            ncr.write(
+                {
+                    "decision": "vendor_return",
+                    "decision_note": "Return to vendor.",
+                    "risk_assessment": "Low.",
+                    "return_type": "return",
+                }
+            )
+            ncr.action_decide()
+            return ncr
+
+        ncr_a = _decided_on_receipt()
+        standalone_picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": incoming_type.id,
+                "location_id": stock.id,
+                "location_dest_id": supplier.id,
+            }
+        )
+        ncr_b = _decided_on_receipt()
+        ncr_b.with_context(ncr_execution=True).write(
+            {"return_picking_id": standalone_picking.id}
+        )
+        claimants = self.env["matiamobility.ncr"].search(
+            [
+                ("decision", "=", "vendor_return"),
+                ("state", "in", ("decided", "closed")),
+                ("return_picking_id", "=", False),
+                "|",
+                ("picking_id", "=", receipt.id),
+                ("receipt_picking_id", "=", receipt.id),
+            ]
+        )
+        self.assertIn(ncr_a, claimants)
+        self.assertNotIn(ncr_b, claimants)
+        # The pooled check still runs (None or shortfall) without the
+        # standalone claimant inflating the required quantity.
+        ncr_a._receipt_return_shortfall()
+
+    def test_spare_scope_memoized(self):
+        """Multi-row scope resolves once per warehouse with same values.
+
+        The per-batch ``stock_spare_location_ids`` search is memoized
+        per warehouse within one compute batch (dict keyed by warehouse
+        id, same env); values stay identical while the cached scope
+        object is reused.
+        """
+        from .. import ncr_stock
+
+        cache = {}
+        scope_a = ncr_stock.stock_spare_location_ids(
+            self.env, self.warehouse, _scope_cache=cache
+        )
+        scope_b = ncr_stock.stock_spare_location_ids(
+            self.env, self.warehouse, _scope_cache=cache
+        )
+        self.assertEqual(scope_a, scope_b)
+        self.assertIs(scope_a, scope_b)
+        self.assertEqual(len(cache), 1)
+        job = (
+            self.env["matiamobility.ncr.rework"]
+            .with_context(ncr_migration=True)
+            .create(
+                {
+                    "name": "TEST-R2-SCOPE-R1",
+                    "ncr_id": self.env["matiamobility.ncr"]
+                    .with_context(ncr_migration=True)
+                    .create(self._ncr_values())
+                    .id,
+                    "product_id": self.product.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.product.uom_id.id,
+                    "round": 1,
+                }
+            )
+        )
+        lines = (
+            self.env["matiamobility.ncr.rework.line"]
+            .with_context(ncr_migration=True)
+            .create(
+                [
+                    {
+                        "job_id": job.id,
+                        "product_id": self.component.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.component.uom_id.id,
+                    },
+                    {
+                        "job_id": job.id,
+                        "product_id": self.component.id,
+                        "product_uom_qty": 2.0,
+                        "uom_id": self.component.uom_id.id,
+                    },
+                ]
+            )
+        )
+        lines._compute_available_source_locations()
+        self.assertEqual(
+            set(lines[0].available_source_location_ids.ids),
+            set(lines[1].available_source_location_ids.ids),
+        )

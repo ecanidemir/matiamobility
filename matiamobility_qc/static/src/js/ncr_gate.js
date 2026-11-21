@@ -149,7 +149,12 @@ function isBlank(value) {
 }
 
 function isTextBlank(value) {
-    return !value || !String(value).trim();
+    if (!value) {
+        return true;
+    }
+    let text = String(value).replace(/<[^>]+>/g, "");
+    text = text.replace(/\u00a0/g, " ").replace(/&nbsp;/g, " ");
+    return !text.trim();
 }
 
 function refId(ref) {

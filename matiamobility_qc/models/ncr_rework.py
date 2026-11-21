@@ -1019,13 +1019,17 @@ class NcrRework(models.Model):
         The part has no separate stock (it lived inside the reworked
         unit), so the child tracks no stock: decision and closing skip
         stock moves. The chain stays visible through ``parent_id``.
+        The lineage is bound via ``ncr_part_line_id`` context so a
+        forged ``ncr_part`` create without the removed-mode line fails.
 
         :param line: the consumption line holding the removed part.
         :return: created ``matiamobility.ncr`` record.
         """
         self.ensure_one()
         parent = self.ncr_id
-        return self.env["matiamobility.ncr"].with_context(ncr_part=True).create(
+        return self.env["matiamobility.ncr"].with_context(
+            ncr_part=True, ncr_part_line_id=line.id
+        ).create(
             {
                 "parent_id": parent.id,
                 "company_id": parent.company_id.id,
@@ -1274,12 +1278,14 @@ class NcrReworkLine(models.Model):
 
         :return: None (writes computed fields).
         """
+        scope_cache = {}
         for line in self:
             sudo_ids = stocked_lot_ids(
                 self.env,
                 line.job_id.ncr_id.warehouse_id,
                 line.product_id,
                 line.source_location_id or False,
+                _scope_cache=scope_cache,
             )
             visible_ids = user_visible_lot_ids(
                 self.env, sudo_ids, line.lot_id
@@ -1298,11 +1304,13 @@ class NcrReworkLine(models.Model):
 
         :return: None (writes computed fields).
         """
+        scope_cache = {}
         for line in self:
             avail = stocked_location_ids(
                 self.env,
                 line.job_id.ncr_id.warehouse_id,
                 line.product_id,
+                _scope_cache=scope_cache,
             )
             own = (
                 line.source_location_id.id
@@ -1327,6 +1335,7 @@ class NcrReworkLine(models.Model):
 
         :return: None (writes computed fields).
         """
+        scope_cache = {}
         for line in self:
             if line.source_location_id:
                 line.available_qty = available_qty_at(
@@ -1337,7 +1346,9 @@ class NcrReworkLine(models.Model):
                 )
                 continue
             scope_ids = stock_spare_location_ids(
-                self.env, line.job_id.ncr_id.warehouse_id
+                self.env,
+                line.job_id.ncr_id.warehouse_id,
+                _scope_cache=scope_cache,
             )
             domain = [
                 ("product_id", "=", line.product_id.id),
