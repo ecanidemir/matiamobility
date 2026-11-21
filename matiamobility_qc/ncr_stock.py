@@ -81,7 +81,10 @@ def stock_spare_location_ids(env, warehouse, _scope_cache=None):
         and later rows reuse the cached ids (same env).
     :return: sorted list of location ids (may be empty).
     """
-    cache_key = warehouse.id if warehouse and warehouse.exists() else 0
+    # Cache first: the warehouse id alone keys the batch scope, so a
+    # cache hit skips all four record reads below (warehouse, stock
+    # root, view root). The exists() checks run only on a miss.
+    cache_key = warehouse.id if warehouse else 0
     if _scope_cache is not None and cache_key in _scope_cache:
         return _scope_cache[cache_key]
     location_model = env["stock.location"].sudo()

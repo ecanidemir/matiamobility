@@ -1411,6 +1411,27 @@ class Ncr(models.Model):
                     ncr=self.name,
                 ),
             )
+        # Mirror of the close-gate invariant (qc-deep-10 N1): a failed
+        # done job of the current round keeps the row blocked even when
+        # the NCR verdict reads pass.
+        failed_jobs = self.env["matiamobility.ncr.rework"].search(
+            [
+                ("ncr_id", "=", self.id),
+                ("round", "=", self.rework_round),
+                ("state", "=", "done"),
+                ("verify_verdict", "=", "fail"),
+            ],
+            limit=1,
+        )
+        if failed_jobs:
+            return (
+                False,
+                _(
+                    "Re-verification did not pass: record a new "
+                    "decision for %(ncr)s.",
+                    ncr=self.name,
+                ),
+            )
         for line in self.line_ids:
             round_jobs = self.env["matiamobility.ncr.rework"].search(
                 [
@@ -2360,22 +2381,30 @@ class Ncr(models.Model):
                     )
                 )
         # Rework-round reset runs on a decided rework NCR via its own
-        # button; it touches phase-3 fields by design, so it is exempt
-        # from the decided lock below (targeted guard in write() still
-        # verifies manager, state, decision, and failed verdict).
-        if (
-            self.env.context.get("ncr_rework_round")
-            and self.state == "decided"
-            and changed
-            <= {
+        # button; it touches phase-3 fields by design, so the exact reset
+        # shape is exempt from the decided lock below (the same exact
+        # check in write() still verifies manager and state). Any other
+        # shape under this context is rejected here: verification fields
+        # are outside the phase sets, so a keyless partial would
+        # otherwise slip past the locks below.
+        if self.env.context.get("ncr_rework_round") and self.state == "decided":
+            reset_fields = {
                 "rework_round",
                 "rework_verification",
                 "rework_verified_by",
                 "rework_verify_date",
                 "rework_verdict",
             }
-        ):
-            return
+            if changed == reset_fields and vals.get("rework_round") == (
+                self.rework_round + 1
+            ):
+                return
+            raise UserError(
+                _(
+                    "Repair rounds can only be started by the repair "
+                    "round button."
+                )
+            )
         # Receipt-based vendor returns move stock back to source at
         # decision time (decision execution); the flag follows the
         # stock, so it is exempt the same way.
@@ -3466,6 +3495,27 @@ class Ncr(models.Model):
                 if val("rework_verdict") == "conditional":
                     self._check_concession(val, target)
                 elif val("rework_verdict") != "pass":
+                    raise UserError(
+                        _(
+                            "Re-verification did not pass: record a new "
+                            "decision for %(ncr)s.",
+                            ncr=self.name,
+                        )
+                    )
+                # Close-gate invariant (qc-deep-10 N1): a failed done job
+                # of the current round blocks a pass/conditional close,
+                # even when the NCR verdict was forged to pass via the
+                # write fallback. Re-open requires a new decision/round.
+                failed_jobs = self.env["matiamobility.ncr.rework"].search(
+                    [
+                        ("ncr_id", "=", self.id),
+                        ("round", "=", self.rework_round),
+                        ("state", "=", "done"),
+                        ("verify_verdict", "=", "fail"),
+                    ],
+                    limit=1,
+                )
+                if failed_jobs:
                     raise UserError(
                         _(
                             "Re-verification did not pass: record a new "

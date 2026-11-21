@@ -390,10 +390,12 @@ class NcrLine(models.Model):
     def _is_closing_docs_write(self, vals):
         """Allow execution documents on lines during decide/close.
 
-        Draft execution docs are stamped at decision (submitted) and
-        completed at closing (decided), so the plain draft-only rule
-        would block them. Narrowly scoped: execution context + closing
-        document fields only + NCR Manager or administrator.
+        Ready execution documents are stamped at decision and completed
+        at closing, so the plain draft-only rule would block them: the
+        decision transfer is created confirmed (ready in Inventory)
+        while scrap orders stay draft until validated there. Narrowly
+        scoped: execution context + closing document fields only + NCR
+        Manager or administrator.
 
         :param vals: values being written.
         :return: True when this is the manager-or-admin execution stamp.
@@ -637,10 +639,12 @@ class NcrLine(models.Model):
         document must carry this batch's product out of this NCR's
         location, and its lot must match the segregated batch lot
         (move lines for moves, the lot field for scraps). A lot-less
-        move is accepted only when it is chained to this line's
-        segregation move through ``origin_returned_move_id`` — the
-        segregate-lineage link — so a foreign same-product move can
-        never pass as this batch's document.
+        (untracked) batch needs ownership too: its lot-less move must
+        satisfy the segregate-lineage link
+        (``origin_returned_move_id`` == this line's segregation move)
+        or carry this NCR's name as origin, and its lot-less scrap
+        must carry this NCR's name as origin — otherwise a foreign
+        same-product document passes as this batch's own.
 
         :param vals: values being written.
         :raises UserError: when the linked document belongs elsewhere.
@@ -659,6 +663,12 @@ class NcrLine(models.Model):
                     )
                 )
             if not self._closing_move_lot_ok(move):
+                if not (self.lot_id.id or False):
+                    raise UserError(
+                        _(
+                            "The decision move does not belong to this batch."
+                        )
+                    )
                 raise UserError(
                     _(
                         "The decision move lot does not match this batch."
@@ -682,17 +692,53 @@ class NcrLine(models.Model):
                         "The scrap order lot does not match this batch."
                     )
                 )
+            if not (self.lot_id.id or False) and not (
+                scrap.lot_id.id or False
+            ):
+                if (scrap.origin or "") != self.ncr_id.name:
+                    raise UserError(
+                        _(
+                            "The scrap order does not belong to this batch."
+                        )
+                    )
+
+    def _closing_move_ownership_ok(self, move):
+        """Check the move belongs to this batch's NCR (lot-less batches).
+
+        Lot-less (untracked) batches share the empty lot, so the lot
+        check alone cannot tell them apart. Ownership is the
+        segregate-lineage link (``origin_returned_move_id`` == this
+        line's segregation move) or the NCR name as move origin (all
+        decision transfers are created with ``origin`` == NCR name).
+
+        :param move: stock.move record being stamped.
+        :return: True when lineage or origin ties it to this batch.
+        """
+        self.ensure_one()
+        segregate_move = self.segregate_move_id
+        if segregate_move and move.origin_returned_move_id.id == (
+            segregate_move.id
+        ):
+            return True
+        try:
+            if move.origin and move.origin == self.ncr_id.name:
+                return True
+        except Exception:
+            pass
+        return False
 
     def _closing_move_lot_ok(self, move):
         """Check the closing move carries this batch's lot.
 
         The lot lives on the move lines (a move header carries no
-        lot). A move with no lot detail is accepted only when it is
-        chained to this line's segregation move — the segregate-lineage
-        link — which proves it is this batch's own document.
+        lot). A tracked batch passes on a lot match; any other shape
+        falls back to ownership. A lot-less (untracked) batch passes
+        only with ownership — the segregate-lineage link or the NCR
+        name as move origin — so a foreign same-product lot-less move
+        can never pass as this batch's own document.
 
         :param move: stock.move record being stamped.
-        :return: True when the lot matches or the lineage links it.
+        :return: True when the lot matches or ownership ties it.
         """
         self.ensure_one()
         move_lot_ids = set(
@@ -703,12 +749,8 @@ class NcrLine(models.Model):
             if batch_lot_id in move_lot_ids:
                 return True
         elif not move_lot_ids:
-            return True
-        segregate_move = self.segregate_move_id
-        return bool(
-            segregate_move
-            and move.origin_returned_move_id.id == segregate_move.id
-        )
+            return self._closing_move_ownership_ok(move)
+        return self._closing_move_ownership_ok(move)
 
     def _check_availability(self):
         """Verify the batch quantity exists at the origin location.

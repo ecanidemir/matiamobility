@@ -3329,3 +3329,311 @@ class TestQcDeep09Harden(TransactionCase):
         line.with_context(ncr_execution=True).write(
             {"closing_move_id": real_move.id}
         )
+
+
+class TestQcDeep10CloseVerdict(TransactionCase):
+    """qc-deep-10 close-gate verdict invariant + residuals (N1-N4).
+
+    Each test pins one narrow behavior change; all run in-transaction
+    with rollback (no staging writes).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        reporter_group = cls.env.ref("matiamobility_qc.group_ncr_user")
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "D10 Warehouse", "code": "D10W"}
+            )
+        internal_type = cls.env["stock.picking.type"].search(
+            [
+                ("code", "=", "internal"),
+                ("warehouse_id", "=", cls.warehouse.id),
+            ],
+            limit=1,
+        )
+        if not internal_type:
+            stock = cls.warehouse.lot_stock_id
+            internal_type = cls.env["stock.picking.type"].create(
+                {
+                    "name": "D10 Internal",
+                    "code": "internal",
+                    "sequence_code": "D10-INT",
+                    "warehouse_id": cls.warehouse.id,
+                    "default_location_src_id": stock.id,
+                    "default_location_dest_id": stock.id,
+                }
+            )
+        cls.internal_type = internal_type
+        cls.product = cls.env["product.product"].create(
+            {"name": "D10 Part", "is_storable": True}
+        )
+        stock = cls.warehouse.lot_stock_id
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, stock, 20.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "D10 Category", "code": "d10_cat"})
+        cls.technician = cls.env["res.users"].create(
+            {
+                "name": "D10 Technician",
+                "login": "d10_technician",
+                "group_ids": [(4, reporter_group.id)],
+            }
+        )
+
+    def _ncr_values(self, **overrides):
+        values = {
+            "warehouse_id": self.warehouse.id,
+            "source_location_id": self.warehouse.lot_stock_id.id,
+            "source_type": "standalone",
+            "detected_at_location": "warehouse",
+            "reporter_id": self.env.user.id,
+            "report_date": fields.Date.today(),
+            "defect_description": "Crack on the edge.",
+            "spec_not_met": "DWG-1 section 2",
+            "requirement_category_ids": [(6, 0, self.category.ids)],
+            "severity": "critical",
+            "corrective_proposal_preset": "scrap",
+            "supplier_related": "no",
+            "line_ids": [
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.product.uom_id.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            ],
+        }
+        values.update(overrides)
+        return values
+
+    def _decided_stockfree_rework(self):
+        ncr = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(self._ncr_values(track_stock=False))
+        )
+        ncr.action_submit()
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag, "An active containment action must exist.")
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        return ncr
+
+    def _finish_job(self, ncr, verdict):
+        job = ncr.rework_job_ids.filtered(
+            lambda j: j.state in ("open", "in_progress")
+        )[:1]
+        self.assertTrue(job, "A repair job must be open.")
+        job.write(
+            {
+                "operator_id": self.env.user.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
+            }
+        )
+        if job.state == "open":
+            job.action_start()
+        self.env["matiamobility.ncr.rework.finish.wizard"].create(
+            {
+                "job_id": job.id,
+                "verify_note": "Criterion met, measured OK."
+                if verdict == "pass"
+                else "Crack remains.",
+                "verify_verdict": verdict,
+            }
+        ).action_confirm_finish()
+        self.assertEqual(job.state, "done")
+        return job
+
+    def test_close_blocks_forged_pass_on_failed_job(self):
+        """A failed done job blocks a forged pass close (N1).
+
+        The write fallback accepts well-formed content (manager actor,
+        findings, verifier, date), so forging the NCR verdict to pass
+        succeeds — but the close gate still finds the failed done job
+        of the current round and refuses with the existing message.
+        """
+        ncr = self._decided_stockfree_rework()
+        self._finish_job(ncr, "fail")
+        self.assertEqual(ncr.rework_verdict, "fail")
+        ncr.with_context(ncr_finish=True).write(
+            {
+                "rework_verification": "Forged OK.",
+                "rework_verified_by": self.env.user.id,
+                "rework_verify_date": fields.Date.today(),
+                "rework_verdict": "pass",
+            }
+        )
+        self.assertEqual(ncr.rework_verdict, "pass")
+        with self.assertRaisesRegex(
+            UserError, "Re-verification did not pass"
+        ):
+            ncr._check_state_requirements("closed", {"decision": "rework"})
+        done, _text = ncr._close_checklist_rework_row()
+        self.assertFalse(done, "Checklist must stay blocked on failed job.")
+
+    def test_close_passes_when_round_clean(self):
+        """An all-pass round closes (N1 positive)."""
+        ncr = self._decided_stockfree_rework()
+        self._finish_job(ncr, "pass")
+        self.assertEqual(ncr.rework_verdict, "pass")
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
+    def test_close_blocks_open_jobs(self):
+        """An unfinished round blocks closing (gate cheap check)."""
+        ncr = self._decided_stockfree_rework()
+        job = ncr.rework_job_ids[:1]
+        self.assertTrue(job)
+        self.assertNotEqual(job.state, "done")
+        with self.assertRaisesRegex(UserError, "Finish the repair jobs"):
+            ncr._check_state_requirements("closed", {"decision": "rework"})
+
+    def test_round_context_rejects_keyless_partial(self):
+        """A keyless partial under round context fails; full reset passes (N2).
+
+        Verification fields sit outside the phase sets, so without the
+        strict round-context rejection a lone verdict write would slip
+        past the decided locks.
+        """
+        ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        self.assertEqual(ncr.rework_round, 1)
+        with self.assertRaisesRegex(UserError, "repair round button"):
+            ncr.with_context(ncr_rework_round=True).write(
+                {"rework_verdict": "pass"}
+            )
+        ncr.with_context(ncr_rework_round=True).write(
+            {
+                "rework_round": 2,
+                "rework_verification": False,
+                "rework_verified_by": False,
+                "rework_verify_date": False,
+                "rework_verdict": False,
+            }
+        )
+        self.assertEqual(ncr.rework_round, 2)
+
+    def test_lot_less_foreign_move_rejected_real_restamps(self):
+        """A foreign lot-less move fails; the real one re-stamps clean (N3)."""
+        ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "return_stock",
+                "decision_note": "Use as is.",
+                "risk_assessment": "Low risk left.",
+                "concession_justification": "Tested, safe.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        line = ncr.line_ids[:1]
+        real_move = line.closing_move_id
+        self.assertTrue(real_move.exists())
+        self.assertEqual(real_move.origin, ncr.name)
+        foreign_move = self.env["stock.move"].create(
+            {
+                "product_id": self.product.id,
+                "product_uom_qty": 1.0,
+                "product_uom": self.product.uom_id.id,
+                "location_id": ncr.ncr_location_id.id,
+                "location_dest_id": self.warehouse.lot_stock_id.id,
+                "origin": "FOREIGN",
+                "move_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_id": self.product.uom_id.id,
+                            "quantity": 0.0,
+                            "location_id": ncr.ncr_location_id.id,
+                            "location_dest_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        with self.assertRaisesRegex(UserError, "does not belong"):
+            line.with_context(ncr_execution=True).write(
+                {"closing_move_id": foreign_move.id}
+            )
+        line.with_context(ncr_execution=True).write(
+            {"closing_move_id": real_move.id}
+        )
+
+    def test_lot_less_foreign_scrap_rejected_real_restamps(self):
+        """A foreign lot-less scrap fails; the real one re-stamps clean (N3)."""
+        ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Beyond repair.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        line = ncr.line_ids[:1]
+        real_scrap = line.scrap_id
+        self.assertTrue(real_scrap.exists())
+        self.assertEqual(real_scrap.origin, ncr.name)
+        foreign_scrap = self.env["stock.scrap"].create(
+            {
+                "product_id": self.product.id,
+                "product_uom_id": self.product.uom_id.id,
+                "scrap_qty": 1.0,
+                "location_id": ncr.ncr_location_id.id,
+                "origin": "FOREIGN",
+                "company_id": ncr.company_id.id,
+            }
+        )
+        with self.assertRaisesRegex(UserError, "does not belong"):
+            line.with_context(ncr_execution=True).write(
+                {"scrap_id": foreign_scrap.id}
+            )
+        line.with_context(ncr_execution=True).write(
+            {"scrap_id": real_scrap.id}
+        )
