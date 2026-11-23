@@ -221,9 +221,6 @@ function missingForDecide(data) {
     if (isBlank(data.decision_note)) {
         missing.push("decision_note");
     }
-    if (isBlank(data.risk_assessment)) {
-        missing.push("risk_assessment");
-    }
     if (data.capa_required && isBlank(data.capa_ref)) {
         missing.push("capa_ref");
     }
@@ -256,11 +253,8 @@ function missingForDecide(data) {
     if (countX2many(data.containment_actions) === 0 && !data.segregated) {
         missing.push("containment_actions");
     }
-    if (data.decision === "return_stock") {
-        if (isBlank(data.concession_justification)) {
-            missing.push("concession_justification");
-        }
-    }
+    // Return to stock needs no extra input: the decision rationale
+    // (checked above) is the concession record.
     if (data.decision === "rework") {
         if (isBlank(data.rework_instructions)) {
             missing.push("rework_instructions");
@@ -294,8 +288,8 @@ function missingForClose(data) {
             missing.push("rework_verdict");
         }
         if (data.rework_verdict === "conditional") {
-            if (isBlank(data.concession_justification)) {
-                missing.push("concession_justification");
+            if (isBlank(data.decision_note)) {
+                missing.push("decision_note");
             }
         }
     }

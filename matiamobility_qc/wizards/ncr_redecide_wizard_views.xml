@@ -11,16 +11,13 @@
                 <group>
                     <field name="ncr_id" readonly="1"/>
                     <field name="new_decision" required="1"/>
-                    <field name="decision_note" required="1" placeholder="Facts: ... / Options considered: ... / Why this decision: ..."/>
+                    <field name="decision_note" required="new_decision != 'rework'" invisible="new_decision == 'rework'" placeholder="Facts: ... / Options considered: ... / Why this decision: ..."/>
                 </group>
                 <group string="Vendor Return" invisible="new_decision != 'vendor_return'">
                     <field name="supplier_related" required="new_decision == 'vendor_return'"/>
                     <field name="vendor_id" required="new_decision == 'vendor_return'"/>
                     <field name="receipt_picking_id"/>
                     <field name="return_type" required="new_decision == 'vendor_return'"/>
-                </group>
-                <group string="Concession" invisible="new_decision != 'return_stock'">
-                    <field name="concession_justification" required="new_decision == 'return_stock'" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."/>
                 </group>
                 <group string="Repair" invisible="new_decision != 'rework'">
                     <field name="rework_instructions" required="new_decision == 'rework'" placeholder="Step 1: ... / Step 2: ... / Verify: ..."/>

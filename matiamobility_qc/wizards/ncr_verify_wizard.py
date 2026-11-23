@@ -18,12 +18,9 @@ Two exits, no parallel logic:
   complete, records the verification with plain writes (the state stays
   decided; closing happens separately via Close).
 
-The concession justification is typed here; the manager recording the
-decision is the approver, so no separate approval exists. The wizard
-carries only the justification input, written in a second write when
-the verdict is conditional (the decided phase lock allows the
-justification only on a conditional verdict, so a combined single
-write would be rejected).
+The single concession rationale is the recorded decision note: a
+conditional submit checks it through the same close gate (stored value
+from decision time), so no second justification is typed here.
 
 History (the current round's repair jobs with their work notes) is shown
 READONLY, so the verifier reads the notes while writing the findings.
@@ -71,15 +68,9 @@ class NcrVerifyWizard(models.TransientModel):
             ("fail", "Fail"),
         ],
         help="Outcome of the re-verification. Pass returns the quantity "
-        "to stock; conditional pass closes with a concession record; "
-        "fail requires a new repair round or a new NCR.",
-    )
-    concession_justification = fields.Text(
-        string="Concession Justification",
-        help="Why the nonconforming product may still be used "
-        "without repair (concession). "
-        "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
-        "Customer impact: ... Fill in the template or delete it.",
+        "to stock; conditional pass closes with the recorded decision "
+        "rationale as its concession record; fail requires a new repair "
+        "round or a new NCR.",
     )
     current_job_ids = fields.Many2many(
         string="Repair Jobs",
@@ -130,9 +121,6 @@ class NcrVerifyWizard(models.TransientModel):
                 parent.rework_verify_date or False
             )
             defaults["rework_verdict"] = parent.rework_verdict or False
-            defaults["concession_justification"] = (
-                parent.concession_justification or False
-            )
         return defaults
 
     def _verify_vals(self):
@@ -148,32 +136,17 @@ class NcrVerifyWizard(models.TransientModel):
             "rework_verdict": self.rework_verdict or False,
         }
 
-    def _concession_vals(self):
-        """Map wizard inputs to NCR concession values.
-
-        :return: values for a plain NCR write.
-        """
-        self.ensure_one()
-        return {
-            "concession_justification": self.concession_justification
-            or False,
-        }
-
     def action_save_verification(self):
         """Save the wizard inputs on the NCR without closing.
 
-        Plain writes: no state change, no transition gates — the same
+        A plain write: no state change, no transition gates — the same
         writes inline editing would do. Phase locks and manager rights
-        are still enforced by the NCR ``write()``. The concession
-        justification goes in a second write when the verdict is
-        conditional (the decided phase lock accepts it only then).
+        are still enforced by the NCR ``write()``.
 
         :return: window-close action.
         """
         self.ensure_one()
         self.ncr_id.write(self._verify_vals())
-        if self.rework_verdict == "conditional":
-            self.ncr_id.write(self._concession_vals())
         return {"type": "ir.actions.act_window_close"}
 
     def action_submit_verification(self):
@@ -190,12 +163,8 @@ class NcrVerifyWizard(models.TransientModel):
         self.ensure_one()
         ncr = self.ncr_id
         vals = self._verify_vals()
-        if self.rework_verdict == "conditional":
-            vals.update(self._concession_vals())
         ncr._check_state_requirements("closed", vals)
         ncr.write(self._verify_vals())
-        if self.rework_verdict == "conditional":
-            ncr.write(self._concession_vals())
         return {
             "type": "ir.actions.act_window",
             "name": ncr.name,

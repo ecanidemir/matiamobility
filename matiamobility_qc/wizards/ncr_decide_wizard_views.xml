@@ -14,23 +14,17 @@
         <field name="arch" type="xml">
             <form string="Record Decision">
                 <div class="alert alert-info" role="alert">
-                    Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, fill in the justification, then submit.
+                    Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, fill in the decision justification, then submit.
                 </div>
                 <group>
                     <field name="decision"/>
-                    <field name="decision_note" placeholder="Facts: ... / Options considered: ... / Why this decision: ..."/>
-                </group>
-                <group>
-                    <field name="risk_assessment" placeholder="Impact: ... / Likelihood: ... / Rationale: ..."/>
+                    <field name="decision_note" invisible="decision == 'rework'" placeholder="Facts: ... / Options considered: ... / Why this decision: ..."/>
                 </group>
                 <group string="Vendor Return" invisible="decision != 'vendor_return'">
                     <field name="supplier_related"/>
                     <field name="vendor_id"/>
                     <field name="receipt_picking_id"/>
                     <field name="return_type"/>
-                </group>
-                <group string="Concession" invisible="decision != 'return_stock'">
-                    <field name="concession_justification" placeholder="Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."/>
                 </group>
                 <group string="Repair" invisible="decision != 'rework'">
                     <field name="rework_instructions" placeholder="Step 1: ... / Step 2: ... / Verify: ..."/>

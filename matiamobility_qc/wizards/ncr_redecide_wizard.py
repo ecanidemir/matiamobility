@@ -3,10 +3,12 @@
 """Re-decision wizard: a new decision on a decided repair NCR.
 
 The NCR stays decided; the wizard collects the new decision plus its
-inputs (rationale, return type, concession record, repair instructions,
-vendor answer) and the confirm calls the NCR's re-decision with the
-manager's button context. History (consumed parts, labor, finished
-jobs, previous stamps in chatter) is never touched here.
+inputs (rationale, return type, repair instructions, vendor answer) and
+the confirm calls the NCR's re-decision with the manager's button
+context. Repair hides the rationale input: the adverse effect is
+mandatory and is copied onto the NCR's decision note. History
+(consumed parts, labor, finished jobs, previous stamps in chatter) is
+never touched here.
 """
 
 from odoo import _, api, fields, models
@@ -41,8 +43,9 @@ class NcrRedecideWizard(models.TransientModel):
     )
     decision_note = fields.Text(
         string="New Decision Justification",
-        required=True,
-        help="Why the new decision replaces the repair outcome. "
+        help="Why the new decision replaces the repair outcome "
+        "(hidden for Repair: the adverse effect below is copied "
+        "instead). "
         "Guide: Facts / Options considered / Why this decision: ... "
         "Fill in the template or delete it.",
     )
@@ -75,13 +78,6 @@ class NcrRedecideWizard(models.TransientModel):
         "its standard Return flow. The source transfer counts when it "
         "is a done incoming receipt.",
     )
-    concession_justification = fields.Text(
-        string="Concession Justification",
-        help="Why the nonconforming product may still be used "
-        "without repair (concession). "
-        "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
-        "Customer impact: ... Fill in the template or delete it.",
-    )
     rework_instructions = fields.Text(
         string="Repair Instructions",
         help="Step-by-step repair instructions for the shop floor. "
@@ -91,7 +87,9 @@ class NcrRedecideWizard(models.TransientModel):
     rework_adverse_effect = fields.Text(
         string="Evaluation of any Adverse Effect",
         help="Potential adverse effects of the repair on safety, "
-        "performance, or compliance (ISO 13485 §8.3.4).",
+        "performance, or compliance (ISO 13485 §8.3.4). Describe the "
+        "effect here. Mandatory for Repair; copied onto the NCR's "
+        "decision note.",
     )
 
     @api.model
@@ -139,10 +137,10 @@ class NcrRedecideWizard(models.TransientModel):
 
         Vendor, supplier answer, receipt, and repair instructions carry
         over so the manager only corrects what changes; the new rationale
-        and the concession justification must always be written fresh.
-        The receipt defaults to the effective return receipt, so a done
-        incoming source transfer already shows as the receipt instead of
-        asking again.
+        must always be written fresh (for Repair it is copied from the
+        adverse effect at confirm). The receipt defaults to the
+        effective return receipt, so a done incoming source transfer
+        already shows as the receipt instead of asking again.
 
         :param fields_list: fields to compute defaults for.
         :return: defaults dict.
@@ -190,11 +188,11 @@ class NcrRedecideWizard(models.TransientModel):
             if receipt_id and source_id and receipt_id == source_id:
                 receipt_id = False
             options["receipt_picking_id"] = receipt_id
-        if self.new_decision == "return_stock":
-            options["concession_justification"] = (
-                self.concession_justification
-            )
         if self.new_decision == "rework":
+            # Repair hides the rationale input: the adverse effect is the
+            # rationale (the server repeats this copy for direct API
+            # callers, so the wizard and the API agree).
+            options["decision_note"] = self.rework_adverse_effect
             options["rework_instructions"] = self.rework_instructions
             options["rework_adverse_effect"] = self.rework_adverse_effect
         self.ncr_id.action_redecide(self.new_decision, options)

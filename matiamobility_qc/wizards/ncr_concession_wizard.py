@@ -5,7 +5,8 @@
 The Record Concession button on the NCR Repair tab opens this wizard:
 the manager records why the repaired product may be used despite the
 deviation. Confirming sets the NCR verdict to Conditional Pass together
-with the concession record, in one transaction. The manager recording
+with the rationale, in one transaction. The rationale is the single
+decision note (no separate concession record); the manager recording
 it is the approver.
 """
 
@@ -29,18 +30,18 @@ class NcrConcessionWizard(models.TransientModel):
         readonly=True,
         help="Decided repair NCR receiving the concession.",
     )
-    concession_justification = fields.Text(
-        string="Concession Justification",
+    decision_note = fields.Text(
+        string="Decision Justification",
         required=True,
         help="Why the repaired product may still be used despite the "
-        "deviation. "
+        "deviation (the single concession rationale). "
         "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
         "Customer impact: ... Fill in the template or delete it.",
     )
 
     @api.model
     def default_get(self, fields_list):
-        """Prefill from the NCR's existing concession inputs, if any.
+        """Prefill from the NCR's recorded decision note, if any.
 
         :param fields_list: fields to compute defaults for.
         :return: defaults dict.
@@ -51,9 +52,7 @@ class NcrConcessionWizard(models.TransientModel):
         )
         if parent.exists():
             defaults["ncr_id"] = parent.id
-            defaults["concession_justification"] = (
-                parent.concession_justification or False
-            )
+            defaults["decision_note"] = parent.decision_note or False
         return defaults
 
     def action_confirm_concession(self):
@@ -114,16 +113,16 @@ class NcrConcessionWizard(models.TransientModel):
                     ).get(ncr.rework_verdict, ncr.rework_verdict or "-"),
                 )
             )
-        if not (self.concession_justification or "").strip():
+        if not (self.decision_note or "").strip():
             raise UserError(
                 _(
                     "Before recording the concession, fill in: %(label)s.",
-                    label=_("Concession Justification"),
+                    label=_("Decision Justification"),
                 )
             )
         ncr.with_context(ncr_concession=True).write(
             {
-                "concession_justification": self.concession_justification,
+                "decision_note": self.decision_note,
                 "rework_verdict": "conditional",
             }
         )

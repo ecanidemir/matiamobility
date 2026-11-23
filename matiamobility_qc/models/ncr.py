@@ -505,13 +505,6 @@ class Ncr(models.Model):
         readonly=True,
         help="Date the decision was recorded. Set automatically.",
     )
-    concession_justification = fields.Text(
-        string="Concession Justification",
-        help="Why the nonconforming product may still be used "
-        "without repair (concession). "
-        "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
-        "Customer impact: ... Fill in the template or delete it.",
-    )
     rework_instructions = fields.Text(
         string="Repair Instructions",
         help="Step-by-step repair instructions for the shop floor. "
@@ -1268,6 +1261,7 @@ class Ncr(models.Model):
     @api.depends(
         "state",
         "decision",
+        "decision_note",
         "track_stock",
         "decider_id",
         "return_picking_id",
@@ -1293,7 +1287,6 @@ class Ncr(models.Model):
         "rework_round",
         "rework_job_ids",
         "rework_job_ids.state",
-        "concession_justification",
         "child_ids",
         "child_ids.state",
         "child_ids.line_ids",
@@ -2268,7 +2261,6 @@ class Ncr(models.Model):
             "decision",
             "decision_note",
             "return_type",
-            "concession_justification",
             "rework_instructions",
             "rework_adverse_effect",
             "rework_round",
@@ -2332,7 +2324,6 @@ class Ncr(models.Model):
             "decision",
             "decision_note",
             "return_type",
-            "concession_justification",
             "rework_instructions",
             "rework_adverse_effect",
             "vendor_id",
@@ -2515,13 +2506,13 @@ class Ncr(models.Model):
                 and self.env.user._is_ncr_manager_or_admin()
                 and changed
                 <= {
-                    "concession_justification",
+                    "decision_note",
                     "rework_verdict",
                 }
             ):
-                # The concession wizard records the justification and
-                # the Conditional Pass together; content is re-verified
-                # by _check_concession_write.
+                # The concession wizard records the rationale (the single
+                # decision note) and the Conditional Pass together;
+                # content is re-verified by _check_concession_write.
                 return
             if (
                 self.env.context.get("ncr_split")
@@ -2555,27 +2546,17 @@ class Ncr(models.Model):
                     )
                 )
             if changed & self._PHASE3_FIELDS:
-                # A conditional pass records its concession while decided:
-                # the verdict (a verify field) is filled by the closer, and
-                # the concession justification travels with it. Anything
-                # beyond the justification stays locked; content is
-                # verified by the close gate.
-                concession_only = changed <= {
-                    "concession_justification",
-                }
-                if not (
-                    concession_only
-                    and self.decision == "rework"
-                    and vals.get("rework_verdict", self.rework_verdict)
-                    == "conditional"
-                ):
-                    raise UserError(
-                        _(
-                            "Decision of %(ncr)s is locked; it cannot change. "
-                            "Open a new NCR if a correction is needed.",
-                            ncr=self.name,
-                        )
+                # The decided record is locked: the only decided-phase
+                # PHASE3 write is the concession button (carve-out above,
+                # rationale plus verdict together). Everything else waits
+                # for a new decision or a new NCR.
+                raise UserError(
+                    _(
+                        "Decision of %(ncr)s is locked; it cannot change. "
+                        "Open a new NCR if a correction is needed.",
+                        ncr=self.name,
                     )
+                )
 
     def _check_supplier_vendor(self, vals):
         """Keep the vendor consistent with the supplier answer.
@@ -2676,7 +2657,9 @@ class Ncr(models.Model):
         """Re-validate concession-wizard content (RPC fallback).
 
         The button path already validated, but a forged context with
-        invalid content must fail the same way.
+        invalid content must fail the same way. The single rationale is
+        the decision note: the manager recording the concession authors
+        it there, together with the Conditional Pass.
 
         :param vals: concession values being written.
         :raises UserError: on missing rights, wrong state, or missing
@@ -2707,11 +2690,11 @@ class Ncr(models.Model):
                     ncr=self.name,
                 )
             )
-        if self._is_empty_text(vals.get("concession_justification")):
+        if self._is_empty_text(vals.get("decision_note")):
             raise UserError(
                 _(
                     "Before recording the concession, fill in: %(label)s.",
-                    label=_("Concession Justification"),
+                    label=_("Decision Justification"),
                 )
             )
         # Wizard preconditions, re-verified for forged contexts: the
@@ -3222,13 +3205,13 @@ class Ncr(models.Model):
         return len(remaining) + added
 
     def _check_concession(self, val, target):
-        """Require the concession record (rationale).
+        """Require the concession record (the decision rationale).
 
         Shared by the concession-bearing decisions (return to stock
         concession) and by a rework NCR closing on a conditional pass.
         The manager recording the decision is the approver (their stamp
         is already on the decision), so only the recorded content is
-        enforced.
+        enforced: the single rationale lives in the decision note.
 
         :param val: field resolver (new values with stored fallback).
         :param target: destination state key (for the error message).
@@ -3241,7 +3224,7 @@ class Ncr(models.Model):
                       target=self._state_label(target), label=label)
                 )
 
-        need("concession_justification", _("Concession Justification"))
+        need("decision_note", _("Decision Justification"))
 
     def _check_state_requirements(self, target, vals):
         """Validate required data for the target state.
@@ -3399,7 +3382,6 @@ class Ncr(models.Model):
         elif target == "decided":
             need("decision", _("Decision Result"))
             need("decision_note", _("Decision Justification"))
-            need("risk_assessment", _("Risk Assessment"))
             if val("capa_required"):
                 need("capa_ref", _("Corrective Action Reference (CAPA)"))
             if val("distributed_affected"):
@@ -3492,9 +3474,10 @@ class Ncr(models.Model):
                     "vendor_return",
                 ):
                     if decision == "return_stock":
-                        # The concession record is enforced at decide;
-                        # re-verify at close so a re-decided return to
-                        # stock without a justification can never close.
+                        # The decision rationale is the concession record:
+                        # enforced at decide, re-verified at close so a
+                        # re-decided return to stock without a rationale
+                        # can never close.
                         self._check_concession(val, target)
                     self._check_close_execution()
                 elif decision == "scrap":
@@ -3647,7 +3630,6 @@ class Ncr(models.Model):
             ("defect_description", _("Nonconformity Description")),
             ("requirement_category_ids", _("Nonconformity Categories")),
             ("severity", _("Severity")),
-            ("risk_assessment", _("Risk Assessment")),
         ]:
             if fname == "defect_description":
                 # Stored Text may still carry a legacy HTML wrapper
@@ -4290,14 +4272,6 @@ class Ncr(models.Model):
                     fields=_("Decision Justification"),
                 )
             )
-        if new_decision == "return_stock":
-            if self._is_empty_text(eff("concession_justification")):
-                raise UserError(
-                    _(
-                        "Before recording a new decision, fill in: %(fields)s.",
-                        fields=_("Concession Justification"),
-                    )
-                )
         if new_decision == "vendor_return":
             if eff("supplier_related") != "yes" or not eff("vendor_id"):
                 raise UserError(
@@ -4376,8 +4350,8 @@ class Ncr(models.Model):
         :param new_decision: one of return_stock, scrap,
             vendor_return, or rework (another repair round).
         :param options: decision inputs (new rationale plus the new
-            decision's fields: return type, concession record,
-            repair instructions, vendor answer).
+            decision's fields: return type, repair instructions,
+            vendor answer).
         :return: True.
         :raises UserError: on missing rights, wrong state, open jobs,
             missing verification, missing new inputs, or an already
@@ -4385,6 +4359,15 @@ class Ncr(models.Model):
         """
         self.ensure_one()
         options = dict(options or {})
+        if (
+            new_decision == "rework"
+            and self._is_empty_text(options.get("decision_note"))
+            and not self._is_empty_text(options.get("rework_adverse_effect"))
+        ):
+            # Repair hides the rationale input: the adverse effect is the
+            # rationale (same copy the decide wizard makes, for direct
+            # API callers that send only the visible repair inputs).
+            options["decision_note"] = options.get("rework_adverse_effect")
         labels = dict(
             self._fields["decision"]._description_selection(self.env)
         )
@@ -4419,7 +4402,6 @@ class Ncr(models.Model):
             }
             for field in (
                 "return_type",
-                "concession_justification",
                 "rework_instructions",
                 "rework_adverse_effect",
                 "supplier_related",

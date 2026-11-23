@@ -22,8 +22,12 @@ Two exits, no parallel logic:
   button instead of popping the split wizard open.
 
 Covers all five decision types with conditional inputs: Accept Under
-Concession (justification), Scrap, Vendor Return (return type plus
-vendor), Repair (instructions plus adverse effect), Split (redirect).
+Concession (the decision rationale is the concession record), Scrap,
+Vendor Return (return type plus vendor), Repair (instructions plus
+adverse effect), Split (redirect). Repair hides the rationale input:
+the adverse effect is mandatory and is copied onto the NCR's decision
+note, so it is typed once. Risk is not asked here (the NCR keeps the
+field; the Impact tab owns it).
 
 History (past repair rounds' jobs plus the verification verdict) is
 shown READONLY; the initial decision usually has none, so an empty
@@ -62,7 +66,8 @@ class NcrDecideWizard(models.TransientModel):
     )
     decision_note = fields.Text(
         string="Decision Justification",
-        help="Justification of the decision (mandatory). "
+        help="Justification of the decision (mandatory, except Repair: "
+        "hidden there, the adverse effect below is copied instead). "
         "Guide: Facts / Options considered / Why this decision: ... "
         "Fill in the template or delete it.",
     )
@@ -98,13 +103,6 @@ class NcrDecideWizard(models.TransientModel):
         help="Vendor return mode: a plain return, or a return whose "
         "replacement is expected separately.",
     )
-    concession_justification = fields.Text(
-        string="Concession Justification",
-        help="Why the nonconforming product may still be used "
-        "without repair (concession). "
-        "Guide: Why use-as-is is safe / Evidence (test, history): ... / "
-        "Customer impact: ... Fill in the template or delete it.",
-    )
     rework_instructions = fields.Text(
         string="Repair Instructions",
         help="Step-by-step repair instructions for the shop floor. "
@@ -115,13 +113,8 @@ class NcrDecideWizard(models.TransientModel):
         string="Evaluation of any Adverse Effect",
         help="Potential adverse effects of the repair on safety, "
         "performance, or compliance (ISO 13485 §8.3.4). Describe the "
-        "effect here.",
-    )
-    risk_assessment = fields.Text(
-        string="Risk Assessment",
-        help="Impact on safety, performance, and compliance (ISO 14971 reference). "
-        "Guide: Impact: ... / Likelihood: ... / Rationale: ... "
-        "Fill in the template or delete it.",
+        "effect here. Mandatory for Repair; copied onto the NCR's "
+        "decision note.",
     )
     rework_verdict = fields.Selection(
         string="Re-Verification Verdict",
@@ -212,16 +205,12 @@ class NcrDecideWizard(models.TransientModel):
                 parent._effective_return_receipt().id or False
             )
             defaults["return_type"] = parent.return_type or False
-            defaults["concession_justification"] = (
-                parent.concession_justification or False
-            )
             defaults["rework_instructions"] = (
                 parent.rework_instructions or False
             )
             defaults["rework_adverse_effect"] = (
                 parent.rework_adverse_effect or False
             )
-            defaults["risk_assessment"] = parent.risk_assessment or False
         return defaults
 
     def _decide_vals(self):
@@ -229,7 +218,8 @@ class NcrDecideWizard(models.TransientModel):
 
         A receipt equal to the source transfer is stored as
         empty: the source already counts as the receipt, so no duplicate
-        link is kept.
+        link is kept. Repair hides the rationale input, so the adverse
+        effect is copied onto the decision note here (typed once).
 
         :return: values for a plain NCR write.
         """
@@ -238,18 +228,18 @@ class NcrDecideWizard(models.TransientModel):
         source_id = self.ncr_id.picking_id.id or False
         if receipt_id and source_id and receipt_id == source_id:
             receipt_id = False
+        decision_note = self.decision_note or False
+        if self.decision == "rework":
+            decision_note = self.rework_adverse_effect or False
         return {
             "decision": self.decision or False,
-            "decision_note": self.decision_note or False,
+            "decision_note": decision_note,
             "supplier_related": self.supplier_related or False,
             "vendor_id": self.vendor_id.id or False,
             "receipt_picking_id": receipt_id,
             "return_type": self.return_type or False,
-            "concession_justification": self.concession_justification
-            or False,
             "rework_instructions": self.rework_instructions or False,
             "rework_adverse_effect": self.rework_adverse_effect or False,
-            "risk_assessment": self.risk_assessment or False,
         }
 
     def action_save_decision(self):

@@ -147,6 +147,7 @@ class TestNcrFormRework(TransactionCase):
         "investigation_note",
         "regulatory_reporting",
         "regulatory_ref",
+        "concession_justification",
     )
     _OLD_CONTAINMENT_CODES = (
         "segregate",
@@ -673,21 +674,21 @@ class TestNcrManagerOnlyGates(TransactionCase):
         Gate-level only: recording the decision's transfer documents
         needs a warehouse internal operation type, which the synthetic
         CI warehouse may lack (the vendor-return fixture ensures one
-        for its own class). The gate itself is what this pins.
+        for its own class). The gate itself is what this pins: the
+        decision rationale alone opens it (no separate concession
+        record, no risk input on the popup).
         """
         ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
         ncr.action_submit()
         self.assertEqual(ncr.state, "submitted")
         base_vals = {
             "decision": "return_stock",
-            "decision_note": "Use as is.",
-            "risk_assessment": "Low risk left.",
         }
         with self.assertRaisesRegex(
-            UserError, "Concession Justification"
+            UserError, "Decision Justification"
         ):
             ncr._check_state_requirements("decided", dict(base_vals))
-        base_vals["concession_justification"] = "Tested, safe."
+        base_vals["decision_note"] = "Use as is."
         ncr._check_state_requirements("decided", base_vals)
 
     def test_ncr_part_child_cannot_flip_track_stock_via_write(self):
@@ -781,8 +782,6 @@ class TestNcrManagerOnlyGates(TransactionCase):
             {
                 "decision": "return_stock",
                 "decision_note": "Use as is.",
-                "risk_assessment": "Low risk left.",
-                "concession_justification": "Tested, safe.",
             },
         )
 
@@ -932,13 +931,106 @@ class TestNcrManagerOnlyGates(TransactionCase):
             self.env["matiamobility.ncr.concession.wizard"].create(
                 {
                     "ncr_id": ncr.id,
-                    "concession_justification": "Safe as is, tested.",
+                    "decision_note": "Safe as is, tested.",
                 }
             )
         )
         wizard.action_confirm_concession()
         self.assertEqual(ncr.rework_verdict, "conditional")
+        self.assertEqual(ncr.decision_note, "Safe as is, tested.")
         self.assertEqual(ncr.x_next_step, "ready_close")
+
+    def test_decide_popup_has_no_risk_or_concession_fields(self):
+        """The popup asks neither risk nor a separate concession record.
+
+        ``risk_assessment`` stays on the NCR itself (the Impact tab
+        owns it later); ``concession_justification`` is gone everywhere
+        and the single rationale is ``decision_note``.
+        """
+        decide_fields = self.env["matiamobility.ncr.decide.wizard"]._fields
+        self.assertNotIn("risk_assessment", decide_fields)
+        self.assertNotIn("concession_justification", decide_fields)
+        redecide_fields = self.env[
+            "matiamobility.ncr.redecide.wizard"
+        ]._fields
+        self.assertNotIn("concession_justification", redecide_fields)
+        verify_fields = self.env["matiamobility.ncr.verify.wizard"]._fields
+        self.assertNotIn("concession_justification", verify_fields)
+        concession_fields = self.env[
+            "matiamobility.ncr.concession.wizard"
+        ]._fields
+        self.assertNotIn("concession_justification", concession_fields)
+        self.assertIn("decision_note", concession_fields)
+        ncr_fields = self.env["matiamobility.ncr"]._fields
+        self.assertIn("risk_assessment", ncr_fields)
+        self.assertNotIn("concession_justification", ncr_fields)
+
+    def test_decide_wizard_rework_copies_adverse_to_note(self):
+        """Repair hides the justification; the adverse effect is copied.
+
+        The wizard submits without ``decision_note``; the recorded
+        NCR still carries the rationale (copied from the mandatory
+        adverse-effect input, never typed twice).
+        """
+        ncr = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(self._ncr_values(track_stock=False))
+        )
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag, "An active containment action must exist.")
+        ncr.write({"containment_actions": [(6, 0, tag.ids)]})
+        wizard = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "decision": "rework",
+                    "rework_instructions": "Fix it.",
+                    "rework_adverse_effect": "No side effects.",
+                }
+            )
+        )
+        wizard.action_submit_decision()
+        self.assertEqual(ncr.state, "decided")
+        self.assertEqual(ncr.decision, "rework")
+        self.assertEqual(ncr.decision_note, "No side effects.")
+
+    def test_redecide_rework_copies_adverse_to_note(self):
+        """A new repair round hides the rationale; adverse is copied."""
+        ncr = self._decided_stockfree_rework()
+        self._finish_job(ncr, "pass")
+        wizard = (
+            self.env["matiamobility.ncr.redecide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "new_decision": "rework",
+                    "rework_instructions": "Round 2 plan.",
+                    "rework_adverse_effect": "Round 2 effect.",
+                }
+            )
+        )
+        wizard.action_confirm_redecide()
+        self.assertEqual(ncr.rework_round, 2)
+        self.assertEqual(ncr.decision, "rework")
+        self.assertEqual(ncr.decision_note, "Round 2 effect.")
+
+    def test_concession_wizard_blocks_empty_note(self):
+        """The concession gate names the single rationale when empty."""
+        ncr = self._decided_stockfree_rework()
+        self._finish_job(ncr, "pass")
+        wizard = self.env["matiamobility.ncr.concession.wizard"].create(
+            {"ncr_id": ncr.id, "decision_note": "   "}
+        )
+        with self.assertRaisesRegex(UserError, "Decision Justification"):
+            wizard.action_confirm_concession()
 
 
 @tagged("standard", "at_install")
@@ -1377,7 +1469,6 @@ class TestVendorReturnReceipt(TransactionCase):
             {
                 "decision": "vendor_return",
                 "decision_note": "Return to vendor.",
-                "risk_assessment": "Low risk left.",
                 "supplier_related": "yes",
                 "vendor_id": self.vendor.id,
                 "return_type": "return",
@@ -1396,7 +1487,6 @@ class TestVendorReturnReceipt(TransactionCase):
             {
                 "decision": "rework",
                 "decision_note": "Repair it.",
-                "risk_assessment": "Low risk left.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
             }
@@ -1460,7 +1550,6 @@ class TestVendorReturnReceipt(TransactionCase):
                     "ncr_id": ncr.id,
                     "decision": "split",
                     "decision_note": "Split across decisions.",
-                    "risk_assessment": "Low risk left.",
                 }
             )
         )
@@ -1488,7 +1577,6 @@ class TestVendorReturnReceipt(TransactionCase):
                     "ncr_id": ncr.id,
                     "decision": "split",
                     "decision_note": "Split across decisions.",
-                    "risk_assessment": "Low risk left.",
                 }
             )
         )
@@ -1697,7 +1785,6 @@ class TestVendorReturnReceipt(TransactionCase):
             {
                 "decision": "rework",
                 "decision_note": "Repair it.",
-                "risk_assessment": "Low risk left.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
             }
@@ -1726,7 +1813,6 @@ class TestVendorReturnReceipt(TransactionCase):
             {
                 "decision": "rework",
                 "decision_note": "Repair it.",
-                "risk_assessment": "Low risk left.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
             }
@@ -1772,7 +1858,6 @@ class TestVendorReturnReceipt(TransactionCase):
             {
                 "decision": "rework",
                 "decision_note": "Repair it.",
-                "risk_assessment": "Low risk left.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
             }
@@ -1832,7 +1917,6 @@ class TestVendorReturnReceipt(TransactionCase):
             {
                 "decision": "rework",
                 "decision_note": "Repair it.",
-                "risk_assessment": "Low risk left.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
             }
@@ -1866,7 +1950,6 @@ class TestVendorReturnReceipt(TransactionCase):
             "return_stock",
             {
                 "decision_note": "Repaired, accept back to stock.",
-                "concession_justification": "Tested after repair, safe.",
             },
         )
         picking = ncr.return_picking_id
@@ -1969,7 +2052,6 @@ class TestVendorReturnReceipt(TransactionCase):
             {
                 "decision": "rework",
                 "decision_note": "Repair it.",
-                "risk_assessment": "Low risk left.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
             }
@@ -2887,7 +2969,6 @@ class TestQcDeep09Harden(TransactionCase):
             {
                 "decision": "rework",
                 "decision_note": "Repair it.",
-                "risk_assessment": "Low risk left.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
             }
@@ -3045,7 +3126,6 @@ class TestQcDeep09Harden(TransactionCase):
                 "ncr_id": ncr.id,
                 "decision": "split",
                 "decision_note": "Split across decisions.",
-                "risk_assessment": "Split across decisions.",
             }
         ).action_submit_decision()
         self.assertEqual(ncr.state, "decided")
@@ -3070,8 +3150,6 @@ class TestQcDeep09Harden(TransactionCase):
         stock_child.write(
             {
                 "decision_note": "Usable as is.",
-                "risk_assessment": "Low risk left.",
-                "concession_justification": "Tested, safe to stock.",
             }
         )
         stock_child.action_decide()
@@ -3115,7 +3193,7 @@ class TestQcDeep09Harden(TransactionCase):
         job = ncr.rework_job_ids[:1]
         self.assertTrue(job, "Deciding rework must open a repair job.")
         forged = {
-            "concession_justification": "Forged concession.",
+            "decision_note": "Forged concession.",
             "rework_verdict": "conditional",
         }
         with self.assertRaisesRegex(UserError, "open repair jobs"):
@@ -3260,8 +3338,6 @@ class TestQcDeep09Harden(TransactionCase):
             {
                 "decision": "return_stock",
                 "decision_note": "Usable as is.",
-                "risk_assessment": "Low risk left.",
-                "concession_justification": "Tested, safe to stock.",
             }
         )
         ncr.action_decide()
@@ -3581,7 +3657,6 @@ class TestQcDeep10CloseVerdict(TransactionCase):
             {
                 "decision": "rework",
                 "decision_note": "Repair it.",
-                "risk_assessment": "Low risk left.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
             }
@@ -3612,8 +3687,6 @@ class TestQcDeep10CloseVerdict(TransactionCase):
             {
                 "decision": "return_stock",
                 "decision_note": "Use as is.",
-                "risk_assessment": "Low risk left.",
-                "concession_justification": "Tested, safe.",
             }
         )
         ncr.action_decide()

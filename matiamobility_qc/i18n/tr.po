@@ -502,18 +502,6 @@ msgid "Company"
 msgstr "Şirket"
 
 #. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__concession_justification
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__concession_justification
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_verify_wizard__concession_justification
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_concession_wizard__concession_justification
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__concession_justification
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Concession Justification"
-msgstr "Taviz Gerekçesi"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__rework_verdict__conditional
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_verify_wizard__rework_verdict__conditional
 msgid "Conditional Pass"
@@ -729,6 +717,7 @@ msgstr "Karar Sonucu"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decision_note
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__decision_note
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_concession_wizard__decision_note
 msgid "Decision Justification"
 msgstr "Karar Gerekçesi"
 
@@ -994,13 +983,11 @@ msgstr "%(ncr)s kaydında geçersiz geçiş %(src)s → %(dst)s."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__risk_assessment
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__risk_assessment
 msgid "Impact on safety, performance, and compliance (ISO 14971 reference). Guide: Impact: ... / Likelihood: ... / Rationale: ... Fill in the template or delete it."
 msgstr "Güvenlik, performans ve mevzuata etki (ISO 14971 atfı). Şablon: Etki: ... / Olasılık: ... / Gerekçe: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
 msgid "Impact: ... / Likelihood: ... / Rationale: ..."
 msgstr "Etki: ... / Olasılık: ... / Gerekçe: ..."
 
@@ -1156,9 +1143,13 @@ msgstr ""
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision_note
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__decision_note
 msgid "Justification of the decision (mandatory). Guide: Facts / Options considered / Why this decision: ... Fill in the template or delete it."
 msgstr "Kararın gerekçesi (zorunlu). Şablon: Olgular / Değerlendirilen seçenekler / Bu kararın nedeni: ... (doldurun ya da silin)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__decision_note
+msgid "Justification of the decision (mandatory, except Repair: hidden there, the adverse effect below is copied instead). Guide: Facts / Options considered / Why this decision: ... Fill in the template or delete it."
+msgstr "Kararın gerekçesi (zorunlu; Tamirde gizli: aşağıdaki olumsuz etki kopyalanır). Şablon: Olgular / Değerlendirilen seçenekler / Bu kararın nedeni: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:matiamobility.ncr.containment.action,name:matiamobility_qc.action_label_quarantine
@@ -1881,9 +1872,14 @@ msgstr "Plan revizyonu şablon başına benzersiz olmalı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_adverse_effect
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__rework_adverse_effect
 msgid "Potential adverse effects of the repair on safety, performance, or compliance (ISO 13485 §8.3.4). Describe the effect here."
 msgstr "Tamirin güvenlik, performans veya mevzuata olası olumsuz etkileri (ISO 13485 §8.3.4). Etkiyi buraya yazın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__rework_adverse_effect
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__rework_adverse_effect
+msgid "Potential adverse effects of the repair on safety, performance, or compliance (ISO 13485 §8.3.4). Describe the effect here. Mandatory for Repair; copied onto the NCR's decision note."
+msgstr "Tamirin güvenlik, performans veya mevzuata olası olumsuz etkileri (ISO 13485 §8.3.4). Etkiyi buraya yazın. Tamirde zorunlu; NCR'nin karar gerekçesine kopyalanır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__prepare_date
@@ -2176,7 +2172,6 @@ msgstr "Tamir Talimatı"
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__risk_assessment
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__risk_assessment
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Risk Assessment"
 msgstr "Risk Değerlendirmesi"
@@ -2789,14 +2784,6 @@ msgid "Date the decision was recorded. Set automatically."
 msgstr "Kararın yazıldığı tarih. Otomatik atanır."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__concession_justification
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__concession_justification
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__concession_justification
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__concession_justification
-msgid "Why the nonconforming product may still be used without repair (concession). Guide: Why use-as-is is safe / Evidence (test, history): ... / Customer impact: ... Fill in the template or delete it."
-msgstr "Uygunsuz ürünün neden tamir edilmeden kullanılabileceği (taviz). Şablon: Olduğu gibi kullanım neden güvenli / Kanıt (test, geçmiş): ... / Müşteri etkisi: ... (doldurun ya da silin)."
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_instructions
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__rework_instructions
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__rework_instructions
@@ -2848,10 +2835,14 @@ msgstr "Yeniden Doğrulama Hükmü"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verdict
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verdict
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__rework_verdict
 msgid "Outcome of the re-verification. Pass returns the quantity to stock; conditional pass closes with a concession record; fail requires a new repair round or a new NCR."
 msgstr "Yeniden doğrulamanın sonucu. Geçti miktarı stoğa döndürür; şartlı geçti taviz kaydıyla kapanır; kaldı yeni tamir turu veya yeni NCR gerektirir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verdict
+msgid "Outcome of the re-verification. Pass returns the quantity to stock; conditional pass closes with the recorded decision rationale as its concession record; fail requires a new repair round or a new NCR."
+msgstr "Yeniden doğrulamanın sonucu. Geçti miktarı stoğa döndürür; şartlı geçti kaydedilmiş karar gerekçesini taviz kaydı sayarak kapanır; kaldı yeni tamir turu veya yeni NCR gerektirir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_round
@@ -4970,9 +4961,6 @@ msgstr "Raporlayanın ne tür işlem önerdiği. Seçim aşağıdaki notu asla d
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__conditional
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
 msgid "Concession"
 msgstr "Taviz"
 
@@ -5015,11 +5003,7 @@ msgid "Affected feature: ... / Why it matters: ..."
 msgstr "Etkilenen özellik: ... / Neden önemli: ..."
 
 #. module: matiamobility_qc
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_redecide_wizard_form
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_concession_wizard_form
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
 msgid "Why use-as-is is safe: ... / Evidence (test, history): ... / Customer impact: ..."
 msgstr "Olduğu gibi kullanım neden güvenli: ... / Kanıt (test, geçmiş): ... / Müşteri etkisi: ..."
 
@@ -5490,8 +5474,8 @@ msgstr "Yeni Karar Gerekçesi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__decision_note
-msgid "Why the new decision replaces the repair outcome. Guide: Facts / Options considered / Why this decision: ... Fill in the template or delete it."
-msgstr "Yeni kararın tamir sonucunun yerini neden aldığı. Şablon: Olgular / Değerlendirilen seçenekler / Bu kararın nedeni: ... (doldurun ya da silin)."
+msgid "Why the new decision replaces the repair outcome (hidden for Repair: the adverse effect below is copied instead). Guide: Facts / Options considered / Why this decision: ... Fill in the template or delete it."
+msgstr "Yeni kararın tamir sonucunun yerini neden aldığı (Tamirde gizli: aşağıdaki olumsuz etki kopyalanır). Şablon: Olgular / Değerlendirilen seçenekler / Bu kararın nedeni: ... (doldurun ya da silin)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__return_type
@@ -5827,8 +5811,8 @@ msgstr "İlk kararını alacak gönderilmiş NCR."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
-msgid "Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, fill in the justification, then submit."
-msgstr "Kaydet, karar vermeden girdilerinizi NCR'de saklar. Kararı Gönder eksiksizliği denetler ve kararı hazır icra belgeleriyle birlikte kaydeder. Taviz için gerekçeyi doldurun, sonra gönderin."
+msgid "Save keeps your inputs on the NCR without deciding. Submit Decision checks completeness and records the decision with its ready execution documents. For a concession, fill in the decision justification, then submit."
+msgstr "Kaydet, karar vermeden girdilerinizi NCR'de saklar. Kararı Gönder eksiksizliği denetler ve kararı hazır icra belgeleriyle birlikte kaydeder. Taviz için karar gerekçesini doldurun, sonra gönderin."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
@@ -5863,8 +5847,8 @@ msgstr "Doğrulamasını alacak kararlı tamir NCR'si."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
-msgid "Save keeps your verification inputs on the NCR without closing. Submit Verification checks completeness with the same rules as closing, then records the verification; close the NCR separately afterwards. For a conditional pass, fill in the justification, then submit."
-msgstr "Kaydet, kapatmadan doğrulama girdilerinizi NCR'de saklar. Doğrulamayı Gönder eksiksizliği kapanışla aynı kurallara göre denetler ve doğrulamayı kaydeder; NCR'yi ayrıca kapatın. Şartlı geçti için gerekçeyi doldurun, sonra gönderin."
+msgid "Save keeps your verification inputs on the NCR without closing. Submit Verification checks completeness with the same rules as closing, then records the verification; close the NCR separately afterwards. For a conditional pass, the recorded decision rationale applies as the concession record."
+msgstr "Kaydet, kapatmadan doğrulama girdilerinizi NCR'de saklar. Doğrulamayı Gönder eksiksizliği kapanışla aynı kurallara göre denetler ve doğrulamayı kaydeder; NCR'yi ayrıca kapatın. Şartlı geçti için kaydedilmiş karar gerekçesi taviz kaydı sayılır."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_verify_wizard_form
@@ -6082,9 +6066,9 @@ msgid "Decided repair NCR receiving the concession."
 msgstr "Taviz alan, kararı verilmiş tamir NCR'si."
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_concession_wizard__concession_justification
-msgid "Why the repaired product may still be used despite the deviation. Guide: Why use-as-is is safe / Evidence (test, history): ... / Customer impact: ... Fill in the template or delete it."
-msgstr "Tamirli ürünün sapmaya rağmen neden kullanılabileceğini açıklar. Kılavuz: Olduğu-gibi kullanım neden güvenli / Kanıt (test, geçmiş): ... / Müşteri etkisi: ... Doldurun ya da silin."
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_concession_wizard__decision_note
+msgid "Why the repaired product may still be used despite the deviation (the single concession rationale). Guide: Why use-as-is is safe / Evidence (test, history): ... / Customer impact: ... Fill in the template or delete it."
+msgstr "Tamirli ürünün sapmaya rağmen neden kullanılabileceği (tek taviz gerekçesi). Şablon: Olduğu gibi kullanım neden güvenli / Kanıt (test, geçmiş): ... / Müşteri etkisi: ... Doldurun ya da silin."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -6136,8 +6120,8 @@ msgstr "Bitirme parça tüketimini yürütür ve partiyi döndürür; geri alın
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_concession_wizard_form
-msgid "Recording a concession sets a Conditional Pass with the manager's decision. The repaired product may be used despite the deviation; fill in the justification."
-msgstr "Taviz kaydı, yöneticinin kararıyla Şartlı Geçiş oluşturur. Tamirli ürün sapmaya rağmen kullanılabilir; gerekçeyi doldurun."
+msgid "Recording a concession sets a Conditional Pass with the manager's decision. The repaired product may be used despite the deviation; fill in the decision rationale."
+msgstr "Taviz kaydı, yöneticinin kararıyla Şartlı Geçiş oluşturur. Tamirli ürün sapmaya rağmen kullanılabilir; karar gerekçesini doldurun."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__has_product_pdf

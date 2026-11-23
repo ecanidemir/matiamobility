@@ -170,7 +170,6 @@
                                 <tr><td class="matia-label">Decision Result</td><td><span t-field="doc.decision"/></td></tr>
                                 <tr t-if="not doc.track_stock"><td class="matia-label">Stock Movement</td><td>None — part tracked inside parent NCR</td></tr>
                                 <tr><td class="matia-label">Decision Justification</td><td><span t-if="doc.decision_note" t-field="doc.decision_note"/><span t-if="not doc.decision_note">N/A</span></td></tr>
-                                <tr t-if="doc.decision == 'return_stock' or (doc.decision == 'rework' and doc.rework_verdict == 'conditional')"><td class="matia-label">Concession Justification</td><td><span t-field="doc.concession_justification"/></td></tr>
                                 <tr t-if="doc.decision == 'rework'"><td class="matia-label">Repair Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
                                 <tr t-if="doc.decision == 'rework'"><td class="matia-label">Evaluation of any Adverse Effect</td><td><span t-field="doc.rework_adverse_effect"/></td></tr>
                                 <tr t-if="doc.decision == 'rework' and doc.linked_mo_id"><td class="matia-label">Linked Manufacturing Order</td><td><span t-field="doc.linked_mo_id"/></td></tr>
