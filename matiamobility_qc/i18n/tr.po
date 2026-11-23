@@ -152,6 +152,7 @@ msgid "Attachment Count"
 msgstr ""
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__execution_status__awaiting_decision
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 msgid "Awaiting Decision"
 msgstr "Karar Bekleyen"
@@ -2836,8 +2837,8 @@ msgstr "Yeniden Doğrulama Hükmü"
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__rework_verdict
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__rework_verdict
-msgid "Outcome of the re-verification. Pass returns the quantity to stock; conditional pass closes with a concession record; fail requires a new repair round or a new NCR."
-msgstr "Yeniden doğrulamanın sonucu. Geçti miktarı stoğa döndürür; şartlı geçti taviz kaydıyla kapanır; kaldı yeni tamir turu veya yeni NCR gerektirir."
+msgid "Outcome of the re-verification. Pass and fail both send the NCR back for a new decision (scrap, return, or another repair round); the verdict is only the round's note, not the decision. Conditional Pass is legacy (recorded by the concession wizard before it was unlisted)."
+msgstr "Yeniden doğrulamanın sonucu. Geçti de kaldı da NCR'yi yeni karar için geri gönderir (hurda, iade veya yeni tamir turu); hüküm yalnızca turun notudur, karar değildir. Şartlı Geçiş eskidir (taviz sihirbazı listeden kaldırılmadan önce kaydedilirdi)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_verify_wizard__rework_verdict
@@ -5187,8 +5188,8 @@ msgstr "Kararda oluşturulan onaylı transfer; depo Stok'ta onaylar, kapanış y
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "No return transfer for %(ncr)s; record a return decision first (Record New Decision), then close."
-msgstr "%(ncr)s için iade transferi yok; önce iade kararı verin (Yeni Kararı Kaydet), sonra kapatın."
+msgid "Record a new decision for %(ncr)s first (Record New Decision), then close."
+msgstr "Önce %(ncr)s için yeni karar yazın (Yeni Kararı Kaydet), sonra kapatın."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -6028,8 +6029,8 @@ msgstr "Doğrulama Hükmü"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__verify_verdict
-msgid "Outcome of the re-examination: pass returns the quantity toward closing; fail sends the NCR back for a new decision."
-msgstr "Tekrar muayene sonucu: geçti miktarı kapanışa taşır; kaldı NCR'yi yeni karar için geri gönderir."
+msgid "Outcome of the re-examination: pass and fail both send the NCR back for a new decision; the verdict is only the round's note."
+msgstr "Tekrar muayene sonucu: geçti de kaldı da NCR'yi yeni karar için geri gönderir; hüküm yalnızca turun notudur."
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_finish_wizard
@@ -6119,7 +6120,6 @@ msgstr "Doğrulama"
 #. module: matiamobility_qc
 #: model:ir.actions.act_window,name:matiamobility_qc.action_ncr_concession_wizard
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_concession_wizard_form
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Record Concession"
 msgstr "Taviz Kaydet"
 

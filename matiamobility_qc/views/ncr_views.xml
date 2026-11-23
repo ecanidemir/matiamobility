@@ -12,7 +12,7 @@
                 <field name="severity" decoration-danger="severity == 'critical'"/>
                 <field name="state" decoration-info="state == 'submitted'" decoration-success="state == 'closed'" decoration-muted="state == 'cancelled'"/>
                 <field name="decision"/>
-                <field name="execution_status" decoration-warning="execution_status in ('awaiting_repair', 'awaiting_verification', 'awaiting_transfer', 'awaiting_return', 'awaiting_scrap', 'awaiting_children')" decoration-info="execution_status in ('in_repair', 'in_execution')" decoration-success="execution_status in ('ready_to_close', 'transferred', 'returned', 'scrapped', 'children_closed')"/>
+                <field name="execution_status" decoration-warning="execution_status in ('awaiting_repair', 'awaiting_verification', 'awaiting_decision', 'awaiting_transfer', 'awaiting_return', 'awaiting_scrap', 'awaiting_children')" decoration-info="execution_status in ('in_repair', 'in_execution')" decoration-success="execution_status in ('ready_to_close', 'transferred', 'returned', 'scrapped', 'children_closed')"/>
                 <field name="warehouse_id"/>
                 <field name="reporter_id"/>
                 <field name="days_open"/>
@@ -371,12 +371,13 @@
                                 <label for="rework_verify_date" class="matia-ncr-required"/>
                                 <field name="rework_verify_date" nolabel="1" readonly="1"/>
                             </group>
-                            <!-- The concession rationale is the recorded decision
-                                 note (shown on the 2. Decide tab); the
-                                 Conditional Pass itself is recorded through
-                                 the Record Concession button below, never
-                                 by hand. -->
-                            <button name="%(matiamobility_qc.action_ncr_concession_wizard)d" string="Record Concession" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'ready_close' or rework_verdict != 'pass'"/>
+                            <!-- Verification is recorded at job finish; this
+                                  tab is a readonly mirror of the round's
+                                  jobs. A new decision (Record New Decision
+                                  in the header) follows every finished
+                                  round; the decision note carries the
+                                  rationale, so no separate concession
+                                  button lives here. -->
                         </page>
                         <page string="5. Close" invisible="state in ('draft', 'submitted')">
                             <!-- Close checklist (ncr-ux-04): read-only, one

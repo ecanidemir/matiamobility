@@ -345,8 +345,9 @@ class NcrRework(models.Model):
             ("pass", "Pass"),
             ("fail", "Fail"),
         ],
-        help="Outcome of the re-examination: pass returns the quantity "
-        "toward closing; fail sends the NCR back for a new decision.",
+        help="Outcome of the re-examination: pass and fail both send "
+        "the NCR back for a new decision; the verdict is only the "
+        "round's note.",
     )
     rework_instructions = fields.Text(
         related="ncr_id.rework_instructions",

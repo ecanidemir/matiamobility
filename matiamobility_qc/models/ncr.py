@@ -289,6 +289,7 @@ class Ncr(models.Model):
             ("awaiting_repair", "Awaiting Repair"),
             ("in_repair", "In Repair"),
             ("awaiting_verification", "Awaiting Verification"),
+            ("awaiting_decision", "Awaiting Decision"),
             ("ready_to_close", "Ready to Close"),
             ("awaiting_transfer", "Awaiting Transfer"),
             ("transferred", "Transferred"),
@@ -538,9 +539,11 @@ class Ncr(models.Model):
             ("conditional", "Conditional Pass"),
             ("fail", "Fail"),
         ],
-        help="Outcome of the re-verification. Pass returns the quantity "
-        "to stock; conditional pass closes with a concession record; "
-        "fail requires a new repair round or a new NCR.",
+        help="Outcome of the re-verification. Pass and fail both send "
+        "the NCR back for a new decision (scrap, return, or another "
+        "repair round); the verdict is only the round's note, not the "
+        "decision. Conditional Pass is legacy (recorded by the "
+        "concession wizard before it was unlisted).",
     )
     rework_round = fields.Integer(
         string="Repair Round",
@@ -1042,7 +1045,12 @@ class Ncr(models.Model):
                     and rec.rework_verified_by
                     and rec.rework_verify_date
                 ):
-                    rec.execution_status = "ready_to_close"
+                    # A finished round never closes the NCR by itself:
+                    # the verdict is the round's note, the disposition
+                    # always comes from a new decision (Record New
+                    # Decision). The badge says so; the next-step hint
+                    # (rework_fail) opens the button.
+                    rec.execution_status = "awaiting_decision"
                     continue
                 if jobs:
                     rec.execution_status = "awaiting_verification"
@@ -1129,8 +1137,11 @@ class Ncr(models.Model):
 
         Same resolver drives the banner and the header buttons: Close
         shows only on ``ready_close``, while Record New Decision shows
-        only on ``rework_fail``.
-        Actor names are read live (reporter, job operators, group
+        only on ``rework_fail``. A finished repair resolves to
+        ``rework_fail`` whatever the verdict (pass, conditional, or
+        fail): the verdict is the round's note, the disposition always
+        comes from a new decision, so a repair NCR never reaches
+        ``ready_close``. Actor names are read live (reporter, job operators, group
         members via sudo, active users only, system administrators
         excluded); an empty actor set falls back to the step's
         translated role label. No state, transition, or gate changes;
@@ -1178,10 +1189,13 @@ class Ncr(models.Model):
                 )
                 if jobs_open or not rec.rework_job_ids:
                     key = "rework_jobs"
-                elif rec.rework_verdict == "fail":
+                elif rec.rework_verdict in ("fail", "pass", "conditional"):
+                    # Every finished round (pass included) needs a new
+                    # decision: scrap, return to stock, vendor return,
+                    # or another repair round. Pass never closes the
+                    # NCR by itself (WHTR/NCR/26-00089: pass resolved
+                    # to ready_close with no transfer and no button).
                     key = "rework_fail"
-                elif rec.rework_verdict in ("pass", "conditional"):
-                    key = "ready_close"
                 elif done_with_verdict:
                     # Mirror verdict empty despite finished jobs with
                     # verdicts (should not happen); stay safe.
@@ -1515,10 +1529,18 @@ class Ncr(models.Model):
                         jobs=", ".join(round_jobs.mapped("name")),
                     ),
                 )
-        verdict = dict(
-            self._fields["rework_verdict"]._description_selection(self.env)
-        ).get(self.rework_verdict)
-        return (True, verdict or self.rework_verdict)
+        # A repair decision never closes the NCR by itself (gate and
+        # button agree): the verdict is the round's note, the
+        # disposition always comes from a new decision. The row names
+        # the button so message + button stay together.
+        return (
+            False,
+            _(
+                "Record a new decision for %(ncr)s first "
+                "(Record New Decision), then close.",
+                ncr=self.name,
+            ),
+        )
 
     def _close_checklist_html(self):
         """Render the close checklist as read-only HTML.
@@ -1574,7 +1596,6 @@ class Ncr(models.Model):
             else:
                 if self.decision in (
                     "return_stock",
-                    "rework",
                     "vendor_return",
                 ):
                     if self._is_receipt_return_flow():
@@ -1592,6 +1613,9 @@ class Ncr(models.Model):
                             self._check_close_scrap, _("Scrap Order")
                         )
                     )
+                # No transfer row for a repair decision: no execution
+                # transfer belongs to it, the rework row below carries
+                # the single guidance (record a new decision first).
                 if self.decision == "return_stock":
                     rows.append(self._close_checklist_concession_row())
                 elif self.decision == "rework":
@@ -2366,9 +2390,9 @@ class Ncr(models.Model):
     }
 
     # -- Re-decision (new decision on a decided rework NCR) --------------------
-    # A decided repair NCR may receive ONE new decision after the repair:
-    # scrap, return to stock, vendor return, or another repair round. The
-    # NCR stays decided; the decision, its rationale, and the stamps move
+    # A decided repair NCR receives a new decision after every repair
+    # round: scrap, return to stock, vendor return, or another repair
+    # round. The NCR stays decided; the decision, its rationale, and the stamps move
     # while history (consumed parts, labor, finished jobs, old stamps in
     # chatter) stays. Split is not a re-decision target (children already
     # carry their own decisions). All writes below run under the
@@ -2618,9 +2642,10 @@ class Ncr(models.Model):
                 )
             if changed & self._PHASE3_FIELDS:
                 # The decided record is locked: the only decided-phase
-                # PHASE3 write is the concession button (carve-out above,
-                # rationale plus verdict together). Everything else waits
-                # for a new decision or a new NCR.
+                # PHASE3 writes are the legacy concession carve-out above
+                # (rationale plus verdict together) and the re-decision
+                # carve-out. Everything else waits for a new decision
+                # or a new NCR.
                 raise UserError(
                     _(
                         "Decision of %(ncr)s is locked; it cannot change. "
@@ -3610,7 +3635,6 @@ class Ncr(models.Model):
             elif val("track_stock"):
                 if decision in (
                     "return_stock",
-                    "rework",
                     "vendor_return",
                 ):
                     if decision == "return_stock":
@@ -3622,6 +3646,19 @@ class Ncr(models.Model):
                     self._check_close_execution()
                 elif decision == "scrap":
                     self._check_close_scrap()
+                elif decision == "rework":
+                    # A repair decision never closes the NCR by itself
+                    # (no execution transfer belongs to it); the round
+                    # verdict below routes to a new decision instead.
+                    # The message names the button so the checklist row
+                    # and the gate agree: message + button together.
+                    raise UserError(
+                        _(
+                            "Record a new decision for %(ncr)s first "
+                            "(Record New Decision), then close.",
+                            ncr=self.name,
+                        )
+                    )
                 else:
                     raise UserError(_("No decision set; cannot close."))
             if val("decision") == "rework":
@@ -3665,6 +3702,18 @@ class Ncr(models.Model):
                                 jobs=", ".join(round_jobs.mapped("name")),
                             )
                         )
+                # A repair decision never closes the NCR by itself, not
+                # even stock-free or with a passing round: the verdict is
+                # the round's note, the disposition always comes from a
+                # new decision (Record New Decision). The message names
+                # the button so the checklist row and the gate agree.
+                raise UserError(
+                    _(
+                        "Record a new decision for %(ncr)s first "
+                        "(Record New Decision), then close.",
+                        ncr=self.name,
+                    )
+                )
             # The Impact tab is completed after the decision: every
             # Yes/No question must be answered (Yes and No both count
             # as decisions) and the risk assessment must be recorded,
@@ -4636,14 +4685,23 @@ class Ncr(models.Model):
                     subtype_xmlid="mail.mt_note",
                 )
                 return closable._open_execution_documents()
-            if closable.decision in (
-                "return_stock",
-                "rework",
-            ) or (
+            if closable.decision in ("return_stock",) or (
                 closable.decision == "vendor_return"
                 and closable.return_picking_id
             ):
                 closable._check_close_execution()
+            elif closable.decision == "rework":
+                # A repair decision never closes the NCR by itself (no
+                # execution transfer belongs to it): the round verdict
+                # routes to a new decision first. Same message as the
+                # closed gate, naming the button.
+                raise UserError(
+                    _(
+                        "Record a new decision for %(ncr)s first "
+                        "(Record New Decision), then close.",
+                        ncr=closable.name,
+                    )
+                )
             elif closable.decision == "vendor_return":
                 closable._receipt_return_coverage()
             elif closable.decision == "scrap":
@@ -4907,14 +4965,6 @@ class Ncr(models.Model):
             return
         picking = self.return_picking_id
         if not picking.exists():
-            if self.decision == "rework":
-                raise UserError(
-                    _(
-                        "No return transfer for %(ncr)s; record a return "
-                        "decision first (Record New Decision), then close.",
-                        ncr=self.name,
-                    )
-                )
             raise UserError(
                 _(
                     "No decision transfer on %(ncr)s; record it "
@@ -5085,7 +5135,7 @@ class Ncr(models.Model):
 
         Used when closing recreates missing documents: the warehouse
         validates them in Inventory, then the next close verifies
-        them. A rework or return decision opens its transfer; scrap
+        them. A return decision opens its transfer; scrap
         opens its scrap orders.
 
         :return: window action on the transfer or the scrap orders.

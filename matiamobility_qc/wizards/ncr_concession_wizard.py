@@ -2,8 +2,11 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Record a concession (Conditional Pass) on a verified repair NCR.
 
-The Record Concession button on the NCR Repair tab opens this wizard:
-the manager records why the repaired product may be used despite the
+Legacy wizard (the Repair-tab button was unlisted: every finished
+round now routes to Record New Decision instead, and a return to
+stock records its rationale there). The wizard itself still works
+for records that reached it before the button was removed: the
+manager records why the repaired product may be used despite the
 deviation. Confirming sets the NCR verdict to Conditional Pass together
 with the rationale, in one transaction. The rationale is the single
 decision note (no separate concession record); the manager recording

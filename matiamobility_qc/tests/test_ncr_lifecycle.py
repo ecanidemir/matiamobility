@@ -729,12 +729,13 @@ class TestNcrManagerOnlyGates(TransactionCase):
             ncr.write({"track_stock": True})
 
     def test_reporter_verdict_passes_close_gate(self):
-        """A non-manager verifier passes the close gate.
+        """A non-manager verifier passes the re-decide gate, not the close.
 
-        Verification is recorded by whoever finishes the job; the
-        close gate checks findings and verdict, not the verifier's
-        group. Stock-free NCRs skip the execution check, so the gate
-        reaches the verification rows directly.
+        Verification is recorded by whoever finishes the job; a pass no
+        longer closes the NCR by itself (every round routes to Record
+        New Decision). The same inputs as before must now name the new
+        decision, and the recorded verification carries a scrap
+        re-decision to closing.
         """
         ncr = (
             self.env["matiamobility.ncr"]
@@ -774,23 +775,42 @@ class TestNcrManagerOnlyGates(TransactionCase):
         self.assertEqual(job.state, "in_progress")
         job.action_finish()
         self.assertEqual(job.state, "done")
-        # Same inputs as before: the gate must pass instead of raising.
-        ncr._check_state_requirements(
-            "closed",
+        self.assertEqual(ncr.rework_verdict, "pass")
+        self.assertEqual(ncr.x_next_step, "rework_fail")
+        # A pass never closes by itself: the gate names the new
+        # decision instead.
+        with self.assertRaisesRegex(UserError, "New Decision"):
+            ncr._check_state_requirements(
+                "closed",
+                {
+                    "decision": "rework",
+                    "rework_verification": "Fixed and tested.",
+                    "rework_verified_by": self.reporter.id,
+                    "rework_verify_date": fields.Date.today(),
+                    "rework_verdict": "pass",
+                    "risk_assessment": "Low risk left.",
+                    "distributed_affected": "no",
+                    "customer_notification_required": "no",
+                    "advisory_required": "no",
+                    "supplier_notified": "no",
+                    "capa_required": "no",
+                },
+            )
+        ncr.write(
             {
-                "decision": "rework",
-                "rework_verification": "Fixed and tested.",
-                "rework_verified_by": self.reporter.id,
-                "rework_verify_date": fields.Date.today(),
-                "rework_verdict": "pass",
                 "risk_assessment": "Low risk left.",
                 "distributed_affected": "no",
                 "customer_notification_required": "no",
                 "advisory_required": "no",
                 "supplier_notified": "no",
                 "capa_required": "no",
-            },
+            }
         )
+        ncr.action_redecide(
+            "scrap", {"decision_note": "Repair held, scrap anyway."}
+        )
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
 
     def test_sysadmin_passes_return_stock_gate(self):
         """A pure sysadmin records return to stock with justification only."""
@@ -812,7 +832,7 @@ class TestNcrManagerOnlyGates(TransactionCase):
         )
 
     def test_sysadmin_passes_verifier_check(self):
-        """A pure sysadmin named as verifier passes the close gate."""
+        """A pure sysadmin named as verifier passes the re-decide gate."""
         self.assertFalse(
             self.sysadmin.has_group("matiamobility_qc.group_ncr_manager"),
             "The sysadmin fixture must carry no NCR Manager right.",
@@ -857,24 +877,42 @@ class TestNcrManagerOnlyGates(TransactionCase):
         self.assertEqual(job.state, "in_progress")
         job.action_finish()
         self.assertEqual(job.state, "done")
+        self.assertEqual(ncr.rework_verdict, "pass")
+        self.assertEqual(ncr.x_next_step, "rework_fail")
         # Same inputs as the reporter case, only the verifier differs:
-        # the gate must pass instead of raising here.
-        ncr._check_state_requirements(
-            "closed",
+        # the gate must name the new decision instead of closing.
+        with self.assertRaisesRegex(UserError, "New Decision"):
+            ncr._check_state_requirements(
+                "closed",
+                {
+                    "decision": "rework",
+                    "rework_verification": "Fixed and tested.",
+                    "rework_verified_by": self.sysadmin.id,
+                    "rework_verify_date": fields.Date.today(),
+                    "rework_verdict": "pass",
+                    "risk_assessment": "Low risk left.",
+                    "distributed_affected": "no",
+                    "customer_notification_required": "no",
+                    "advisory_required": "no",
+                    "supplier_notified": "no",
+                    "capa_required": "no",
+                },
+            )
+        ncr.write(
             {
-                "decision": "rework",
-                "rework_verification": "Fixed and tested.",
-                "rework_verified_by": self.sysadmin.id,
-                "rework_verify_date": fields.Date.today(),
-                "rework_verdict": "pass",
                 "risk_assessment": "Low risk left.",
                 "distributed_affected": "no",
                 "customer_notification_required": "no",
                 "advisory_required": "no",
                 "supplier_notified": "no",
                 "capa_required": "no",
-            },
+            }
         )
+        ncr.action_redecide(
+            "scrap", {"decision_note": "Repair held, scrap anyway."}
+        )
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
 
     def _decided_stockfree_rework(self):
         """Decide rework on a stock-free NCR (execution-free closes)."""
@@ -928,14 +966,25 @@ class TestNcrManagerOnlyGates(TransactionCase):
         self.assertEqual(job.state, "done")
         return job
 
-    def test_finish_pass_mirrors_and_closes(self):
-        """A passing finish mirrors verification and closes."""
+    def test_finish_pass_routes_to_new_decision(self):
+        """A passing finish mirrors verification and asks for a new decision.
+
+        The job's pass is the round's note only: the NCR resolves to
+        Record New Decision (never straight to Close), a direct close
+        names the button, and a scrap re-decision closes the
+        stock-free NCR.
+        """
         ncr = self._decided_stockfree_rework()
         self._finish_job(ncr, "pass")
         self.assertEqual(ncr.rework_verdict, "pass")
         self.assertEqual(ncr.rework_verified_by, self.env.user)
         self.assertIn("Criterion met", ncr.rework_verification)
-        self.assertEqual(ncr.x_next_step, "ready_close")
+        self.assertEqual(ncr.x_next_step, "rework_fail")
+        with self.assertRaisesRegex(UserError, "New Decision"):
+            ncr.action_close()
+        ncr.action_redecide(
+            "scrap", {"decision_note": "Repair held, scrap anyway."}
+        )
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
 
@@ -954,6 +1003,41 @@ class TestNcrManagerOnlyGates(TransactionCase):
             lambda j: j.round == 2 and j.state == "open"
         )
         self.assertTrue(new_job, "Redeciding rework must open round 2.")
+
+    def test_three_pass_rounds_each_need_new_decision(self):
+        """Three straight passes still ask for a new decision each round.
+
+        Regression for the stranded pass-round NCR (Close hidden, no
+        button to record the next decision): every finished round
+        (pass included) resolves to Record New Decision, and the NCR
+        closes only after a non-repair re-decision (scrap here).
+        """
+        ncr = self._decided_stockfree_rework()
+        for round_no in (1, 2, 3):
+            self._finish_job(ncr, "pass")
+            self.assertEqual(ncr.rework_verdict, "pass")
+            self.assertEqual(ncr.rework_round, round_no)
+            self.assertEqual(ncr.x_next_step, "rework_fail")
+            with self.assertRaisesRegex(UserError, "New Decision"):
+                ncr.action_close()
+            if round_no < 3:
+                ncr.action_redecide(
+                    "rework",
+                    {
+                        "rework_instructions": "Round %d plan."
+                        % (round_no + 1),
+                        "rework_adverse_effect": "Round %d effect."
+                        % (round_no + 1),
+                    },
+                )
+                self.assertEqual(ncr.rework_round, round_no + 1)
+                self.assertFalse(ncr.rework_verdict)
+                self.assertEqual(ncr.x_next_step, "rework_jobs")
+        ncr.action_redecide(
+            "scrap", {"decision_note": "Three rounds held; scrap."}
+        )
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
 
     def test_finish_requires_form_verification(self):
         """Finishing without form verification is blocked."""
@@ -983,7 +1067,11 @@ class TestNcrManagerOnlyGates(TransactionCase):
         self.assertEqual(job.state, "done")
 
     def test_concession_records_conditional_pass(self):
-        """The concession wizard converts a pass into Conditional Pass."""
+        """The concession wizard converts a pass into Conditional Pass.
+
+        The wizard itself still works (legacy path); the converted
+        NCR now also routes to Record New Decision instead of Close.
+        """
         ncr = self._decided_stockfree_rework()
         self._finish_job(ncr, "pass")
         wizard = (
@@ -997,7 +1085,7 @@ class TestNcrManagerOnlyGates(TransactionCase):
         wizard.action_confirm_concession()
         self.assertEqual(ncr.rework_verdict, "conditional")
         self.assertEqual(ncr.decision_note, "Safe as is, tested.")
-        self.assertEqual(ncr.x_next_step, "ready_close")
+        self.assertEqual(ncr.x_next_step, "rework_fail")
 
     def test_decide_popup_has_no_risk_or_concession_fields(self):
         """The popup asks neither risk nor a separate concession record.
@@ -2014,8 +2102,11 @@ class TestVendorReturnReceipt(TransactionCase):
             job.action_start()
         job.action_finish()
         self.assertEqual(job.state, "done")
-        # Closing a pure repair decision guides to a return decision.
-        with self.assertRaisesRegex(UserError, "return decision"):
+        self.assertEqual(ncr.rework_verdict, "pass")
+        self.assertEqual(ncr.x_next_step, "rework_fail")
+        # Closing a pure repair decision routes to a new decision (the
+        # button is visible on rework_fail, so message + button agree).
+        with self.assertRaisesRegex(UserError, "New Decision"):
             ncr.action_close()
         ncr.action_redecide(
             "return_stock",
@@ -3639,11 +3730,25 @@ class TestQcDeep10CloseVerdict(TransactionCase):
         done, _text = ncr._close_checklist_rework_row()
         self.assertFalse(done, "Checklist must stay blocked on failed job.")
 
-    def test_close_passes_when_round_clean(self):
-        """An all-pass round closes (N1 positive)."""
+    def test_close_needs_new_decision_after_pass(self):
+        """A clean pass round still needs a new decision before closing.
+
+        The close-gate all-pass positive moved: a pass resolves to
+        Record New Decision (rework_fail), a direct close names the
+        button, and only the re-decided scrap closes the stock-free
+        NCR.
+        """
         ncr = self._decided_stockfree_rework()
         self._finish_job(ncr, "pass")
         self.assertEqual(ncr.rework_verdict, "pass")
+        self.assertEqual(ncr.x_next_step, "rework_fail")
+        with self.assertRaisesRegex(UserError, "New Decision"):
+            ncr.action_close()
+        done, _text = ncr._close_checklist_rework_row()
+        self.assertFalse(done, "Checklist must route to a new decision.")
+        ncr.action_redecide(
+            "scrap", {"decision_note": "Repair held, scrap anyway."}
+        )
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
 
@@ -3842,12 +3947,14 @@ class TestQcDeep10CloseVerdict(TransactionCase):
         )
 
     def test_close_passes_after_fail_then_redecide_round2(self):
-        """Fail round 1, redecide rework, pass round 2, close (N1 scoping).
+        """Fail round 1, redecide rework, pass round 2, new decision (N1 scoping).
 
         The close-gate failed-job check is scoped to the current
         round: the round-1 failure stays in the database but must not
         block the round-2 pass. An all-rounds regression (blocking on
-        any fail ever) fails this test.
+        any fail ever) fails this test. The round-2 pass still routes
+        to Record New Decision (no direct close); a scrap re-decision
+        closes.
         """
         ncr = self._decided_stockfree_rework()
         self._finish_job(ncr, "fail")
@@ -3871,10 +3978,18 @@ class TestQcDeep10CloseVerdict(TransactionCase):
         )
         self._finish_job(ncr, "pass")
         self.assertEqual(ncr.rework_verdict, "pass")
+        self.assertEqual(ncr.x_next_step, "rework_fail")
+        with self.assertRaisesRegex(UserError, "New Decision"):
+            ncr.action_close()
+        done, _text = ncr._close_checklist_rework_row()
+        self.assertFalse(
+            done, "Checklist must route to a new decision, not close."
+        )
+        ncr.action_redecide(
+            "scrap", {"decision_note": "Round 2 held, scrap anyway."}
+        )
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
-        done, _text = ncr._close_checklist_rework_row()
-        self.assertTrue(done, "Checklist must be done after round-2 pass.")
 
 @tagged("standard", "at_install")
 class TestDetectionStageAuto(TransactionCase):
