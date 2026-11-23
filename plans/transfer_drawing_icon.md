@@ -46,3 +46,25 @@ parti satirlarinda urun adinin yaninda Drawing ikonu; tiklayinca urunun
   `invisible="not show_details_visible"` emsali (buton + `column_invisible`
   tasiyici deseni gecerli); `stock.move.line.list` (id 708) ve MO formu
   `move_raw_ids` inline `<list>` teyitli.
+
+## Revizyon (2026-11-23): popup PDF'in kendisini gosterir + varyant crash duzeltmesi
+
+- Sikayet: ikon belge formunu aciyordu (Kaydet/Vazgec'li duzenleme ekrani);
+  istenen PDF'in dogrudan popup'ta goruntulenmesiydi. Ayrica varyant
+  sayfasinda (`product.product`) butona basinca
+  `product.product.action_open_product_pdf does not exist` crash'i:
+  varyant formu sablon formunu miras alir (buton orada render olur),
+  alanlar `_inherits` ile delege olur ama metotlar olmaz.
+- Cozum: YENI transient preview (`inventory: matiamobility.product.pdf.preview`,
+  `qc: matiamobility.ncr.pdf.preview` — bagimsizlik icin ayri model):
+  readonly form + `sanitize=False` Html icinde iframe
+  (`/web/content/ir.attachment/<id>/datas?download=false`, kanit deseniyle
+  ayni); aksiyon preview kaydini acar, baslik dosya adidir. Kaydet/Vazgec yok
+  (`create=0 edit=0`). ACL: inventory `base.group_user` (1,0,1,0); qc reporter
+  + sysadmin.
+- Varyant crash: YENI `inventory/models/product_product.py` — iki aksiyon
+  sablona delege (`action_open_product_pdf`, `action_open_product_pdf_history`).
+- Not (cekirdek davranis, degistirilmedi): varyantta Documents sayaci 0
+  gorunur cunku belgeler sablona (`product.template`) baglidir (staging olcumu:
+  variant 4 -> 0, template 4 -> 1). Cizim varyantta Drawing ikonuyla acilir.
+- Bump: inventory 2.10 -> 2.11, qc 3.218 -> 3.219 (manufacturing degisikligi yok).

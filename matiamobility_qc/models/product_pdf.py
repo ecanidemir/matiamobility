@@ -80,7 +80,11 @@ def compute_pdf_map(env, templates):
 
 
 def open_product_pdf_action(env, template, product_label):
-    """Build the modal popup action for a template's PDF.
+    """Build the one-click PDF popup action for a template's PDF.
+
+    Creates the readonly preview record and opens it in a modal, so
+    the PDF itself renders inline — not the ``product.document`` edit
+    form.
 
     @param env: Odoo environment.
     @param template: ``product.template`` record (single).
@@ -101,11 +105,23 @@ def open_product_pdf_action(env, template, product_label):
             _("No drawing is attached to %(product)s.")
             % {"product": product_label}
         )
+    preview = env["matiamobility.ncr.pdf.preview"].create(
+        {
+            "name": picked.name,
+            "attachment_id": picked.ir_attachment_id.id,
+        }
+    )
     return {
         "type": "ir.actions.act_window",
-        "name": _("Drawing"),
-        "res_model": "product.document",
-        "res_id": picked.id,
+        "name": picked.name,
+        "res_model": "matiamobility.ncr.pdf.preview",
+        "res_id": preview.id,
         "view_mode": "form",
+        "views": [
+            (
+                env.ref("matiamobility_qc.view_ncr_pdf_preview_form").id,
+                "form",
+            )
+        ],
         "target": "new",
     }

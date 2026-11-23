@@ -68,3 +68,5 @@ access_ncr_containment_action_sysadmin,Containment Action (system administrator)
 access_ncr_requirement_category_sysadmin,Requirement Category (system administrator),model_matiamobility_ncr_requirement_category,base.group_system,1,1,1,0
 access_ncr_notify_rule_sysadmin,Notification Rule (system administrator),model_matiamobility_ncr_notify_rule,base.group_system,1,1,1,0
 access_res_users_qc_sysadmin,Users (QC system administrator read-only),base.model_res_users,base.group_system,1,0,0,0
+access_ncr_pdf_preview_user,NCR PDF Preview (reporter),model_matiamobility_ncr_pdf_preview,matiamobility_qc.group_ncr_user,1,0,1,0
+access_ncr_pdf_preview_sysadmin,NCR PDF Preview (system administrator),model_matiamobility_ncr_pdf_preview,base.group_system,1,0,1,0

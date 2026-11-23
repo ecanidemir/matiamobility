@@ -77,14 +77,13 @@ class StockMove(models.Model):
             )
 
     def action_open_product_pdf(self):
-        """Open this line's product PDF in a form popup.
+        """Open this line's product PDF directly in a popup.
 
         Same pick rule as the product form button
         (``<Internal Reference>.pdf``); the button is visible only when
         such a PDF exists, the error below serves direct RPC callers.
-        The popup is a standard ``product.document`` form
-        (``target=new``), like opening a related record — the PDF
-        preview inside is the core binary widget.
+        The popup renders the PDF itself inline (readonly preview),
+        not the ``product.document`` edit form.
 
         @return: ``ir.actions.act_window`` dict.
         """
@@ -104,12 +103,26 @@ class StockMove(models.Model):
                 _("No drawing is attached to %(product)s.")
                 % {"product": self.product_id.display_name}
             )
+        preview = self.env["matiamobility.product.pdf.preview"].create(
+            {
+                "name": picked.name,
+                "attachment_id": picked.ir_attachment_id.id,
+            }
+        )
         return {
             "type": "ir.actions.act_window",
-            "name": _("Drawing"),
-            "res_model": "product.document",
-            "res_id": picked.id,
+            "name": picked.name,
+            "res_model": "matiamobility.product.pdf.preview",
+            "res_id": preview.id,
             "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "matiamobility_inventory.view_product_pdf_preview_form"
+                    ).id,
+                    "form",
+                )
+            ],
             "target": "new",
         }
 

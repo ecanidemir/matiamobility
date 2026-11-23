@@ -317,11 +317,12 @@ class NcrLine(models.Model):
             )
 
     def action_open_product_pdf(self):
-        """Open this batch's product PDF in a form popup.
+        """Open this batch's product PDF directly in a popup.
 
         Same rule as the compute; the button is visible only when such
         a PDF exists, the error below serves direct RPC callers. The
-        popup is a standard ``product.document`` form (``target=new``).
+        popup renders the PDF itself inline (readonly preview), not
+        the ``product.document`` edit form.
 
         @return: ``ir.actions.act_window`` dict.
         """

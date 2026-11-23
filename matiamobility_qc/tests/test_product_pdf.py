@@ -65,15 +65,27 @@ class TestNcrProductPdf(TransactionCase):
         )
 
     def test_ncr_line_flags_pdf_and_opens_popup(self):
-        """Batch lines flag the PDF and open the document popup."""
+        """Batch lines flag the PDF and preview it in a popup."""
         line = self.env["matiamobility.ncr.line"].new(
             {"product_id": self.with_pdf.id}
         )
         self.assertTrue(line.has_product_pdf)
         action = line.action_open_product_pdf()
-        self.assertEqual(action["res_model"], "product.document")
-        self.assertEqual(action["res_id"], self.doc.id)
+        self.assertEqual(
+            action["res_model"], "matiamobility.ncr.pdf.preview"
+        )
         self.assertEqual(action["target"], "new")
+        self.assertEqual(action["name"], self.doc.name)
+        preview = self.env["matiamobility.ncr.pdf.preview"].browse(
+            action["res_id"]
+        )
+        self.assertTrue(preview.exists())
+        self.assertEqual(
+            preview.attachment_id, self.doc.ir_attachment_id
+        )
+        self.assertIn(
+            str(self.doc.ir_attachment_id.id), preview.viewer_html
+        )
 
     def test_ncr_line_without_pdf_raises(self):
         """No PDF means no icon; direct callers get a clear error."""
@@ -91,5 +103,5 @@ class TestNcrProductPdf(TransactionCase):
         )
         self.assertTrue(line.has_product_pdf)
         action = line.action_open_product_pdf()
-        self.assertEqual(action["res_id"], self.doc.id)
+        self.assertEqual(action["res_model"], "matiamobility.ncr.pdf.preview")
         self.assertEqual(action["target"], "new")

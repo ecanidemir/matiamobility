@@ -3,6 +3,7 @@
 """QC + NCR models: plans, checks, reports, and source-document buttons."""
 
 from . import product_pdf
+from . import ncr_pdf_preview
 from . import qc_plan
 from . import qc_check
 from . import ncr

@@ -481,7 +481,10 @@ class NcrRework(models.Model):
             )
 
     def action_open_product_pdf(self):
-        """Open this job's product PDF in a form popup.
+        """Open this job's product PDF directly in a popup.
+
+        The popup renders the PDF itself inline (readonly preview),
+        not the ``product.document`` edit form.
 
         @return: ``ir.actions.act_window`` dict (``target=new``).
         """
@@ -1296,7 +1299,10 @@ class NcrReworkLine(models.Model):
             )
 
     def action_open_product_pdf(self):
-        """Open this part's product PDF in a form popup.
+        """Open this part's product PDF directly in a popup.
+
+        The popup renders the PDF itself inline (readonly preview),
+        not the ``product.document`` edit form.
 
         @return: ``ir.actions.act_window`` dict (``target=new``).
         """

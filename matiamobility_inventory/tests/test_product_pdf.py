@@ -46,15 +46,27 @@ class TestProductPdfLines(TransactionCase):
         )
 
     def test_move_flags_pdf_and_opens_popup(self):
-        """A move of the PDF product flags true and opens the document."""
+        """A move of the PDF product flags true and previews the PDF."""
         move = self.env["stock.move"].new(
             {"product_id": self.with_pdf.id}
         )
         self.assertTrue(move.has_product_pdf)
         action = move.action_open_product_pdf()
-        self.assertEqual(action["res_model"], "product.document")
-        self.assertEqual(action["res_id"], self.doc.id)
+        self.assertEqual(
+            action["res_model"], "matiamobility.product.pdf.preview"
+        )
         self.assertEqual(action["target"], "new")
+        self.assertEqual(action["name"], self.doc.name)
+        preview = self.env["matiamobility.product.pdf.preview"].browse(
+            action["res_id"]
+        )
+        self.assertTrue(preview.exists())
+        self.assertEqual(
+            preview.attachment_id, self.doc.ir_attachment_id
+        )
+        self.assertIn(
+            str(self.doc.ir_attachment_id.id), preview.viewer_html
+        )
 
     def test_move_without_pdf_hides_icon_and_raises(self):
         """No PDF means no icon; direct RPC callers get a clear error."""

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Readonly modal shell: the PDF itself renders inline, no
+         Save/Discard (create="0" edit="0"). -->
+    <record id="view_product_pdf_preview_form" model="ir.ui.view">
+        <field name="name">matiamobility.product.pdf.preview.form</field>
+        <field name="model">matiamobility.product.pdf.preview</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <field name="viewer_html" nolabel="1" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

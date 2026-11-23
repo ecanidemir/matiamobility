@@ -3910,9 +3910,6 @@ msgstr "Revizyonun hazırlandığı tarih. Otomatik atanır."
 #: model_terms:ir.ui.view,arch_db:matiamobility.ncr.form
 #: model_terms:ir.ui.view,arch_db:matiamobility.ncr.rework.list
 #: model_terms:ir.ui.view,arch_db:matiamobility.ncr.rework.form
-#: code:addons/matiamobility_qc/models/ncr_line.py:0
-#: code:addons/matiamobility_qc/models/ncr_rework.py:0
-#: code:addons/matiamobility_qc/models/product_pdf.py:0
 msgid "Drawing"
 msgstr "Çizim"
 
@@ -6184,3 +6181,38 @@ msgstr "Bu parçanın ürününe <İç Referans>.pdf belgesinin ekli olup olmad�
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "No drawing is attached to %(product)s."
 msgstr "%(product)s ürününe ekli çizim yok."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_pdf_preview.py:0
+msgid "NCR PDF Preview"
+msgstr "NCR PDF Önizleme"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_pdf_preview__name
+msgid "PDF File"
+msgstr "PDF Dosyası"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_help:matiamobility_qc.field_matiamobility_ncr_pdf_preview__name
+msgid "Filename shown as the popup title."
+msgstr "Açılır pencere başlığı olarak gösterilen dosya adı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_pdf_preview__attachment_id
+msgid "Attachment"
+msgstr "Ek"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_help:matiamobility_qc.field_matiamobility_ncr_pdf_preview__attachment_id
+msgid "PDF file rendered inside the popup."
+msgstr "Açılır pencerede gösterilen PDF dosyası."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_pdf_preview__viewer_html
+msgid "PDF Preview"
+msgstr "PDF Önizleme"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_help:matiamobility_qc.field_matiamobility_ncr_pdf_preview__viewer_html
+msgid "PDF rendered inline in the popup."
+msgstr "PDF açılır pencerede gömülü gösterilir."

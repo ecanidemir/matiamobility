@@ -634,7 +634,40 @@ msgstr "%(product)s ürününe ekli çizim yok."
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_picking_form_product_pdf
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_move_line_list_product_pdf
-#: code:addons/matiamobility_inventory/models/stock_move.py:0
-#: code:addons/matiamobility_inventory/models/stock_move_line.py:0
 msgid "Drawing"
 msgstr "Çizim"
+
+#. module: matiamobility_inventory
+#: code:addons/matiamobility_inventory/models/product_pdf_preview.py:0
+msgid "Product PDF Preview"
+msgstr "Ürün PDF Önizleme"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_product_pdf_preview__name
+msgid "PDF File"
+msgstr "PDF Dosyası"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_product_pdf_preview__name
+msgid "Filename shown as the popup title."
+msgstr "Açılır pencere başlığı olarak gösterilen dosya adı."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_product_pdf_preview__attachment_id
+msgid "Attachment"
+msgstr "Ek"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_product_pdf_preview__attachment_id
+msgid "PDF file rendered inside the popup."
+msgstr "Açılır pencerede gösterilen PDF dosyası."
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_product_pdf_preview__viewer_html
+msgid "PDF Preview"
+msgstr "PDF Önizleme"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_product_pdf_preview__viewer_html
+msgid "PDF rendered inline in the popup."
+msgstr "PDF açılır pencerede gömülü gösterilir."
