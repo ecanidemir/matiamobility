@@ -5672,7 +5672,13 @@ class Ncr(models.Model):
         # Inventory screen and the NCR stock is reserved. Done
         # quantities stay zero (and the rework lot stays open), so
         # confirming reserves without validating anything early.
+        # Confirm alone is not enough: it only reserves when the
+        # operation type auto-assigns (at_confirm); otherwise the
+        # transfer sits at Waiting despite stock on hand. Assigning
+        # explicitly reserves whenever the NCR location holds the
+        # quantity and stays Waiting only when stock is truly short.
         picking.action_confirm()
+        picking.action_assign()
         self.message_post(
             body=_(
                 "Decision transfer %(picking)s is ready in Inventory; "

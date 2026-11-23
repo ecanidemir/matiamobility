@@ -4660,3 +4660,171 @@ class TestNcrImpactTab(TransactionCase):
         self.assertEqual(ncr.state, "closed")
         with self.assertRaisesRegex(UserError, "cannot change"):
             ncr.write({"capa_ref": "CAPA-2"})
+
+
+@tagged("standard", "at_install")
+class TestCloseIntReady(TransactionCase):
+    """Closing-time INT transfers open ready (assigned), not waiting.
+
+    ``_prepare_execution_picking`` confirms the decision transfer, but
+    confirm alone only reserves when the operation type auto-assigns
+    (at_confirm). With stock on hand in the NCR location the transfer
+    must still open ready, so the helper assigns explicitly; when
+    stock is truly short it stays Waiting naturally. The decision-time
+    transfer and the close-time rescue recreation share the helper,
+    so both paths are pinned here.
+    """
+
+    #: All-No answers plus a risk note: the minimal complete Impact tab.
+    _IMPACT_DONE = {
+        "risk_assessment": "Low risk left.",
+        "distributed_affected": "no",
+        "customer_notification_required": "no",
+        "advisory_required": "no",
+        "supplier_notified": "no",
+        "capa_required": "no",
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Close Ready Warehouse", "code": "CLSR"}
+            )
+        cls.internal_type = cls.env["stock.picking.type"].search(
+            [
+                ("code", "=", "internal"),
+                ("warehouse_id", "=", cls.warehouse.id),
+            ],
+            limit=1,
+        )
+        if not cls.internal_type:
+            stock = cls.warehouse.lot_stock_id
+            cls.internal_type = cls.env["stock.picking.type"].create(
+                {
+                    "name": "Close Ready Internal",
+                    "code": "internal",
+                    "sequence_code": "CLSR-INT",
+                    "warehouse_id": cls.warehouse.id,
+                    "default_location_src_id": stock.id,
+                    "default_location_dest_id": stock.id,
+                }
+            )
+        # Pin the reported failure: confirm alone does not reserve here,
+        # so only the explicit assign opens the transfer ready.
+        cls.internal_type.reservation_method = "manual"
+        cls.product = cls.env["product.product"].create(
+            {"name": "Close Ready Part", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Close Ready Category", "code": "close_ready"})
+
+    def _ncr_values(self, **overrides):
+        values = {
+            "warehouse_id": self.warehouse.id,
+            "source_location_id": self.warehouse.lot_stock_id.id,
+            "source_type": "standalone",
+            "detected_at_location": "warehouse",
+            "reporter_id": self.env.user.id,
+            "report_date": fields.Date.today(),
+            "defect_description": "Crack on the edge.",
+            "requirement_category_ids": [(6, 0, self.category.ids)],
+            "severity": "critical",
+            "corrective_proposal_preset": "scrap",
+            "supplier_related": "no",
+            "line_ids": [
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.product.uom_id.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            ],
+        }
+        values.update(overrides)
+        return values
+
+    def _decided_return_stock(self):
+        """Decide return-to-stock on a tracked NCR with stock on hand."""
+        ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag, "An active containment action must exist.")
+        ncr.write(
+            {
+                "decision": "return_stock",
+                "decision_note": "Use as is.",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        ncr.write(dict(self._IMPACT_DONE))
+        return ncr
+
+    def test_decide_return_stock_opens_ready_transfer(self):
+        """A return-to-stock decision opens its transfer ready."""
+        ncr = self._decided_return_stock()
+        picking = ncr.return_picking_id
+        self.assertTrue(
+            picking.exists(), "The decision must open the transfer."
+        )
+        self.assertEqual(
+            picking.state,
+            "assigned",
+            "The decision transfer must open ready (assigned), "
+            "not waiting, while NCR stock is on hand.",
+        )
+
+    def test_close_rescue_recreates_ready_transfer(self):
+        """A close that recreates a cancelled transfer opens it ready."""
+        ncr = self._decided_return_stock()
+        old = ncr.return_picking_id
+        self.assertTrue(old.exists())
+        old.action_cancel()
+        action = ncr.action_close()
+        self.assertEqual(
+            ncr.state,
+            "decided",
+            "Recreating the transfer must not close the NCR by itself.",
+        )
+        new = ncr.return_picking_id
+        self.assertTrue(
+            new.exists(),
+            "The recreated transfer must persist instead of rolling back.",
+        )
+        self.assertNotEqual(
+            new.id, old.id, "The rescue must open a fresh transfer."
+        )
+        self.assertEqual(
+            new.state,
+            "assigned",
+            "The rescued transfer must open ready (assigned), "
+            "not waiting, while NCR stock is on hand.",
+        )
+        self.assertEqual(action.get("res_model"), "stock.picking")
+        for move in new.move_ids:
+            move.quantity = move.product_uom_qty
+        new.button_validate()
+        self.assertEqual(new.state, "done")
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
