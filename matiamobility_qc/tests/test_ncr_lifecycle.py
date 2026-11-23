@@ -4148,7 +4148,7 @@ class TestNcrPlanReference(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
-        cls.env.user.write({"group_ids": [(manager_group.id)]})
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
         cls.warehouse = cls.env["stock.warehouse"].search(
             [("company_id", "=", cls.env.company.id)], limit=1
         )

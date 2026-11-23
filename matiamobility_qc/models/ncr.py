@@ -854,7 +854,7 @@ class Ncr(models.Model):
                 .browse(stocked_product_ids(self.env, warehouse))
             )
 
-    @api.depends("line_ids.product_id")
+    @api.depends("line_ids.product_id.product_tmpl_id")
     def _compute_available_plans(self):
         """List the active inspection plan of the batch product.
 
