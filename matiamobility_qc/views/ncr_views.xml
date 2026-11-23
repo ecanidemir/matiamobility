@@ -121,7 +121,7 @@
                              Notifications appears after Submit; 4. Repair
                              appears for rework decisions; 5. Close appears
                              after the decision is recorded. (The 2. Segregate
-                             page is hidden with invisible="True" below: every
+                             page is hidden with invisible="1" below: every
                              NCR is stock-tracked and auto-segregated on
                              Submit, so the containment tags are never needed
                              in practice. The page record stays for a reversible
@@ -222,14 +222,14 @@
                                 </kanban>
                             </field>
                         </page>
-                        <!-- 2. Segregate is HIDDEN (invisible="True", user
+                        <!-- 2. Segregate is HIDDEN (invisible="1", user
                              decision): every NCR is stock-tracked and Submit
                              auto-segregates, so the containment tags are never
                              needed in practice and the decide/close gates pass
                              on the segregation. Model fields, _segregate_stock,
                              and all gates are untouched. Re-show (restore the
                              draft-only invisible) if stock-free NCRs return. -->
-                        <page string="2. Segregate" invisible="True">
+                        <page string="2. Segregate" invisible="1">
                             <p class="text-muted">Record how the suspect quantity is isolated. Delivery and notification details live under 3. Impact &amp; Notifications. After the decision, this phase locks.</p>
                             <!-- NOTE: readonly MUST stay on each <field/> below. The Odoo 19
                                  web client drops readonly/invisible/required on container
