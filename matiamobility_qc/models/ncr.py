@@ -260,7 +260,7 @@ class Ncr(models.Model):
         string="Next Step",
         selection=[
             ("draft_submit", "Reporter: Submit for review (1. Report)"),
-            ("submitted_decide", "Manager: Record decision (3. Decide)"),
+            ("submitted_decide", "Manager: Record decision (2. Decide)"),
             ("submitted_split", "Manager: Split into child NCRs (header)"),
             ("rework_jobs", "Manager: Finish repair jobs (4. Repair)"),
             ("rework_verify", "Manager: Save verification (4. Repair)"),
@@ -377,10 +377,12 @@ class Ncr(models.Model):
         string="Containment Details",
         help="Details kept from the previous free-text field; new records use the tags above.",
     )
-    distributed_affected = fields.Boolean(
+    distributed_affected = fields.Selection(
         string="Delivered Product Affected",
-        default=False,
-        help="Tick when the same batch may already be delivered.",
+        selection=[("yes", "Yes"), ("no", "No")],
+        help="Answer Yes when the same batch may already be delivered; "
+        "the impact and advisory details below become mandatory. "
+        "Required before closing.",
     )
     distributed_impact = fields.Text(
         string="Delivery Impact",
@@ -405,11 +407,12 @@ class Ncr(models.Model):
         "Guide: Impact: ... / Likelihood: ... / Rationale: ... "
         "Fill in the template or delete it.",
     )
-    supplier_notified = fields.Boolean(
+    supplier_notified = fields.Selection(
         string="Vendor / External Party Notified",
-        default=False,
-        help="Tick when the vendor or another external party is told. "
-        "The notification date and note below become mandatory.",
+        selection=[("yes", "Yes"), ("no", "No")],
+        help="Answer Yes when the vendor or another external party is "
+        "told; the notification date and note below become mandatory. "
+        "Required before closing.",
     )
     supplier_notify_date = fields.Date(
         string="External Party Notification Date",
@@ -434,12 +437,13 @@ class Ncr(models.Model):
     # reference are decided here (reference mandatory when flagged);
     # the rationale stays dormant history and the follow-up itself is
     # tracked outside. Both decided fields lock with Evaluation.
-    capa_required = fields.Boolean(
+    capa_required = fields.Selection(
         string="Corrective Action Candidate (CAPA)",
-        default=False,
-        help="Tick when a corrective action may be needed (critical, "
-        "recurring, field-affecting, or systemic supplier issue). "
-        "The reference below becomes mandatory.",
+        selection=[("yes", "Yes"), ("no", "No")],
+        help="Answer Yes when a corrective action may be needed "
+        "(critical, recurring, field-affecting, or systemic supplier "
+        "issue); the reference below becomes mandatory. "
+        "Required before closing.",
     )
     capa_ref = fields.Char(
         string="Corrective Action Reference (CAPA)",
@@ -447,22 +451,26 @@ class Ncr(models.Model):
         "action is flagged; tracked outside this module).",
     )
     capa_rationale = fields.Text(string="Corrective Action Rationale (CAPA)")
-    customer_notification_required = fields.Boolean(
+    customer_notification_required = fields.Selection(
         string="Customer Notification Required",
-        default=False,
-        help="Tick when the customer must be told about this nonconformity. "
-        "The notification date below becomes mandatory.",
+        selection=[("yes", "Yes"), ("no", "No")],
+        help="Answer Yes when the customer must be told about this "
+        "nonconformity; the notification date below becomes mandatory. "
+        "Needs delivered product to be flagged. "
+        "Required before closing.",
     )
     customer_notify_date = fields.Date(
         string="Customer Notification Date",
         help="Date the customer was notified. "
         "Mandatory when customer notification is required.",
     )
-    advisory_required = fields.Boolean(
+    advisory_required = fields.Selection(
         string="Advisory Notice Required",
-        default=False,
-        help="Tick when an advisory notice is needed because delivered "
-        "product may be affected. The reference below becomes mandatory.",
+        selection=[("yes", "Yes"), ("no", "No")],
+        help="Answer Yes when an advisory notice is needed because "
+        "delivered product may be affected; the reference below becomes "
+        "mandatory. Answering No needs its rationale. "
+        "Required before closing.",
     )
     advisory_ref = fields.Text(
         string="Advisory Notice Reference",
@@ -1263,6 +1271,20 @@ class Ncr(models.Model):
         "decision",
         "decision_note",
         "track_stock",
+        "risk_assessment",
+        "distributed_affected",
+        "distributed_impact",
+        "customer_notification_required",
+        "customer_notify_date",
+        "advisory_required",
+        "advisory_ref",
+        "advisory_no_reason",
+        "supplier_notified",
+        "supplier_notify_date",
+        "notify_channel",
+        "external_party_note",
+        "capa_required",
+        "capa_ref",
         "decider_id",
         "return_picking_id",
         "return_picking_id.state",
@@ -1348,6 +1370,31 @@ class Ncr(models.Model):
         return self._close_checklist_row(
             lambda: self._check_concession(val, "closed"),
             _("Concession"),
+        )
+
+    def _close_checklist_impact_row(self):
+        """Format the Impact tab checklist row via the shared gate.
+
+        The ``val`` resolver mirrors :meth:`_check_impact_complete`
+        with empty ``vals`` (stored values on a saved record), so the
+        message matches the close gate exactly.
+
+        :return: ``(done, text)`` for the Impact requirement.
+        """
+        self.ensure_one()
+        rec = self
+
+        def val(field):
+            value = rec[field]
+            if isinstance(value, models.Model):
+                if rec._fields[field].type == "many2one":
+                    return value.id or False
+                return value
+            return value
+
+        return self._close_checklist_row(
+            lambda: self._check_impact_complete(val, "closed"),
+            _("Impact & Notifications"),
         )
 
     def _current_round_failed_job(self):
@@ -1553,6 +1600,7 @@ class Ncr(models.Model):
                         rows.append(
                             self._close_checklist_concession_row()
                         )
+        rows.append(self._close_checklist_impact_row())
         items = "".join(
             "<li>%s %s</li>" % ("✓" if done else "✗", escape(text))
             for done, text in rows
@@ -2143,13 +2191,14 @@ class Ncr(models.Model):
                         )
                     )
                 # Presence alone is not a touch: blank forms submit
-                # falsy defaults (False booleans, empty x2many
+                # falsy defaults (blank selections, empty x2many
                 # commands). Only a real value trips the phase guard,
                 # so an untouched draft create always passes.
                 late = {
                     field
                     for field in (
                         self._PHASE2_FIELDS
+                        | self._IMPACT_FIELDS
                         | self._PHASE3_FIELDS
                         | self._STAMP_FIELDS
                     )
@@ -2159,8 +2208,9 @@ class Ncr(models.Model):
                 if late:
                     raise UserError(
                         _(
-                            "Description is still open: containment and "
-                            "evaluation can only be recorded after submitting."
+                            "Description is still open: containment, "
+                            "impact, and evaluation can only be recorded "
+                            "after submitting."
                         )
                     )
         records = super().create(vals_list)
@@ -2242,6 +2292,15 @@ class Ncr(models.Model):
         {
             "containment_actions",
             "containment_actions_note",
+        }
+    )
+    # The Impact tab is completed after the decision, so it owns its
+    # own phase set: editable while submitted and decided, locked with
+    # everything else once closed. Containment above stays
+    # decision-locked (the Segregate phase).
+    _IMPACT_FIELDS = frozenset(
+        {
+            "risk_assessment",
             "notify_channel",
             "distributed_affected",
             "distributed_impact",
@@ -2253,19 +2312,18 @@ class Ncr(models.Model):
             "supplier_notified",
             "supplier_notify_date",
             "external_party_note",
+            "capa_required",
+            "capa_ref",
         }
     )
     _PHASE3_FIELDS = frozenset(
         {
-            "risk_assessment",
             "decision",
             "decision_note",
             "return_type",
             "rework_instructions",
             "rework_adverse_effect",
             "rework_round",
-            "capa_required",
-            "capa_ref",
         }
     )
     # The description fields a manager may still correct while the
@@ -2429,11 +2487,14 @@ class Ncr(models.Model):
         ):
             return
         if self.state == "draft":
-            if changed & (self._PHASE2_FIELDS | self._PHASE3_FIELDS):
+            if changed & (
+                self._PHASE2_FIELDS | self._IMPACT_FIELDS | self._PHASE3_FIELDS
+            ):
                 raise UserError(
                     _(
-                        "Description is still open: containment and "
-                        "evaluation can only be recorded after submitting."
+                        "Description is still open: containment, impact, "
+                        "and evaluation can only be recorded after "
+                        "submitting."
                     )
                 )
         elif self.state == "submitted":
@@ -2500,6 +2561,16 @@ class Ncr(models.Model):
                 # cancelled records stay immutable in write(); vendor
                 # consistency is still enforced by _check_supplier_vendor
                 # on every write.
+                return
+            if (
+                self.env.user._is_ncr_manager_or_admin()
+                and changed <= self._IMPACT_FIELDS
+            ):
+                # The Impact tab is completed after the decision: the
+                # manager answers the Yes/No questions, the risk
+                # assessment, and the Yes-details while the record is
+                # decided (submitted already allowed them). Closed and
+                # cancelled records stay immutable in write().
                 return
             if (
                 self.env.context.get("ncr_concession")
@@ -3226,6 +3297,93 @@ class Ncr(models.Model):
 
         need("decision_note", _("Decision Justification"))
 
+    def _check_impact_complete(self, val, target):
+        """Require the completed Impact tab before closing.
+
+        Every Yes/No question must be answered (Yes and No both count
+        as decisions; only blank blocks), the risk assessment must be
+        recorded, and each Yes answer pulls its own detail fields in.
+        Shared by the closed gate and its checklist mirror, so the
+        checklist row repeats the gate's own message.
+
+        :param val: field resolver (new values with stored fallback).
+        :param target: destination state key (for the error message).
+        :raises UserError: on the first missing item.
+        """
+
+        def need_yesno(field, label):
+            if val(field) not in ("yes", "no"):
+                raise UserError(
+                    _(
+                        "Before %(target)s, fill in: %(label)s.",
+                        target=self._state_label(target),
+                        label=label,
+                    )
+                )
+
+        def need(field, label):
+            if not val(field):
+                raise UserError(
+                    _(
+                        "Before %(target)s, fill in: %(label)s.",
+                        target=self._state_label(target),
+                        label=label,
+                    )
+                )
+
+        if self._is_empty_text(val("risk_assessment")):
+            raise UserError(
+                _(
+                    "Before %(target)s, fill in: %(label)s.",
+                    target=self._state_label(target),
+                    label=_("Risk Assessment"),
+                )
+            )
+        need_yesno(
+            "distributed_affected", _("Delivered Product Affected")
+        )
+        need_yesno(
+            "customer_notification_required",
+            _("Customer Notification Required"),
+        )
+        need_yesno("advisory_required", _("Advisory Notice Required"))
+        need_yesno(
+            "supplier_notified", _("Vendor / External Party Notified")
+        )
+        need_yesno(
+            "capa_required", _("Corrective Action Candidate (CAPA)")
+        )
+        if val("distributed_affected") == "yes":
+            need("distributed_impact", _("Delivery Impact"))
+            if val("advisory_required") == "yes":
+                need("advisory_ref", _("Advisory Notice Reference"))
+            else:
+                need(
+                    "advisory_no_reason",
+                    _("No Advisory Notice Rationale"),
+                )
+        if val("customer_notification_required") == "yes":
+            if val("distributed_affected") != "yes":
+                raise UserError(
+                    _(
+                        "Customer notification requires delivered product to be flagged."
+                    )
+                )
+            need(
+                "customer_notify_date", _("Customer Notification Date")
+            )
+        if val("supplier_notified") == "yes":
+            need(
+                "supplier_notify_date",
+                _("External Party Notification Date"),
+            )
+            need(
+                "external_party_note",
+                _("External Party Notification Notes"),
+            )
+        if val("capa_required") == "yes":
+            need("capa_ref", _("Corrective Action Reference (CAPA)"))
+
     def _check_state_requirements(self, target, vals):
         """Validate required data for the target state.
 
@@ -3382,27 +3540,9 @@ class Ncr(models.Model):
         elif target == "decided":
             need("decision", _("Decision Result"))
             need("decision_note", _("Decision Justification"))
-            if val("capa_required"):
-                need("capa_ref", _("Corrective Action Reference (CAPA)"))
-            if val("distributed_affected"):
-                need("distributed_impact", _("Delivery Impact"))
-                if val("advisory_required"):
-                    need("advisory_ref", _("Advisory Notice Reference"))
-                else:
-                    need("advisory_no_reason", _("No Advisory Notice Rationale"))
-            if val("customer_notification_required") and not val(
-                "distributed_affected"
-            ):
-                raise UserError(
-                    _(
-                        "Customer notification requires delivered product to be flagged."
-                    )
-                )
-            if val("customer_notification_required"):
-                need("customer_notify_date", _("Customer Notification Date"))
-            if val("supplier_notified"):
-                need("supplier_notify_date", _("External Party Notification Date"))
-                need("external_party_note", _("External Party Notification Notes"))
+            # Impact lives on its own tab and is completed after the
+            # decision; the close gate requires every answer plus the
+            # risk assessment, so deciding never asks for them.
             if not self._has_m2m_value(
                 "containment_actions", vals
             ) and not val("segregated"):
@@ -3525,6 +3665,13 @@ class Ncr(models.Model):
                                 jobs=", ".join(round_jobs.mapped("name")),
                             )
                         )
+            # The Impact tab is completed after the decision: every
+            # Yes/No question must be answered (Yes and No both count
+            # as decisions) and the risk assessment must be recorded,
+            # with details following the Yes answers. Checked last so
+            # document and verification failures keep their own
+            # messages.
+            self._check_impact_complete(val, target)
         elif target == "cancelled":
             self._check_cancel_reversal()
 
@@ -3614,10 +3761,13 @@ class Ncr(models.Model):
             )
 
     def _check_split_ready(self):
-        """Ensure description, containment, and evaluation are complete.
+        """Ensure description and containment are complete (the same
+        gates the decision would require, minus the decision).
 
         Splitting copies them into the children, so they must be final
-        (the same gates the decision would require, minus the decision).
+        before the split. The Impact tab is answered per record after
+        the decision (parent and children each complete their own
+        before closing), so it is not part of the split readiness.
         Containment needs at least one tag or a confirmed segregation,
         mirroring the decide gate.
 
@@ -3639,30 +3789,6 @@ class Ncr(models.Model):
                     missing.append(label)
             elif not self[fname]:
                 missing.append(label)
-        if self.distributed_affected:
-            if not self.distributed_impact:
-                missing.append(_("Delivery Impact"))
-            if self.advisory_required:
-                if not self.advisory_ref:
-                    missing.append(_("Advisory Notice Reference"))
-            elif not self.advisory_no_reason:
-                missing.append(_("No Advisory Notice Rationale"))
-        if self.customer_notification_required:
-            if not self.distributed_affected:
-                raise UserError(
-                    _(
-                        "Customer notification requires delivered product to be flagged."
-                    )
-                )
-            if not self.customer_notify_date:
-                missing.append(_("Customer Notification Date"))
-        if self.capa_required and not self.capa_ref:
-            missing.append(_("Corrective Action Reference (CAPA)"))
-        if self.supplier_notified:
-            if not self.supplier_notify_date:
-                missing.append(_("External Party Notification Date"))
-            if not self.external_party_note:
-                missing.append(_("External Party Notification Notes"))
         if not self.containment_actions and not self.segregated:
             missing.append(_("Containment Actions"))
         if missing:
@@ -3776,7 +3902,7 @@ class Ncr(models.Model):
 
         :return: None.
         """
-        if self.advisory_required:
+        if self.advisory_required == "yes":
             self.advisory_no_reason = False
 
     @api.onchange("picking_id")

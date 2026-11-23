@@ -596,8 +596,8 @@ msgstr "Kritik"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__capa_required
-msgid "Tick when a corrective action may be needed (critical, recurring, field-affecting, or systemic supplier issue). The reference below becomes mandatory."
-msgstr "Düzeltici faaliyet gerekebileceğini düşünüyorsanız işaretleyin (kritik, tekrarlayan, sahayı etkileyen veya sistemik tedarikçi sorunu). Aşağıdaki referans zorunlu olur."
+msgid "Answer Yes when a corrective action may be needed (critical, recurring, field-affecting, or systemic supplier issue); the reference below becomes mandatory. Required before closing."
+msgstr "Düzeltici faaliyet gerekebiliyorsa Evet'i seçin (kritik, tekrarlayan, sahayı etkileyen veya sistemik tedarikçi sorunu); aşağıdaki referans zorunlu olur. Kapatmadan önce cevap zorunludur."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__customer_notification_required
@@ -2469,8 +2469,8 @@ msgstr "Bu irsaliye satırının %(product)s için zaten kontrolü var."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__distributed_affected
-msgid "Tick when the same batch may already be delivered."
-msgstr "Aynı parti teslim edilmiş olabilirse işaretleyin."
+msgid "Answer Yes when the same batch may already be delivered; the impact and advisory details below become mandatory. Required before closing."
+msgstr "Aynı parti teslim edilmiş olabilirse Evet'i seçin; aşağıdaki etki ve uyarı detayları zorunlu olur. Kapatmadan önce cevap zorunludur."
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_stock_picking
@@ -2679,8 +2679,8 @@ msgstr "Etkilenen her ürün, miktar ve parti için bir satır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__customer_notification_required
-msgid "Tick when the customer must be told about this nonconformity. The notification date below becomes mandatory."
-msgstr "Müşteriye bu uygunsuzluk bildirilecekse işaretleyin. Aşağıdaki bildirim tarihi zorunlu olur."
+msgid "Answer Yes when the customer must be told about this nonconformity; the notification date below becomes mandatory. Needs delivered product to be flagged. Required before closing."
+msgstr "Müşteriye bu uygunsuzluk bildirilecekse Evet'i seçin; aşağıdaki bildirim tarihi zorunlu olur. Teslim edilmiş ürünün işaretlenmesi gerekir. Kapatmadan önce cevap zorunludur."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2702,8 +2702,8 @@ msgstr "Uyarı Bildirimi Gerekli"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__advisory_required
-msgid "Tick when an advisory notice is needed because delivered product may be affected. The reference below becomes mandatory."
-msgstr "Teslim edilmiş ürün etkilenmiş olabileceğinden uyarı bildirimi gerekiyorsa işaretleyin. Aşağıdaki referans zorunlu olur."
+msgid "Answer Yes when an advisory notice is needed because delivered product may be affected; the reference below becomes mandatory. Answering No needs its rationale. Required before closing."
+msgstr "Teslim edilmiş ürün etkilenmiş olabileceğinden uyarı bildirimi gerekiyorsa Evet'i seçin; aşağıdaki referans zorunlu olur. Hayır seçildiyse gerekçesi gerekir. Kapatmadan önce cevap zorunludur."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -2763,8 +2763,8 @@ msgstr "Uygunsuzluğun ciddiyeti: kritik veya kritik olmayan. Mevcut Majör kay�
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__supplier_notified
-msgid "Tick when the vendor or another external party is told. The notification date and note below become mandatory."
-msgstr "Tedarikçiye veya başka bir harici tarafa bildirildiyse işaretleyin. Bildirim tarihi ve notu zorunlu olur."
+msgid "Answer Yes when the vendor or another external party is told; the notification date and note below become mandatory. Required before closing."
+msgstr "Tedarikçiye veya başka bir harici tarafa bildirildiyse Evet'i seçin; bildirim tarihi ve notu zorunlu olur. Kapatmadan önce cevap zorunludur."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__supplier_notify_date
@@ -2924,8 +2924,14 @@ msgstr "Alt NCR'lere Böl"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Description is still open: containment and evaluation can only be recorded after submitting."
-msgstr "Tanım hâlâ açık: muhafaza ve değerlendirme ancak gönderimden sonra yazılabilir."
+msgid "Description is still open: containment, impact, and evaluation can only be recorded after submitting."
+msgstr "Tanım hâlâ açık: muhafaza, etki ve değerlendirme ancak gönderimden sonra yazılabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Impact & Notifications"
+msgstr "Etki ve Bildirimler"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -3641,8 +3647,8 @@ msgstr "2. Ayır"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "3. Decide"
-msgstr "3. Karar Ver"
+msgid "2. Decide"
+msgstr "2. Karar Ver"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -3656,8 +3662,8 @@ msgstr "5. Kapat"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Impact &amp; Notifications (if needed)"
-msgstr "Etki ve bildirim (gerekirse)"
+msgid "3. Impact &amp; Notifications"
+msgstr "3. Etki ve Bildirimler"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -3678,8 +3684,13 @@ msgstr "Şüpheli miktarın nasıl ayrıldığını yazın. Teslimat ve bildirim
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Evaluate the risk, then record one decision. Draft execution documents are created at decision; closing completes them."
-msgstr "Riski değerlendirin, sonra tek karar yazın. Taslak icra belgeleri kararda oluşturulur; kapanış tamamlar."
+msgid "Record one decision. Draft execution documents are created at decision; closing completes them. Impact and notifications are completed under 3. Impact &amp; Notifications before closing."
+msgstr "Tek karar yazın. Taslak icra belgeleri kararda oluşturulur; kapanış tamamlar. Etki ve bildirimler kapanmadan önce 3. Etki ve Bildirimler altında tamamlanır."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Answer every question, then add the details where Yes applies. Risk assessment and all five answers are required before closing."
+msgstr "Her soruyu cevaplayın, sonra Evet olanların detayını ekleyin. Risk değerlendirmesi ve beş cevap kapatmadan önce zorunludur."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -4661,6 +4672,11 @@ msgstr "Hata tedarikçiden geliyorsa Evet'i seçin; aşağıdaki tedarikçi zoru
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__supplier_related__yes
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__supplier_related__yes
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__supplier_related__yes
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__distributed_affected__yes
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__customer_notification_required__yes
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__advisory_required__yes
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__supplier_notified__yes
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__capa_required__yes
 msgid "Yes"
 msgstr "Evet"
 
@@ -4668,6 +4684,11 @@ msgstr "Evet"
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__supplier_related__no
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__supplier_related__no
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__supplier_related__no
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__distributed_affected__no
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__customer_notification_required__no
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__advisory_required__no
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__supplier_notified__no
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__capa_required__no
 msgid "No"
 msgstr "Hayır"
 
@@ -5761,8 +5782,8 @@ msgstr "Raporlayan: İncelemeye gönder (1. Bildir)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__submitted_decide
-msgid "Manager: Record decision (3. Decide)"
-msgstr "Yönetici: Kararı kaydet (3. Karar Ver)"
+msgid "Manager: Record decision (2. Decide)"
+msgstr "Yönetici: Kararı kaydet (2. Karar Ver)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__submitted_split

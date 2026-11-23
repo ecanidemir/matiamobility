@@ -227,8 +227,12 @@ class TestNcrFormRework(TransactionCase):
         phase3 = self.env["matiamobility.ncr"]._PHASE3_FIELDS
         for fname in self._REMOVED_FIELDS:
             self.assertNotIn(fname, phase3)
-        self.assertIn("capa_required", phase3)
-        self.assertIn("capa_ref", phase3)
+        impact = self.env["matiamobility.ncr"]._IMPACT_FIELDS
+        self.assertIn("capa_required", impact)
+        self.assertIn("capa_ref", impact)
+        self.assertIn("risk_assessment", impact)
+        self.assertNotIn("capa_required", phase3)
+        self.assertNotIn("capa_ref", phase3)
 
     def test_renamed_labels(self):
         """User-facing strings carry the new terminology."""
@@ -250,22 +254,36 @@ class TestNcrFormRework(TransactionCase):
             decision_labels["return_stock"], "Accept Under Concession"
         )
 
-    def test_capa_ref_required_when_flagged(self):
-        """A flagged CAPA blocks the decision until its reference is set."""
+    def test_capa_ref_required_at_close_not_decision(self):
+        """A flagged CAPA decides freely but blocks closing until set.
+
+        The CAPA candidate lives on the Impact tab: the decision step
+        never asks for it, while closing needs its reference.
+        """
         ncr = self._submitted_ncr()
         ncr.write(
             {
                 "decision": "scrap",
                 "decision_note": "Beyond repair.",
                 "risk_assessment": "Low risk left.",
-                "capa_required": True,
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "yes",
             }
         )
-        with self.assertRaises(UserError):
-            ncr.action_decide()
-        ncr.write({"capa_ref": "CAPA-1"})
         ncr.action_decide()
         self.assertEqual(ncr.state, "decided")
+        with self.assertRaisesRegex(
+            UserError, "Corrective Action Reference"
+        ):
+            ncr.action_close()
+        ncr.write({"capa_ref": "CAPA-1"})
+        for scrap in ncr.line_ids.mapped("scrap_id"):
+            scrap.action_validate()
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
 
     def test_containment_list_has_five_active(self):
         """Only the 5 new containment tags are selectable; old ones stay archived."""
@@ -763,6 +781,12 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 "rework_verified_by": self.reporter.id,
                 "rework_verify_date": fields.Date.today(),
                 "rework_verdict": "pass",
+                "risk_assessment": "Low risk left.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
             },
         )
 
@@ -839,6 +863,12 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 "rework_verified_by": self.sysadmin.id,
                 "rework_verify_date": fields.Date.today(),
                 "rework_verdict": "pass",
+                "risk_assessment": "Low risk left.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
             },
         )
 
@@ -862,6 +892,11 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
                 "containment_actions": [(6, 0, tag.ids)],
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
             }
         )
         ncr.action_decide()
@@ -1859,6 +1894,12 @@ class TestVendorReturnReceipt(TransactionCase):
                 "decision_note": "Repair it.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
+                "risk_assessment": "Low risk left.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
             }
         )
         ncr.action_decide()
@@ -1880,6 +1921,11 @@ class TestVendorReturnReceipt(TransactionCase):
                 "decision": "scrap",
                 "decision_note": "Beyond repair.",
                 "risk_assessment": "Low risk left.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
             }
         )
         ncr.action_decide()
@@ -1918,6 +1964,12 @@ class TestVendorReturnReceipt(TransactionCase):
                 "decision_note": "Repair it.",
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
+                "risk_assessment": "Low risk left.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
             }
         )
         ncr.action_decide()
@@ -3117,7 +3169,16 @@ class TestQcDeep09Harden(TransactionCase):
         self.assertTrue(blockers)
         self.assertEqual(blockers[0][2], "failed")
         ncr = self._submitted_ncr(qty=10.0, qc_check_id=check.id)
-        ncr.write({"risk_assessment": "Split across decisions."})
+        ncr.write(
+            {
+                "risk_assessment": "Split across decisions.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
+            }
+        )
         self.env["matiamobility.ncr.decide.wizard"].with_context(
             default_ncr_id=ncr.id
         ).create(
@@ -3501,6 +3562,11 @@ class TestQcDeep10CloseVerdict(TransactionCase):
                 "rework_instructions": "Fix it.",
                 "rework_adverse_effect": "None.",
                 "containment_actions": [(6, 0, tag.ids)],
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
             }
         )
         ncr.action_decide()
@@ -4343,3 +4409,245 @@ class TestNcrPlanReference(TransactionCase):
         )
         with self.assertRaises(UserError):
             ncr.write({"plan_id": plan.id, "plan_version": 1})
+
+
+@tagged("standard", "at_install")
+class TestNcrImpactTab(TransactionCase):
+    """Impact tab: Yes/No answers, the moved risk, and the close gate.
+
+    The five impact flags start blank (no default: Yes and No are both
+    decisions); deciding never asks for them; closing needs every
+    answer plus the risk assessment, with details only where Yes
+    applies. Stock moves only inside the rolled-back test transaction.
+    """
+
+    #: All-No answers plus a risk note: the minimal complete Impact tab.
+    _IMPACT_DONE = {
+        "risk_assessment": "Low risk left.",
+        "distributed_affected": "no",
+        "customer_notification_required": "no",
+        "advisory_required": "no",
+        "supplier_notified": "no",
+        "capa_required": "no",
+    }
+    _IMPACT_FLAGS = (
+        "distributed_affected",
+        "customer_notification_required",
+        "advisory_required",
+        "supplier_notified",
+        "capa_required",
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Impact Tab Warehouse", "code": "IMPCT"}
+            )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Impact Tab Part", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Impact Tab Category", "code": "impact_tab"})
+
+    def _ncr_values(self, **overrides):
+        values = {
+            "warehouse_id": self.warehouse.id,
+            "source_location_id": self.warehouse.lot_stock_id.id,
+            "source_type": "standalone",
+            "detected_at_location": "warehouse",
+            "reporter_id": self.env.user.id,
+            "report_date": fields.Date.today(),
+            "defect_description": "Crack on the edge.",
+            "requirement_category_ids": [(6, 0, self.category.ids)],
+            "severity": "critical",
+            "corrective_proposal_preset": "scrap",
+            "supplier_related": "no",
+            "line_ids": [
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.product.uom_id.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            ],
+        }
+        values.update(overrides)
+        return values
+
+    def _decided_stockfree_scrap(self):
+        """Decide scrap on a stock-free NCR (execution-free closes)."""
+        ncr = (
+            self.env["matiamobility.ncr"]
+            .with_context(ncr_migration=True)
+            .create(self._ncr_values(track_stock=False))
+        )
+        ncr.action_submit()
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag, "An active containment action must exist.")
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Beyond repair.",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        return ncr
+
+    def test_impact_flags_start_blank(self):
+        """A fresh NCR answers nothing on the Impact tab."""
+        ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
+        for fname in self._IMPACT_FLAGS:
+            self.assertFalse(
+                ncr[fname], "Impact flag %s must start blank." % fname
+            )
+        self.assertFalse(ncr.risk_assessment)
+
+    def test_impact_flags_are_yes_no_selections(self):
+        """The five impact flags offer exactly Yes and No."""
+        model_fields = self.env["matiamobility.ncr"]._fields
+        for fname in self._IMPACT_FLAGS:
+            self.assertEqual(
+                set(dict(model_fields[fname].selection)),
+                {"yes", "no"},
+                "Impact flag %s must be a Yes/No selection." % fname,
+            )
+
+    def test_impact_lives_in_its_own_phase_set(self):
+        """Impact fields lock with the Impact tab, not the old phases."""
+        Ncr = self.env["matiamobility.ncr"]
+        for fname in list(self._IMPACT_FLAGS) + ["risk_assessment"]:
+            self.assertIn(fname, Ncr._IMPACT_FIELDS)
+            self.assertNotIn(fname, Ncr._PHASE2_FIELDS)
+            self.assertNotIn(fname, Ncr._PHASE3_FIELDS)
+        self.assertIn("containment_actions", Ncr._PHASE2_FIELDS)
+
+    def test_decide_does_not_need_impact(self):
+        """Deciding asks for the decision, never the Impact tab."""
+        ncr = self._decided_stockfree_scrap()
+        self.assertEqual(ncr.state, "decided")
+
+    def test_close_needs_risk_first(self):
+        """An impact-free NCR cannot close; risk is named first."""
+        ncr = self._decided_stockfree_scrap()
+        with self.assertRaisesRegex(
+            UserError, "Risk Assessment"
+        ):
+            ncr.action_close()
+        ncr.write({"risk_assessment": "Low risk left."})
+        with self.assertRaisesRegex(
+            UserError, "Delivered Product Affected"
+        ):
+            ncr.action_close()
+
+    def test_close_passes_when_impact_answered_no(self):
+        """All-No answers plus risk close a stock-free scrap NCR."""
+        ncr = self._decided_stockfree_scrap()
+        ncr.write(dict(self._IMPACT_DONE))
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
+    def test_yes_answers_require_their_details(self):
+        """Each Yes answer pulls its own detail field into the gate."""
+        ncr = self._decided_stockfree_scrap()
+        ncr.write(dict(self._IMPACT_DONE, distributed_affected="yes"))
+        with self.assertRaisesRegex(UserError, "Delivery Impact"):
+            ncr.action_close()
+        ncr.write(
+            {
+                "distributed_impact": "Batch X to customer Y.",
+                "advisory_required": "yes",
+            }
+        )
+        with self.assertRaisesRegex(
+            UserError, "Advisory Notice Reference"
+        ):
+            ncr.action_close()
+        ncr.write(
+            {
+                "advisory_ref": "ADV-1",
+                "customer_notification_required": "yes",
+            }
+        )
+        with self.assertRaisesRegex(
+            UserError, "Customer Notification Date"
+        ):
+            ncr.action_close()
+        ncr.write(
+            {
+                "customer_notify_date": fields.Date.today(),
+                "supplier_notified": "yes",
+            }
+        )
+        with self.assertRaisesRegex(
+            UserError, "External Party Notification Notes"
+        ):
+            ncr.action_close()
+        ncr.write(
+            {
+                "supplier_notify_date": fields.Date.today(),
+                "external_party_note": "Called the vendor.",
+                "capa_required": "yes",
+            }
+        )
+        with self.assertRaisesRegex(
+            UserError, "Corrective Action Reference"
+        ):
+            ncr.action_close()
+        ncr.write({"capa_ref": "CAPA-1"})
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
+    def test_customer_yes_needs_delivered_product(self):
+        """Customer notification without delivered product is rejected."""
+        ncr = self._decided_stockfree_scrap()
+        ncr.write(
+            dict(
+                self._IMPACT_DONE, customer_notification_required="yes"
+            )
+        )
+        with self.assertRaisesRegex(
+            UserError, "delivered product to be flagged"
+        ):
+            ncr.action_close()
+
+    def test_advisory_no_needs_its_rationale(self):
+        """Delivered product without an advisory needs the rationale."""
+        ncr = self._decided_stockfree_scrap()
+        ncr.write(
+            dict(self._IMPACT_DONE, distributed_affected="yes")
+        )
+        ncr.write({"distributed_impact": "Batch X to customer Y."})
+        with self.assertRaisesRegex(
+            UserError, "No Advisory Notice Rationale"
+        ):
+            ncr.action_close()
+
+    def test_decided_impact_editable_then_closed_locked(self):
+        """The manager completes Impact while decided; closed is final."""
+        ncr = self._decided_stockfree_scrap()
+        ncr.write(dict(self._IMPACT_DONE))
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+        with self.assertRaisesRegex(UserError, "cannot change"):
+            ncr.write({"capa_ref": "CAPA-2"})
