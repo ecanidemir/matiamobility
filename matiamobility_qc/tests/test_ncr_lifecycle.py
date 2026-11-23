@@ -3738,3 +3738,156 @@ class TestQcDeep10CloseVerdict(TransactionCase):
         self.assertEqual(ncr.state, "closed")
         done, _text = ncr._close_checklist_rework_row()
         self.assertTrue(done, "Checklist must be done after round-2 pass.")
+
+@tagged("standard", "at_install")
+class TestDetectionStageAuto(TransactionCase):
+    """Detection stage is pre-selected from the NCR source.
+
+    Incoming receipts are caught at incoming inspection, unfinished
+    orders expose component faults in-process, finished orders expose
+    finished-good faults at final inspection, and manual entries fall
+    back to the warehouse.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.Wizard = cls.env["matiamobility.ncr.wizard"]
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Detection Stage Warehouse", "code": "DSTG"}
+            )
+        cls.incoming_type = cls.env["stock.picking.type"].search(
+            [
+                ("warehouse_id", "=", cls.warehouse.id),
+                ("code", "=", "incoming"),
+            ],
+            limit=1,
+        )
+        cls.assertTrue(
+            cls.incoming_type, "Incoming operation type must exist."
+        )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Detection Stage Part", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
+
+    def test_mapping_branches(self):
+        """Every source maps to its detection stage, rest to warehouse."""
+        wizard = self.Wizard
+        self.assertEqual(
+            wizard._detection_stage_for("production", mo_state="done"),
+            "final",
+        )
+        self.assertEqual(
+            wizard._detection_stage_for(
+                "production", mo_state="to_close"
+            ),
+            "final",
+        )
+        for state in ("draft", "confirmed", "progress", "cancel", None):
+            self.assertEqual(
+                wizard._detection_stage_for(
+                    "production", mo_state=state
+                ),
+                "in_process",
+                "Unfinished order state %r must map to in-process."
+                % (state,),
+            )
+        self.assertEqual(
+            wizard._detection_stage_for(
+                "picking", picking_type_code="incoming"
+            ),
+            "incoming",
+        )
+        for code in ("outgoing", "internal", None):
+            self.assertEqual(
+                wizard._detection_stage_for(
+                    "picking", picking_type_code=code
+                ),
+                "warehouse",
+                "Non-incoming transfer %r must fall back to warehouse."
+                % (code,),
+            )
+        self.assertEqual(
+            wizard._detection_stage_for("standalone"), "warehouse"
+        )
+
+    def test_manual_ncr_defaults_to_warehouse(self):
+        """A hand-typed NCR keeps the warehouse default."""
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        self.assertEqual(ncr.detected_at_location, "warehouse")
+
+    def test_wizard_from_incoming_receipt_sets_incoming(self):
+        """An NCR opened from a done receipt starts at incoming."""
+        dest = self.warehouse.lot_stock_id
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.incoming_type.id,
+                "location_id": (
+                    self.incoming_type.default_location_src_id.id
+                ),
+                "location_dest_id": dest.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 5.0,
+                            "product_uom": self.product.uom_id.id,
+                            "location_id": (
+                                self.incoming_type
+                                .default_location_src_id.id
+                            ),
+                            "location_dest_id": dest.id,
+                        },
+                    )
+                ],
+            }
+        )
+        picking.action_confirm()
+        for move in picking.move_ids:
+            move.quantity = move.product_uom_qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        wizard = self.env["matiamobility.ncr.wizard"].with_context(
+            default_source_type="picking",
+            default_picking_id=picking.id,
+        ).create({})
+        self.assertTrue(
+            wizard.line_ids,
+            "The receipt lines must prefill the wizard.",
+        )
+        wizard.line_ids.write({"product_uom_qty": 1.0})
+        action = wizard.action_confirm()
+        ncr = self.env["matiamobility.ncr"].browse(action["res_id"])
+        self.assertEqual(ncr.source_type, "picking")
+        self.assertEqual(ncr.detected_at_location, "incoming")

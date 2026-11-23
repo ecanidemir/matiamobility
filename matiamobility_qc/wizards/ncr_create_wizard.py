@@ -666,6 +666,35 @@ class NcrCreateWizard(models.TransientModel):
             defaults["warehouse_id"] = warehouse.id
             defaults["source_location_id"] = warehouse.lot_stock_id.id
 
+    @api.model
+    def _detection_stage_for(
+        self, source_type, picking_type_code=None, mo_state=None
+    ):
+        """Map the NCR source to its detection stage.
+
+        Incoming receipts are caught at incoming inspection, unfinished
+        orders expose component faults in-process, finished orders expose
+        finished-good faults at final inspection, and anything else
+        (manual entries, outgoing/internal transfers) falls back to the
+        warehouse. The result only pre-selects the draft field; the
+        reporter can still correct it before submitting.
+
+        :param source_type: wizard source (picking, production, standalone).
+        :param picking_type_code: stock picking type code (incoming,
+            outgoing, internal) or None.
+        :param mo_state: manufacturing order state or None.
+        :return: detected_at_location selection key.
+        """
+        if source_type == "production":
+            if mo_state in ("to_close", "done"):
+                return "final"
+            return "in_process"
+        if source_type == "picking":
+            if picking_type_code == "incoming":
+                return "incoming"
+            return "warehouse"
+        return "warehouse"
+
     def _reopen(self):
         """Reopen this wizard so the dialog stays open with fresh values.
 
@@ -790,6 +819,15 @@ class NcrCreateWizard(models.TransientModel):
                         "source_type": self.source_type,
                         "picking_id": self.picking_id.id or False,
                         "production_id": self.production_id.id or False,
+                        "detected_at_location": self._detection_stage_for(
+                            self.source_type,
+                            self.picking_id.picking_type_id.code
+                            if self.picking_id
+                            else None,
+                            self.production_id.state
+                            if self.production_id
+                            else None,
+                        ),
                         "vendor_id": self.vendor_id.id or False,
                         # A prefilled vendor means the fault came with the
                         # goods, so the supplier question starts answered.
