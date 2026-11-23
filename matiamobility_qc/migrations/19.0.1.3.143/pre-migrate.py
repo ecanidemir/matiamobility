@@ -14,6 +14,14 @@ rows, their group links, and their ``ir.model.data`` external ids.
 
 Idempotent: reruns (and fresh installs, where the rows never existed)
 match zero rows and change nothing.
+
+HISTORICAL NOTE (2026-11-23): the two rules deleted here were
+restored in ``security/ncr_rules.xml`` (company-switcher filtering
+beats cross-company readability; the rule-less list crashed on the
+warehouse multi-company rule). This migration stays as-is: on
+databases that already ran it the rows are gone and the restored
+XML recreates them on upgrade; on fresh installs it matches
+nothing.
 """
 
 _RULE_NAMES = ("rule_ncr_company", "rule_ncr_line_company")

@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-        <!-- NOTE: NCR + NCR Line had multi-company rules here (rule_ncr_company,
-             rule_ncr_line_company). They were intentionally removed so NCRs and
-             their lines are visible across companies (read side only; phase
-             locks and company-scoped stock moves are unchanged). Their stale
-             rows are unlinked in migrations/19.0.1.3.143/pre-migrate.py
-             because noupdate="0" deletions do not drop DB rows on upgrade.
-             ACCEPTANCE NOTE: cross-company NCR readability is deliberate
-             design (read-only visibility for traceability); stock moves,
-             quants, and company guards stay company-scoped. Do not
-             re-add company rules here to "fix" visibility. -->
+        <!-- NOTE: NCR + NCR Line multi-company rules were removed in
+             1.3.143 for cross-company readability (stale rows unlinked
+             in migrations/19.0.1.3.143/pre-migrate.py) and RESTORED on
+             2026-11-23 (below): rule-less visibility broke the standard
+             company switcher — with only TR selected, US NCRs were
+             still listed and reading their SLC warehouse crashed on
+             the "Warehouse multi-company" rule. Standard behavior
+             wins: TR sees TR, US sees US, both selected sees all.
+             Stock and quant guards stay company-scoped as before. -->
+        <record id="rule_ncr_company" model="ir.rule">
+            <field name="name">NCR: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_ncr"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_ncr_line_company" model="ir.rule">
+            <field name="name">NCR Line: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_ncr_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
         <record id="rule_qc_check_company" model="ir.rule">
             <field name="name">QC Check: multi-company</field>
             <field name="model_id" ref="model_matiamobility_qc_check"/>
