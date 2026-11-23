@@ -4062,7 +4062,7 @@ class TestQcValidateHidden(TransactionCase):
             {
                 "name": "Validate Hide Reporter",
                 "login": "validate_hide_reporter",
-                "groups_id": [
+                "group_ids": [
                     (
                         6,
                         0,
