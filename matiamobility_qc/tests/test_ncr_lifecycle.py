@@ -4605,12 +4605,16 @@ class TestNcrImpactTab(TransactionCase):
             }
         )
         with self.assertRaisesRegex(
+            UserError, "External Party Notification Date"
+        ):
+            ncr.action_close()
+        ncr.write({"supplier_notify_date": fields.Date.today()})
+        with self.assertRaisesRegex(
             UserError, "External Party Notification Notes"
         ):
             ncr.action_close()
         ncr.write(
             {
-                "supplier_notify_date": fields.Date.today(),
                 "external_party_note": "Called the vendor.",
                 "capa_required": "yes",
             }
