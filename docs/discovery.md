@@ -594,3 +594,12 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Degistirilmedi (cekirdek davranis): varyantta Documents sayaci 0 gorunur cunku belgeler sablona baglidir (olcum: variant 4 -> 0, template 4 -> 1; cekirdek sayim, bizim kod degil). Cizim varyantta Drawing ikonuyla acilir.
 - Kapi: py_compile OK, XML 6/6 OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (bump: inventory 2.10 -> 2.11, qc 3.218 -> 3.219; manufacturing degisiklik yok). Test guncellemeleri: preview modeli + viewer icerigi assertion (4+4 test CI'da kosacak). Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi varyant sayfasinda butonun patlamadigi + ikonun PDF'i dogrudan popup'ta actigi teyidi (TR/EN), sonra prod Upgrade (ayri onayli).
+
+## Drawing cercevesiz revizyon (v3 FINAL, 2026-11-23, kodlandi - CI/push bekliyor)
+
+- Kullanicidan: belge formu degil PDF'in kendisi (v2 tamamdi); cerceve sikayeti -> sheet kaldirildi, iframe kenardan kenara (75vh), sadece ince baslik cubugu kaldi; tarayici goruntuleyici araclari (metin ekleme vb.) korunur — kullanici da bunu teyit etti ("bizimki daha iyi").
+- Degerlendirildi, KULLANILMADI: cekirdek `useFileViewer` istemci aksiyonu (kanbandaki cercevesiz goruntuleyiciyle birebir olurdu); ozel JS (~50 satir) + lifecycle riski + cift-kayit tuzagi gereksiz goruldu, gecmis ret karariyla tutarli.
+- Varyant crash: `product.product` formu sablon formunu miras alir, metotlar `_inherits` ile gelmez -> `product_product.py` iki delegasyon (staging log kanitli). Documents sayaci 0 varyantta cekirdek davranis (belgeler sablonda), degistirilmedi.
+- Imza ekleme: iframe'e Odoo'dan arac eklenemez (tarayici goruntuleyici kara kutu); gerekiyorsa kayda `signature` widget'i ayri biletle (bu is degil).
+- Kapi: py_compile OK, XML 6/6 OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (bump: inventory 2.11 -> 2.12, qc 3.219 -> 3.220). Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi cercevesiz popup + varyant butonu teyidi (TR/EN), sonra prod Upgrade (ayri onayli).

@@ -68,3 +68,22 @@ parti satirlarinda urun adinin yaninda Drawing ikonu; tiklayinca urunun
   gorunur cunku belgeler sablona (`product.template`) baglidir (staging olcumu:
   variant 4 -> 0, template 4 -> 1). Cizim varyantta Drawing ikonuyla acilir.
 - Bump: inventory 2.10 -> 2.11, qc 3.218 -> 3.219 (manufacturing degisikligi yok).
+
+## Revizyon v3 (2026-11-23): cercevesiz modal + varyant crash (FINAL)
+
+- Kullanici geri bildirimi: belge formu degil PDF'in kendisi acilsin (v2 yapildi);
+  sonra cerceve sikayeti (v3): sheet kaldirildi, iframe kenardan kenara
+  (75vh) — sadece ince baslik cubugu kalir. Tarayici PDF goruntuleyici
+  (yakinlastirma, metin ekleme vb.) korunur.
+- Degerlendirildi, KULLANILMADI: cekirdek `useFileViewer` istemci aksiyonu
+  (documents kanbanindaki cercevesiz goruntuleyiciyle birebir). Gerekce:
+  kullanici bizim gorunumu yeterli buldu ("bizimki daha iyi, metin ekleme
+  gibi ozellikleri varmis"); ozel JS + lifecycle riski gereksizdi. Gecmis
+  satirlardaki eski fileViewer ret karariyla tutarli.
+- Varyant crash duzeltmesi (v3'te): `product.product` formu sablon formunu
+  miras alir, metotlar `_inherits` ile gelmez -> `product_product.py`
+  delegasyonu (PDF + History). Ayni oturumda staging log kanitli.
+- Imza ekleme sorusu (ayri is, yapilmadi): iframe tarayici goruntuleyicisine
+  Odoo'dan arac eklenemez; imza gerekiyorsa NCR/is kaydina `signature`
+  widget'i ayri biletle.
+- Bump: inventory 2.11 -> 2.12, qc 3.219 -> 3.220.

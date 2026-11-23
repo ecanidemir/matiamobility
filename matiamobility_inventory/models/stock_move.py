@@ -82,8 +82,8 @@ class StockMove(models.Model):
         Same pick rule as the product form button
         (``<Internal Reference>.pdf``); the button is visible only when
         such a PDF exists, the error below serves direct RPC callers.
-        The popup renders the PDF itself inline (readonly preview),
-        not the ``product.document`` edit form.
+        The popup renders the PDF itself edge-to-edge (frameless
+        preview), not the ``product.document`` edit form.
 
         @return: ``ir.actions.act_window`` dict.
         """

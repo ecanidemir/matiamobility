@@ -83,8 +83,8 @@ def open_product_pdf_action(env, template, product_label):
     """Build the one-click PDF popup action for a template's PDF.
 
     Creates the readonly preview record and opens it in a modal, so
-    the PDF itself renders inline — not the ``product.document`` edit
-    form.
+    the PDF itself renders edge-to-edge — not the ``product.document``
+    edit form.
 
     @param env: Odoo environment.
     @param template: ``product.template`` record (single).

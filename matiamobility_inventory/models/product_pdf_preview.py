@@ -1,20 +1,21 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""One-click PDF preview popup for product drawings.
+"""One-click PDF popup for product drawings.
 
 The Drawing icon on transfer lines opens this transient record in a
-modal (``target=new``); its readonly form embeds the
-``<Internal Reference>.pdf`` in an iframe, so the PDF itself is what
-the user sees — not the ``product.document`` edit form. Same pattern
-as the NCR evidence kanban, which embeds
-``/web/content/ir.attachment/.../datas`` in an iframe.
+modal (``target=new``). The frameless form embeds the
+``<Internal Reference>.pdf`` in an iframe, so the PDF itself fills the
+popup — the same pattern as the NCR evidence kanban, which embeds
+``/web/content/ir.attachment/.../datas`` in an iframe. The browser PDF
+viewer inside keeps its own tools (zoom, text annotation, download),
+which the core file viewer does not offer.
 """
 
 from odoo import api, fields, models
 
 
 class ProductPdfPreview(models.TransientModel):
-    """Modal shell rendering one product PDF inline."""
+    """Modal shell rendering one product PDF edge-to-edge."""
 
     _name = "matiamobility.product.pdf.preview"
     _description = "Product PDF Preview"
@@ -41,11 +42,12 @@ class ProductPdfPreview(models.TransientModel):
 
     @api.depends("attachment_id")
     def _compute_viewer_html(self):
-        """Embed the attachment in an iframe for inline display.
+        """Embed the attachment in a frameless iframe.
 
         ``sanitize=False`` is required: the default sanitizer strips
         iframes. The URL serves the file inline (same pattern as the
-        evidence kanban), so the browser PDF viewer renders it.
+        evidence kanban), so the browser PDF viewer renders it with
+        its own toolbar (zoom, text add, download).
 
         @return: None (values are set on the records).
         """
@@ -57,7 +59,7 @@ class ProductPdfPreview(models.TransientModel):
                 )
                 preview.viewer_html = (
                     '<iframe src="%s" '
-                    'style="width:100%%;height:640px;border:0">'
+                    'style="width:100%%;height:75vh;border:0;display:block">'
                     "</iframe>" % url
                 )
             else:

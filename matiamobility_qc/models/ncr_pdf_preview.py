@@ -1,20 +1,20 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""One-click PDF preview popup for NCR product drawings.
+"""One-click PDF popup for NCR product drawings.
 
-Same behavior as the inventory preview wizard, kept as a separate
-model so ``matiamobility_qc`` stays independent of
+Same behavior as the inventory preview wizard, kept as a separate model
+so ``matiamobility_qc`` stays independent of
 ``matiamobility_inventory``: the Drawing icon on NCR batches, repair
 jobs and consumed parts opens this transient record in a modal and the
-readonly form embeds the ``<Internal Reference>.pdf`` in an iframe, so
-the PDF itself is what the user sees.
+frameless form embeds the ``<Internal Reference>.pdf`` in an iframe, so
+the PDF itself fills the popup.
 """
 
 from odoo import api, fields, models
 
 
 class NcrPdfPreview(models.TransientModel):
-    """Modal shell rendering one NCR product PDF inline."""
+    """Modal shell rendering one NCR product PDF edge-to-edge."""
 
     _name = "matiamobility.ncr.pdf.preview"
     _description = "NCR PDF Preview"
@@ -41,11 +41,11 @@ class NcrPdfPreview(models.TransientModel):
 
     @api.depends("attachment_id")
     def _compute_viewer_html(self):
-        """Embed the attachment in an iframe for inline display.
+        """Embed the attachment in a frameless iframe.
 
         ``sanitize=False`` is required: the default sanitizer strips
         iframes. The URL serves the file inline, so the browser PDF
-        viewer renders it.
+        viewer renders it with its own toolbar.
 
         @return: None (values are set on the records).
         """
@@ -57,7 +57,7 @@ class NcrPdfPreview(models.TransientModel):
                 )
                 preview.viewer_html = (
                     '<iframe src="%s" '
-                    'style="width:100%%;height:640px;border:0">'
+                    'style="width:100%%;height:75vh;border:0;display:block">'
                     "</iframe>" % url
                 )
             else:
