@@ -3801,18 +3801,31 @@ class TestDetectionStageAuto(TransactionCase):
             )
         self.assertEqual(
             wizard._detection_stage_for(
-                "picking", picking_type_code="incoming"
+                "picking", picking_sequence_code="IN"
             ),
             "incoming",
         )
-        for code in ("outgoing", "internal", None):
+        for code in ("OUT", "RES"):
             self.assertEqual(
                 wizard._detection_stage_for(
-                    "picking", picking_type_code=code
+                    "picking", picking_sequence_code=code
+                ),
+                "in_process",
+                "Transfer %r must map to in-process." % (code,),
+            )
+        self.assertEqual(
+            wizard._detection_stage_for(
+                "picking", picking_sequence_code="MO"
+            ),
+            "final",
+        )
+        for code in ("INT", None, "XXX"):
+            self.assertEqual(
+                wizard._detection_stage_for(
+                    "picking", picking_sequence_code=code
                 ),
                 "warehouse",
-                "Non-incoming transfer %r must fall back to warehouse."
-                % (code,),
+                "Transfer %r must fall back to warehouse." % (code,),
             )
         self.assertEqual(
             wizard._detection_stage_for("standalone"), "warehouse"

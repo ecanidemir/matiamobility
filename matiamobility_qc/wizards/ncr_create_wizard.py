@@ -668,20 +668,25 @@ class NcrCreateWizard(models.TransientModel):
 
     @api.model
     def _detection_stage_for(
-        self, source_type, picking_type_code=None, mo_state=None
+        self, source_type, picking_sequence_code=None, mo_state=None
     ):
         """Map the NCR source to its detection stage.
 
-        Incoming receipts are caught at incoming inspection, unfinished
-        orders expose component faults in-process, finished orders expose
-        finished-good faults at final inspection, and anything else
-        (manual entries, outgoing/internal transfers) falls back to the
-        warehouse. The result only pre-selects the draft field; the
-        reporter can still correct it before submitting.
+        The sequence code tells apart operation types that share a
+        picking code (RES and INT are both internal): incoming
+        receipts are caught at incoming inspection, deliveries and
+        subcontractor resupplies expose faults in-process, finished
+        manufacturing transfers expose finished-good faults at final
+        inspection, unfinished orders expose component faults
+        in-process, finished orders expose finished-good faults at
+        final inspection, and anything else (manual entries, plain
+        internal transfers) falls back to the warehouse. The result
+        only pre-selects the draft field; the reporter can still
+        correct it before submitting.
 
         :param source_type: wizard source (picking, production, standalone).
-        :param picking_type_code: stock picking type code (incoming,
-            outgoing, internal) or None.
+        :param picking_sequence_code: operation type prefix (IN, OUT,
+            INT, RES, MO) or None.
         :param mo_state: manufacturing order state or None.
         :return: detected_at_location selection key.
         """
@@ -690,8 +695,12 @@ class NcrCreateWizard(models.TransientModel):
                 return "final"
             return "in_process"
         if source_type == "picking":
-            if picking_type_code == "incoming":
+            if picking_sequence_code == "IN":
                 return "incoming"
+            if picking_sequence_code in ("OUT", "RES"):
+                return "in_process"
+            if picking_sequence_code == "MO":
+                return "final"
             return "warehouse"
         return "warehouse"
 
@@ -821,7 +830,7 @@ class NcrCreateWizard(models.TransientModel):
                         "production_id": self.production_id.id or False,
                         "detected_at_location": self._detection_stage_for(
                             self.source_type,
-                            self.picking_id.picking_type_id.code
+                            self.picking_id.picking_type_id.sequence_code
                             if self.picking_id
                             else None,
                             self.production_id.state

@@ -32,3 +32,14 @@
   (wizards/ schema degil -> bump YOK, saf-Python icin servis restart yeter).
 - Kabul: 4 koldan acilan NCR'da Detection Stage otomatik dolar; draft'ta
   raportor duzeltebilir; CI yesil.
+- Revizyon (2026-11-23, kullanici): OUT + RES -> In-Process, INT ->
+  Warehouse. Canli olcum (9 aktif tip): RES ("Resupply Subcontractor")
+  ile INT ("Internal Transfers") ayni `code`'u (`internal`) paylasir ->
+  ayrim `sequence_code` ile (IN/OUT/INT/RES/MO; repo emsali
+  `putaway_check_wizard.py:427`). Tam matris: IN -> incoming; OUT/RES ->
+  in_process; MO transferi -> final (uretimden cikmis mamul stoklaniyor;
+  bitmis-MO mamuluyle ayni mal - benim hukum, itiraz acik); bitmemis MO
+  -> in_process; bitmis MO -> final; manuel -> warehouse; split -> parent
+  mirasi; tamir-takip -> warehouse. Tum acilis yollari kapatildi: transfer
+  butonu (5 tip) + MO butonu + QC check butonu (hepsi ayni wizard) +
+  menuden manuel + split + tamir-takip + (tarihsel) migration.
