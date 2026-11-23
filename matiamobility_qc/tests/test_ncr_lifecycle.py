@@ -3904,3 +3904,127 @@ class TestDetectionStageAuto(TransactionCase):
         ncr = self.env["matiamobility.ncr"].browse(action["res_id"])
         self.assertEqual(ncr.source_type, "picking")
         self.assertEqual(ncr.detected_at_location, "incoming")
+
+@tagged("standard", "at_install")
+class TestQcCheckDirectForm(TransactionCase):
+    """Transfer QC button opens a prefilled form for a single unit.
+
+    One planned product on the receipt opens its check form directly
+    (creating the draft on the spot, plan snapshot frozen); a repeat
+    click reopens the same draft; several planned products open the
+    filtered list instead.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Direct Form Warehouse", "code": "DFRM"}
+            )
+        cls.incoming_type = cls.env["stock.picking.type"].search(
+            [
+                ("warehouse_id", "=", cls.warehouse.id),
+                ("code", "=", "incoming"),
+            ],
+            limit=1,
+        )
+        cls.assertTrue(
+            cls.incoming_type, "Incoming operation type must exist."
+        )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Direct Form Part", "is_storable": True}
+        )
+        cls.env["matiamobility.qc.plan"].create(
+            {
+                "name": "Direct Form Plan",
+                "product_tmpl_id": cls.product.product_tmpl_id.id,
+                "line_ids": [(0, 0, {"name": "Visual check"})],
+            }
+        )
+        cls.product2 = cls.env["product.product"].create(
+            {"name": "Direct Form Part 2", "is_storable": True}
+        )
+        cls.env["matiamobility.qc.plan"].create(
+            {
+                "name": "Direct Form Plan 2",
+                "product_tmpl_id": cls.product2.product_tmpl_id.id,
+                "line_ids": [(0, 0, {"name": "Visual check"})],
+            }
+        )
+
+    def _receipt(self, products_qty):
+        dest = self.warehouse.lot_stock_id
+        return self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.incoming_type.id,
+                "location_id": (
+                    self.incoming_type.default_location_src_id.id
+                ),
+                "location_dest_id": dest.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": product.id,
+                            "product_uom_qty": qty,
+                            "product_uom": product.uom_id.id,
+                            "location_id": (
+                                self.incoming_type
+                                .default_location_src_id.id
+                            ),
+                            "location_dest_id": dest.id,
+                        },
+                    )
+                    for product, qty in products_qty
+                ],
+            }
+        )
+
+    def test_single_unit_creates_and_opens_form(self):
+        """One planned line opens its check form with snapshot frozen."""
+        picking = self._receipt([(self.product, 5.0)])
+        action = picking.action_open_qc_checks()
+        self.assertEqual(action["res_model"], "matiamobility.qc.check")
+        self.assertEqual(action["view_mode"], "form")
+        check = self.env["matiamobility.qc.check"].browse(
+            action["res_id"]
+        )
+        self.assertTrue(check.exists())
+        self.assertEqual(check.picking_id, picking)
+        self.assertEqual(check.product_id, self.product)
+        self.assertEqual(check.product_uom_qty, 5.0)
+        self.assertEqual(check.state, "draft")
+        self.assertTrue(
+            check.line_ids,
+            "The active plan revision must freeze its criteria.",
+        )
+
+    def test_second_click_reopens_same_draft(self):
+        """No duplicate checks pile up behind the button."""
+        picking = self._receipt([(self.product, 5.0)])
+        first = picking.action_open_qc_checks()["res_id"]
+        second = picking.action_open_qc_checks()["res_id"]
+        self.assertEqual(first, second)
+        self.assertEqual(
+            self.env["matiamobility.qc.check"].search_count(
+                [("picking_id", "=", picking.id)]
+            ),
+            1,
+        )
+
+    def test_multi_unit_opens_list(self):
+        """Several planned products keep the filtered list."""
+        picking = self._receipt(
+            [(self.product, 5.0), (self.product2, 2.0)]
+        )
+        action = picking.action_open_qc_checks()
+        self.assertEqual(action["view_mode"], "list,form")
+        self.assertNotIn("res_id", action)
+        self.assertEqual(
+            action["domain"], [("picking_id", "=", picking.id)]
+        )

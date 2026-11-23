@@ -42,14 +42,54 @@ class StockPicking(models.Model):
         }
 
     def action_open_qc_checks(self):
-        """Open the inspection checks of this transfer (create from list).
+        """Open the inspection checks of this transfer.
 
-        The button is hidden when no line has an active plan; the check
-        guards stay the enforcing fallback for direct RPC creates.
+        A single planned unit (product/lot with an active plan) opens
+        its check form directly, creating the draft on the spot when
+        missing (same find-or-create pattern as the MO button): the
+        plan snapshot freezes at creation, so the inspector lands on
+        a form that already shows the instruction and criteria. A
+        repeat click reopens the same draft instead of duplicating it.
+        Several units open the filtered list, where New carries the
+        picking defaults. The button stays hidden without a planned
+        line; the check guards stay the enforcing fallback for
+        direct RPC creates.
 
-        :return: checks list action with creation defaults.
+        :return: check form action (single unit) or checks list
+            action with creation defaults (several units).
         """
         self.ensure_one()
+        units = self._planned_qc_units()
+        if len(units) == 1:
+            unit = units[0]
+            check_model = self.env["matiamobility.qc.check"]
+            check = check_model.search(
+                [
+                    ("picking_id", "=", self.id),
+                    ("product_id", "=", unit["product_id"]),
+                    ("lot_id", "=", unit["lot_id"] or False),
+                ],
+                limit=1,
+            )
+            if not check:
+                check = check_model.create(
+                    {
+                        "source_type": "picking",
+                        "picking_id": self.id,
+                        "product_id": unit["product_id"],
+                        "lot_id": unit["lot_id"] or False,
+                        "product_uom_qty": unit["quantity"],
+                        "uom_id": unit["uom_id"],
+                        "company_id": self.company_id.id,
+                    }
+                )
+            return {
+                "type": "ir.actions.act_window",
+                "name": _("QC Check"),
+                "res_model": "matiamobility.qc.check",
+                "res_id": check.id,
+                "view_mode": "form",
+            }
         return {
             "type": "ir.actions.act_window",
             "name": _("QC Checks"),
@@ -61,6 +101,72 @@ class StockPicking(models.Model):
                 "default_picking_id": self.id,
             },
         }
+
+    def _planned_qc_units(self):
+        """List the planned inspection units of this transfer.
+
+        One unit is one product/lot pair whose template owns an active
+        inspection plan (the same planned definition the QC button and
+        the validation gate use). Moves with processed lines split by
+        lot; moves without processed lines fall back to one lot-free
+        row with the demand. Quantities prefer the done amount,
+        falling back to the demand, so a partial receipt prefills what
+        arrived.
+
+        :return: list of dicts with product_id, lot_id (or False),
+            quantity, and uom_id, ordered by product then lot.
+        """
+        self.ensure_one()
+        templates = {
+            move.product_id.product_tmpl_id.id
+            for move in self.move_ids.filtered("product_id")
+        }
+        planned_templates = set(
+            self.env["matiamobility.qc.plan"]
+            .sudo()
+            .search(
+                [
+                    ("product_tmpl_id", "in", sorted(templates)),
+                    ("active", "=", True),
+                ]
+            )
+            .mapped("product_tmpl_id.id")
+        )
+        grouped = {}
+        for move in self.move_ids.filtered("product_id"):
+            product = move.product_id
+            if product.product_tmpl_id.id not in planned_templates:
+                continue
+            done_lines = move.move_line_ids.filtered("quantity")
+            if done_lines:
+                for line in done_lines:
+                    lot = line.lot_id.id if line.lot_id else False
+                    key = (product.id, lot)
+                    if key not in grouped:
+                        grouped[key] = {
+                            "product_id": product.id,
+                            "lot_id": lot,
+                            "quantity": 0.0,
+                            "uom_id": line.product_uom_id.id,
+                        }
+                    grouped[key]["quantity"] += line.quantity
+            else:
+                qty = move.quantity or move.product_uom_qty
+                if not qty:
+                    continue
+                key = (product.id, False)
+                if key not in grouped:
+                    grouped[key] = {
+                        "product_id": product.id,
+                        "lot_id": False,
+                        "quantity": 0.0,
+                        "uom_id": move.product_uom.id,
+                    }
+                grouped[key]["quantity"] += qty
+        return [
+            grouped[key]
+            for key in sorted(grouped, key=lambda k: (k[0], k[1] or 0))
+        ]
 
     @api.depends("move_ids.product_id", "move_line_ids.product_id")
     def _compute_x_has_qc_plan(self):
