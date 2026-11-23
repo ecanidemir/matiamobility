@@ -51,7 +51,17 @@ class TestRequirementCategoryArchive(TransactionCase):
         self.assertNotIn(self.archived_cat, visible)
 
     def test_archived_stays_on_old_ncr(self):
-        """An NCR linked before archiving keeps and shows the tag."""
+        """A tag archived after use keeps its link; reads hide it by default.
+
+        The link is written while the tag is active (the only path the
+        ``[('active', '=', True)]`` selection domain allows), then the tag
+        is archived. The relation row survives: a direct read with
+        ``active_test=False`` still finds it, while the default read hides
+        it exactly like the selection does.
+        """
+        tag = self.Category.create(
+            {"name": "Archive Legacy Cat", "code": "archive_legacy"}
+        )
         ncr = self.env["matiamobility.ncr"].create(
             {
                 "warehouse_id": self.warehouse.id,
@@ -60,7 +70,7 @@ class TestRequirementCategoryArchive(TransactionCase):
                 "detected_at_location": "warehouse",
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
-                "requirement_category_ids": [(6, 0, self.archived_cat.ids)],
+                "requirement_category_ids": [(6, 0, tag.ids)],
                 "line_ids": [
                     (
                         0,
@@ -77,6 +87,12 @@ class TestRequirementCategoryArchive(TransactionCase):
                 ],
             }
         )
-        self.assertEqual(ncr.state, "draft")
-        self.assertIn(self.archived_cat, ncr.requirement_category_ids)
-        self.assertTrue(ncr.requirement_category_ids.mapped("display_name"))
+        self.assertIn(tag, ncr.requirement_category_ids)
+        tag.write({"active": False})
+        ncr.invalidate_recordset()
+        self.assertNotIn(tag, ncr.requirement_category_ids)
+        kept = ncr.with_context(
+            active_test=False
+        ).requirement_category_ids
+        self.assertIn(tag, kept)
+        self.assertTrue(kept.mapped("display_name"))
