@@ -3739,8 +3739,8 @@ msgstr "İncelemeye gönderilsin mi? Gönderimden sonra 1. Bildir kilitlenir ve 
 #. module: matiamobility_qc
 #. odoo-javascript
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
-msgid "Record this decision? This creates the ready execution documents and locks 2. Segregate and 2. Decide."
-msgstr "Bu karar yazılsın mı? Hazır icra belgeleri oluşur, 2. Ayır ve 2. Karar Ver kilitlenir."
+msgid "Record this decision? This creates the ready execution documents and locks 2. Decide."
+msgstr "Bu karar yazılsın mı? Hazır icra belgeleri oluşur, 2. Karar Ver kilitlenir."
 
 #. module: matiamobility_qc
 #. odoo-javascript

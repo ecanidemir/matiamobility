@@ -117,12 +117,16 @@
                         <!-- Phase-gated tabs: only the current phase is shown.
                              1. Report is the record itself and stays visible
                              in every state (a draft shows only this page).
-                             2. Segregate appears after Submit; 2. Decide
-                             appears after Submit; 3. Impact & Notifications
-                             appears after Submit; 4. Repair appears for
-                             rework decisions; 5. Close appears after the
-                             decision is recorded. Past
-                             phases stay readable as history (field-level
+                             2. Decide appears after Submit; 3. Impact &amp;
+                             Notifications appears after Submit; 4. Repair
+                             appears for rework decisions; 5. Close appears
+                             after the decision is recorded. (The 2. Segregate
+                             page is hidden with invisible="True" below: every
+                             NCR is stock-tracked and auto-segregated on
+                             Submit, so the containment tags are never needed
+                             in practice. The page record stays for a reversible
+                             hide; re-show it if stock-free NCRs ever return.)
+                             Past phases stay readable as history (field-level
                              readonly); future phases are hidden, never shown
                              with a lock message. The statusbar above keeps
                              the phase order visible. Server guards in ncr.py
@@ -218,7 +222,14 @@
                                 </kanban>
                             </field>
                         </page>
-                        <page string="2. Segregate" invisible="state == 'draft'">
+                        <!-- 2. Segregate is HIDDEN (invisible="True", user
+                             decision): every NCR is stock-tracked and Submit
+                             auto-segregates, so the containment tags are never
+                             needed in practice and the decide/close gates pass
+                             on the segregation. Model fields, _segregate_stock,
+                             and all gates are untouched. Re-show (restore the
+                             draft-only invisible) if stock-free NCRs return. -->
+                        <page string="2. Segregate" invisible="True">
                             <p class="text-muted">Record how the suspect quantity is isolated. Delivery and notification details live under 3. Impact &amp; Notifications. After the decision, this phase locks.</p>
                             <!-- NOTE: readonly MUST stay on each <field/> below. The Odoo 19
                                  web client drops readonly/invisible/required on container
