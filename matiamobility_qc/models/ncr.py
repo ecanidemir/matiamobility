@@ -4302,7 +4302,9 @@ class Ncr(models.Model):
         own lines. The live decision fields are already written when
         this runs, so it only mirrors them with the round at decision
         time (a repair re-decision already incremented the round; a
-        split line carries the parent round).
+        split line carries the parent round). Access rights deny
+        history creation to everyone, so this writes with elevated
+        rights; the model guard still rejects forged contexts.
 
         :return: created history record (empty when no decision set).
         """
@@ -4314,9 +4316,9 @@ class Ncr(models.Model):
             order="sequence desc, id desc",
             limit=1,
         )
-        return self.env[
-            "matiamobility.ncr.decision.history"
-        ].with_context(ncr_decision_history=True).create(
+        return self.env["matiamobility.ncr.decision.history"].sudo().with_context(
+            ncr_decision_history=True
+        ).create(
             {
                 "ncr_id": self.id,
                 "sequence": (last.sequence or 0) + 1,
@@ -4337,7 +4339,8 @@ class Ncr(models.Model):
         live fields mirror the latest decision, so they are the
         backfill source; 26-00089 included). Idempotent: reruns find
         the line and change nothing. The migration calls this; tests
-        call it directly.
+        call it directly. Access rights deny history creation to
+        everyone, so the lines are written with elevated rights.
 
         :return: number of lines created.
         """
@@ -4354,7 +4357,9 @@ class Ncr(models.Model):
                 [("ncr_id", "=", ncr.id)], limit=1
             ):
                 continue
-            history_model.with_context(ncr_decision_history=True).create(
+            history_model.sudo().with_context(
+                ncr_decision_history=True
+            ).create(
                 {
                     "ncr_id": ncr.id,
                     "sequence": 1,

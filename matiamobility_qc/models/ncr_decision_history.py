@@ -96,13 +96,21 @@ class NcrDecisionHistory(models.Model):
         "Exchange).",
     )
 
+    _sequence_unique = models.Constraint(
+        "UNIQUE(ncr_id, sequence)",
+        _("Decision history sequence must be unique per NCR."),
+    )
+
     @api.model_create_multi
     def create(self, vals_list):
         """Create history lines only through the decision flow.
 
-        The NCR decision paths set the ``ncr_decision_history`` context;
-        the trusted migration backfill is exempt as well. Anything else
-        (form, RPC, import) is rejected so history stays append-only.
+        Access rights deny creation to everyone (the NCR decision
+        paths write with elevated rights instead), and the guard below
+        rejects anything outside the decision context all the same, so
+        a forged context with hand values cannot smuggle lines in. The
+        trusted migration backfill is exempt as well. A repeated
+        (NCR, sequence) pair is rejected by the unique constraint.
 
         :param vals_list: list of value dicts.
         :raises UserError: when created outside the decision flow.

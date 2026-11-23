@@ -22,7 +22,7 @@ access_ncr_rework_manager,Repair Job (manager),model_matiamobility_ncr_rework,ma
 access_ncr_rework_line_user,Consumed Part (reporter),model_matiamobility_ncr_rework_line,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_rework_line_manager,Consumed Part (manager),model_matiamobility_ncr_rework_line,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_ncr_decision_history_user,Decision History (reporter),model_matiamobility_ncr_decision_history,matiamobility_qc.group_ncr_user,1,0,0,0
-access_ncr_decision_history_manager,Decision History (manager),model_matiamobility_ncr_decision_history,matiamobility_qc.group_ncr_manager,1,0,1,0
+access_ncr_decision_history_manager,Decision History (manager),model_matiamobility_ncr_decision_history,matiamobility_qc.group_ncr_manager,1,0,0,0
 access_mrp_bom_ncr_user,BOM (NCR read),mrp.model_mrp_bom,matiamobility_qc.group_ncr_user,1,0,0,0
 access_mrp_bom_line_ncr_user,BOM Line (NCR read),mrp.model_mrp_bom_line,matiamobility_qc.group_ncr_user,1,0,0,0
 access_ncr_consume_wizard_user,NCR Consume Wizard (reporter),model_matiamobility_ncr_rework_consume_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
@@ -56,7 +56,7 @@ access_ncr_audit_wizard_sysadmin,NCR Audit (system administrator),model_matiamob
 access_ncr_audit_line_sysadmin,NCR Audit Line (system administrator),model_matiamobility_ncr_audit_line,base.group_system,1,1,1,0
 access_ncr_rework_sysadmin,Repair Job (system administrator),model_matiamobility_ncr_rework,base.group_system,1,1,1,1
 access_ncr_rework_line_sysadmin,Consumed Part (system administrator),model_matiamobility_ncr_rework_line,base.group_system,1,1,1,1
-access_ncr_decision_history_sysadmin,Decision History (system administrator),model_matiamobility_ncr_decision_history,base.group_system,1,0,1,0
+access_ncr_decision_history_sysadmin,Decision History (system administrator),model_matiamobility_ncr_decision_history,base.group_system,1,0,0,0
 access_ncr_consume_wizard_sysadmin,NCR Consume Wizard (system administrator),model_matiamobility_ncr_rework_consume_wizard,base.group_system,1,1,1,0
 access_ncr_verify_wizard_sysadmin,NCR Verify Wizard (system administrator),model_matiamobility_ncr_verify_wizard,base.group_system,1,1,1,0
 access_ncr_concession_wizard_sysadmin,NCR Concession Wizard (system administrator),model_matiamobility_ncr_concession_wizard,base.group_system,1,1,1,0

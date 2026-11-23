@@ -11,8 +11,9 @@ line through the backfill.
 """
 
 from odoo import fields
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
+from psycopg2 import IntegrityError
 
 
 @tagged("standard", "at_install")
@@ -206,6 +207,37 @@ class TestNcrDecisionHistory(TransactionCase):
                     "decision_note": "Forged.",
                 }
             )
+
+    def test_duplicate_sequence_rejected(self):
+        """A forged double (NCR, sequence) pair fails on the constraint.
+
+        Even with the decision context and elevated rights, the unique
+        pair stops a repeated sequence on the same NCR (race or forged
+        double write).
+        """
+        ncr = self._submitted_ncr()
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Beyond repair.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(len(ncr.decision_history_ids), 1)
+        with self.assertRaises((ValidationError, IntegrityError)):
+            with self.cr.savepoint():
+                self.History.sudo().with_context(
+                    ncr_decision_history=True
+                ).create(
+                    {
+                        "ncr_id": ncr.id,
+                        "sequence": 1,
+                        "decision": "scrap",
+                        "decision_note": "Forged double.",
+                    }
+                )
+        self.assertEqual(len(ncr.decision_history_ids), 1)
 
     def test_backfill_copies_current_decision(self):
         """Decided NCRs without lines donate their live decision once."""

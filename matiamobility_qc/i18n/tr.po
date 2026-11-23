@@ -6286,3 +6286,10 @@ msgstr "Karar geçmişi bir karar kaydedildiğinde otomatik yazılır; elle olu�
 msgid "Decision history entries are read-only; they change only when a new decision is recorded."
 msgstr "Karar geçmişi kayıtları salt okunurdur; yalnızca yeni karar kaydedildiğinde değişir."
 
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_decision_history.py:0
+#: model:ir.model.constraint,message:matiamobility_qc.constraint_matiamobility_ncr_decision_history_sequence_unique
+msgid "Decision history sequence must be unique per NCR."
+msgstr "Karar geçmişi sırası her NCR'de benzersiz olmalı."
+
