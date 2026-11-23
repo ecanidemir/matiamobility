@@ -191,7 +191,6 @@ class TestNcrFormRework(TransactionCase):
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
                 "defect_description": "Crack on the edge.",
-                "spec_not_met": "DWG-1 Â§2",
                 "requirement_category_ids": [(6, 0, self.category.ids)],
                 "severity": "critical",
                 "corrective_proposal_preset": "scrap",
@@ -233,10 +232,7 @@ class TestNcrFormRework(TransactionCase):
     def test_renamed_labels(self):
         """User-facing strings carry the new terminology."""
         model_fields = self.env["matiamobility.ncr"]._fields
-        self.assertEqual(
-            model_fields["spec_not_met"].string,
-            "Material Specification Reference",
-        )
+        self.assertNotIn("spec_not_met", model_fields)
         self.assertEqual(
             model_fields["requirement_category_ids"].string,
             "Nonconformity Categories",
@@ -535,7 +531,6 @@ class TestNcrNotifyInactive(TransactionCase):
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
                 "defect_description": "Crack on the edge.",
-                "spec_not_met": "DWG-1 Â§2",
                 "requirement_category_ids": [(6, 0, self.category.ids)],
                 "severity": "critical",
                 "corrective_proposal_preset": "scrap",
@@ -652,7 +647,6 @@ class TestNcrManagerOnlyGates(TransactionCase):
             "reporter_id": self.env.user.id,
             "report_date": fields.Date.today(),
             "defect_description": "Crack on the edge.",
-            "spec_not_met": "DWG-1 Â§2",
             "requirement_category_ids": [(6, 0, self.category.ids)],
             "severity": "critical",
             "corrective_proposal_preset": "scrap",
@@ -1020,7 +1014,6 @@ class TestNcrNotifyEmail(TransactionCase):
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
                 "defect_description": "Crack on the edge.",
-                "spec_not_met": "DWG-1 Â§2",
                 "requirement_category_ids": [(6, 0, self.category.ids)],
                 "severity": "critical",
                 "corrective_proposal_preset": "scrap",
@@ -1255,7 +1248,6 @@ class TestVendorReturnReceipt(TransactionCase):
             "reporter_id": self.env.user.id,
             "report_date": fields.Date.today(),
             "defect_description": "Crack on the edge.",
-            "spec_not_met": "DWG-1",
             "requirement_category_ids": [(6, 0, self.category.ids)],
             "severity": "critical",
             "corrective_proposal_preset": "scrap",
@@ -1724,7 +1716,7 @@ class TestVendorReturnReceipt(TransactionCase):
         self.assertEqual(ncr.severity, "critical")
         # Only that trio opened; the rest of the description stays locked.
         with self.assertRaisesRegex(UserError, "locked after submitting"):
-            ncr.write({"spec_not_met": "DWG-2"})
+            ncr.write({"defect_description": "Another crack."})
 
     def test_manager_can_link_source_transfer_after_decision(self):
         """A source transfer forgotten at opening can be linked later."""
@@ -2134,7 +2126,6 @@ class TestReceiptReturnBadgeRefresh(TransactionCase):
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
                 "defect_description": "Crack on the edge.",
-                "spec_not_met": "DWG-1 section 2",
                 "requirement_category_ids": [(6, 0, self.category.ids)],
                 "severity": "critical",
                 "corrective_proposal_preset": "scrap",
@@ -2257,7 +2248,6 @@ class TestReceiptReturnBadgeRefresh(TransactionCase):
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
                 "defect_description": "Crack on the edge.",
-                "spec_not_met": "DWG-1 section 2",
                 "requirement_category_ids": [(6, 0, self.category.ids)],
                 "severity": "critical",
                 "corrective_proposal_preset": "scrap",
@@ -2412,7 +2402,6 @@ class TestQcDeep08R2(TransactionCase):
             "reporter_id": self.env.user.id,
             "report_date": fields.Date.today(),
             "defect_description": "Crack on the edge.",
-            "spec_not_met": "DWG-1 section 2",
             "requirement_category_ids": [(6, 0, self.category.ids)],
             "severity": "critical",
             "corrective_proposal_preset": "scrap",
@@ -2613,7 +2602,6 @@ class TestQcDeep08R2(TransactionCase):
                     "reporter_id": self.env.user.id,
                     "report_date": fields.Date.today(),
                     "defect_description": "Crack.",
-                    "spec_not_met": "DWG-1",
                     "requirement_category_ids": [(6, 0, self.category.ids)],
                     "severity": "critical",
                     "corrective_proposal_preset": "scrap",
@@ -2830,7 +2818,6 @@ class TestQcDeep09Harden(TransactionCase):
             "reporter_id": self.env.user.id,
             "report_date": fields.Date.today(),
             "defect_description": "Crack on the edge.",
-            "spec_not_met": "DWG-1 section 2",
             "requirement_category_ids": [(6, 0, self.category.ids)],
             "severity": "critical",
             "corrective_proposal_preset": "scrap",
@@ -3398,7 +3385,6 @@ class TestQcDeep10CloseVerdict(TransactionCase):
             "reporter_id": self.env.user.id,
             "report_date": fields.Date.today(),
             "defect_description": "Crack on the edge.",
-            "spec_not_met": "DWG-1 section 2",
             "requirement_category_ids": [(6, 0, self.category.ids)],
             "severity": "critical",
             "corrective_proposal_preset": "scrap",
@@ -4145,3 +4131,143 @@ class TestQcValidateHidden(TransactionCase):
             .x_qc_validate_blocked
         )
         self.assertFalse(value)
+
+
+@tagged("standard", "at_install")
+class TestNcrPlanReference(TransactionCase):
+    """The auto-assigned plan reference replaces the free-text spec.
+
+    The form shows only the active plan name + revision, read-only;
+    products without a plan stay empty. The revision freezes at
+    submit: a later revision never rewrites the NCR. The old
+    ``spec_not_met`` column is left orphaned in the database (no data
+    migration moves it).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(manager_group.id)]})
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Plan Ref Warehouse", "code": "PLNREF"}
+            )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Plan Ref Part", "is_storable": True}
+        )
+        cls.plain_product = cls.env["product.product"].create(
+            {"name": "Plan Ref Plain Part", "is_storable": True}
+        )
+        stock = cls.warehouse.lot_stock_id
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, stock, 5.0
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.plain_product, stock, 5.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Plan Ref Category", "code": "plan_ref"})
+
+    def _ncr_values(self, product=None, **overrides):
+        product = product or self.product
+        values = {
+            "warehouse_id": self.warehouse.id,
+            "source_location_id": self.warehouse.lot_stock_id.id,
+            "source_type": "standalone",
+            "detected_at_location": "warehouse",
+            "reporter_id": self.env.user.id,
+            "report_date": fields.Date.today(),
+            "defect_description": "Crack on the edge.",
+            "requirement_category_ids": [(6, 0, self.category.ids)],
+            "severity": "critical",
+            "corrective_proposal_preset": "scrap",
+            "supplier_related": "no",
+            "line_ids": [
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": product.uom_id.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            ],
+        }
+        values.update(overrides)
+        return values
+
+    def _make_plan(self, product, version, name):
+        return self.env["matiamobility.qc.plan"].create(
+            {
+                "name": name,
+                "product_tmpl_id": product.product_tmpl_id.id,
+                "version": version,
+                "active": True,
+                "line_ids": [(0, 0, {"name": "Visual check"})],
+            }
+        )
+
+    def test_planless_product_stays_empty(self):
+        """No active plan means an empty reference, and submit passes."""
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values(product=self.plain_product)
+        )
+        self.assertFalse(ncr.plan_id)
+        self.assertEqual(ncr.plan_version, 0)
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+
+    def test_single_active_plan_auto_assigned(self):
+        """One active plan pins itself with its revision on create."""
+        plan = self._make_plan(self.product, 1, "Plan Ref Rev 1")
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values()
+        )
+        self.assertEqual(ncr.plan_id, plan)
+        self.assertEqual(ncr.plan_version, 1)
+
+    def test_hand_picked_plan_dropped_on_create(self):
+        """A hand-picked plan in the call never opens the NCR."""
+        foreign_plan = self._make_plan(self.product, 1, "Plan Ref Rev 1")
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values(
+                product=self.plain_product,
+                plan_id=foreign_plan.id,
+                plan_version=1,
+            )
+        )
+        self.assertFalse(ncr.plan_id)
+        self.assertEqual(ncr.plan_version, 0)
+
+    def test_revision_frozen_after_submit(self):
+        """A later revision never rewrites the submitted NCR."""
+        first = self._make_plan(self.product, 1, "Plan Ref Rev 1")
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values()
+        )
+        self.assertEqual(ncr.plan_id, first)
+        ncr.action_submit()
+        first.write({"active": False})
+        second = self._make_plan(self.product, 2, "Plan Ref Rev 2")
+        ncr.invalidate_recordset()
+        self.assertEqual(ncr.plan_id, first)
+        self.assertEqual(ncr.plan_version, 1)
+        self.assertNotEqual(ncr.plan_id, second)
+
+    def test_plan_write_rejected_without_sync_context(self):
+        """Direct plan writes stay rejected outside the sync context."""
+        plan = self._make_plan(self.product, 1, "Plan Ref Rev 1")
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values()
+        )
+        with self.assertRaises(UserError):
+            ncr.write({"plan_id": plan.id, "plan_version": 1})

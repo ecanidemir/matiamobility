@@ -763,11 +763,6 @@ msgid "Draft"
 msgstr "Taslak"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__spec_not_met
-msgid "Drawing, paragraph, or specification that was not met."
-msgstr "Karşılanmayan çizim, madde veya şartname."
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__name
 msgid "E.g. burr check, label content, drawing dimension."
 msgstr "Örn. çapak kontrolü, etiket bilgisi, resim ölçüsü."
@@ -2067,14 +2062,6 @@ msgstr "Raporlayanın önerdiği işlem (bağlayıcı değil). Yukarıdan türü
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__lot_id
 msgid "Required for lot/serial tracked products."
 msgstr "Lot/seri takipli ürünlerde zorunlu."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/ncr.py:0
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__spec_not_met
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
-msgid "Material Specification Reference"
-msgstr "Malzeme Şartname Referansı"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -4726,8 +4713,8 @@ msgstr "Şart Kategorileri"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__requirement_category_ids
-msgid "What kind of nonconformity this is (one or more). Stays with the material specification reference above."
-msgstr "Bu uygunsuzluğun türü (bir veya daha fazla). Yukarıdaki malzeme şartname referansıyla birlikte durur."
+msgid "What kind of nonconformity this is (one or more). The frozen inspection plan reference below names the active plan revision, if the product has one."
+msgstr "Bu uygunsuzluğun türü (bir veya daha fazla). Aşağıdaki dondurulmuş kontrol planı referansı, ürünün varsa aktif plan revizyonunu gösterir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_requirement_category__name

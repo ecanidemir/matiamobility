@@ -101,8 +101,6 @@
                                 </tbody>
                             </table>
                         </t>
-                        <h3>Material Specification Reference</h3>
-                        <div><span t-if="doc.spec_not_met" t-field="doc.spec_not_met"/><span t-if="not doc.spec_not_met">N/A</span></div>
                         <h3>Nonconformity Description</h3>
                         <div style="white-space: pre-line"><span t-if="doc.defect_description" t-field="doc.defect_description"/><span t-if="not doc.defect_description">N/A</span></div>
                         <t t-if="doc.corrective_proposal_preset or doc.corrective_proposal">

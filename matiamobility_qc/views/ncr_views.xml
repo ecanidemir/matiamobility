@@ -179,10 +179,6 @@
                                  column in ncr_gate.scss to these groups. -->
                             <div class="matia-ncr-wide">
                             <group>
-                                <label for="spec_not_met" class="matia-ncr-required"/>
-                                <field name="spec_not_met" nolabel="1" placeholder="Drawing §... / paragraph ... : unmet requirement ..." readonly="state != 'draft'"/>
-                            </group>
-                            <group>
                                 <label for="requirement_category_ids" class="matia-ncr-required"/>
                                 <field name="requirement_category_ids" nolabel="1" widget="many2many_tags" domain="[('active', '=', True)]" options="{'no_create': True}" readonly="state != 'draft'"/>
                                 <label for="plan_id" invisible="not available_plan_ids and not plan_id" class="matia-ncr-required"/>

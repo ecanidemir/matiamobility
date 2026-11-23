@@ -507,7 +507,6 @@ class NcrSplitWizard(models.TransientModel):
                     "reporter_id": parent.reporter_id.id,
                     "report_date": parent.report_date,
                     "detected_at_location": parent.detected_at_location,
-                    "spec_not_met": parent.spec_not_met,
                     "defect_description": parent.defect_description,
                     "corrective_proposal": parent.corrective_proposal,
                     "corrective_proposal_preset": parent.corrective_proposal_preset

@@ -191,9 +191,6 @@ function missingForSubmit(data) {
     if (isTextBlank(data.defect_description)) {
         missing.push("defect_description");
     }
-    if (isBlank(data.spec_not_met)) {
-        missing.push("spec_not_met");
-    }
     if (countX2many(data.requirement_category_ids) === 0) {
         missing.push("requirement_category_ids");
     }

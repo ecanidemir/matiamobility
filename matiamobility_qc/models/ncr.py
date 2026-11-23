@@ -202,10 +202,6 @@ class Ncr(models.Model):
         default="warehouse",
         help="Process stage where the nonconformity was found.",
     )
-    spec_not_met = fields.Char(
-        string="Material Specification Reference",
-        help="Drawing, paragraph, or specification that was not met.",
-    )
     requirement_category_ids = fields.Many2many(
         string="Nonconformity Categories",
         comodel_name="matiamobility.ncr.requirement.category",
@@ -213,8 +209,9 @@ class Ncr(models.Model):
         column1="ncr_id",
         column2="category_id",
         domain="[('active', '=', True)]",
-        help="What kind of nonconformity this is (one or more). Stays "
-        "with the material specification reference above.",
+        help="What kind of nonconformity this is (one or more). The "
+        "frozen inspection plan reference below names the active plan "
+        "revision, if the product has one.",
     )
     plan_id = fields.Many2one(
         string="Inspection Plan",
@@ -2222,7 +2219,6 @@ class Ncr(models.Model):
     # token (superuser or system admin plus ``ncr_migration``) bypasses them.
     _PHASE1_FIELDS = frozenset(
         {
-            "spec_not_met",
             "requirement_category_ids",
             "plan_id",
             "plan_version",
@@ -3342,12 +3338,6 @@ class Ncr(models.Model):
                       target=self._state_label(target),
                       label=_("Nonconformity Description"))
                 )
-            if not val("spec_not_met"):
-                raise UserError(
-                    _("Before %(target)s, fill in: %(label)s.",
-                      target=self._state_label(target),
-                      label=_("Material Specification Reference"))
-                )
             if not self._has_m2m_value(
                 "requirement_category_ids", vals
             ):
@@ -3655,7 +3645,6 @@ class Ncr(models.Model):
         missing = []
         for fname, label in [
             ("defect_description", _("Nonconformity Description")),
-            ("spec_not_met", _("Material Specification Reference")),
             ("requirement_category_ids", _("Nonconformity Categories")),
             ("severity", _("Severity")),
             ("risk_assessment", _("Risk Assessment")),

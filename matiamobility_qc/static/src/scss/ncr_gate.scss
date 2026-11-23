@@ -22,7 +22,7 @@
 //
 // Core `.o_inner_group` uses `fit-content(150px) minmax(0, 1fr)` at `sm`
 // and up (web/static/src/views/form/form_controller.scss, 19.0), so long
-// EN/TR labels (e.g. Material Specification Reference) wrap to two lines.
+// EN/TR labels (e.g. Nonconformity Categories) wrap to two lines.
 // A `class=` on `<group>` cannot scope this: `compileGroup`
 // (web/static/src/views/form/form_compiler.js, 19.0) drops the arch class,
 // and `<page>` classes never reach the DOM either, so the Report groups are
