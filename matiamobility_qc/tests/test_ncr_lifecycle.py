@@ -275,13 +275,13 @@ class TestNcrFormRework(TransactionCase):
         )
         ncr.action_decide()
         self.assertEqual(ncr.state, "decided")
+        for scrap in ncr.line_ids.mapped("scrap_id"):
+            scrap.action_validate()
         with self.assertRaisesRegex(
             UserError, "Corrective Action Reference"
         ):
             ncr.action_close()
         ncr.write({"capa_ref": "CAPA-1"})
-        for scrap in ncr.line_ids.mapped("scrap_id"):
-            scrap.action_validate()
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
 
@@ -4491,13 +4491,16 @@ class TestNcrImpactTab(TransactionCase):
         values.update(overrides)
         return values
 
-    def _decided_stockfree_scrap(self):
-        """Decide scrap on a stock-free NCR (execution-free closes)."""
-        ncr = (
-            self.env["matiamobility.ncr"]
-            .with_context(ncr_migration=True)
-            .create(self._ncr_values(track_stock=False))
-        )
+    def _decided_scrap(self):
+        """Decide scrap on a tracked NCR with validated scraps.
+
+        Plain create (no migration context: a migrated env would carry
+        the bypass flag into ``action_close`` and skip the gates, so a
+        negative close assertion must run on a normal record). Submit
+        segregates, decide opens draft scraps, validating them clears
+        the execution gate so ``action_close`` reaches the Impact gate.
+        """
+        ncr = self.env["matiamobility.ncr"].create(self._ncr_values())
         ncr.action_submit()
         tag = self.env["matiamobility.ncr.containment.action"].search(
             [("active", "=", True)], limit=1
@@ -4512,6 +4515,8 @@ class TestNcrImpactTab(TransactionCase):
         )
         ncr.action_decide()
         self.assertEqual(ncr.state, "decided")
+        for scrap in ncr.line_ids.mapped("scrap_id"):
+            scrap.action_validate()
         return ncr
 
     def test_impact_flags_start_blank(self):
@@ -4544,12 +4549,12 @@ class TestNcrImpactTab(TransactionCase):
 
     def test_decide_does_not_need_impact(self):
         """Deciding asks for the decision, never the Impact tab."""
-        ncr = self._decided_stockfree_scrap()
+        ncr = self._decided_scrap()
         self.assertEqual(ncr.state, "decided")
 
     def test_close_needs_risk_first(self):
         """An impact-free NCR cannot close; risk is named first."""
-        ncr = self._decided_stockfree_scrap()
+        ncr = self._decided_scrap()
         with self.assertRaisesRegex(
             UserError, "Risk Assessment"
         ):
@@ -4562,14 +4567,14 @@ class TestNcrImpactTab(TransactionCase):
 
     def test_close_passes_when_impact_answered_no(self):
         """All-No answers plus risk close a stock-free scrap NCR."""
-        ncr = self._decided_stockfree_scrap()
+        ncr = self._decided_scrap()
         ncr.write(dict(self._IMPACT_DONE))
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
 
     def test_yes_answers_require_their_details(self):
         """Each Yes answer pulls its own detail field into the gate."""
-        ncr = self._decided_stockfree_scrap()
+        ncr = self._decided_scrap()
         ncr.write(dict(self._IMPACT_DONE, distributed_affected="yes"))
         with self.assertRaisesRegex(UserError, "Delivery Impact"):
             ncr.action_close()
@@ -4620,7 +4625,7 @@ class TestNcrImpactTab(TransactionCase):
 
     def test_customer_yes_needs_delivered_product(self):
         """Customer notification without delivered product is rejected."""
-        ncr = self._decided_stockfree_scrap()
+        ncr = self._decided_scrap()
         ncr.write(
             dict(
                 self._IMPACT_DONE, customer_notification_required="yes"
@@ -4633,7 +4638,7 @@ class TestNcrImpactTab(TransactionCase):
 
     def test_advisory_no_needs_its_rationale(self):
         """Delivered product without an advisory needs the rationale."""
-        ncr = self._decided_stockfree_scrap()
+        ncr = self._decided_scrap()
         ncr.write(
             dict(self._IMPACT_DONE, distributed_affected="yes")
         )
@@ -4645,7 +4650,7 @@ class TestNcrImpactTab(TransactionCase):
 
     def test_decided_impact_editable_then_closed_locked(self):
         """The manager completes Impact while decided; closed is final."""
-        ncr = self._decided_stockfree_scrap()
+        ncr = self._decided_scrap()
         ncr.write(dict(self._IMPACT_DONE))
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
