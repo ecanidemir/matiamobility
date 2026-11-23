@@ -219,7 +219,7 @@
                             </field>
                         </page>
                         <page string="2. Segregate" invisible="state == 'draft'">
-                            <p class="text-muted">Record how the suspect quantity is isolated. Delivery and notification details live under 3. Decide. After the decision, this phase locks.</p>
+                            <p class="text-muted">Record how the suspect quantity is isolated. Delivery and notification details live under 3. Impact &amp; Notifications. After the decision, this phase locks.</p>
                             <!-- NOTE: readonly MUST stay on each <field/> below. The Odoo 19
                                  web client drops readonly/invisible/required on container
                                  nodes (view_compiler compileGenericNode skips them and

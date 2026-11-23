@@ -3679,8 +3679,8 @@ msgstr "Değerlendirme &amp; Karar"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-msgid "Record how the suspect quantity is isolated. Delivery and notification details live under 3. Decide. After the decision, this phase locks."
-msgstr "Şüpheli miktarın nasıl ayrıldığını yazın. Teslimat ve bildirim detayları 3. Karar Ver altındadır. Karardan sonra bu aşama kilitlenir."
+msgid "Record how the suspect quantity is isolated. Delivery and notification details live under 3. Impact &amp; Notifications. After the decision, this phase locks."
+msgstr "Şüpheli miktarın nasıl ayrıldığını yazın. Teslimat ve bildirim detayları 3. Etki ve Bildirimler altındadır. Karardan sonra bu aşama kilitlenir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -3739,8 +3739,8 @@ msgstr "İncelemeye gönderilsin mi? Gönderimden sonra 1. Bildir kilitlenir ve 
 #. module: matiamobility_qc
 #. odoo-javascript
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
-msgid "Record this decision? This creates the ready execution documents and locks 2. Segregate and 3. Decide."
-msgstr "Bu karar yazılsın mı? Hazır icra belgeleri oluşur, 2. Ayır ve 3. Karar Ver kilitlenir."
+msgid "Record this decision? This creates the ready execution documents and locks 2. Segregate and 2. Decide."
+msgstr "Bu karar yazılsın mı? Hazır icra belgeleri oluşur, 2. Ayır ve 2. Karar Ver kilitlenir."
 
 #. module: matiamobility_qc
 #. odoo-javascript

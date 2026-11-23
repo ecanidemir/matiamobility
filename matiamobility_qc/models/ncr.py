@@ -3765,9 +3765,9 @@ class Ncr(models.Model):
         gates the decision would require, minus the decision).
 
         Splitting copies them into the children, so they must be final
-        before the split. The Impact tab is answered per record after
-        the decision (parent and children each complete their own
-        before closing), so it is not part of the split readiness.
+        before the split. The parent's Impact answers ride along with
+        the same copy, and each record's own close gate validates the
+        inherited values, so Impact is not part of the split readiness.
         Containment needs at least one tag or a confirmed segregation,
         mirroring the decide gate.
 

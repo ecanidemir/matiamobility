@@ -76,7 +76,7 @@ function gateConfirmText(button, data) {
     }
     if (button === "action_decide") {
         return _t(
-            "Record this decision? This creates the ready execution documents and locks 2. Segregate and 3. Decide."
+            "Record this decision? This creates the ready execution documents and locks 2. Segregate and 2. Decide."
         );
     }
     return _t(
