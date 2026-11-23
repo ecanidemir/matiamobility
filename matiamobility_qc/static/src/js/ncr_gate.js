@@ -221,35 +221,8 @@ function missingForDecide(data) {
     if (isBlank(data.decision_note)) {
         missing.push("decision_note");
     }
-    if (data.capa_required && isBlank(data.capa_ref)) {
-        missing.push("capa_ref");
-    }
-    if (data.distributed_affected) {
-        if (isBlank(data.distributed_impact)) {
-            missing.push("distributed_impact");
-        }
-        if (data.advisory_required) {
-            if (isBlank(data.advisory_ref)) {
-                missing.push("advisory_ref");
-            }
-        } else if (isBlank(data.advisory_no_reason)) {
-            missing.push("advisory_no_reason");
-        }
-    }
-    if (data.customer_notification_required && !data.distributed_affected) {
-        missing.push("customer_notification_required", "distributed_affected");
-    }
-    if (data.customer_notification_required && !data.customer_notify_date) {
-        missing.push("customer_notify_date");
-    }
-    if (data.supplier_notified) {
-        if (!data.supplier_notify_date) {
-            missing.push("supplier_notify_date");
-        }
-        if (isBlank(data.external_party_note)) {
-            missing.push("external_party_note");
-        }
-    }
+    // Impact lives on its own tab and is completed after the
+    // decision; the decide hint never asks for it.
     if (countX2many(data.containment_actions) === 0 && !data.segregated) {
         missing.push("containment_actions");
     }
