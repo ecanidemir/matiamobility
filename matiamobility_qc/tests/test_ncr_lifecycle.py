@@ -1608,7 +1608,6 @@ class TestVendorReturnReceipt(TransactionCase):
                 "ncr_id": ncr.id,
                 "decision": "split",
                 "decision_note": "Split across decisions.",
-                "risk_assessment": "Low risk left.",
             }
         ).action_submit_decision()
         split_wizard = (
