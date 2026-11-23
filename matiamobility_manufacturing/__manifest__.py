@@ -1,6 +1,6 @@
 {
     "name": "Matia Manufacturing",
-    "version": "19.0.1.2.70",
+    "version": "19.0.1.2.71",
     "category": "Matia",
     "summary": "Slim MO produce: time gate with auto confirm/start.",
     "description": """
@@ -21,7 +21,7 @@ Closing a manufacturing order goes through a single gate (Produce / Produce All)
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",
     "license": "AGPL-3",
-    "depends": ["mrp", "stock"],
+    "depends": ["mrp", "stock", "matiamobility_inventory"],
     "data": [
         "security/ir.model.access.csv",
         "views/produce_wizard_views.xml",

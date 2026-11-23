@@ -1,0 +1,48 @@
+# Transfer + NCR + MO satirlarinda Drawing ikonu (PDF popup)
+
+## Amac
+Transfer (picking Operations), detayli operasyonlar, MO bilesenleri ve NCR
+parti satirlarinda urun adinin yaninda Drawing ikonu; tiklayinca urunun
+`<Internal Reference>.pdf` belgesi modal popup'ta (product.document formu,
+`target=new`) acilir. PDF yoksa ikon gizli.
+
+## Kapsam
+- `stock.move` (picking Operations + MO Components/byproducts — ayni model):
+  `has_product_pdf` + `action_open_product_pdf`.
+- `stock.move.line` (detayli operasyonlar + transfer listeleri): ayni alan + aksiyon.
+- `matiamobility.ncr.line` (NCR parti satirlari): ayni alan + aksiyon (QC icinde,
+  inventory'e bagimlilik yok — secim kurali kopya, bilerek).
+- View'lar: picking formu `move_ids` listesi, `stock.move.line.list`,
+  MO formu `move_raw_ids` / `move_byproduct_ids`, NCR `line_ids` listesi.
+- BOM satirlari DISI (recete, transfer degil).
+
+## Kural
+- PDF secimi mevcut kuralin aynisi: `default_code.pdf` exact, sonra
+  case-insensitive tekil; kodsuzda tek PDF. (`product_template._pick_product_pdf`
+  inventory'de yeniden kullanilir; QC'de ayni mantigin kopyasi.)
+- Popup: `ir.actions.act_window`, `res_model=product.document`,
+  `res_id=picked.id`, `view_mode=form`, `target=new` — many2one popup ile ayni
+  sinif (kullanicinin isaret ettigi product.document sayfasindaki davranis).
+- Ikon: `fa-file-pdf-o` + `string="Drawing"` (metin kalir, ikon eksikse bile
+  islev korunur). Yeni metinler EN + TR (`Drawing` -> `Cizim` degil `Çizim`;
+  mevcut `Drawing`/`Çizim` eslesmesi aynen).
+- `has_product_pdf` store=False, batch compute (tek search).
+
+## Kabul
+- PDF'li urunde ikon gorunur, tiklayinca dogru `product.document` popup'ta acilir.
+- PDF'siz urunde ikon yok.
+- `lint_i18n --strict` 0/0, `check_manifest_bump` temiz, py_compile + XML parse OK.
+- Staging `-u` sonrasi TR/EN teyidi; prod Upgrade ayri onayli.
+
+## Dogrulama (fields_get, staging canli)
+- `product.document`: `name/res_model/res_id/mimetype/datas` VAR; formda `datas`
+  binary (popup'taki PDF onizleme bu alan).
+- `product.product.has_product_pdf` VAR (readonly, non-stored) — varyanttan okunur.
+- `stock.move.product_id` (product.product, required) VAR; `product_tmpl_id` YOK
+  (move uzerinden `product_id.product_tmpl_id` kullanilir).
+- `stock.move.line.product_id` VAR; `matiamobility.ncr.line.product_id` VAR
+  (required); `mrp.bom.line.product_id` VAR (kapsam disi, teyitli).
+- Picking formu `move_ids` inline `<list>` + `action_show_details`
+  `invisible="not show_details_visible"` emsali (buton + `column_invisible`
+  tasiyici deseni gecerli); `stock.move.line.list` (id 708) ve MO formu
+  `move_raw_ids` inline `<list>` teyitli.

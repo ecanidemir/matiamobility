@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Drawing icon on transfer Operations lines: the carrier field must
+         stay in arch (column_invisible) so the button invisible works. -->
+    <record id="view_picking_form_product_pdf" model="ir.ui.view">
+        <field name="name">stock.picking.form.product.pdf</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='move_ids']/list/field[@name='product_id']" position="after">
+                <field name="has_product_pdf" column_invisible="1"/>
+                <button
+                    name="action_open_product_pdf"
+                    string="Drawing"
+                    type="object"
+                    icon="fa-file-pdf-o"
+                    invisible="not has_product_pdf"
+                />
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Same icon on the standalone detailed-operations list. -->
+    <record id="view_move_line_list_product_pdf" model="ir.ui.view">
+        <field name="name">stock.move.line.list.product.pdf</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_move_line_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="has_product_pdf" column_invisible="1"/>
+                <button
+                    name="action_open_product_pdf"
+                    string="Drawing"
+                    type="object"
+                    icon="fa-file-pdf-o"
+                    invisible="not has_product_pdf"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

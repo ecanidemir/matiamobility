@@ -3907,6 +3907,12 @@ msgstr "Revizyonun hazırlandığı tarih. Otomatik atanır."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan_drawings
+#: model_terms:ir.ui.view,arch_db:matiamobility.ncr.form
+#: model_terms:ir.ui.view,arch_db:matiamobility.ncr.rework.list
+#: model_terms:ir.ui.view,arch_db:matiamobility.ncr.rework.form
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+#: code:addons/matiamobility_qc/models/product_pdf.py:0
 msgid "Drawing"
 msgstr "Çizim"
 
@@ -6148,3 +6154,33 @@ msgstr "Bitirme parça tüketimini yürütür ve partiyi döndürür; geri alın
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_concession_wizard_form
 msgid "Recording a concession sets a Conditional Pass with the manager's decision. The repaired product may be used despite the deviation; fill in the justification."
 msgstr "Taviz kaydı, yöneticinin kararıyla Şartlı Geçiş oluşturur. Tamirli ürün sapmaya rağmen kullanılabilir; gerekçeyi doldurun."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__has_product_pdf
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__has_product_pdf
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__has_product_pdf
+msgid "Has Product PDF"
+msgstr "Ürün PDF'i Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_help:matiamobility_qc.field_matiamobility_ncr_line__has_product_pdf
+msgid "Whether the <Internal Reference>.pdf document is attached to this batch's product. The drawing icon opens that file."
+msgstr "Bu partinin ürününe <İç Referans>.pdf belgesinin ekli olup olmadığını gösterir. Çizim simgesi bu dosyayı açar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_help:matiamobility_qc.field_matiamobility_ncr_rework__has_product_pdf
+msgid "Whether the <Internal Reference>.pdf document is attached to this job's product. The drawing icon opens that file."
+msgstr "Bu işin ürününe <İç Referans>.pdf belgesinin ekli olup olmadığını gösterir. Çizim simgesi bu dosyayı açar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_help:matiamobility_qc.field_matiamobility_ncr_rework_line__has_product_pdf
+msgid "Whether the <Internal Reference>.pdf document is attached to this part's product. The drawing icon opens that file."
+msgstr "Bu parçanın ürününe <İç Referans>.pdf belgesinin ekli olup olmadığını gösterir. Çizim simgesi bu dosyayı açar."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/product_pdf.py:0
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "No drawing is attached to %(product)s."
+msgstr "%(product)s ürününe ekli çizim yok."

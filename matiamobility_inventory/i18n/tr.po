@@ -617,3 +617,24 @@ msgstr "Ürün PDF'lerini yalnızca Ayarlar yöneticileri yükleyebilir, değiş
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_product_document_list_pdf_history
 msgid "Open"
 msgstr "Aç"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_stock_move__has_product_pdf
+#: model:ir.model.fields,field_help:matiamobility_inventory.field_stock_move_line__has_product_pdf
+msgid "Whether the <Internal Reference>.pdf document is attached to this line's product. The drawing icon opens that file."
+msgstr "Bu satırın ürününe <İç Referans>.pdf belgesinin ekli olup olmadığını gösterir. Çizim simgesi bu dosyayı açar."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_move.py:0
+#: code:addons/matiamobility_inventory/models/stock_move_line.py:0
+msgid "No drawing is attached to %(product)s."
+msgstr "%(product)s ürününe ekli çizim yok."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_picking_form_product_pdf
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_move_line_list_product_pdf
+#: code:addons/matiamobility_inventory/models/stock_move.py:0
+#: code:addons/matiamobility_inventory/models/stock_move_line.py:0
+msgid "Drawing"
+msgstr "Çizim"

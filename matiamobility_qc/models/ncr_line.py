@@ -13,6 +13,7 @@ and closing documents, so decisions stay independent.
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from . import product_pdf as pdf_helper
 from ..ncr_stock import (
     available_qty_at,
     is_trusted_migration,
@@ -104,6 +105,13 @@ class NcrLine(models.Model):
         comodel_name="product.product",
         required=True,
         check_company=True,
+    )
+    has_product_pdf = fields.Boolean(
+        string="Has Product PDF",
+        compute="_compute_has_product_pdf",
+        store=False,
+        help="Whether the <Internal Reference>.pdf document is attached "
+        "to this batch's product. The drawing icon opens that file.",
     )
     product_uom_qty = fields.Float(
         string="Quantity",
@@ -286,6 +294,43 @@ class NcrLine(models.Model):
             line.available_qty = available_qty_at(
                 self.env, line.product_id, line.origin_location_id, line.lot_id
             )
+
+    @api.depends("product_id")
+    def _compute_has_product_pdf(self):
+        """Flag batches whose product holds the convention-named PDF.
+
+        Same pick rule as the product form button
+        (``<default_code>.pdf`` exact, then case-insensitive single;
+        codeless products open only with an unambiguous single PDF).
+        Shared helper keeps the rule single-source inside QC without
+        importing ``matiamobility_inventory``. Batched in one search,
+        non-stored.
+
+        :return: None (writes computed fields).
+        """
+        templates = self.mapped("product_id.product_tmpl_id")
+        pdf_map = pdf_helper.compute_pdf_map(self.env, templates)
+        for line in self:
+            template = line.product_id.product_tmpl_id
+            line.has_product_pdf = (
+                bool(template) and pdf_map.get(template.id) is not None
+            )
+
+    def action_open_product_pdf(self):
+        """Open this batch's product PDF in a form popup.
+
+        Same rule as the compute; the button is visible only when such
+        a PDF exists, the error below serves direct RPC callers. The
+        popup is a standard ``product.document`` form (``target=new``).
+
+        @return: ``ir.actions.act_window`` dict.
+        """
+        self.ensure_one()
+        return pdf_helper.open_product_pdf_action(
+            self.env,
+            self.product_id.product_tmpl_id,
+            self.product_id.display_name,
+        )
 
     @api.onchange("product_id")
     def _onchange_product_id(self):

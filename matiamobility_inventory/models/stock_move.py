@@ -13,8 +13,8 @@ not blocked — the delivery validation is.
 
 from collections import defaultdict
 
-from odoo import _, models
-from odoo.exceptions import ValidationError
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
 
 
 class StockMove(models.Model):
@@ -31,6 +31,87 @@ class StockMove(models.Model):
     """
 
     _inherit = "stock.move"
+
+    has_product_pdf = fields.Boolean(
+        string="Has Product PDF",
+        compute="_compute_has_product_pdf",
+        store=False,
+        help="Whether the <Internal Reference>.pdf document is attached "
+        "to this line's product. The drawing icon opens that file.",
+    )
+
+    @api.depends("product_id")
+    def _compute_has_product_pdf(self):
+        """Flag lines whose product holds the convention-named PDF.
+
+        Batched: one ``product.document`` search covers every template in
+        the batch, then the existing template pick rule
+        (``_pick_product_pdf``) decides per line. Non-stored, so no
+        manifest bump for the column itself.
+
+        @return: None (values are set on the records).
+        """
+        templates = self.mapped("product_id.product_tmpl_id")
+        docs_by_template = defaultdict(
+            lambda: self.env["product.document"].browse()
+        )
+        if templates:
+            all_docs = self.env["product.document"].search(
+                [
+                    ("res_model", "=", "product.template"),
+                    ("res_id", "in", templates.ids),
+                    ("type", "=", "binary"),
+                    ("mimetype", "=", "application/pdf"),
+                ]
+            )
+            for doc in all_docs:
+                docs_by_template[doc.res_id] += doc
+        for move in self:
+            template = move.product_id.product_tmpl_id
+            if not template:
+                move.has_product_pdf = False
+                continue
+            move.has_product_pdf = (
+                template._pick_product_pdf(docs_by_template[template.id])
+                is not None
+            )
+
+    def action_open_product_pdf(self):
+        """Open this line's product PDF in a form popup.
+
+        Same pick rule as the product form button
+        (``<Internal Reference>.pdf``); the button is visible only when
+        such a PDF exists, the error below serves direct RPC callers.
+        The popup is a standard ``product.document`` form
+        (``target=new``), like opening a related record — the PDF
+        preview inside is the core binary widget.
+
+        @return: ``ir.actions.act_window`` dict.
+        """
+        self.ensure_one()
+        template = self.product_id.product_tmpl_id
+        if not template:
+            raise UserError(
+                _("No drawing is attached to %(product)s.")
+                % {"product": self.product_id.display_name}
+            )
+        documents = self.env["product.document"].search(
+            template._product_pdf_domain()
+        )
+        picked = template._pick_product_pdf(documents)
+        if picked is None:
+            raise UserError(
+                _("No drawing is attached to %(product)s.")
+                % {"product": self.product_id.display_name}
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Drawing"),
+            "res_model": "product.document",
+            "res_id": picked.id,
+            "view_mode": "form",
+            "target": "new",
+        }
 
     def _action_done(self, cancel_backorder=False):
         """Validate stock availability before marking moves done.

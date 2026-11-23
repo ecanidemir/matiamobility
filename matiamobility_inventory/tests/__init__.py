@@ -4,3 +4,4 @@
 
 from . import test_lot_genealogy
 from . import test_lot_shared
+from . import test_product_pdf

@@ -748,3 +748,8 @@ msgstr "Rezerve"
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
 msgid "Open"
 msgstr "Açık"
+
+#. module: matiamobility_manufacturing
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_form_product_pdf
+msgid "Drawing"
+msgstr "Çizim"

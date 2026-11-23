@@ -14,6 +14,7 @@ after its current-round jobs are done and the re-verification passes.
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from . import product_pdf as pdf_helper
 from ..ncr_stock import (
     available_qty_at,
     is_trusted_migration,
@@ -277,6 +278,13 @@ class NcrRework(models.Model):
         readonly=True,
         help="Repaired product (or removed part).",
     )
+    has_product_pdf = fields.Boolean(
+        string="Has Product PDF",
+        compute="_compute_has_product_pdf",
+        store=False,
+        help="Whether the <Internal Reference>.pdf document is attached "
+        "to this job's product. The drawing icon opens that file.",
+    )
     product_uom_qty = fields.Float(
         string="Quantity",
         required=True,
@@ -455,6 +463,34 @@ class NcrRework(models.Model):
                 )
                 else "no_material"
             )
+
+    @api.depends("product_id")
+    def _compute_has_product_pdf(self):
+        """Flag jobs whose product holds the convention-named PDF.
+
+        Shared QC helper (see ``product_pdf``); batched, non-stored.
+
+        :return: None (writes computed fields).
+        """
+        templates = self.mapped("product_id.product_tmpl_id")
+        pdf_map = pdf_helper.compute_pdf_map(self.env, templates)
+        for job in self:
+            template = job.product_id.product_tmpl_id
+            job.has_product_pdf = (
+                bool(template) and pdf_map.get(template.id) is not None
+            )
+
+    def action_open_product_pdf(self):
+        """Open this job's product PDF in a form popup.
+
+        @return: ``ir.actions.act_window`` dict (``target=new``).
+        """
+        self.ensure_one()
+        return pdf_helper.open_product_pdf_action(
+            self.env,
+            self.product_id.product_tmpl_id,
+            self.product_id.display_name,
+        )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -1104,6 +1140,13 @@ class NcrReworkLine(models.Model):
         check_company=True,
         help="New component taken from stock (from the BOM row above).",
     )
+    has_product_pdf = fields.Boolean(
+        string="Has Product PDF",
+        compute="_compute_has_product_pdf",
+        store=False,
+        help="Whether the <Internal Reference>.pdf document is attached "
+        "to this part's product. The drawing icon opens that file.",
+    )
     product_uom_qty = fields.Float(
         string="Changed Quantity",
         required=True,
@@ -1235,6 +1278,34 @@ class NcrReworkLine(models.Model):
             "active_id": self.product_id.id,
         }
         return action
+
+    @api.depends("product_id")
+    def _compute_has_product_pdf(self):
+        """Flag parts whose product holds the convention-named PDF.
+
+        Shared QC helper; batched, non-stored.
+
+        :return: None (writes computed fields).
+        """
+        templates = self.mapped("product_id.product_tmpl_id")
+        pdf_map = pdf_helper.compute_pdf_map(self.env, templates)
+        for line in self:
+            template = line.product_id.product_tmpl_id
+            line.has_product_pdf = (
+                bool(template) and pdf_map.get(template.id) is not None
+            )
+
+    def action_open_product_pdf(self):
+        """Open this part's product PDF in a form popup.
+
+        @return: ``ir.actions.act_window`` dict (``target=new``).
+        """
+        self.ensure_one()
+        return pdf_helper.open_product_pdf_action(
+            self.env,
+            self.product_id.product_tmpl_id,
+            self.product_id.display_name,
+        )
 
     def _check_job_open(self):
         """Ensure the parent job is still editable by this user.
