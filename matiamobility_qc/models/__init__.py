@@ -7,6 +7,7 @@ from . import ncr_pdf_preview
 from . import qc_plan
 from . import qc_check
 from . import ncr
+from . import ncr_decision_history
 from . import ncr_containment
 from . import ncr_requirement
 from . import ncr_line

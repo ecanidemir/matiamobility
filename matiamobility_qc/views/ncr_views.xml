@@ -414,6 +414,18 @@
                                 <field name="x_scrap_order_id" readonly="1" invisible="not x_scrap_order_id"/>
                                 <field name="x_receipt_return_id" readonly="1" invisible="not x_receipt_return_id"/>
                             </group>
+                            <separator string="Decision History" name="trace_decision_history"/>
+                            <field name="decision_history_ids" nolabel="1" readonly="1">
+                                <list string="Decision History" create="0" delete="0" edit="0">
+                                    <field name="sequence" optional="show"/>
+                                    <field name="decide_date"/>
+                                    <field name="decision"/>
+                                    <field name="decider_id"/>
+                                    <field name="rework_round" optional="show"/>
+                                    <field name="return_type" optional="hide"/>
+                                    <field name="decision_note"/>
+                                </list>
+                            </field>
                             <group string="Closure" col="2" name="trace_closure">
                                 <field name="close_date"/>
                                 <field name="closed_by"/>

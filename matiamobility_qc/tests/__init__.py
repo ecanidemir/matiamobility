@@ -3,6 +3,7 @@
 """NCR legacy parser tests (pure unit tests, no database needed)."""
 
 from . import test_ncr_lifecycle
+from . import test_ncr_decision_history
 from . import test_ncr_requirement_category_archive
 from . import test_ncr_legacy_parse
 from . import test_ncr_report_conditions

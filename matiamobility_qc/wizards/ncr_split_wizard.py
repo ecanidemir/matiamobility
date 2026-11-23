@@ -463,6 +463,7 @@ class NcrSplitWizard(models.TransientModel):
             parent._check_vendor_return_eligible()
         splitter = self.env.user
         today = fields.Date.context_today(self)
+        was_submitted = parent.state == "submitted"
         child_names = []
         index = parent._next_split_index()
         ncr_model = self.env["matiamobility.ncr"].with_context(
@@ -588,6 +589,12 @@ class NcrSplitWizard(models.TransientModel):
         parent.with_context(ncr_button="decide", ncr_split=True).write(
             decide_vals
         )
+        if was_submitted:
+            # The legacy pick decides here without action_decide, so the
+            # history line is recorded explicitly. An already-decided
+            # parent already carries its split line from the decision
+            # step; only the live note gains the child names.
+            parent._record_decision_history()
         return {
             "type": "ir.actions.act_window",
             "name": parent.name,

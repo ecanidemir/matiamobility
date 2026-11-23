@@ -215,6 +215,7 @@ msgstr "Makbuz bağlı olmadığı için bağımsız satıcı iadesi %(picking)s
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_type
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decision_history__return_type
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_redecide_wizard__return_type
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__return_type
 msgid "Return Type"
@@ -222,11 +223,13 @@ msgstr "İade Tipi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__return_type
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decision_history__return_type
 msgid "Vendor return mode: a plain return, or a return whose replacement is expected separately. Recorded at decision; the receipt Return wizard executes it (Return / Return for Exchange)."
 msgstr "Satıcı iade modu: düz iade veya yerine ürün beklenen iade. Kararda kaydedilir; makbuz İade sihirbazı uygular (İade / Değişimli İade)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__return_type__exchange
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decision_history__return_type__exchange
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__return_type__exchange
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__return_type__exchange
 msgid "Return for Exchange"
@@ -234,6 +237,7 @@ msgstr "Değişimli İade"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__return_type__return
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decision_history__return_type__return
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__return_type__return
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__return_type__return
 msgid "Return"
@@ -657,12 +661,14 @@ msgstr "Karar Verildi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decider_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decision_history__decider_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Decided By"
 msgstr "Karar Veren"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decide_date
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decision_history__decide_date
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Decision Date"
 msgstr "Karar Tarihi"
@@ -705,6 +711,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decision
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decision_history__decision
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__decision
@@ -719,6 +726,7 @@ msgstr "Karar Sonucu"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__decision_note
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_concession_wizard__decision_note
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decision_history__decision_note
 msgid "Decision Justification"
 msgstr "Karar Gerekçesi"
 
@@ -1144,6 +1152,7 @@ msgstr ""
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision_note
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decision_history__decision_note
 msgid "Justification of the decision (mandatory). Guide: Facts / Options considered / Why this decision: ... Fill in the template or delete it."
 msgstr "Kararın gerekçesi (zorunlu). Şablon: Olgular / Değerlendirilen seçenekler / Bu kararın nedeni: ... (doldurun ya da silin)."
 
@@ -1347,6 +1356,7 @@ msgstr "Takipli %(product)s ürünü için lot/seri zorunlu."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decision_history__decision
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__decision
 msgid "Manager's decision. Set during evaluation."
 msgstr "Karar yetkilisinin kararı. Değerlendirmede yazılır."
@@ -1422,6 +1432,7 @@ msgstr "N/A"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_concession_wizard__ncr_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__ncr_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_evidence_wizard__ncr_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decision_history__ncr_id
 msgid "NCR"
 msgstr "NCR"
 
@@ -2115,6 +2126,7 @@ msgstr "Bitmiş kontrolün sonuçları değişemez."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__return_stock
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decision_history__decision__return_stock
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__new_decision__return_stock
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__decision__return_stock
@@ -2123,6 +2135,7 @@ msgstr "Tavizle Kabul"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__vendor_return
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decision_history__decision__vendor_return
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_vendor_return
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__new_decision__vendor_return
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__decision__vendor_return
@@ -2137,6 +2150,7 @@ msgstr "Revizyon"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__rework
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decision_history__decision__rework
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__rework
@@ -2188,6 +2202,7 @@ msgstr ""
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__scrap
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decision_history__decision__scrap
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__scrap
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__new_decision__scrap
@@ -2293,7 +2308,10 @@ msgstr "NCR'ye Alma Hareketi"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_containment_action__sequence
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_requirement_category__sequence
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__sequence
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decision_history__sequence
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Sequence"
 msgstr "Sıra"
 
@@ -2776,11 +2794,13 @@ msgstr "Harici tarafa bildirim yapılan tarih."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decider_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decision_history__decider_id
 msgid "Manager who recorded the decision. Set automatically."
 msgstr "Kararı yazan yönetici. Otomatik atanır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decide_date
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decision_history__decide_date
 msgid "Date the decision was recorded. Set automatically."
 msgstr "Kararın yazıldığı tarih. Otomatik atanır."
 
@@ -2847,6 +2867,8 @@ msgstr "Yeniden doğrulamanın sonucu. Geçti miktarı stoğa döndürür; şart
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__rework_round
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decision_history__rework_round
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Repair Round"
 msgstr "Tamir Turu"
 
@@ -2917,6 +2939,7 @@ msgstr "Eski not tablosu tanım alanına temizlendi."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__split
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decision_history__decision__split
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__decision__split
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 msgid "Split into Child NCRs"
@@ -6218,3 +6241,48 @@ msgstr "QC Doğrulamayı Engelliyor"
 #: model:ir.model.fields,field_help:matiamobility_qc.field_stock_picking__x_qc_validate_blocked
 msgid "Validation is blocked by unfinished quality control and the current user cannot bypass it. Refresh the form after finishing checks; technical view aid, never stored."
 msgstr "Doğrulama, tamamlanmamış kalite kontrol nedeniyle engelli ve mevcut kullanıcı bunu atlayamaz. Kontrolleri bitirdikten sonra formu yenileyin; teknik görünüm desteği, saklanmaz."
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_decision_history
+msgid "NCR Decision History"
+msgstr "NCR Karar Geçmişi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__decision_history_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Decision History"
+msgstr "Karar Geçmişi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__decision_history_ids
+msgid "Recorded decisions of this NCR, oldest first. Written automatically when each decision is recorded; never edited by hand."
+msgstr "Bu NCR'nin kaydedilmiş kararları, en eskiden başlayarak. Her karar kaydedildiğinde otomatik yazılır; elle düzenlenmez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decision_history__ncr_id
+msgid "NCR this recorded decision belongs to."
+msgstr "Bu kaydedilmiş kararın ait olduğu NCR."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decision_history__sequence
+msgid "Chronological order of the recorded decisions; the first decision is 1."
+msgstr "Kaydedilmiş kararların kronolojik sırası; ilk karar 1'dir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decision_history__rework_round
+msgid "Repair round the NCR was in when this decision was recorded."
+msgstr "Bu karar kaydedildiğinde NCR'nin bulunduğu tamir turu."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_decision_history.py:0
+msgid "Decision history is written automatically when a decision is recorded; it cannot be created by hand."
+msgstr "Karar geçmişi bir karar kaydedildiğinde otomatik yazılır; elle oluşturulamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_decision_history.py:0
+msgid "Decision history entries are read-only; they change only when a new decision is recorded."
+msgstr "Karar geçmişi kayıtları salt okunurdur; yalnızca yeni karar kaydedildiğinde değişir."
+

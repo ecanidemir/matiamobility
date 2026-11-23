@@ -592,6 +592,15 @@ class Ncr(models.Model):
         inverse_name="ncr_id",
         help="Repair jobs of this NCR, one per batch and round.",
     )
+    decision_history_ids = fields.One2many(
+        string="Decision History",
+        comodel_name="matiamobility.ncr.decision.history",
+        inverse_name="ncr_id",
+        copy=False,
+        help="Recorded decisions of this NCR, oldest first. Written "
+        "automatically when each decision is recorded; never edited "
+        "by hand.",
+    )
 
     # -- Closure + trace (Phase 4) --------------------------------------------------
     return_picking_id = fields.Many2one(
@@ -4282,6 +4291,85 @@ class Ncr(models.Model):
                 )
             )
 
+    def _record_decision_history(self):
+        """Append one immutable snapshot line for the current decision.
+
+        Called once per recorded decision: the initial
+        :meth:`action_decide`, every :meth:`action_redecide`, and the
+        legacy submitted-split path in the split wizard (which decides
+        without ``action_decide``). The split pick belongs to the
+        parent NCR: children carry their own later decisions on their
+        own lines. The live decision fields are already written when
+        this runs, so it only mirrors them with the round at decision
+        time (a repair re-decision already incremented the round; a
+        split line carries the parent round).
+
+        :return: created history record (empty when no decision set).
+        """
+        self.ensure_one()
+        if not self.decision:
+            return self.env["matiamobility.ncr.decision.history"].browse()
+        last = self.env["matiamobility.ncr.decision.history"].search(
+            [("ncr_id", "=", self.id)],
+            order="sequence desc, id desc",
+            limit=1,
+        )
+        return self.env[
+            "matiamobility.ncr.decision.history"
+        ].with_context(ncr_decision_history=True).create(
+            {
+                "ncr_id": self.id,
+                "sequence": (last.sequence or 0) + 1,
+                "decision": self.decision,
+                "decision_note": self.decision_note or False,
+                "decider_id": self.decider_id.id or False,
+                "decide_date": self.decide_date or False,
+                "rework_round": self.rework_round or 1,
+                "return_type": self.return_type or False,
+            }
+        )
+
+    @api.model
+    def _backfill_decision_history(self):
+        """Copy the current decision of decided NCRs into history.
+
+        One line per decided or closed NCR without any line yet (the
+        live fields mirror the latest decision, so they are the
+        backfill source; 26-00089 included). Idempotent: reruns find
+        the line and change nothing. The migration calls this; tests
+        call it directly.
+
+        :return: number of lines created.
+        """
+        history_model = self.env["matiamobility.ncr.decision.history"]
+        ncrs = self.with_context(active_test=False).search(
+            [
+                ("decision", "!=", False),
+                ("state", "in", ["decided", "closed"]),
+            ]
+        )
+        created = 0
+        for ncr in ncrs:
+            if history_model.search(
+                [("ncr_id", "=", ncr.id)], limit=1
+            ):
+                continue
+            history_model.with_context(ncr_decision_history=True).create(
+                {
+                    "ncr_id": ncr.id,
+                    "sequence": 1,
+                    "decision": ncr.decision,
+                    "decision_note": ncr.decision_note or False,
+                    "decider_id": ncr.decider_id.id or False,
+                    "decide_date": ncr.decide_date or False,
+                    "rework_round": ncr.rework_round or 1,
+                    "return_type": ncr.return_type or False,
+                }
+            )
+            created += 1
+        _logger.info("decision history backfill: %d lines", created)
+        return created
+
     def action_decide(self):
         """Record the decision and move to decided (manager only).
 
@@ -4303,6 +4391,7 @@ class Ncr(models.Model):
                 "decide_date": fields.Date.context_today(self),
             }
         )
+        self._record_decision_history()
         self.with_context(ncr_execution=True)._prepare_decision_moves()
         try:
             self.activity_feedback(["mail.mail_activity_data_todo"])
@@ -4603,6 +4692,7 @@ class Ncr(models.Model):
                         "rework_verdict": False,
                     }
                 )
+            self._record_decision_history()
             self.with_context(ncr_execution=True)._prepare_decision_moves()
         except AccessError:
             raise UserError(

@@ -19,6 +19,11 @@
             <field name="model_id" ref="model_matiamobility_ncr_line"/>
             <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         </record>
+        <record id="rule_ncr_decision_history_company" model="ir.rule">
+            <field name="name">NCR Decision History: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_ncr_decision_history"/>
+            <field name="domain_force">['|', ('ncr_id.company_id', '=', False), ('ncr_id.company_id', 'in', company_ids)]</field>
+        </record>
         <record id="rule_qc_check_company" model="ir.rule">
             <field name="name">QC Check: multi-company</field>
             <field name="model_id" ref="model_matiamobility_qc_check"/>
