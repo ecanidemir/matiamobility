@@ -13,7 +13,6 @@ line through the backfill.
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
-from psycopg2 import IntegrityError
 
 
 @tagged("standard", "at_install")
@@ -225,7 +224,7 @@ class TestNcrDecisionHistory(TransactionCase):
         )
         ncr.action_decide()
         self.assertEqual(len(ncr.decision_history_ids), 1)
-        with self.assertRaises((ValidationError, IntegrityError)):
+        with self.assertRaises(ValidationError):
             with self.cr.savepoint():
                 self.History.sudo().with_context(
                     ncr_decision_history=True
