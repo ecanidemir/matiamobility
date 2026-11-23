@@ -626,10 +626,10 @@ class NcrRework(models.Model):
     def _check_finish_ready(self, vals):
         """Re-verify finish conditions inside the ``done`` write.
 
-        The finish button checks manpower, consumption, stock, and
-        follow-ups before writing ``done``; this gate repeats the same
-        checks on the stored record, so a forged ``finish`` context
-        over RPC cannot close a half-ready job. Execution itself
+        The finish button checks manpower, verification, consumption,
+        stock, and follow-ups before writing ``done``; this gate repeats
+        the same checks on the stored record, so a forged ``finish``
+        context over RPC cannot close a half-ready job. Execution itself
         stays in :meth:`action_finish` (moves are already done when
         this gate runs).
 
@@ -651,6 +651,24 @@ class NcrRework(models.Model):
         if not note:
             raise UserError(
                 _("Describe the work result of %s first.", self.name)
+            )
+        verify_note = vals.get("verify_note", self.verify_note or False)
+        if not (verify_note or "").strip():
+            raise UserError(
+                _(
+                    "Before finishing, fill in: %(label)s.",
+                    label=_("Verification Findings"),
+                )
+            )
+        verify_verdict = vals.get(
+            "verify_verdict", self.verify_verdict or False
+        )
+        if not verify_verdict:
+            raise UserError(
+                _(
+                    "Before finishing, fill in: %(label)s.",
+                    label=_("Verification Verdict"),
+                )
             )
         if self.product_id.tracking == "lot":
             if not self.lot_id.exists():
@@ -722,6 +740,31 @@ class NcrRework(models.Model):
                 _("Describe the work result of %s first.", self.name)
             )
 
+    def _check_verification(self):
+        """Ensure the form verification is recorded before finishing.
+
+        The findings and the verdict live on the job form itself;
+        finishing without them is blocked with the same message the
+        finish popup used to show.
+
+        :raises UserError: when findings or verdict are missing.
+        """
+        self.ensure_one()
+        if not (self.verify_note or "").strip():
+            raise UserError(
+                _(
+                    "Before finishing, fill in: %(label)s.",
+                    label=_("Verification Findings"),
+                )
+            )
+        if not self.verify_verdict:
+            raise UserError(
+                _(
+                    "Before finishing, fill in: %(label)s.",
+                    label=_("Verification Verdict"),
+                )
+            )
+
     def action_start(self):
         """Start the job (technician defaults to the starter).
 
@@ -746,8 +789,8 @@ class NcrRework(models.Model):
 
         Lot-tracked finished products move to a new round-suffixed
         lot in the NCR location (serials keep theirs, untracked need
-        none). When the job carries its re-examination (the finish
-        wizard wrote it just before), the NCR mirror updates in the
+        none). The re-examination lives on the job form itself; when
+        the job carries a verdict, the NCR mirror updates in the
         same transaction. Everything runs in one transaction, so a
         failure rolls back consumption, rotation, and closing together.
 
@@ -759,7 +802,16 @@ class NcrRework(models.Model):
             raise UserError(
                 _("Start %s before finishing it.", self.name)
             )
+        if not self.env.user._is_ncr_manager_or_admin():
+            if self.operator_id != self.env.user:
+                raise UserError(
+                    _(
+                        "Only the technician or a manager can finish %(job)s.",
+                        job=self.name,
+                    )
+                )
         self._check_manpower()
+        self._check_verification()
         for line in self.consumption_ids:
             line._check_complete()
         self._check_consumption_stock()

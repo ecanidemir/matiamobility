@@ -31,7 +31,7 @@
             <form string="Repair Job" create="0">
                 <header>
                     <button name="action_start" string="Start" type="object" class="btn-primary" invisible="state != 'open'"/>
-                    <button name="%(matiamobility_qc.action_ncr_rework_finish_wizard)d" string="Finish" type="action" class="btn-primary" invisible="state != 'in_progress'"/>
+                    <button name="action_finish" string="Finish" type="object" class="btn-primary" invisible="state != 'in_progress'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('open', 'in_progress')" confirm="Cancel this job? No stock moves exist yet."/>
                     <field name="state" widget="statusbar" statusbar_visible="open,in_progress,done,cancelled" readonly="1"/>
                 </header>
@@ -66,11 +66,11 @@
                     <field name="rework_instructions" nolabel="1" readonly="1" invisible="not rework_instructions"/>
                     <label for="work_note" invisible="not work_note and state not in ('open', 'in_progress')"/>
                     <field name="work_note" nolabel="1" placeholder="What was done: ... / Result: ..." readonly="state not in ('open', 'in_progress')" invisible="not work_note and state not in ('open', 'in_progress')"/>
-                    <separator string="Verification" invisible="not verify_verdict"/>
-                    <label for="verify_note" invisible="not verify_note"/>
-                    <field name="verify_note" nolabel="1" readonly="1" invisible="not verify_note"/>
-                    <label for="verify_verdict" invisible="not verify_verdict"/>
-                    <field name="verify_verdict" nolabel="1" readonly="1" invisible="not verify_verdict"/>
+                    <separator string="Verification"/>
+                    <label for="verify_note"/>
+                    <field name="verify_note" nolabel="1" placeholder="Criterion: ... / Measured: ... / Result: ..." readonly="state not in ('open', 'in_progress')"/>
+                    <label for="verify_verdict"/>
+                    <field name="verify_verdict" nolabel="1" readonly="state not in ('open', 'in_progress')"/>
                     <separator string="Bill of Materials" invisible="not bom_name"/>
                     <field name="bom_name" readonly="1" invisible="not bom_name"/>
                     <field name="bom_product_ids" invisible="1"/>

@@ -766,6 +766,8 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 "operator_id": self.env.user.id,
                 "labor_hours": 30.0,
                 "work_note": "Fixed.",
+                "verify_note": "Criterion met, measured OK.",
+                "verify_verdict": "pass",
             }
         )
         job.action_start()
@@ -845,6 +847,8 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 "operator_id": self.env.user.id,
                 "labor_hours": 30.0,
                 "work_note": "Fixed.",
+                "verify_note": "Criterion met, measured OK.",
+                "verify_verdict": "pass",
             }
         )
         # Jobs move open -> in_progress -> done; finishing straight
@@ -904,7 +908,7 @@ class TestNcrManagerOnlyGates(TransactionCase):
         return ncr
 
     def _finish_job(self, ncr, verdict):
-        """Finish the NCR's open job through the finish wizard."""
+        """Finish the NCR's open job with its form verification."""
         job = ncr.rework_job_ids.filtered(
             lambda j: j.state in ("open", "in_progress")
         )[:1]
@@ -914,20 +918,13 @@ class TestNcrManagerOnlyGates(TransactionCase):
                 "operator_id": self.env.user.id,
                 "labor_hours": 30.0,
                 "work_note": "Fixed.",
+                "verify_note": "Criterion met, measured OK.",
+                "verify_verdict": verdict,
             }
         )
         if job.state == "open":
             job.action_start()
-        wizard = (
-            self.env["matiamobility.ncr.rework.finish.wizard"].create(
-                {
-                    "job_id": job.id,
-                    "verify_note": "Criterion met, measured OK.",
-                    "verify_verdict": verdict,
-                }
-            )
-        )
-        wizard.action_confirm_finish()
+        job.action_finish()
         self.assertEqual(job.state, "done")
         return job
 
@@ -957,6 +954,33 @@ class TestNcrManagerOnlyGates(TransactionCase):
             lambda j: j.round == 2 and j.state == "open"
         )
         self.assertTrue(new_job, "Redeciding rework must open round 2.")
+
+    def test_finish_requires_form_verification(self):
+        """Finishing without form verification is blocked."""
+        ncr = self._decided_stockfree_rework()
+        job = ncr.rework_job_ids.filtered(
+            lambda j: j.state in ("open", "in_progress")
+        )[:1]
+        self.assertTrue(job, "A repair job must be open.")
+        job.write(
+            {
+                "operator_id": self.env.user.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
+            }
+        )
+        if job.state == "open":
+            job.action_start()
+        with self.assertRaisesRegex(UserError, "Before finishing"):
+            job.action_finish()
+        job.write(
+            {
+                "verify_note": "Criterion met, measured OK.",
+                "verify_verdict": "pass",
+            }
+        )
+        job.action_finish()
+        self.assertEqual(job.state, "done")
 
     def test_concession_records_conditional_pass(self):
         """The concession wizard converts a pass into Conditional Pass."""
@@ -1982,17 +2006,13 @@ class TestVendorReturnReceipt(TransactionCase):
                 "operator_id": self.env.user.id,
                 "labor_hours": 30.0,
                 "work_note": "Fixed.",
+                "verify_note": "Criterion met, measured OK.",
+                "verify_verdict": "pass",
             }
         )
         if job.state == "open":
             job.action_start()
-        self.env["matiamobility.ncr.rework.finish.wizard"].create(
-            {
-                "job_id": job.id,
-                "verify_note": "Criterion met, measured OK.",
-                "verify_verdict": "pass",
-            }
-        ).action_confirm_finish()
+        job.action_finish()
         self.assertEqual(job.state, "done")
         # Closing a pure repair decision guides to a return decision.
         with self.assertRaisesRegex(UserError, "return decision"):
@@ -3263,17 +3283,13 @@ class TestQcDeep09Harden(TransactionCase):
                 "operator_id": self.technician.id,
                 "labor_hours": 30.0,
                 "work_note": "Fixed.",
+                "verify_note": "Crack remains.",
+                "verify_verdict": "fail",
             }
         )
         if job.state == "open":
             job.action_start()
-        self.env["matiamobility.ncr.rework.finish.wizard"].create(
-            {
-                "job_id": job.id,
-                "verify_note": "Crack remains.",
-                "verify_verdict": "fail",
-            }
-        ).action_confirm_finish()
+        job.action_finish()
         self.assertEqual(job.state, "done")
         self.assertEqual(ncr.rework_verdict, "fail")
         with self.assertRaisesRegex(UserError, "passing verification"):
@@ -3314,16 +3330,17 @@ class TestQcDeep09Harden(TransactionCase):
             ncr.with_user(self.technician).with_context(
                 ncr_finish=True
             )._mirror_rework_verification(job)
-        job.write({"labor_hours": 30.0, "work_note": "Fixed."})
-        if job.state == "open":
-            job.action_start()
-        self.env["matiamobility.ncr.rework.finish.wizard"].create(
+        job.write(
             {
-                "job_id": job.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
                 "verify_note": "Criterion met, measured OK.",
                 "verify_verdict": "pass",
             }
-        ).action_confirm_finish()
+        )
+        if job.state == "open":
+            job.action_start()
+        job.action_finish()
         self.assertEqual(job.state, "done")
         ncr.with_user(self.technician).with_context(
             ncr_finish=True
@@ -3583,19 +3600,15 @@ class TestQcDeep10CloseVerdict(TransactionCase):
                 "operator_id": self.env.user.id,
                 "labor_hours": 30.0,
                 "work_note": "Fixed.",
-            }
-        )
-        if job.state == "open":
-            job.action_start()
-        self.env["matiamobility.ncr.rework.finish.wizard"].create(
-            {
-                "job_id": job.id,
                 "verify_note": "Criterion met, measured OK."
                 if verdict == "pass"
                 else "Crack remains.",
                 "verify_verdict": verdict,
             }
-        ).action_confirm_finish()
+        )
+        if job.state == "open":
+            job.action_start()
+        job.action_finish()
         self.assertEqual(job.state, "done")
         return job
 

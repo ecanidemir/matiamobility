@@ -2674,12 +2674,12 @@ class Ncr(models.Model):
                 )
 
     def _check_finish_mirror(self, vals):
-        """Re-validate finish-wizard mirror content (RPC fallback).
+        """Re-validate finish mirror content (RPC fallback).
 
         The button path already validated, but a forged context with
         invalid content must fail the same way. The actor is re-checked
         here too: only the round technician or a manager may mirror,
-        mirroring the finish wizard gate.
+        mirroring the finish gate.
 
         :param vals: mirror values being written.
         :raises UserError: on an invalid verdict, missing content, or
@@ -3064,7 +3064,7 @@ class Ncr(models.Model):
             if self.env.context.get("ncr_finish") and set(vals) <= set(
                 self._VERIFY_FIELDS
             ):
-                # The finish wizard mirrors the job verification: the
+                # The finish mirrors the job verification: the
                 # finisher (not necessarily a manager) writes the
                 # findings, the verifier, the date, and the pass/fail
                 # verdict. Content is re-verified here so a forged
