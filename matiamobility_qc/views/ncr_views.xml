@@ -92,8 +92,8 @@
                             <field name="reporter_id"/>
                             <label for="report_date" class="matia-ncr-required"/>
                             <field name="report_date" nolabel="1" readonly="state != 'draft'"/>
-                            <field name="submitted_by"/>
-                            <field name="submit_date"/>
+                            <field name="decider_id"/>
+                            <field name="decide_date"/>
                             <label for="detected_at_location" class="matia-ncr-required"/>
                             <field name="detected_at_location" nolabel="1" readonly="state != 'draft'"/>
                             <label for="severity" class="matia-ncr-required"/>
@@ -271,11 +271,6 @@
                                      spot; the value itself is untouched. -->
                                 <label for="rework_verdict" invisible="1"/>
                                 <field name="rework_verdict" nolabel="1" invisible="1" readonly="1"/>
-                            </group>
-                            <separator string="Decision Record" invisible="state not in ('decided', 'closed', 'cancelled')"/>
-                            <group invisible="state not in ('decided', 'closed', 'cancelled')">
-                                <field name="decider_id" invisible="state not in ('decided', 'closed', 'cancelled')"/>
-                                <field name="decide_date" invisible="state not in ('decided', 'closed', 'cancelled')"/>
                             </group>
                             <separator string="Child NCRs" invisible="not child_ids"/>
                             <field name="child_ids" readonly="1" invisible="not child_ids">
