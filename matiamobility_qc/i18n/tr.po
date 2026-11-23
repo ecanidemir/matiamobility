@@ -6216,3 +6216,13 @@ msgstr "PDF Önizleme"
 #: model:ir.model.fields,field_help:matiamobility_qc.field_matiamobility_ncr_pdf_preview__viewer_html
 msgid "PDF rendered inline in the popup."
 msgstr "PDF açılır pencerede gömülü gösterilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_stock_picking__x_qc_validate_blocked
+msgid "QC Blocks Validation"
+msgstr "QC Doğrulamayı Engelliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_help:matiamobility_qc.field_stock_picking__x_qc_validate_blocked
+msgid "Validation is blocked by unfinished quality control and the current user cannot bypass it. Refresh the form after finishing checks; technical view aid, never stored."
+msgstr "Doğrulama, tamamlanmamış kalite kontrol nedeniyle engelli ve mevcut kullanıcı bunu atlayamaz. Kontrolleri bitirdikten sonra formu yenileyin; teknik görünüm desteği, saklanmaz."

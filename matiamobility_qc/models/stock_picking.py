@@ -22,6 +22,14 @@ class StockPicking(models.Model):
         help="Whether the product template has an active inspection plan. "
         "Technical view aid for the QC button; never stored.",
     )
+    x_qc_validate_blocked = fields.Boolean(
+        string="QC Blocks Validation",
+        compute="_compute_x_qc_validate_blocked",
+        store=False,
+        help="Validation is blocked by unfinished quality control and the "
+        "current user cannot bypass it. Refresh the form after finishing "
+        "checks; technical view aid, never stored.",
+    )
 
     def action_open_ncr(self):
         """Open the NCR wizard prefilled from this transfer.
@@ -190,6 +198,28 @@ class StockPicking(models.Model):
                     [("product_tmpl_id", "in", templates.ids), ("active", "=", True)],
                     limit=1,
                 )
+            )
+
+    @api.depends(
+        "state", "move_ids.quantity", "move_ids.state", "move_ids.product_id"
+    )
+    def _compute_x_qc_validate_blocked(self):
+        """Hide Validate while QC blocks a non-manager (display-only aid).
+
+        The server gate in ``button_validate``/``_action_done`` stays
+        the enforcing fallback (direct RPC, barcode, wizards all hit
+        it); this only hides the two header buttons. Managers keep
+        the button to use the logged bypass. The value refreshes when
+        the form reloads; finishing a check in another tab needs a
+        reload here (checks are separate records the form cannot
+        depend on).
+
+        :return: None (writes computed fields).
+        """
+        bypass = self.env.user._is_ncr_manager_or_admin()
+        for picking in self:
+            picking.x_qc_validate_blocked = (
+                bool(picking._qc_gate_blockers()) and not bypass
             )
 
     def button_validate(self):

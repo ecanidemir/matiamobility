@@ -4028,3 +4028,120 @@ class TestQcCheckDirectForm(TransactionCase):
         self.assertEqual(
             action["domain"], [("picking_id", "=", picking.id)]
         )
+
+@tagged("standard", "at_install")
+class TestQcValidateHidden(TransactionCase):
+    """Validate stays hidden while QC blocks a non-manager.
+
+    The server gate remains the enforcing fallback; this pins only
+    the display aid: reporters see no Validate until coverage passes,
+    managers always see it (logged bypass), unplanned receipts never
+    hide it.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Validate Hide Warehouse", "code": "VHID"}
+            )
+        cls.incoming_type = cls.env["stock.picking.type"].search(
+            [
+                ("warehouse_id", "=", cls.warehouse.id),
+                ("code", "=", "incoming"),
+            ],
+            limit=1,
+        )
+        cls.assertTrue(
+            cls.incoming_type, "Incoming operation type must exist."
+        )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Validate Hide Part", "is_storable": True}
+        )
+        cls.env["matiamobility.qc.plan"].create(
+            {
+                "name": "Validate Hide Plan",
+                "product_tmpl_id": cls.product.product_tmpl_id.id,
+                "line_ids": [(0, 0, {"name": "Visual check"})],
+            }
+        )
+        cls.plain_product = cls.env["product.product"].create(
+            {"name": "Validate Hide Unplanned", "is_storable": True}
+        )
+        cls.reporter = cls.env["res.users"].create(
+            {
+                "name": "Validate Hide Reporter",
+                "login": "validate_hide_reporter",
+                "groups_id": [
+                    (
+                        6,
+                        0,
+                        [
+                            cls.env.ref(
+                                "matiamobility_qc.group_ncr_user"
+                            ).id
+                        ],
+                    )
+                ],
+            }
+        )
+
+    def _receipt(self, product, qty=5.0):
+        dest = self.warehouse.lot_stock_id
+        return self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.incoming_type.id,
+                "location_id": (
+                    self.incoming_type.default_location_src_id.id
+                ),
+                "location_dest_id": dest.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": product.id,
+                            "product_uom_qty": qty,
+                            "product_uom": product.uom_id.id,
+                            "location_id": (
+                                self.incoming_type
+                                .default_location_src_id.id
+                            ),
+                            "location_dest_id": dest.id,
+                        },
+                    )
+                ],
+            }
+        )
+
+    def test_reporter_blocked_without_checks(self):
+        """A planned receipt hides Validate from the reporter."""
+        picking = self._receipt(self.product)
+        picking.move_ids.quantity = 5.0
+        value = (
+            self.env(user=self.reporter)["stock.picking"]
+            .browse(picking.id)
+            .x_qc_validate_blocked
+        )
+        self.assertTrue(value)
+
+    def test_manager_keeps_validate(self):
+        """Managers keep the button to use the logged bypass."""
+        picking = self._receipt(self.product)
+        picking.move_ids.quantity = 5.0
+        self.assertFalse(picking.x_qc_validate_blocked)
+
+    def test_unplanned_receipt_never_hides(self):
+        """Lines without a plan pass freely, button stays."""
+        picking = self._receipt(self.plain_product)
+        picking.move_ids.quantity = 5.0
+        value = (
+            self.env(user=self.reporter)["stock.picking"]
+            .browse(picking.id)
+            .x_qc_validate_blocked
+        )
+        self.assertFalse(value)
