@@ -24,5 +24,6 @@
             <field name="name">Off-Drawing</field>
             <field name="code">off_drawing</field>
             <field name="sequence" eval="50" />
+            <field name="active" eval="False" />
         </record>
 </odoo>
