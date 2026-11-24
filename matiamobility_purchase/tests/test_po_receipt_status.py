@@ -48,3 +48,13 @@ class TestPoReceiptStatus(TransactionCase):
         self.assertTrue(view.exists())
         self.assertIn('name="receipt_status"', view.arch_db)
         self.assertIn('"show"', view.arch_db)
+
+    def test_partial_pill_is_orange_not_red(self):
+        """Partial forces warning; danger excludes partial."""
+        view = self.env.ref(
+            "matiamobility_purchase.view_purchase_order_list_receipt_status"
+        )
+        arch = view.arch_db
+        self.assertIn("receipt_status == 'partial'", arch)
+        self.assertIn("decoration-warning", arch)
+        self.assertIn("receipt_status != 'partial'", arch)

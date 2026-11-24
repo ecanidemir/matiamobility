@@ -737,3 +737,10 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Kapsam (`matiamobility_purchase` 19.0.1.9.1 -> 9.2, 6 dosya + plan): `models/purchase_order.py` selection override (ayni key'ler, kisa EN: Pending/Partial/Received; string "Receive Status"; base compute/store aynen); `views/purchase_order_views.xml` liste inherit (`optional="show"`) + search inherit (3 filtre + Group By Receive Status); `i18n/tr.po` (Receive Status/Teslim Durumu, Pending/Bekliyor, Partial/Kismi, Received/Alindi; alan + selection + view occurrence'li); `tests/test_po_receipt_status.py` (selection key/label + string + search/list arch assertion); `plans/po_receive_status.md`.
 - Kapi: py_compile OK, XML OK, `lint_i18n --strict` 0/0 (8 modul), `check_manifest_bump` temiz. Stored alan YOK (pencere riski yok) ama view/registry icin bump verildi (staging otomatik `-u` tetiklesin). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi PO listesinde sutun + 3 filtre + Group By teyidi (TR/EN), sonra prod Apps > matiamobility_purchase > Upgrade (manuel, ayri onayli).
+## PO Receive Status partial turuncu (2026-11-24, kodlandi - push bekliyor)
+
+- Is (kullanici, onayli): Partial rozeti kirmizi degil turuncu olacak.
+- Olcum (canli arch_db 1416): rozet rengi `decoration-danger` (gecikme kosulu) + `decoration-success` ile geliyor; geciken partial danger'a dusup kirmizi gorunuyordu.
+- Duzeltme (`matiamobility_purchase` 19.0.1.9.2 -> 9.3, SADECE `views/purchase_order_views.xml` + manifest + test): liste inherit'te `decoration-warning="receipt_status == 'partial'"` (partial hep turuncu) + `decoration-danger` cekirdek ifade aynen ama sona `and receipt_status != 'partial'` (geciken pending kirmizi kalir, success aynen yesil). Yeni kullanici metni YOK -> `tr.po` degismedi.
+- Kapi: py_compile + XML OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi partial'da turuncu + geciken pending'de kirmizi teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).
