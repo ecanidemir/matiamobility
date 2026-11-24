@@ -286,6 +286,7 @@ class NcrDecideWizard(models.TransientModel):
             "name": ncr.name,
             "res_model": "matiamobility.ncr",
             "res_id": ncr.id,
+            "views": [[False, "form"]],
             "view_mode": "form",
         }
         pairs = ncr._relabel_pairs()
