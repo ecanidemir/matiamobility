@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="paperformat_picking_compact" model="report.paperformat">
+        <field name="name">Matia Picking Compact A4</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">10</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_spacing">5</field>
+    </record>
+
+    <record id="stock.action_report_picking" model="ir.actions.report">
+        <field name="report_name">matiamobility_inventory.report_picking_compact</field>
+        <field name="paperformat_id" ref="paperformat_picking_compact"/>
+    </record>
+
+    <template id="internal_layout_picking_compact">
+        <t t-if="not o" t-set="o" t-value="doc"/>
+        <div class="header">
+            <div class="row">
+                <div class="col-4 offset-4 text-center matia-co">
+                    <span t-out="o._matia_compact_company_name()"/>
+                </div>
+            </div>
+        </div>
+        <div class="article" t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id" t-att-data-oe-lang="o and o.env.context.get('lang')">
+          <t t-out="0"/>
+        </div>
+        <div class="footer">
+            <div class="row">
+                <div class="col-6 matia-foot">
+                    <span t-out="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                </div>
+                <div class="col-6 text-end matia-foot">
+                    <span class="page"/> / <span class="topage"/>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="report_picking_compact_document">
+        <t t-set="o" t-value="o.with_context(lang=o._get_report_lang())"/>
+        <t t-set="single_depot" t-value="o._matia_compact_is_single_depot()"/>
+        <t t-set="has_serial" t-value="o._matia_compact_has_serial()"/>
+        <div class="page matia-pick">
+            <style>
+                .matia-pick h2 { font-size: 20px; margin: 0 0 6px; }
+                .matia-pick .pick-type { font-size: 13px; font-weight: bold; }
+                .matia-pick table.pick-compact { font-size: 8pt; table-layout: fixed; width: 100%; }
+                .matia-pick table.pick-compact th,
+                .matia-pick table.pick-compact td { padding: 1px 3px; line-height: 1.25; vertical-align: top; word-wrap: break-word; }
+                .matia-pick table.pick-compact thead th { border-bottom: 2px solid #444; font-weight: bold; }
+                .matia-pick table.pick-frame { border: 2px solid #444; }
+                .matia-pick table.pick-frame th + th,
+                .matia-pick table.pick-frame td + td { border-left: 2px solid #444; }
+                .matia-pick .num { text-align: right; white-space: nowrap; }
+                .matia-foot { font-size: 7pt; color: #666; }
+                .matia-co { font-weight: bold; }
+            </style>
+            <div class="row align-items-end">
+                <div class="col-8">
+                    <h2><span t-field="o.name"/></h2>
+                </div>
+                <div class="col-4 text-end pick-type">
+                    <span t-field="o.picking_type_id.name"/>
+                </div>
+            </div>
+            <table class="table table-sm pick-compact pick-frame pick-info">
+                <colgroup>
+                    <col style="width: 30%"/>
+                    <col style="width: 25%"/>
+                    <col style="width: 25%"/>
+                    <col style="width: 20%"/>
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>Source Document</th>
+                        <th>Date</th>
+                        <th>Partner</th>
+                        <th>Operator</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span t-field="o.origin"/></td>
+                        <td>
+                            <t t-if="o.state == 'done'"><span t-field="o.date_done" t-options='{"widget": "date"}'/></t>
+                            <t t-else=""><span t-field="o.scheduled_date" t-options='{"widget": "date"}'/></t>
+                        </td>
+                        <td><span t-field="o.partner_id.name"/></td>
+                        <td><span t-field="o.user_id.name"/></td>
+                    </tr>
+                </tbody>
+            </table>
+            <table class="table table-sm pick-compact pick-frame">
+                <colgroup t-if="single_depot and has_serial">
+                    <col style="width: 44%"/>
+                    <col style="width: 16%"/>
+                    <col style="width: 20%"/>
+                    <col style="width: 20%"/>
+                </colgroup>
+                <colgroup t-elif="single_depot">
+                    <col style="width: 54%"/>
+                    <col style="width: 18%"/>
+                    <col style="width: 28%"/>
+                </colgroup>
+                <colgroup t-elif="has_serial">
+                    <col style="width: 36%"/>
+                    <col style="width: 14%"/>
+                    <col style="width: 17%"/>
+                    <col style="width: 17%"/>
+                    <col style="width: 16%"/>
+                </colgroup>
+                <colgroup t-else="">
+                    <col style="width: 42%"/>
+                    <col style="width: 16%"/>
+                    <col style="width: 21%"/>
+                    <col style="width: 21%"/>
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th class="num">Quantity</th>
+                        <th t-if="single_depot">Depot</th>
+                        <th t-if="not single_depot">From</th>
+                        <th t-if="not single_depot">To</th>
+                        <th t-if="has_serial">Lot/Serial Number</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="o._matia_compact_sorted_moves().filtered(lambda m: m.product_uom_qty or m.quantity)" t-as="move">
+                        <td>
+                            <span t-field="move.product_id.display_name"/>
+                            <t t-if="move.description_picking and move.description_picking.strip() != (move.product_id.name or '').strip()">
+                                <br/><span class="text-muted" t-out="move.description_picking" t-options="{'widget': 'text'}"/>
+                            </t>
+                        </td>
+                        <td class="num">
+                            <span t-out="o._matia_compact_format_qty(o._matia_compact_qty_for_move(move), move.product_uom)"/>
+                            <span t-field="move.product_uom" groups="uom.group_uom"/>
+                        </td>
+                        <td t-if="single_depot"><span t-out="o._matia_compact_depot_for_move(move)"/></td>
+                        <td t-if="not single_depot"><span t-out="o._matia_compact_short_location(move.location_id)"/></td>
+                        <td t-if="not single_depot"><span t-out="o._matia_compact_short_location(move.location_dest_id)"/></td>
+                        <td t-if="has_serial"><span t-out="o._matia_compact_lot_for_move(move)"/></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p t-if="o.note" t-out="o.note" t-options="{'widget': 'text'}"/>
+        </div>
+    </template>
+
+    <template id="report_picking_compact">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="matiamobility_inventory.internal_layout_picking_compact">
+                    <t t-call="matiamobility_inventory.report_picking_compact_document"/>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

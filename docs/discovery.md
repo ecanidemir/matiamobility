@@ -973,3 +973,11 @@ reassigns by hand.
 - Submit stamps reporter + today; claimed draft rejects strangers;
   plain reassign by reporters blocked.
 - `lint_i18n --strict` 0/0, `check_manifest_bump` clean, new tests green.
+
+## Picking Operations kompakt rapor: MO Compact yapisi, tek Depo, barkodsuz (2026-11-24, kodlandi - CI/push bekliyor)
+
+- Is (kullanici, onayli): IN formundaki Yazdir ciktisi cekirdekmis (onceki cevap); simdi yapi MO Compact'a benzesin, az yer kaplasin. Barkod olmasin. Bitis sutunu adi Depo olsun, MO Compact'taki gibi kisaltilmis lokasyon. Lot/seri varsa sutun gozuksun.
+- Netlestirme (soru-cevap): rapor = Picking Operations (`stock.action_report_picking`); kapsam IN/OUT/RES tek Depo + INT From+To (RES/INT ayni `internal` kodunu paylasir, ayirim `sequence_code`); Lot sutunu kosullu; barkod tumu kalksın; baslik kompakt.
+- Kapsam (`matiamobility_inventory` 19.0.1.2.13 -> 2.14, 6 dosya + plan): `models/stock_picking.py` YENI helper'lar (stored YOK): `_matia_compact_is_single_depot` (IN/OUT/RES/MO tek, INT cift), `_matia_compact_short_location` (MO `_strip_root` kopyasi, bagimsizlik icin; TR `WHTR/Stock` atar), `_matia_compact_depot_for_move` (IN/MO dest, OUT/RES source, genel ic-taraf), `_matia_compact_has_serial` + `_matia_compact_lot_for_move`, `_matia_compact_qty_for_move` (done'da quantity, acikta demand) + `_matia_compact_format_qty`, `_matia_compact_sorted_moves`, `_matia_compact_company_name`; `reports/stock_picking_compact.xml` YENI (paperformat + action override + internal layout + Urun/Miktar/Depo veya From-To/Lot-kosullu tablo, barkod HIC YOK); `__manifest__` data + bump; `i18n/tr.po` 10 kayit (Depot/Depo, From/Kaynak, To/Hedef, Lot/Serial, Source Document, Date, Partner, Operator, Product, Quantity); `tests/test_picking_compact.py` 4 test + `__init__`; `plans/picking_compact_report.md`.
+- Kapi: py_compile OK, XML parse OK, `lint_i18n --strict` 0/0 (8 modul), `check_manifest_bump` temiz (EXIT:0). Stored alan YOK (pencere riski yok) ama report/kod override staging otomatik `-u` icin bump verildi. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi IN/OUT/RES tek Depo (kisa) + INT From+To (kisa) + lotlu/lotsuz Lot sutunu + barkodsuzluk + MO-kompakt gorunum teyidi (TR/EN), sonra prod Apps > matiamobility_inventory > Upgrade (manuel, ayri onayli).

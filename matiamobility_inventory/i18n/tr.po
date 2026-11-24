@@ -671,3 +671,53 @@ msgstr "PDF Önizleme"
 #: model:ir.model.fields,field_help:matiamobility_inventory.field_matiamobility_product_pdf_preview__viewer_html
 msgid "PDF rendered inline in the popup."
 msgstr "PDF açılır pencerede gömülü gösterilir."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "Product"
+msgstr "Ürün"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "Quantity"
+msgstr "Miktar"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "Depot"
+msgstr "Depo"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "From"
+msgstr "Kaynak"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "To"
+msgstr "Hedef"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "Lot/Serial Number"
+msgstr "Lot/Seri Numarası"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "Source Document"
+msgstr "Kaynak Belge"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "Date"
+msgstr "Tarih"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "Partner"
+msgstr "İş Ortağı"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "Operator"
+msgstr "Operatör"

@@ -1,15 +1,21 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Helpers for transfer operations.
+"""Helpers for transfer operations and the compact picking print.
 
 Adds a header button that zeroes the done quantities of every open
 line, so single-product processing no longer needs manual zeroing
 of the other lines. Reservations are untouched; validating after
 zeroing creates the standard backorder for the rest.
+
+The compact Picking Operations print (MO Compact style) is driven by
+the helpers below: single Depot column for IN/OUT/RES/MO, From+To for
+INT, shortened internal location names, conditional Lot column, no
+barcodes.
 """
 
-from odoo import _, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import float_round
 
 
 class StockPicking(models.Model):
@@ -36,3 +42,181 @@ class StockPicking(models.Model):
                 lambda ml: ml.state not in ("done", "cancel")
             ).quantity = 0
         return True
+
+    def _matia_compact_is_single_depot(self):
+        """Whether this picking prints with a single Depot column.
+
+        IN/OUT show their internal side only, RES (Stock to
+        subcontractor, code internal like INT) shows its stock source
+        only, MO operation receipts show their destination only. True
+        INT transfers need both From and To. RES and INT share the
+        ``internal`` code, so the operation ``sequence_code`` decides.
+
+        @return: True for single-Depot layout, False for From+To.
+        """
+        self.ensure_one()
+        code = self.picking_type_id.code or ""
+        seq = self.picking_type_id.sequence_code or ""
+        if code in ("incoming", "outgoing"):
+            return True
+        if code == "mrp_operation":
+            return True
+        if code == "internal" and seq == "RES":
+            return True
+        if seq == "MO":
+            return True
+        return False
+
+    def _matia_compact_short_location(self, location):
+        """Shorten a location name like the MO compact print.
+
+        TR hides the ``WHTR/Stock`` root, other companies hide only
+        the warehouse root. Never returns blank. Copy of the
+        manufacturing helper on purpose: inventory cannot depend on
+        manufacturing (it is the other way around).
+
+        @param location: ``stock.location`` record.
+        @return: shortened location name.
+        """
+        self.ensure_one()
+        if not location:
+            return ""
+        name = location.complete_name or ""
+        parts = [part for part in name.split("/") if part]
+        if not parts:
+            return name
+        country = (self.company_id.country_id.code or "")
+        if country == "TR" and len(parts) > 2 and parts[1] == "Stock":
+            short = "/".join(parts[2:])
+        else:
+            short = "/".join(parts[1:]) if len(parts) > 1 else name
+        return short or parts[-1]
+
+    def _matia_compact_depot_for_move(self, move):
+        """Internal location name for one move in single-Depot mode.
+
+        IN/MO receipts use the destination, OUT/RES use the source;
+        anything else falls back to whichever side is internal (dest
+        preferred), still shortened.
+
+        @param move: ``stock.move`` record.
+        @return: shortened location name (may be empty).
+        """
+        self.ensure_one()
+        code = self.picking_type_id.code or ""
+        seq = self.picking_type_id.sequence_code or ""
+        target = False
+        if code in ("incoming", "mrp_operation") or seq == "MO":
+            target = move.location_dest_id
+        elif code == "outgoing" or (code == "internal" and seq == "RES"):
+            target = move.location_id
+        else:
+            dest = move.location_dest_id
+            src = move.location_id
+            if dest and dest.usage == "internal":
+                target = dest
+            elif src and src.usage == "internal":
+                target = src
+            else:
+                target = dest or src
+        if not target:
+            return ""
+        return self._matia_compact_short_location(target)
+
+    def _matia_compact_has_serial(self):
+        """Whether any line carries a lot/serial.
+
+        Drives the conditional Lot column: the column appears only
+        when at least one move line has ``lot_id`` or ``lot_name``.
+
+        @return: True when the Lot column must be printed.
+        """
+        self.ensure_one()
+        for line in self.move_line_ids:
+            if line.lot_id or line.lot_name:
+                return True
+        return False
+
+    def _matia_compact_lot_for_move(self, move):
+        """Lot/serial summary for one move.
+
+        Distinct lot names in line order (done lines preferred);
+        quantities are not repeated here, the Quantity column owns
+        them. Empty when the move has no lots.
+
+        @param move: ``stock.move`` record.
+        @return: comma-separated lot names or empty string.
+        """
+        self.ensure_one()
+        names = []
+        for line in move.move_line_ids.sorted(key=lambda ml: (ml.id or 0)):
+            name = line.lot_id.name if line.lot_id else (line.lot_name or "")
+            if name and name not in names:
+                names.append(name)
+        return ", ".join(names)
+
+    def _matia_compact_qty_for_move(self, move):
+        """Printable quantity for one move.
+
+        Done pickings show the done quantity, open pickings show the
+        demand so the sheet is useful before validation.
+
+        @param move: ``stock.move`` record.
+        @return: quantity as float.
+        """
+        self.ensure_one()
+        if self.state == "done":
+            return move.quantity or 0.0
+        return move.product_uom_qty or 0.0
+
+    @api.model
+    def _matia_compact_format_qty(self, amount, uom):
+        """Format a quantity without trailing zeros, locale-aware.
+
+        Same rule as the MO compact print: whole numbers print bare,
+        fractions keep UoM precision with the render language decimal
+        separator and no thousands grouping.
+
+        @param amount: numeric quantity.
+        @param uom: ``uom.uom`` record for precision.
+        @return: formatted string.
+        """
+        rounding = uom.rounding or 0.01
+        digits = 0
+        while rounding < 1 and digits < 6:
+            rounding *= 10
+            digits += 1
+        value = float_round(amount, precision_digits=digits)
+        lang = self.env["res.lang"]._lang_get(self.env.lang or "en_US")
+        text = lang.format("%." + str(digits) + "f", value, grouping=False)
+        sep = lang.decimal_point or "."
+        if sep in text:
+            text = text.rstrip("0").rstrip(sep)
+        return text
+
+    def _matia_compact_sorted_moves(self):
+        """Moves in stable print order (product code, then id).
+
+        @return: ``stock.move`` recordset.
+        """
+        self.ensure_one()
+        return self.move_ids.sorted(
+            key=lambda m: (
+                m.product_id.default_code or "",
+                m.product_id.display_name or "",
+                m.id or 0,
+            )
+        )
+
+    def _matia_compact_company_name(self):
+        """Short company name for the compact print header.
+
+        Same rule as the MO compact print: TR prints the short legal
+        title, other companies print their full name.
+
+        @return: display name string.
+        """
+        self.ensure_one()
+        if (self.company_id.country_id.code or "") == "TR":
+            return "Matia Robotics A.Ş."
+        return self.company_id.name or ""

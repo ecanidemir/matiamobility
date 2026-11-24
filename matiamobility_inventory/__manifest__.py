@@ -1,6 +1,6 @@
 {
     "name": "Matia Inventory",
-    "version": "19.0.1.2.13",
+    "version": "19.0.1.2.14",
     "category": "Matia",
     "summary": "Matia inventory extensions (negative stock block, clear quantities, putaway check).",
     "description": """
@@ -35,6 +35,7 @@ validation stops with ``ValidationError``.
         "views/product_template_views.xml",
         "views/putaway_check_wizard_views.xml",
         "views/putaway_missing_wizard_views.xml",
+        "reports/stock_picking_compact.xml",
         "data/stock_quant_cleanup.xml",
         "data/putaway_check.xml",
         "data/putaway_missing.xml",
