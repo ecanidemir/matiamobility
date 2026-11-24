@@ -1,0 +1,50 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""PO Receive Status labels (post-install)."""
+
+from odoo.tests import tagged
+from odoo.tests.common import TransactionCase
+
+
+@tagged("post_install", "-at_install")
+class TestPoReceiptStatus(TransactionCase):
+    """Core receipt_status is relabeled short and searchable."""
+
+    def test_receipt_status_labels_are_short(self):
+        """Selection keeps core keys with short EN labels."""
+        field = self.env["purchase.order"]._fields["receipt_status"]
+        self.assertEqual(
+            [key for key, _label in field.selection],
+            ["pending", "partial", "full"],
+        )
+        self.assertEqual(
+            [label for _key, label in field.selection],
+            ["Pending", "Partial", "Received"],
+        )
+        self.assertEqual(field.string, "Receive Status")
+
+    def test_search_view_has_receipt_filters(self):
+        """Search inherit exposes filters plus group-by."""
+        view = self.env.ref(
+            "matiamobility_purchase.view_purchase_order_search_receipt_status"
+        )
+        self.assertTrue(view.exists())
+        self.assertTrue(view.active)
+        arch = view.arch_db
+        for token in (
+            'name="receipt_pending"',
+            'name="receipt_partial"',
+            'name="receipt_full"',
+            'name="group_receipt_status"',
+            "receipt_status",
+        ):
+            self.assertIn(token, arch)
+
+    def test_list_view_shows_receipt_status(self):
+        """List inherit flips the core column to visible."""
+        view = self.env.ref(
+            "matiamobility_purchase.view_purchase_order_list_receipt_status"
+        )
+        self.assertTrue(view.exists())
+        self.assertIn('name="receipt_status"', view.arch_db)
+        self.assertIn('"show"', view.arch_db)

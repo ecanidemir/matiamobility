@@ -792,3 +792,27 @@ msgstr "Fason Üretim Emri"
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_picking_form_subcontract_docs
 msgid "Purchase Order"
 msgstr "Satınalma Emri"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_purchase_order__receipt_status
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_search_receipt_status
+msgid "Receive Status"
+msgstr "Teslim Durumu"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields.selection,name:matiamobility_purchase.selection__purchase_order__receipt_status__pending
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_search_receipt_status
+msgid "Pending"
+msgstr "Bekliyor"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields.selection,name:matiamobility_purchase.selection__purchase_order__receipt_status__partial
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_search_receipt_status
+msgid "Partial"
+msgstr "Kısmi"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields.selection,name:matiamobility_purchase.selection__purchase_order__receipt_status__full
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_search_receipt_status
+msgid "Received"
+msgstr "Alındı"

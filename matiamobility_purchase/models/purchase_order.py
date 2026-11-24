@@ -41,6 +41,14 @@ class PurchaseOrder(models.Model):
         compute="_compute_x_subcontract",
         store=False,
     )
+    receipt_status = fields.Selection(
+        selection=[
+            ("pending", "Pending"),
+            ("partial", "Partial"),
+            ("full", "Received"),
+        ],
+        string="Receive Status",
+    )
 
     @api.depends(
         "state",

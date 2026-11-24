@@ -2,4 +2,5 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Purchase tests."""
 
+from . import test_po_receipt_status
 from . import test_res_oversupply_multi
