@@ -5005,6 +5005,31 @@ class Ncr(models.Model):
         return True
 
     # -- Closing implementations (private helpers are underscore-prefixed) -----
+    def _repaired_lot_ids(self, line):
+        """Lot ids proving a repaired batch is in the NCR location.
+
+        A finished repair round rotates the lot (``243800`` becomes
+        ``243800A``), so the original batch lot is gone from the NCR
+        location while the repaired units sit there under the new lot.
+        Both prove the batch is quarantined.
+
+        :param line: ``matiamobility.ncr.line`` record (single).
+        :return: sorted lot ids (original plus repaired lots of the
+            line's done repair jobs; empty when the line is untracked).
+        """
+        ids = set()
+        if line.lot_id:
+            ids.add(line.lot_id.id)
+            jobs = self.env["matiamobility.ncr.rework"].search(
+                [
+                    ("ncr_line_id", "=", line.id),
+                    ("state", "=", "done"),
+                    ("repaired_lot_id", "!=", False),
+                ]
+            )
+            ids.update(jobs.mapped("repaired_lot_id").ids)
+        return sorted(ids)
+
     def _check_ncr_stock(self):
         """Verify every line is still physically in the NCR location.
 
@@ -5013,7 +5038,8 @@ class Ncr(models.Model):
         transfer reserves NCR stock when assigned, and subtracting that
         reservation would self-block closing (the guard would see 0.0
         free even though the units are present and reserved for the
-        closing move itself).
+        closing move itself). A finished repair round rotates the lot,
+        so repaired lots count next to the original batch lot.
 
         :raises UserError: listing the first short line in plain language.
         """
@@ -5026,7 +5052,7 @@ class Ncr(models.Model):
                 ("location_id", "=", self.ncr_location_id.id),
             ]
             if line.lot_id:
-                domain.append(("lot_id", "=", line.lot_id.id))
+                domain.append(("lot_id", "in", self._repaired_lot_ids(line)))
             available = sum(
                 quant.quantity
                 for quant in quant_model.search(domain)
@@ -5512,12 +5538,27 @@ class Ncr(models.Model):
         for line in self.line_ids:
             if line.scrap_id:
                 continue
+            # A repaired batch is scrapped under its repaired lot, not
+            # the original: leave the lot open so the warehouse picks
+            # the lot that sits in the NCR location (same rule as the
+            # decision transfer above).
+            scrapped_lot_open = bool(
+                self.env["matiamobility.ncr.rework"].search_count(
+                    [
+                        ("ncr_line_id", "=", line.id),
+                        ("state", "=", "done"),
+                        ("repaired_lot_id", "!=", False),
+                    ]
+                )
+            )
             line.scrap_id = scrap_model.create(
                 {
                     "product_id": line.product_id.id,
                     "product_uom_id": line.uom_id.id,
                     "scrap_qty": line.product_uom_qty,
-                    "lot_id": line.lot_id.id or False,
+                    "lot_id": (
+                        False if scrapped_lot_open else line.lot_id.id or False
+                    ),
                     "location_id": self.ncr_location_id.id,
                     "origin": self.name,
                     "company_id": self.company_id.id,
@@ -5875,7 +5916,19 @@ class Ncr(models.Model):
             # quantities when it validates the transfer in Inventory.
             # For rework the repaired lot is also left open: the lot
             # rotation at job finish renames it, so a pinned old lot
-            # could never be fulfilled at closing.
+            # could never be fulfilled at closing. The same applies to
+            # any later return of a repaired batch (Record New Decision
+            # after a finished round): the repaired lot is what sits
+            # in the NCR location, so the warehouse picks it.
+            open_lot = self.decision == "rework" or bool(
+                self.env["matiamobility.ncr.rework"].search_count(
+                    [
+                        ("ncr_line_id", "=", line.id),
+                        ("state", "=", "done"),
+                        ("repaired_lot_id", "!=", False),
+                    ]
+                )
+            )
             move_vals = {
                 "product_id": line.product_id.id,
                 "product_uom_qty": line.product_uom_qty,
@@ -5896,7 +5949,7 @@ class Ncr(models.Model):
                             "location_dest_id": line_dest.id,
                             "lot_id": (
                                 False
-                                if self.decision == "rework"
+                                if open_lot
                                 else line.lot_id.id or False
                             ),
                         },
