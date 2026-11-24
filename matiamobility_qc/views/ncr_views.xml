@@ -41,6 +41,7 @@
                          paints nor blocks. Server guards in ncr.py stay the
                          enforcing fallback. -->
                     <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_back_to_draft" string="Back to Draft" type="object" groups="base.group_system" invisible="state != 'submitted'" confirm="Send this NCR back to draft? Segregated stock stays in the NCR location."/>
                     <button name="action_open_split" string="Split by Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state not in ('submitted', 'decided') or parent_id or child_ids or not x_splittable or decision != 'split'"/>
                     <!-- Initial decision (ncr-ux-05): the header opens the
                          decision mini-form; entry lives only there, the

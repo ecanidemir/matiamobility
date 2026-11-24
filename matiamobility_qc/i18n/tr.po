@@ -6293,3 +6293,31 @@ msgstr "Karar geçmişi kayıtları salt okunurdur; yalnızca yeni karar kaydedi
 msgid "Decision history sequence must be unique per NCR."
 msgstr "Karar geçmişi sırası her NCR'de benzersiz olmalı."
 
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Back to Draft"
+msgstr "Taslağa Al"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Send this NCR back to draft? Segregated stock stays in the NCR location."
+msgstr "Bu NCR taslağa alınsın mı? Ayrılmış stok NCR alanında kalır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only the system administrator can send %(ncr)s back to draft."
+msgstr "Yalnız sistem yöneticisi %(ncr)s kaydını taslağa alabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only records under review can be sent back to draft (current: %(state)s)."
+msgstr "Yalnız incelenen kayıtlar taslağa alınabilir (geçerli: %(state)s)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Sent back to draft by %(user)s for correction; segregated stock stays in the NCR location."
+msgstr "%(user)s tarafından düzeltme için taslağa alındı; ayrılmış stok NCR alanında kalır."
+

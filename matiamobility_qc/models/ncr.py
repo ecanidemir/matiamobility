@@ -2386,7 +2386,7 @@ class Ncr(models.Model):
     # -- Transition guard ---------------------------------------------------------
     _TRANSITIONS = {
         "draft": ("submitted", "cancelled"),
-        "submitted": ("decided", "cancelled"),
+        "submitted": ("decided", "cancelled", "draft"),
         "decided": ("closed",),
         "closed": (),
         "cancelled": (),
@@ -2396,6 +2396,7 @@ class Ncr(models.Model):
         "decided": "decide",
         "closed": "close",
         "cancelled": "cancel",
+        "draft": "back_to_draft",
     }
 
     # -- Re-decision (new decision on a decided rework NCR) --------------------
@@ -2477,6 +2478,19 @@ class Ncr(models.Model):
                 # The re-decision restamps the decision itself (actor and
                 # date are verified against the caller in write()).
                 allowed = allowed | self._DECIDE_STAMP
+            if (
+                target == "draft"
+                and self.state == "submitted"
+                and set(vals) <= {"state", "submitted_by", "submit_date"}
+                and vals.get("state") == "draft"
+                and not vals.get("submitted_by")
+                and not vals.get("submit_date")
+                and self.env.context.get("ncr_button") == "back_to_draft"
+                and self.env.user.has_group("base.group_system")
+            ):
+                # Back-to-draft clears the submit stamps so the draft
+                # starts unstamped; content stays for correction.
+                allowed = allowed | self._SUBMIT_STAMP
             if not (set(vals) & self._STAMP_FIELDS) <= allowed:
                 raise UserError(
                     _(
@@ -3185,6 +3199,15 @@ class Ncr(models.Model):
                             ncr=rec.name,
                         )
                     )
+                if target == "draft":
+                    if not self.env.user.has_group("base.group_system"):
+                        raise UserError(
+                            _(
+                                "Only the system administrator can send "
+                                "%(ncr)s back to draft.",
+                                ncr=rec.name,
+                            )
+                        )
                 if target in ("decided", "closed") and not is_manager_or_admin:
                     raise UserError(
                         _(
@@ -4074,6 +4097,55 @@ class Ncr(models.Model):
             }
         )
         self._notify_stage("submit")
+        return True
+
+    def action_back_to_draft(self):
+        """Send a submitted NCR back to draft (system administrator only).
+
+        Wrongly opened records re-enter the editable draft phase: the
+        submit stamps are cleared while every entered field stays for
+        correction. Segregated stock intentionally stays in the NCR
+        location (no moves here, unlike cancel): already-segregated
+        lines are skipped on resubmit via their ``segregate_move_id``,
+        new or edited lines segregate normally. Only ``submitted``
+        records qualify; decided/closed/cancelled records never return.
+
+        :return: True.
+        :raises UserError: when the record is not submitted, or the
+            caller is not a system administrator.
+        """
+        self.ensure_one()
+        if self.state != "submitted":
+            raise UserError(
+                _(
+                    "Only records under review can be sent back to draft "
+                    "(current: %(state)s).",
+                    state=self._state_label(self.state),
+                )
+            )
+        if not self.env.user.has_group("base.group_system"):
+            raise UserError(
+                _(
+                    "Only the system administrator can send %(ncr)s back "
+                    "to draft.",
+                    ncr=self.name,
+                )
+            )
+        self.with_context(ncr_button="back_to_draft").write(
+            {
+                "state": "draft",
+                "submitted_by": False,
+                "submit_date": False,
+            }
+        )
+        self.message_post(
+            body=_(
+                "Sent back to draft by %(user)s for correction; "
+                "segregated stock stays in the NCR location.",
+                user=self.env.user.display_name,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
         return True
 
     def _batch_summary(self):
