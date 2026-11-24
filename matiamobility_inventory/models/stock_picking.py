@@ -5,7 +5,9 @@
 Adds a header button that zeroes the done quantities of every open
 line, so single-product processing no longer needs manual zeroing
 of the other lines. Reservations are untouched; validating after
-zeroing creates the standard backorder for the rest.
+zeroing creates the standard backorder for the rest. Picked flags
+are cleared as well so Check Availability comes back (core hides
+it while every open line stays picked).
 
 The compact Picking Operations print (MO Compact style) is driven by
 the helpers below: single Depot column for IN/OUT/RES/MO, From+To for
@@ -24,10 +26,13 @@ class StockPicking(models.Model):
     _inherit = "stock.picking"
 
     def action_clear_done_quantities(self):
-        """Set done quantity to zero on all open moves and their lines.
+        """Set done quantity to zero and unpick all open moves.
 
         Only moves outside ``done``/``cancel`` are touched. Reserved
         availability is preserved, so availability checks stay valid.
+        Clearing ``picked`` (via its inverse, which also clears the
+        move lines) brings back Check Availability: core hides that
+        button while every open line stays picked.
 
         @return: True.
         """
@@ -41,6 +46,8 @@ class StockPicking(models.Model):
             move.move_line_ids.filtered(
                 lambda ml: ml.state not in ("done", "cancel")
             ).quantity = 0
+            if move.picked:
+                move.picked = False
         return True
 
     def _matia_compact_is_single_depot(self):
