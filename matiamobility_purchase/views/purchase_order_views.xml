@@ -72,4 +72,38 @@
             </xpath>
         </field>
     </record>
+    <record id="view_purchase_rfq_list_receipt_status" model="ir.ui.view">
+        <field name="name">purchase.rfq.list.receipt.status</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="after">
+                <field
+                    name="receipt_status"
+                    widget="badge"
+                    optional="show"
+                    decoration-success="receipt_status == 'full'"
+                    decoration-warning="receipt_status == 'partial'"
+                    decoration-danger="date_planned and (date_planned &lt; effective_date or date_planned &lt; datetime.datetime.combine(datetime.date.today(), datetime.time(0,0,0)).to_utc().strftime('%Y-%m-%d %H:%M:%S') and receipt_status!='full' and effective_date &lt;= date_planned) and receipt_status != 'partial'"
+                />
+                <field name="effective_date" column_invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_purchase_rfq_search_receipt_status" model="ir.ui.view">
+        <field name="name">purchase.rfq.search.receipt.status</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.view_purchase_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='approved']" position="after">
+                <separator/>
+                <filter name="receipt_pending" string="Pending" domain="[('receipt_status', '=', 'pending')]"/>
+                <filter name="receipt_partial" string="Partial" domain="[('receipt_status', '=', 'partial')]"/>
+                <filter name="receipt_full" string="Received" domain="[('receipt_status', '=', 'full')]"/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter name="group_receipt_status" string="Receive Status" context="{'group_by': 'receipt_status'}"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

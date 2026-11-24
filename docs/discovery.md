@@ -759,3 +759,10 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Tasarim notu: segregated taslakta `segregate_move_id` idempotent guard'i resubmit'i kurtarir (ayrilmis satir atlanir, yeni/duzenlenen satir ayrilir); `_check_state_requirements` draft'ta bos (ek gate yok).
 - Kapi: py_compile OK, XML OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK (pencere riski yok) ama view/kod/registry icin bump verildi (staging otomatik `-u` tetiklesin). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi submitted NCR'da sysadmin'de buton gorunumu + taslaga donus (damga bos, veri durur, stok NCR'de) + manager/reporter'da red teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).
+## PO Receive Status RFQ listesinde de (2026-11-24, kodlandi - push bekliyor)
+
+- Is (kullanici, onayli): Receive Status sutunu RFQ (purchase) listesinde de gorunsun; ayni rozet renkleri + ayni filtre/Group By.
+- Olcum (canli): RFQ aksiyonu (`purchase.purchase_rfq`) ozel view_ids tasimaz -> varsayilan liste `purchase.purchase_order_tree` (1365); `receipt_status` yalniz 1367 zincirinde vardi. Canli spot-check (prod, salt-okunur): 3 taslak RFQ'da `receipt_status=False` — cekirdek purchase-disi durumlarda hesaplamiyor, o yuzden taslak satirlarda hucre bos gorunur (onayli siparislerde dolar).
+- Duzeltme (`matiamobility_purchase` 19.0.1.9.3 -> 9.4, 5 dosya): YENI `view_purchase_rfq_list_receipt_status` (1365'e `state` sonrasi rozet + ayni 3 decoration + `effective_date` tasiyici; `date_planned` arch'ta zaten var) + YENI `view_purchase_rfq_search_receipt_status` (1361'e `approved` sonrasi 3 filtre + Group By); `tr.po`'ya 4 occurrence satiri (yeni search view; yeni msgid YOK); test'e RFQ ayna testi; plan guncellendi.
+- Kapi: py_compile + XML OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi RFQ listesinde sutun + filtre teyidi (TR/EN; taslak hucre bos, onayli dolu), sonra prod Upgrade (manuel, ayri onayli).
