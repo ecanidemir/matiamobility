@@ -51,6 +51,8 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='receipt_status']" position="attributes">
                 <attribute name="optional">show</attribute>
+                <attribute name="decoration-danger">date_planned and (date_planned &lt; effective_date or date_planned &lt; datetime.datetime.combine(datetime.date.today(), datetime.time(0,0,0)).to_utc().strftime('%Y-%m-%d %H:%M:%S') and receipt_status!='full' and effective_date &lt;= date_planned) and receipt_status != 'partial'</attribute>
+                <attribute name="decoration-warning">receipt_status == 'partial'</attribute>
             </xpath>
         </field>
     </record>
