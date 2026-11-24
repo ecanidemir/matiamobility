@@ -1015,11 +1015,6 @@ class NcrRework(models.Model):
                 "location_dest_id": ncr_location.id,
                 "company_id": self.company_id.id,
                 "origin": self.name,
-                # Standalone move (no picking/scrap/inventory): core
-                # computes ``reference`` only from those, so it stays
-                # False and stock_account crashes on
-                # ``self.reference + ' - '`` at valuation. Pin it.
-                "reference": self.name,
                 "picked": True,
                 "move_line_ids": [
                     (
@@ -1037,6 +1032,13 @@ class NcrRework(models.Model):
                 ],
             }
         )
+        # Standalone move (no picking/scrap/inventory): core computes
+        # ``reference`` only from those, so it stays False and
+        # stock_account crashes on ``self.reference + ' - '`` at
+        # valuation. A create value would be overwritten by the
+        # compute, so pin it with a write (no dependency changes
+        # afterwards, the value sticks).
+        move.write({"reference": self.name})
         move._action_done()
         Quant = self.env["stock.quant"]
         Quant._update_available_quantity(
@@ -1932,11 +1934,6 @@ class NcrReworkLine(models.Model):
                 "location_dest_id": dest.id,
                 "company_id": self.company_id.id,
                 "origin": self.job_id.name,
-                # Standalone move (no picking/scrap/inventory): core
-                # computes ``reference`` only from those, so it stays
-                # False and stock_account crashes on
-                # ``self.reference + ' - '`` at valuation. Pin it.
-                "reference": self.job_id.name,
                 "picked": True,
                 "move_line_ids": [
                     (
@@ -1955,6 +1952,13 @@ class NcrReworkLine(models.Model):
                 ],
             }
         )
+        # Standalone move (no picking/scrap/inventory): core computes
+        # ``reference`` only from those, so it stays False and
+        # stock_account crashes on ``self.reference + ' - '`` at
+        # valuation. A create value would be overwritten by the
+        # compute, so pin it with a write (no dependency changes
+        # afterwards, the value sticks).
+        move.write({"reference": self.job_id.name})
         move._action_done()
         self.move_id = move.id
         if self.removed_mode == "ncr" and not self.child_ncr_id:

@@ -6012,11 +6012,6 @@ class Ncr(models.Model):
                 "location_dest_id": dest.id,
                 "company_id": self.company_id.id,
                 "origin": origin,
-                # Standalone move (no picking/scrap/inventory): core
-                # computes ``reference`` only from those, so it stays
-                # False and stock_account crashes on
-                # ``self.reference + ' - '`` at valuation. Pin it.
-                "reference": origin,
                 "picked": True,
                 "origin_returned_move_id": (
                     origin_returned_move.id
@@ -6039,6 +6034,13 @@ class Ncr(models.Model):
                 ],
             }
         )
+        # Standalone move (no picking/scrap/inventory): core computes
+        # ``reference`` only from those, so it stays False and
+        # stock_account crashes on ``self.reference + ' - '`` at
+        # valuation. A create value would be overwritten by the
+        # compute, so pin it with a write (no dependency changes
+        # afterwards, the value sticks).
+        move.write({"reference": origin})
         move._action_done()
         return move
 

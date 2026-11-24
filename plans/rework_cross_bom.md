@@ -50,7 +50,7 @@ cizgileri urun (company-rulesuz) uzerinden secer.
 - `i18n/tr.po`: yeni/degisen help/label EN+TR
 - `tests/test_ncr_lifecycle.py` + yeni `test_rework_cross_company_bom.py`:
   TR BOM'lu urunde US sirketli job'da karar + tuketim + form-read provasi
-- Manifest `19.0.1.3.237 -> 19.0.1.3.239` (view/kod/registry)
+- Manifest `19.0.1.3.237 -> 19.0.1.3.240` (view/kod/registry)
 
 ## Ek (2026-11-24): bitirme hareketinde `reference` yoktu (staging crash)
 
@@ -64,9 +64,10 @@ cizgileri urun (company-rulesuz) uzerinden secer.
   acilirken patliyor.
 - Duzeltme (3 nokta, ayni dal): `_execute` (tuketim) +
   `_rotate_finished_lot` (lot donusu) + `_make_internal_move`
-  (ayirma/geri-tasima) olustururken `"reference"` pinlendi
-  (job/NCR adi; `origin` ile ayni). `reference` computed+stored ama
-  readonly degil -> create vals korunur (cekirdek korumali).
+  (ayirma/geri-tasima) create-sonrasi `write` ile `"reference"`
+  pinliyor (job/NCR adi). Create vals compute tarafindan ezildigi
+  icin (test ile kanitli) write kullaniliyor; bagimliliklar
+  degismediginden deger kalici.
 - Test: `test_execute_pins_move_reference` (pozitif satir `_execute`
   -> `move.reference == job.name`).
 
