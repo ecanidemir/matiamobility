@@ -15,9 +15,11 @@ positionally; no version counter is stored.
 No new model and no new stored column: history reuses ``active``,
 ``create_uid`` and ``create_date`` that already exist on
 ``product.document`` (verified via live ``fields_get``), so there is
-no deploy-window stored-field risk. Archived rows are read-only:
-``write``/``unlink`` refuse them, which also blocks restore-in-place
-(no restore in V1).
+no deploy-window stored-field risk. Archived rows are read-only for
+writes: ``write`` refuses them, which also blocks restore-in-place
+(no restore in V1). Deleting an archived row requires Settings
+administration (``base.group_system``); administrators delete, nobody
+restores in place.
 """
 
 from odoo import _, api, models
@@ -89,12 +91,16 @@ class ProductDocument(models.Model):
         return result
 
     def unlink(self):
-        """Block non-admin deletes and deletion of archived rows.
+        """Require admin for product-PDF deletes; admin may delete archive.
+
+        Only Settings administrators can delete product PDFs, active or
+        archived. Non-admin callers are refused by the admin check before
+        anything else. Archived rows stay read-only for ``write``;
+        deletion is the only allowed removal path, admin-only.
 
         @return: super result.
         """
         self._check_product_pdf_admin()
-        self._check_pdf_history_readonly()
         return super().unlink()
 
     def action_open_history_pdf(self):
@@ -156,10 +162,11 @@ class ProductDocument(models.Model):
             self._require_product_pdf_admin()
 
     def _check_pdf_history_readonly(self):
-        """Refuse any change to archived product-template PDF rows.
+        """Refuse any write to archived product-template PDF rows.
 
-        History rows open and download, but cannot be edited, deleted
-        or restored in place; the next version comes from a new upload.
+        History rows open and download, but cannot be edited or restored
+        in place; the next version comes from a new upload. Only Settings
+        administrators can delete archived versions (via ``unlink``).
         Active rows and non-template documents pass through untouched.
         """
         for doc in self:
@@ -171,9 +178,10 @@ class ProductDocument(models.Model):
                 ):
                     raise UserError(
                         _(
-                            "Archived PDF versions are read-only; they "
-                            "cannot be changed, deleted or restored. "
-                            "Upload a new file to create the next version."
+                            "Archived PDF versions are read-only; they cannot be "
+                            "changed or restored. Upload a new file to create the "
+                            "next version. Only Settings administrators can delete "
+                            "archived versions."
                         )
                     )
 

@@ -648,3 +648,77 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Bilinen sinir (acikca): alan store degil, kontrol baska sekmede biterse form reload ister (yardimda yazar); manager bypass aynen (butonu gorur + chatter notu); MO kapatma butonu kapsam disi.
 - Kapi: canli core arch`tan buton kosullari dogrulandi; py_compile + XML OK; `lint_i18n --strict` 0/0; `check_manifest_bump` temiz (view -> bump SART). Test: `TestQcValidateHidden` (raportor bloklu / manager acik / plansiz acik). CI`da kosacak. Stok hareketi YOK, 15`e yazma YOK, prod`a DOKUNULMADI.
 - Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi raportor`de buton yoklugu + kontrol-bitince reload ile gelisi + manager`da surekli gorunurluk teyidi (TR/EN), sonra prod Apps > matiamobility_qc > Upgrade (manuel, ayri onayli).
+## Spec metni kalkti, plan revizyonu tek referans (2026-11-23, yayinda main=89a0d09)
+
+- Is (kullanici, onayli): Material Specification Reference serbest-metin alani kaldirildi; NCR'da tek referans otomatik atanan Inspection Plan adi + dondurulmus revizyon (salt-okunur; plansizda bos; revizyon acilista donar, plan degisince NCR degismez).
+- Kapsam (`matiamobility_qc` 19.0.1.3.224 -> 3.226, 9 dosya): `spec_not_met` model+view+rapor+JS+split-wizard kopyasindan dustu; kategori help'i plan referansina cevrildi; `_sync_plan`/freeze/hand-write guard aynen. Eski kolon DB'de orphan (migration yok, veri kaybi yok). Test: fixture'lardan spec cikti + YENI `TestNcrPlanReference` (5 test: plansiz-bos, otomatik-ata, el-yazimi-duser, revizyon-donuk, guardsiz-red).
+- CI 2 gercek hata yakaladi: (1) yeni fixture'da `[(id)]` komut hatasi -> `[(4, id)]` (review B1); (2) `TestQcValidateHidden` setup'inda main'den gelen pre-existing `groups_id` typo'su (base 82e39ed'de de vardi) ayni dalda tek-satirla duzeltildi. CI yesil (45193974166), review bloklayicisiz. Merge fast-forward, force YOK; dal silindi.
+- Kapi: lint_i18n --strict 0/0, py_compile + XML 29/29 + node OK, bump temiz. Stored Char kaldirma -> push sonrasi staging otomatik -u + prod Apps Upgrade manuel, araya kullanim sokmadan pes pese. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki (kullanicida): staging -u sonrasi plansizda plan satiri yoklugu + planlida otomatik-salt-okunur + submit-sonrasi revizyon donuklugu + raporun spec gostermedigi teyidi (TR/EN), sonra prod Upgrade (ayri onayli). Sıradaki is: qc-ncr-decide-popup.
+## Decide popup sadelesti, concession tek gerekceye indi (2026-11-23, yayinda main=cfd57b5)
+
+- Is (kullanici, onayli): Decide popup'taki Risk kalkti; concession'da `concession_justification` silindi, tek gerekce `decision_note`; Repair'da Decision Justification gizli, adverse zorunlu ve not'a kopyalaniyor.
+- Kapsam (`matiamobility_qc` 19.0.1.3.226 -> 3.227, 16 dosya): 4 wizard (alan+prefill+vals+view), NCR form Decide/Repair sekmeleri, rapor, gate'ler artik yalniz `decision_note` ister; migration `pre-migrate.py` idempotent (kolon-yoksa-cik, bos-nota-duz-yaz, doluya ayiracli-ekle, tekrar-kosumda ciftleme yok; scratch-sqlite provasi 3 devralma + run2 0/0). Test: 4 yeni + 12 guncelleme.
+- CI 1 gercek hata yakaladi: eski `test_split_note_lists_every_child` wizard create'te kalkmis `risk_assessment` yaziyordu -> tek satir silindi (`tests/` 29 referans tarandi, baska wizard referansi yok; split parent kopyasi bilerek duruyor). CI yesil (45199323051), review bloklayicisiz (bypass deligi yok: stored-fallback + forged-write re-dogrulamalari aynen). Merge fast-forward, force YOK; dal silindi.
+- Ara-durum notu (bilincli): risk su an hicbir kapida istenmiyor; Close kapisi + Impact sekmesi 3. iste (`qc-ncr-impact-tab`) geliyor.
+- Kapi: lint_i18n --strict 0/0, py_compile + XML 6/6 + node OK, bump temiz. Schema silme + migration -> staging otomatik -u + prod Apps Upgrade manuel (pes pese). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki (kullanicida): staging -u sonrasi concession kararinda tek-gerekce Submit + Repair'da gizli-not/kopya + eski tavizli kayitta ayiracli-birlesmis not + Close teyidi (TR/EN), sonra prod Upgrade (ayri onayli). Sıradaki is: qc-ncr-impact-tab.
+## Impact ayri sekme + Yes/No + Risk Close kapida (2026-11-23, yayinda main=0cd6e7b)
+
+- Is (kullanici, onayli): Decide 2., Impact ayri 3. sekme; 5 bayrak bos-baslayan Yes/No (Yes de No da karar); karar sonrasi sekme bitmeden Close bloklu; Risk Decide'dan cikip Impact'in zorunlu alani (kararda istenmez, Close'ta istenir).
+- Kapsam (`matiamobility_qc` 19.0.1.3.227 -> 3.228, 10 dosya): 5 bayrak Boolean->Selection (migration idempotent: True->yes/False->no/NULL->bos, fresh-install no-op); `_check_impact_complete` close'ta en sonda (belge mesajlari pinli); decide gate Impact'siz; rapor 8 kosul `== 'yes'` (truthy tuzagi kapandi) + YENI `test_ncr_report_conditions.py`; JS decide ipucu Impact'ten arindi; `tr.po` 5 help + Yes/No occurrence'lar EN+TR. Test: YENI `TestNcrImpactTab` (10 test).
+- CI 3 turda 8 hata yakaladi, tamami test-tarafi: (1) kalkmis wizard alanini yazan eski test; (2) migration-bayrakli fixture kapilari bypass etmis (5 "not raised") + hurda-onaysiz close sirasi; (3) tarih/not mesaj sirasi. Uretim kodu 3 turda da hakli cikti. CI yesil (45249137623), review bloklayicisiz (1 stale metin + 2 mini metin ayni dalda duzeltildi; polish 3/4/6 defer).
+- Kapi: lint_i18n --strict 0/0, py_compile + XML + node OK, bump temiz. Schema + migration -> staging otomatik -u + prod Apps Upgrade manuel (pes pese). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Gecici gorunum notu: Segregate dururken numaralar `1./2./2./3./4./5.` cakisiyor; segregate-hide ile duzelecek. `ncr_gate.js` Close JS uyarisi yok (server authoritative, UX polish defer).
+- Siradaki (kullanicida): staging -u sonrasi sekme sirasi + bos-Yes/No + eksikle-Close-blok + Yes-detay zorunlulugu teyidi (TR/EN), sonra prod Upgrade (ayri onayli). Sıradaki isler: qc-ncr-segregate-hide -> qc-ncr-reqcat-offdrawing.
+## Segregate sekmesi gizlendi (2026-11-23, yayinda main=24ee574)
+
+- Is (kullanici, onayli): Segregate sayfasi gizlendi (`invisible="1"`, kayit duruyor, geri alinabilir); mantik/kapilar aynen; sekme sirasi final 1-2-3-4-5; confirm/JS metinleri Segregate'siz dile cevrilti.
+- Kapsam (`matiamobility_qc` 19.0.1.3.228 -> 3.229, 4 dosya, Python YOK). Once BLOKLANMISTI: containment alanlari yalniz o sekmede + stoksuz NCR'da decide'a giden tek yol etiket. Kullanici teyidi ("stoksuz NCR olmuyor, hepsi stoklu") ile blok kalkti; kapı bilerek duruyor (otomatik ayirma her zaman geciriyor).
+- KABUL EDILMIS RISK (kalici not): yanlislikla stoksuz (track_stock=False) NCR acilirsa Decide'da kalici kilitlenir (UI'da etiket girilemez); kurtarma RPC ile etiket yazmak veya sayfayi geri acmak. Commit mesaji notu iceriyor.
+- Kapi: lint_i18n --strict 0/0, XML 29/29 + node OK, bump temiz. CI yesil (45251943382), review bloklayicisiz. Merge fast-forward, force YOK; dal silindi. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki (kullanicida): staging -u sonrasi sekme yoklugu + sira 1-2-3-4-5 + stoklu akisin aynen calistigi teyidi (TR/EN), sonra prod Upgrade (ayri onayli). Sıradaki son is: qc-ncr-reqcat-offdrawing.
+## Off-Drawing arsivlendi (2026-11-23, yayinda main=01c2085)
+
+- Is (kullanici, onayli): Nonconformity Categories'ten Off-Drawing kalkti; kayit silinmedi, `active=False` ile arsivlendi (modelin tasarlanan yolu; `_unlink_if_used` silmeyi zaten blokluyor).
+- Kapsam (`matiamobility_qc` 19.0.1.3.229 -> 3.230, 4 dosya): XML'e `active eval=False` (dosya `noupdate=0`, migration gerekmedi); model+view `active` filtresi zaten vardi (kod degisikligi yok); `tr.po` aynen ("Cizim Disi" durur). Test: YENI `test_ncr_requirement_category_archive.py` (2 test).
+- CI 1 hata yakaladi (test): M2M okuma ambient `active_test` ile filtreliyor; fixture aktifken baglayip sonra arsivleyen + `active_test=False` ile bagi dogrulayan desene cevrilti. Uretim kodu hakliydi. CI yesil (45254345930), review bloklayicisiz. Merge fast-forward, force YOK; dal silindi.
+- DAVRANIS NOTU (durust): arsivli etiket DB bagini korur ama form/rapor okumasi `active_test` ile filtreler — eski NCR'da etiket FORMDA GORUNMEZ (standart arsiv semantiği; kapanis etkilenmez). Tarihcede gorunmesi istenirse ayri is (custom widget), istenmedi.
+- Kapi: lint_i18n --strict 0/0, XML 29/29, bump temiz. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki (kullanicida): staging -u sonrasi yeni NCR'da Off-Drawing yoklugu teyidi (TR/EN: `select code,active ... where code='off_drawing'`), sonra prod Upgrade (ayri onayli).
+## Kapanis INT emirleri artik ready aciliyor (2026-11-23, yayinda main=04263d0)
+
+- Ariza (kullanici, staging): NCR kapatirken acilan INT `waiting` kaliyordu (stok NCR konumunda mevcutken bile; stoğa dönüş emri).
+- Kok neden (cekirdek-kanitli): INT acan tek helper `_prepare_execution_picking` yalniz `action_confirm()` cagiriyordu; Odoo 19'da confirm rezerve etmez (rezervasyon `action_assign`'da, oto-rezerv yalniz `reservation_method='at_confirm'` iken; staging tipi manual/by_date). Kodun docstring'i bile "stock is reserved" diyordu, davranis sozu tutmuyordu.
+- Duzeltme (`matiamobility_qc` 19.0.1.3.230 -> 3.231, 3 dosya): confirm sonrasi `action_assign()` (ayni transaction; shortage'da hata yok, waiting kalir = dogal). Kapsam kapali: return_stock + standalone vendor_return (karar/re-decide/kurtarma); rework/split/scrap/stoksuz/fis-iade ve iptal-geri-tasima etkilenmez. Test: YENI `TestCloseIntReady` (2 test, ic tip bilerek manual; assign silinirse kirmizi).
+- Kapi: lint_i18n --strict 0/0 (yeni metin yok), py_compile OK, bump temiz. CI yesil (45257475344), review bloklayicisiz. Merge fast-forward, force YOK; dal silindi. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki (kullanicida): staging otomatik -u sonrasi NCR konumunda stogu olan NCR'da iade karari + INT'nin Ready actigi teyidi (TR/EN), sonra prod Upgrade (ayri onayli).
+## Tamir dogrulama forma tasindi, finish popup kalkti (2026-11-23, yayinda main=31a22a8)
+
+- Is (kullanici, onayli): tamir isi formunda Verification Findings + Verdict duzenlenebilir; Finish butonu form degerleriyle direkt bitirir; finish wizard tamamen silindi (model+view+action+access+import+manifest).
+- Kapsam (`matiamobility_qc` 19.0.1.3.231 -> 3.232, 9 dosya): `_check_verification` (bosken mevcut mesajla blok), yetki aynen; ayna/faz/close/rapor aynen. Test: 5 kullanim forma cevrilti + 2 finish testine verify + YENI blok/bitir testi.
+- Kapi: lint_i18n --strict 0/0, py/XML/node OK, bump temiz. CI yesil (45262927909), review bloklayicisiz (`open`'ta erken giris bypass'siz bulundu). Merge fast-forward, force YOK; dal silindi. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki (kullanicida): staging -u sonrasi formda doldur+bitir/ayna + bosken-blok teyidi (TR/EN), sonra prod Upgrade (ayri onayli).
+## Her tamir turu sonrasi yeni karar sorulur (2026-11-23, yayinda main=97efac7)
+
+- Ariza (kullanici, staging, 26-00089): 2. tur pass sonrasi Close yok + butonsuz "once iade karari ver" mesaji = kilitli NCR.
+- Kok neden: bitmis tur `ready_close`'a cozuluyordu ama tamir karari transfer acmadigi icin Close kapisi hep patliyordu; karar butonu yalniz `rework_fail`'daydi.
+- Duzeltme (`matiamobility_qc` 19.0.1.3.232 -> 3.233 + retrigger .234-bos): bitmis HER tur (pass dahil) -> `rework_fail` ("Record new decision"); tamir kararli NCR kapanmaz (mesaj+buton birlikte); Repair'daki Record Concession butonu kalkti (wizard kodu legacy durur). Rozet: bitmis tur `Awaiting Decision`. Test: 3-tur zinciri dahil.
+- CI ozel durumu (kalici not): GitHub free kotasi bittigi icin Actions 0-step dusuyordu (4 attempt); onayli yedek planla staging SUNUCUSUNDA manuel kosum: `/tmp/ci-manual` + `ci_manual_redecide` DB, CI komutunun aynisi — 191 test (5+31+155) 0 FAIL/ERROR, graceful stop = YESIL. Kosum sonrasi DB+klasor silindi, sunucu temiz. Review bloklayicisiz. Merge fast-forward, force YOK; dal silindi.
+- Kapi: lint_i18n --strict 0/0, py/XML/node OK, bump temiz. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki (kullanicida): staging -u sonrasi 26-00089'da Record New Decision gorunumu + iade karari->transfer Ready->Close teyidi (TR/EN), sonra prod Upgrade (ayri onayli).
+## Karar gecmisi NCR'da + raporda (2026-11-23, yayinda main=29a83a6)
+
+- Is (kullanici, onayli): her karar salt-okunur gecmis satiri (karar/not/verici/tarih/tur) + formda Close sekmesi listesi + raporda kronolojik tablo; 3 turda yalniz son karar gorunuyordu.
+- Kapsam (`matiamobility_qc` 19.0.1.3.233 -> 3.235, 13 dosya): YENI `matiamobility.ncr.decision.history` (create guard + `(ncr_id, sequence)` unique + sirket kurali + ACL create=0/sudo-yazim); decide/re-decide/split-te 1 satir; mevcut alanlar/kapilar aynen; migration decided/closed'a ilk satiri tasir (26-00089 korunur). Test: 5 yeni.
+- Review 2 bloklayici yakaladi (versiyon cakismasi .235 + forged create) — ikisi de kapatildi. Sunucu manuel testinde 2 test-tarafi hata (tuple-assertRanges sunucu Python'unda + UniqueViolation sarmalama beklentisi) duzeltildi; final: 198 test (5+31+162) 0 FAIL/ERROR, graceful stop = YESIL. Sunucu temizlendi (DB+klasor silindi).
+- Ogrenme (kalici): sunucu venv Python 3.13.5 `issubclass` tuple reddediyor (CI stock Python kabul eder) — testlerde tuple-assertRaises YOK; ham DB hatasi savepoint icinde ValidationError'a sarilmaz.
+- Kapi: lint_i18n --strict 0/0, py/XML/node OK, bump temiz. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI. CI kotasi bos oldugu icin GitHub CI kosamadi; kanit sunucu logu.
+- Siradaki (kullanicida): staging -u sonrasi 2 kararli NCR'da formda 2 satir + raporda tablo teyidi (TR/EN), sonra prod Upgrade (ayri onayli).
+## Arsivli urun PDF silme admin'e acildi (2026-11-24, kodlandi - CI bekleniyor)
+
+- Is (kullanici, onayli): Documents'ta arsivli dokumanlari admin silebilmeli. Tespit: `product_document.unlink` admin kontrolunden SONRA `_check_pdf_history_readonly` cagiriyordu; arsivli satirda admin bile `UserError` yiyordu (aktif+arsiv fark etmeksizin kimse silemiyordu).
+- Duzeltme (`matiamobility_inventory` 19.0.1.2.12 -> 2.13, 5 dosya): `unlink` artik yalniz `_check_product_pdf_admin()` kosar (admin aktif+arsivli silebilir, non-admin `AccessError`); `write` aynen bloklu (admin bile arsivliyi degistiremez/geri alamaz); readonly mesaji yeni kurala gore guncellendi (EN+TR); YENI `TestProductDocumentArchiveDelete` (3 test: admin-silme gecer, admin-write `UserError`, non-admin-silme `AccessError`).
+- Kapsam-disi (bilerek): urun-disi dokumanlar aynen, restore-in-place yok, view degisikligi yok (history liste/form `create=0/delete=0` kalir).
+- Kapi: py_compile OK, XML 8/8 OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK (pencere riski yok) ama kod degisikligi icin bump verildi (staging otomatik -u tetiklesin). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik -u sonrasi arsivli PDF'de admin silme + non-admin blok + admin-write blok teyidi (TR/EN), sonra prod Apps > matiamobility_inventory > Upgrade (manuel, ayri onayli).

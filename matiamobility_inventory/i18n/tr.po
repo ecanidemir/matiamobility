@@ -598,8 +598,8 @@ msgstr "Bu ürünün eski bir PDF sürümünün salt okunur geçmişte saklanıp
 #. module: matiamobility_inventory
 #. odoo-python
 #: code:addons/matiamobility_inventory/models/product_document.py:0
-msgid "Archived PDF versions are read-only; they cannot be changed, deleted or restored. Upload a new file to create the next version."
-msgstr "Arşivlenen PDF sürümleri salt okunur; değiştirilemez, silinemez veya geri yüklenemez. Sonraki sürümü oluşturmak için yeni bir dosya yükleyin."
+msgid "Archived PDF versions are read-only; they cannot be changed or restored. Upload a new file to create the next version. Only Settings administrators can delete archived versions."
+msgstr "Arşivlenen PDF sürümleri salt okunur; değiştirilemez veya geri yüklenemez. Sonraki sürümü oluşturmak için yeni bir dosya yükleyin. Arşivlenen sürümleri yalnızca Ayarlar yöneticileri silebilir."
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_product_template_form_product_pdf
