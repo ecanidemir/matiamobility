@@ -396,8 +396,20 @@ msgstr "Yalnızca Pay"
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
-msgid "%s: no single-component subcontract BOM found; over-supply cannot be converted."
-msgstr "%s: tek bileşenli fason reçete bulunamadı; fazla gönderim dönüştürülemiyor."
+msgid "%s: no matching subcontract BOM found; over-supply cannot be converted."
+msgstr "%s: eşleşen fason reçete bulunamadı; fazla gönderim dönüştürülemiyor."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%(comps)s: unbalanced over-supply for %(finished)s on %(order)s; send all components proportionally."
+msgstr "%(comps)s: %(order)s üzerinde %(finished)s için dengesiz fazla gönderim; tüm bileşenleri oranlı gönderin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "Conflicting growth plan for %s."
+msgstr "%s için çelişen büyütme planı."
 
 #. module: matiamobility_purchase
 #. odoo-python
@@ -736,3 +748,47 @@ msgstr "%s ürününün iptal edilen hareketleri kaldırılamadı (yetki yok); i
 #: code:addons/matiamobility_purchase/models/purchase_order.py:0
 msgid "Pending moves of other lines were sheltered in %s before the conversion."
 msgstr "Diğer satırların bekleyen hareketleri dönüşüm öncesinde %s fişine taşındı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_move.py:0
+msgid "Subcontract MO resolved through the production group. Empty when the line is not a RES line or the MO is ambiguous."
+msgstr "Üretim grubu üzerinden bulunan fason üretim emri. RES satırı değilse veya ÜE belirsizse boş kalır."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_move.py:0
+msgid "Purchase order resolved through the subcontract MO chain. Empty when the line is not a RES line or the PO is ambiguous."
+msgstr "Fason ÜE zinciri üzerinden bulunan satınalma emri. RES satırı değilse veya SA belirsizse boş kalır."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_move.py:0
+msgid "No linked subcontract MO for this line."
+msgstr "Bu satır için bağlı fason üretim emri yok."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_move.py:0
+msgid "No linked purchase order for this line."
+msgstr "Bu satır için bağlı satınalma emri yok."
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_stock_move__matia_subcontract_mo_id
+msgid "Subcontract MO"
+msgstr "Fason Üretim Emri"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_stock_move__matia_purchase_order_id
+msgid "Purchase Order"
+msgstr "Satınalma Emri"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_picking_form_subcontract_docs
+msgid "Subcontract MO"
+msgstr "Fason Üretim Emri"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_picking_form_subcontract_docs
+msgid "Purchase Order"
+msgstr "Satınalma Emri"

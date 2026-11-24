@@ -10,13 +10,16 @@ confirmed extra into finished units instead: the PO line and the
 subcontract MO grow together, the receipt move syncs through the
 standard PO write, and every step is noted in the chatter.
 
-Scope (v1): single-component subcontract BOMs only. The move's
-production group resolves the exact PO line first, so lines sharing
-one component no longer block each other; multi-component BOMs,
-genuinely ambiguous matches and partially received lines are still
-blocked with a reason instead of guessing. Non-unit extras (e.g. mm)
-never grow: they travel as allowance, noted in chatter, validation
-continues.
+Scope (v2): single-component subcontract BOMs plus balanced
+multi-component BOMs. The move's production group resolves the exact
+PO line first, so lines sharing one component no longer block each
+other; genuinely ambiguous matches and partially received lines are
+still blocked with a reason instead of guessing. A multi-component
+group only grows when every BOM component is over-supplied in the same
+picking with the same finished delta (e.g. 1x/2x BOM with +1/+2
+extra); otherwise it is blocked as unbalanced. Non-unit extras (e.g.
+mm) never grow: they travel as allowance, noted in chatter,
+validation continues.
 """
 
 import math
@@ -94,8 +97,9 @@ def _resolve_line(env, move, order, comp):
     whose subcontract receipt moves originate from that MO. This stays
     exact when several lines share one component (e.g. two bend
     variants of one laser part) and ignores dead audit lines left by
-    PO transfers. Returns (line, bom, bline) or None to fall back to
-    the BOM scan.
+    PO transfers. Works for single and multi-component BOMs: the line
+    matches when the component is one of the BOM lines. Returns
+    (line, bom, bline) or None to fall back to the BOM scan.
 
     @param env: Odoo environment.
     @param move: ``stock.move`` RES move (single).
@@ -134,12 +138,41 @@ def _resolve_line(env, move, order, comp):
     ):
         return None
     bom = find_bom(env, line.product_id, "subcontract", order.company_id)
-    if not bom or len(bom.bom_line_ids) != 1:
+    if not bom:
         return None
-    bline = bom.bom_line_ids[0]
-    if bline.product_id.id != comp.id:
+    bline = next(
+        (l for l in bom.bom_line_ids if l.product_id.id == comp.id), False
+    )
+    if not bline:
         return None
     return (line, bom, bline)
+
+
+def _common_delta(pairs):
+    """Return the shared finished delta for balanced multi-component extra.
+
+    Each pair holds (extra_in_finished_uom, per_unit). Returns the common
+    integer delta when every component yields the same delta >= 1,
+    0 when every component is below one finished unit (buffer, no growth),
+    or None when components disagree or a quantity is invalid (unbalanced).
+
+    @param pairs: list of (extra_finished, per_unit) float tuples.
+    @return: int delta, 0 for buffer, or None for unbalanced.
+    """
+    deltas = []
+    for extra_finished, per_unit in pairs:
+        if per_unit is None or per_unit <= 0:
+            return None
+        if extra_finished is None or extra_finished < 0:
+            return None
+        deltas.append(math.floor(extra_finished / per_unit + 1e-9))
+    if not deltas:
+        return None
+    if max(deltas) < 1:
+        return 0
+    if min(deltas) < 1 or len(set(deltas)) != 1:
+        return None
+    return deltas[0]
 
 
 def _collect_oversupply(env, picking):
@@ -164,6 +197,7 @@ def _collect_oversupply(env, picking):
         return candidates, blocks
     if not picking.origin:
         return candidates, blocks
+    overs = []
     for move in picking.move_ids.filtered(
         lambda m: m.state not in ("done", "cancel") and m.product_id
     ):
@@ -191,7 +225,7 @@ def _collect_oversupply(env, picking):
             )
             continue
         lines = order.order_line.filtered(
-            lambda l, c=comp: not l.display_type and l.product_id
+            lambda l: not l.display_type and l.product_id
         )
         precise = _resolve_line(env, move, order, comp)
         if precise:
@@ -206,16 +240,23 @@ def _collect_oversupply(env, picking):
                 ):
                     continue
                 bom = find_bom(env, line.product_id, "subcontract", order.company_id)
-                if not bom or len(bom.bom_line_ids) != 1:
+                if not bom:
                     continue
-                bline = bom.bom_line_ids[0]
-                if bline.product_id.id != comp.id:
+                bline = next(
+                    (
+                        bl
+                        for bl in bom.bom_line_ids
+                        if bl.product_id.id == comp.id
+                    ),
+                    False,
+                )
+                if not bline:
                     continue
                 matches.append((line, bom, bline))
         if not matches:
             blocks.append(
                 _(
-                    "%s: no single-component subcontract BOM found; "
+                    "%s: no matching subcontract BOM found; "
                     "over-supply cannot be converted."
                 )
                 % comp.display_name
@@ -230,66 +271,222 @@ def _collect_oversupply(env, picking):
             )
             continue
         line, bom, bline = matches[0]
-        # Growth is Units-only. Non-unit extras (e.g. mm cutting
-        # allowance) travel as allowance instead: no PO/MO change, the
-        # wizard only notes them and validation continues.
-        unit_uom = env.ref("uom.product_uom_unit", raise_if_not_found=False)
-        if (
-            not unit_uom
-            or comp.uom_id.id != unit_uom.id
-            or line.product_id.uom_id.id != unit_uom.id
-        ):
-            candidates.append(
-                {
-                    "component": comp,
-                    "move": move,
-                    "order": order,
-                    "demand_c": demand_c,
-                    "done_c": done_c,
-                    "extra_c": extra_c,
-                    "allowance": True,
-                }
-            )
-            continue
-        blocked_reason = conversion_block_reason(order.company_id, line.product_id)
-        if blocked_reason:
-            blocks.append(
-                _("%s: %s") % (comp.display_name, blocked_reason)
-            )
-            continue
-        per_unit = bline.product_uom_id._compute_quantity(
-            bline.product_qty,
-            line.product_id.uom_id,
-            rounding_method="HALF-UP",
-        )
-        if line.product_id.uom_id.compare(per_unit, 0.0) <= 0:
-            blocks.append(
-                _("%s: BOM quantity is zero.") % comp.display_name
-            )
-            continue
-        extra_in_finished_uom = comp.uom_id._compute_quantity(
-            extra_c, line.product_id.uom_id, rounding_method="HALF-UP"
-        )
-        delta = math.floor(extra_in_finished_uom / per_unit + 1e-9)
-        if delta < 1:
-            continue
-        delta_finished = line.product_id.uom_id._compute_quantity(
-            delta * per_unit, line.product_uom_id, rounding_method="HALF-UP"
-        )
-        candidates.append(
+        overs.append(
             {
                 "component": comp,
                 "move": move,
                 "order": order,
                 "po_line": line,
                 "bom": bom,
+                "bline": bline,
                 "demand_c": demand_c,
                 "done_c": done_c,
                 "extra_c": extra_c,
-                "delta_finished": delta_finished,
-                "allowance": False,
             }
         )
+    groups = {}
+    for item in overs:
+        group_id = item["move"].production_group_id.id or 0
+        key = (item["order"].id, item["po_line"].id, group_id)
+        groups.setdefault(key, []).append(item)
+    unit_uom = env.ref("uom.product_uom_unit", raise_if_not_found=False)
+    for _key, items in groups.items():
+        line = items[0]["po_line"]
+        order = items[0]["order"]
+        bom = items[0]["bom"]
+        if any(it["bom"].id != bom.id for it in items):
+            for it in items:
+                blocks.append(
+                    _("%s: matches %s lines on %s; resolve manually.")
+                    % (
+                        it["component"].display_name,
+                        len(items),
+                        order.name,
+                    )
+                )
+            continue
+        if len(bom.bom_line_ids) <= 1:
+            it = items[0]
+            comp = it["component"]
+            extra_c = it["extra_c"]
+            # Growth is Units-only. Non-unit extras (e.g. mm cutting
+            # allowance) travel as allowance instead: no PO/MO change, the
+            # wizard only notes them and validation continues.
+            if (
+                not unit_uom
+                or comp.uom_id.id != unit_uom.id
+                or line.product_id.uom_id.id != unit_uom.id
+            ):
+                candidates.append(
+                    {
+                        "component": comp,
+                        "move": it["move"],
+                        "order": order,
+                        "demand_c": it["demand_c"],
+                        "done_c": it["done_c"],
+                        "extra_c": extra_c,
+                        "allowance": True,
+                    }
+                )
+                continue
+            blocked_reason = conversion_block_reason(
+                order.company_id, line.product_id
+            )
+            if blocked_reason:
+                blocks.append(
+                    _("%s: %s") % (comp.display_name, blocked_reason)
+                )
+                continue
+            bline = it["bline"]
+            per_unit = bline.product_uom_id._compute_quantity(
+                bline.product_qty,
+                line.product_id.uom_id,
+                rounding_method="HALF-UP",
+            )
+            if line.product_id.uom_id.compare(per_unit, 0.0) <= 0:
+                blocks.append(
+                    _("%s: BOM quantity is zero.") % comp.display_name
+                )
+                continue
+            extra_in_finished_uom = comp.uom_id._compute_quantity(
+                extra_c, line.product_id.uom_id, rounding_method="HALF-UP"
+            )
+            delta = math.floor(extra_in_finished_uom / per_unit + 1e-9)
+            if delta < 1:
+                continue
+            delta_finished = line.product_id.uom_id._compute_quantity(
+                delta * per_unit, line.product_uom_id, rounding_method="HALF-UP"
+            )
+            candidates.append(
+                {
+                    "component": comp,
+                    "move": it["move"],
+                    "order": order,
+                    "po_line": line,
+                    "bom": bom,
+                    "demand_c": it["demand_c"],
+                    "done_c": it["done_c"],
+                    "extra_c": extra_c,
+                    "delta_finished": delta_finished,
+                    "allowance": False,
+                }
+            )
+            continue
+        by_component = {it["component"].id: it for it in items}
+        missing = [
+            bl
+            for bl in bom.bom_line_ids
+            if bl.product_id.id not in by_component
+        ]
+        if missing:
+            names = ", ".join(it["component"].display_name for it in items)
+            blocks.append(
+                _(
+                    "%(comps)s: unbalanced over-supply for %(finished)s "
+                    "on %(order)s; send all components proportionally."
+                )
+                % {
+                    "comps": names,
+                    "finished": line.product_id.display_name,
+                    "order": order.name,
+                }
+            )
+            continue
+        if (
+            not unit_uom
+            or line.product_id.uom_id.id != unit_uom.id
+            or any(
+                it["component"].uom_id.id != unit_uom.id for it in items
+            )
+        ):
+            for it in items:
+                candidates.append(
+                    {
+                        "component": it["component"],
+                        "move": it["move"],
+                        "order": order,
+                        "demand_c": it["demand_c"],
+                        "done_c": it["done_c"],
+                        "extra_c": it["extra_c"],
+                        "allowance": True,
+                    }
+                )
+            continue
+        blocked_reason = conversion_block_reason(
+            order.company_id, line.product_id
+        )
+        if blocked_reason:
+            blocks.append(
+                _("%s: %s") % (line.product_id.display_name, blocked_reason)
+            )
+            continue
+        pairs = []
+        zero_bom = False
+        for bl in bom.bom_line_ids:
+            it = by_component[bl.product_id.id]
+            per_unit = bl.product_uom_id._compute_quantity(
+                bl.product_qty,
+                line.product_id.uom_id,
+                rounding_method="HALF-UP",
+            )
+            if line.product_id.uom_id.compare(per_unit, 0.0) <= 0:
+                zero_bom = True
+                break
+            extra_finished = it["component"].uom_id._compute_quantity(
+                it["extra_c"], line.product_id.uom_id, rounding_method="HALF-UP"
+            )
+            pairs.append((extra_finished, per_unit))
+        if zero_bom:
+            blocks.append(
+                _("%s: BOM quantity is zero.")
+                % line.product_id.display_name
+            )
+            continue
+        delta = _common_delta(pairs)
+        if delta == 0:
+            continue
+        if delta is None:
+            names = ", ".join(it["component"].display_name for it in items)
+            blocks.append(
+                _(
+                    "%(comps)s: unbalanced over-supply for %(finished)s "
+                    "on %(order)s; send all components proportionally."
+                )
+                % {
+                    "comps": names,
+                    "finished": line.product_id.display_name,
+                    "order": order.name,
+                }
+            )
+            continue
+        first_per_unit = bom.bom_line_ids[0].product_uom_id._compute_quantity(
+            bom.bom_line_ids[0].product_qty,
+            line.product_id.uom_id,
+            rounding_method="HALF-UP",
+        )
+        delta_finished = line.product_id.uom_id._compute_quantity(
+            delta * first_per_unit,
+            line.product_uom_id,
+            rounding_method="HALF-UP",
+        )
+        # NOTE: finished-UoM delta uses the first BOM line's per-unit
+        # quantity; all lines share the same finished UoM, and balanced
+        # groups imply the same finished count from every component.
+        for it in items:
+            candidates.append(
+                {
+                    "component": it["component"],
+                    "move": it["move"],
+                    "order": order,
+                    "po_line": line,
+                    "bom": bom,
+                    "demand_c": it["demand_c"],
+                    "done_c": it["done_c"],
+                    "extra_c": it["extra_c"],
+                    "delta_finished": delta_finished,
+                    "allowance": False,
+                }
+            )
     return candidates, blocks
 
 
@@ -366,6 +563,7 @@ class ResOversupplyWizard(models.TransientModel):
             raise UserError(_("Transfer %s is already closed.") % picking.name)
         user = self.env.user.display_name
         allowance_details = []
+        grown = {}
         for wiz_line in self.line_ids.filtered("is_allowance"):
             allowance_details.append(
                 _(
@@ -423,6 +621,13 @@ class ResOversupplyWizard(models.TransientModel):
                         % mo.name
                     )
             new_po = wiz_line.new_po_qty
+            if line.id in grown:
+                if line.product_uom_id.compare(new_po, grown[line.id]) != 0:
+                    raise UserError(
+                        _("Conflicting growth plan for %s.")
+                        % line.product_id.display_name
+                    )
+                continue
             if line.product_uom_id.compare(new_po, line.product_qty) <= 0:
                 raise UserError(
                     _("Nothing to grow for %s.") % line.product_id.display_name
@@ -430,6 +635,7 @@ class ResOversupplyWizard(models.TransientModel):
             old_po = line.product_qty
             old_mo = mo.product_qty if mo else 0.0
             line.write({"product_qty": new_po})
+            grown[line.id] = new_po
             order.message_post(
                 body=_(
                     "Over-supply from %(picking)s approved by %(user)s: "
