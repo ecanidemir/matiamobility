@@ -90,7 +90,7 @@
                     </div>
                     <group>
                         <group string="Reporting">
-                            <field name="reporter_id"/>
+                            <field name="reporter_id" readonly="state != 'draft'"/>
                             <label for="report_date" class="matia-ncr-required"/>
                             <field name="report_date" nolabel="1" readonly="state != 'draft'"/>
                             <field name="decider_id"/>
