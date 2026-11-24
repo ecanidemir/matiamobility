@@ -16,6 +16,10 @@ PO listesinde cekirdek `purchase.order.receipt_status` (stored: pending/partial/
 - EN: Receive Status / Pending / Partial / Received. TR: Teslim Durumu / Bekliyor / Kismi / Alindi.
 - `lint_i18n --strict` 0, `check_manifest_bump` temiz.
 
+## Takip: RFQ listesi (2026-11-24)
+
+- RFQ aksiyonu varsayilan liste gorunumunu kullanir (`purchase.purchase_order_tree`); ayni sutun/filtre oraya da eklendi (`view_purchase_rfq_list_receipt_status` + `view_purchase_rfq_search_receipt_status`, bump 9.4). Taslaklarda hucre bos gorunur (cekirdek purchase-disi hesaplamaz).
+
 ## Dogrulama (canli fields_get kaniti)
 - `purchase.order.receipt_status`: store=True, selection pending/partial/full, string "Receipt Status" (staging MCP 2026-11-24).
 - `purchase_stock.purchase_order_view_tree_inherit`: `receipt_status` optional=hide badge (staging arch_db 1416).

@@ -58,3 +58,24 @@ class TestPoReceiptStatus(TransactionCase):
         self.assertIn("receipt_status == 'partial'", arch)
         self.assertIn("decoration-warning", arch)
         self.assertIn("receipt_status != 'partial'", arch)
+
+    def test_rfq_views_mirror_receipt_status(self):
+        """RFQ list and search carry the same column and filters."""
+        list_view = self.env.ref(
+            "matiamobility_purchase.view_purchase_rfq_list_receipt_status"
+        )
+        self.assertTrue(list_view.exists())
+        self.assertIn('name="receipt_status"', list_view.arch_db)
+        self.assertIn('"show"', list_view.arch_db)
+        search_view = self.env.ref(
+            "matiamobility_purchase.view_purchase_rfq_search_receipt_status"
+        )
+        self.assertTrue(search_view.exists())
+        for token in (
+            'name="receipt_pending"',
+            'name="receipt_partial"',
+            'name="receipt_full"',
+            'name="group_receipt_status"',
+            "receipt_status",
+        ):
+            self.assertIn(token, search_view.arch_db)
