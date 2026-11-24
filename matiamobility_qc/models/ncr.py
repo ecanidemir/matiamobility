@@ -4253,7 +4253,10 @@ class Ncr(models.Model):
         is re-checked per line with the same free-stock rule as the
         batch guard; when reservations cover the gap they are freed
         automatically first, so submit never promises what the shelf
-        cannot cover. Everything runs in the submit transaction: a later
+        cannot cover. A line the NCR location already holds (migration
+        setup and manual inventory counts) is proof of segregation and
+        is skipped: quarantine is never opened to re-pull it.
+        Everything runs in the submit transaction: a later
         requirements failure rolls the moves back.
 
         :raises UserError: when a batch is short on source stock, or when
@@ -4268,6 +4271,8 @@ class Ncr(models.Model):
             )
         try:
             freed_all = []
+            already_there = []
+            quant_model = self.env["stock.quant"]
             for line in self.line_ids:
                 if line.segregate_move_id.exists():
                     # Already segregated (migration history or a retried
@@ -4276,6 +4281,30 @@ class Ncr(models.Model):
                 needed = line.uom_id._compute_quantity(
                     line.product_uom_qty, line.product_id.uom_id
                 )
+                ncr_domain = [
+                    ("product_id", "=", line.product_id.id),
+                    ("location_id", "=", self.ncr_location_id.id),
+                ]
+                if line.lot_id:
+                    ncr_domain.append(("lot_id", "=", line.lot_id.id))
+                ncr_onhand = sum(
+                    quant.quantity
+                    for quant in quant_model.search(ncr_domain)
+                )
+                if ncr_onhand >= needed:
+                    # Quarantined already (setup counts, no segregation
+                    # move on record): keep it there, pull nothing.
+                    part = "%s x %s" % (
+                        line.product_uom_qty,
+                        line.product_id.display_name,
+                    )
+                    if line.lot_id:
+                        part = "%s (%s)" % (
+                            part,
+                            line.lot_id.display_name,
+                        )
+                    already_there.append(part)
+                    continue
                 available = available_qty_at(
                     self.env,
                     line.product_id,
@@ -4332,6 +4361,15 @@ class Ncr(models.Model):
                         "Reservations freed automatically to cover the "
                         "NCR quantity: %(docs)s.",
                         docs=", ".join(sorted(set(freed_all))),
+                    ),
+                )
+            if already_there:
+                body = "%s %s" % (
+                    body,
+                    _(
+                        "Already in %(loc)s, not moved again: %(lines)s.",
+                        loc=self.ncr_location_id.display_name,
+                        lines=", ".join(already_there),
                     ),
                 )
             self.message_post(body=body, subtype_xmlid="mail.mt_note")

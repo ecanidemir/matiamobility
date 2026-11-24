@@ -790,3 +790,28 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Ek (ayni dal): bitirme `Finish` staging'de `TypeError: unsupported operand(s) for +: 'bool' and 'str'` veriyordu (`stock_account` `self.reference + ' - '`; bagimsiz harekette `reference=False` cunku cekirdek yalniz picking/scrap/envanterden turetiyor, `origin` dikkate alinmiyor). 3 bagimsiz hareket create-sonrasi `write` ile `"reference"` pinliyor (job/NCR adi; create vals compute tarafindan ezildigi test ile kanitli).
 - Kapi: py_compile OK, XML 26/26 OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (bump verildi). CI kredisi bittigi icin Actions 0-step/4sn fail (45464586440); onayli yedek planla staging SUNUCUSUNDA manuel kosum (`/tmp/ci-manual` + `ci_manual_rework` DB, CI komutunun aynisi) — 1. tur 198 test 0 failed 0 error (base 5 + manufacturing 36 + qc 177) YESIL; `reference` duzeltmesi 2. turda ayni kosumla dogrulandi (2. tur 199/199 YESIL). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: `main` merge+push yapildi; staging otomatik `-u` sonrasi US sirkette TR BOM'lu urunde tamir karari + tuketim + bitirme teyidi (TR/EN), sonra prod Apps > matiamobility_qc > Upgrade (manuel, ayri onayli).
+# NCR quarantine-aware submit (migration/manual counts)
+
+## Objective
+`Submit` must not pull from source when the batch quantity already sits in the
+NCR location (migration setup + manual inventory counts). Quarantine stays;
+no stock is released to source.
+
+## Decisions (user approved 2026-11-24)
+- No stock moves to source; quarantine is never opened by this fix.
+- `_segregate_stock` skips a movesiz line when NCR on-hand covers it
+  (same on-hand rule as `_check_ncr_stock`), with chatter note.
+- Lines the NCR location does not cover still segregate from source normally
+  (e.g. `WHTR/NCR/26-00004` still blocks).
+
+## Scope
+- `matiamobility_qc` only: `models/ncr.py`, `i18n/tr.po`, `tests/`,
+  `__manifest__.py` bump 19.0.1.3.240 -> 19.0.1.3.241.
+- No schema change, no view change.
+
+## Acceptance
+- Staging `WHUS/NCR/26-00031` submits to `submitted` without source moves for
+  the 3 covered lines; chatter notes the quarantine proof.
+- A line the NCR location does not cover still raises the existing
+  "Only ... on hand" error.
+- `lint_i18n --strict` 0/0, `check_manifest_bump` clean, new test green in CI.

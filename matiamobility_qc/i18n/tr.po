@@ -2260,6 +2260,12 @@ msgstr "%(count)d parti %(loc)s alanına alındı."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Already in %(loc)s, not moved again: %(lines)s."
+msgstr "%(loc)s konumunda zaten duruyor, tekrar taşınmadı: %(lines)s."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "NCR %(ncr)s segregated %(lines)s to %(loc)s."
 msgstr "NCR %(ncr)s, %(loc)s alanına %(lines)s ayırdı."
 
