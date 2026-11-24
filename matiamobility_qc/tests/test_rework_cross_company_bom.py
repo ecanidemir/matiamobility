@@ -173,3 +173,33 @@ class TestReworkCrossCompanyBom(TransactionCase):
         )[:1]
         self.assertTrue(line, "Wizard must create the consumption line.")
         self.assertEqual(line.bom_line_id.id, self.bom_line.id)
+
+    def test_execute_pins_move_reference(self):
+        """Standalone consumption moves carry a reference.
+
+        Regression: core ``stock_account`` builds valuation lines as
+        ``self.reference + ' - '``; a standalone move (no picking,
+        scrap, or inventory) computes ``reference`` as False and the
+        finish flow crashed with ``unsupported operand(s) for +``.
+        """
+        line = (
+            self.env["matiamobility.ncr.rework.line"]
+            .with_context(ncr_migration=True)
+            .create(
+                {
+                    "job_id": self.job.id,
+                    "bom_line_id": self.bom_line.id,
+                    "product_id": self.component.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.component.uom_id.id,
+                    "removed_mode": "scrap",
+                }
+            )
+        )
+        move = line._execute()
+        self.assertTrue(move, "A positive line must execute a move.")
+        self.assertTrue(
+            move.reference,
+            "Standalone repair moves must pin reference (stock_account).",
+        )
+        self.assertEqual(move.reference, self.job.name)

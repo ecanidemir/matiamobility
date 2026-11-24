@@ -1015,6 +1015,11 @@ class NcrRework(models.Model):
                 "location_dest_id": ncr_location.id,
                 "company_id": self.company_id.id,
                 "origin": self.name,
+                # Standalone move (no picking/scrap/inventory): core
+                # computes ``reference`` only from those, so it stays
+                # False and stock_account crashes on
+                # ``self.reference + ' - '`` at valuation. Pin it.
+                "reference": self.name,
                 "picked": True,
                 "move_line_ids": [
                     (
@@ -1927,6 +1932,11 @@ class NcrReworkLine(models.Model):
                 "location_dest_id": dest.id,
                 "company_id": self.company_id.id,
                 "origin": self.job_id.name,
+                # Standalone move (no picking/scrap/inventory): core
+                # computes ``reference`` only from those, so it stays
+                # False and stock_account crashes on
+                # ``self.reference + ' - '`` at valuation. Pin it.
+                "reference": self.job_id.name,
                 "picked": True,
                 "move_line_ids": [
                     (

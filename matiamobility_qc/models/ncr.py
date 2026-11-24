@@ -6012,6 +6012,11 @@ class Ncr(models.Model):
                 "location_dest_id": dest.id,
                 "company_id": self.company_id.id,
                 "origin": origin,
+                # Standalone move (no picking/scrap/inventory): core
+                # computes ``reference`` only from those, so it stays
+                # False and stock_account crashes on
+                # ``self.reference + ' - '`` at valuation. Pin it.
+                "reference": origin,
                 "picked": True,
                 "origin_returned_move_id": (
                     origin_returned_move.id

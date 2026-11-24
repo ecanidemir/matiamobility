@@ -50,7 +50,25 @@ cizgileri urun (company-rulesuz) uzerinden secer.
 - `i18n/tr.po`: yeni/degisen help/label EN+TR
 - `tests/test_ncr_lifecycle.py` + yeni `test_rework_cross_company_bom.py`:
   TR BOM'lu urunde US sirketli job'da karar + tuketim + form-read provasi
-- Manifest `19.0.1.3.237 -> 19.0.1.3.238` (view/kod/registry)
+- Manifest `19.0.1.3.237 -> 19.0.1.3.239` (view/kod/registry)
+
+## Ek (2026-11-24): bitirme hareketinde `reference` yoktu (staging crash)
+
+- Ariza (kullanici, staging): tamir `Finish` -> `line._execute()` ->
+  `move._action_done()` -> `stock_account` `_get_account_move_line_vals`:
+  `TypeError: unsupported operand(s) for +: 'bool' and 'str'`
+  (`self.reference + ' - ' + ...`, reference False).
+- Kok: bagimsiz hareketlerde (picking/scrap/envanter yok) cekirdek
+  `_compute_reference` yalniz bunlardan turetiyor; `origin` dikkate
+  alinmiyor -> `reference=False`. Degerlemeli urunde hesap hareketi
+  acilirken patliyor.
+- Duzeltme (3 nokta, ayni dal): `_execute` (tuketim) +
+  `_rotate_finished_lot` (lot donusu) + `_make_internal_move`
+  (ayirma/geri-tasima) olustururken `"reference"` pinlendi
+  (job/NCR adi; `origin` ile ayni). `reference` computed+stored ama
+  readonly degil -> create vals korunur (cekirdek korumali).
+- Test: `test_execute_pins_move_reference` (pozitif satir `_execute`
+  -> `move.reference == job.name`).
 
 ## Kapsam disi
 - BOM `company_id=False` paylasimlastirma yok (uretim muhasebesi etkilenir)
