@@ -1005,3 +1005,10 @@ reassigns by hand.
 - Test: `test_receipt_side_matrix` (5 dal) + mevcut 7 aynen. Kapi: py_compile OK, XML parse OK, `lint_i18n --strict` 0/0 (8 modul), `check_manifest_bump` temiz, `git diff --check` temiz. Stored alan YOK (pencere riski yok) ama kod/view icin bump verildi. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Not: "Is Ortagi" goruntusu bayat staging koduydu (2.14), kod hatasi degil; 2.16'da baslik zaten Kontak.
 - Siradaki: push -> staging otomatik `-u` sonrasi Kontak basligi + N/A (INT) + IN/HEDEF + OUT-RES/Kaynak teyidi (TR/EN), sonra prod Apps > matiamobility_inventory > Upgrade (manuel, ayri onayli).
+
+## RES Kaynak'ta "Stock": rezervasyonsuz satir genel kaynaga duser (2026-11-25, bilgi - kod YOK)
+
+- Soru (kullanici, prod, ekran goruntulu): `WHTR/RES/26-00378` ciktisinda bazi satirlar raf (`Metal Storage/58A-59A`), M3C2LN03 vb. `Stock` gosteriyordu.
+- Olcum (canli, salt-okunur): fis `confirmed`, 9 hareketin TAMAMINDA `move_line_ids` bos (rezervasyon yok) + `quantity=0`; `location_id` hepsinde `WHTR/Stock`. Kuant: M3C2LN03 (1030) yalniz 2 adet ve DOGRUDAN `WHTR/Stock`'ta (raf sifir); raf gosteren M2T2SN01 (395) 34 adet `WHTR/Stock/Metal Storage/58A-59A`'da.
+- Hukum: rapor DOGRU. Kaynak sutunu = rezervasyon satiri varsa onun konumu, yoksa hareketin genel kaynagi. "Stock" = o urunun stogu gercekten genel Stock'ta (rafa koyulmamis), kod hatasi degil. Tahmin (removal-strategy) yazilmiyor bilerek: gercek rezervasyonla tutmayabilir.
+- Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI (salt-okunur okuma).
