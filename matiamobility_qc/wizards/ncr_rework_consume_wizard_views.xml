@@ -6,14 +6,13 @@
         <field name="arch" type="xml">
             <form string="Add Consumed Part">
                 <div class="alert alert-info" role="alert">
-                    Pick the BOM row being consumed, enter the changed quantity and the consumed lot, then record what happens to the defective part it replaces.
+                    Pick the BOM component being consumed, enter the changed quantity and the consumed lot, then record what happens to the defective part it replaces.
                 </div>
                 <group>
                     <field name="job_id"/>
-                    <field name="bom_line_ids" invisible="1"/>
+                    <field name="bom_line_id" invisible="1"/>
                     <field name="bom_product_ids" invisible="1"/>
-                    <field name="bom_line_id" required="1" domain="[('id', 'in', bom_line_ids)]" options="{'no_create': True}"/>
-                    <field name="product_id"/>
+                    <field name="product_id" required="1" domain="[('id', 'in', bom_product_ids)]" options="{'no_create': True}"/>
                     <button name="action_open_product_forecast" string="Forecast" type="object" icon="fa-area-chart"/>
                     <field name="product_uom_qty" required="1"/>
                     <field name="uom_id"/>

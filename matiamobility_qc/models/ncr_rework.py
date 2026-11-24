@@ -84,12 +84,32 @@ def bom_allowed_products(bom):
     """Return products consumable from one BOM (first level only).
 
     Every BOM line carries its own variant (``product_id`` is required
-    in Odoo 19), so the line products are the consumable set.
+    in Odoo 19), so the line products are the consumable set. The BOM
+    itself is sudoed (cross-company structure metadata), so the lines
+    are read sudoed to survive the global multi-company rule on
+    ``mrp.bom.line`` (TR BOM read from a US job).
 
-    :param bom: ``mrp.bom`` record (may be empty).
+    :param bom: ``mrp.bom`` record (may be empty, expected sudoed).
     :return: ``product.product`` recordset (possibly empty).
     """
-    return bom.bom_line_ids.product_id
+    if not bom:
+        return bom.product_id.browse()
+    return bom.bom_line_ids.sudo().product_id
+
+
+def _bom_line_for_product(bom, product):
+    """Return the first-level BOM line for a component (sudoed read).
+
+    :param bom: ``mrp.bom`` record (may be empty, expected sudoed).
+    :param product: ``product.product`` component.
+    :return: ``mrp.bom.line`` record (possibly empty, sudoed).
+    """
+    if not bom or not product or not product.exists():
+        return bom.bom_line_ids.sudo().browse()
+    return (
+        bom.bom_line_ids.sudo()
+        .filtered(lambda line: line.product_id.id == product.id)[:1]
+    )
 
 
 def assert_job_bom_product(env, job, product):
@@ -132,6 +152,10 @@ def assert_job_bom_product(env, job, product):
 def assert_job_bom_line(env, job, bom_line):
     """Raise unless the BOM line belongs to the job's own BOM.
 
+    The candidate line is read sudoed: the global multi-company rule
+    on ``mrp.bom.line`` would otherwise block a US job reading its
+    TR-only BOM row. Structure metadata only, never a write.
+
     :param env: Odoo environment.
     :param job: ``matiamobility.ncr.rework`` record.
     :param bom_line: ``mrp.bom.line`` record (may be empty).
@@ -148,13 +172,20 @@ def assert_job_bom_line(env, job, bom_line):
                 product=job.product_id.display_name,
             )
         )
-    if not bom_line or not bom_line.exists() or bom_line.bom_id.id != bom.id:
+    sudo_line = (
+        bom_line.sudo() if bom_line else env["mrp.bom.line"].sudo().browse()
+    )
+    if (
+        not sudo_line
+        or not sudo_line.exists()
+        or sudo_line.bom_id.id != bom.id
+    ):
         raise UserError(
             _(
                 "BOM line %(line)s is not in the bill of materials "
                 "%(bom)s of repair job %(job)s; only BOM rows can be "
                 "consumed as material.",
-                line=bom_line.display_name if bom_line else False,
+                line=sudo_line.display_name if sudo_line else False,
                 bom=bom.display_name,
                 job=job.name,
             )
@@ -373,6 +404,7 @@ class NcrRework(models.Model):
         string="BOM Products",
         comodel_name="product.product",
         compute="_compute_rework_bom",
+        compute_sudo=True,
         store=False,
         help="Products allowed as consumed parts: the first-level "
         "components of the bill of materials above.",
@@ -381,6 +413,7 @@ class NcrRework(models.Model):
         string="BOM Lines",
         comodel_name="mrp.bom.line",
         compute="_compute_rework_bom",
+        compute_sudo=True,
         store=False,
         help="First-level BOM rows of the bill of materials above; "
         "consumption rows are picked from these rows only.",
@@ -421,10 +454,11 @@ class NcrRework(models.Model):
         """Resolve the repaired product's active manufacturing BOM.
 
         The job company's own BOM wins; without one, the first active
-        BOM of another company is used (shared structures). Only plain
-        values reach the view (name text), so company-scoped record
-        rules on ``mrp.bom``/``mrp.bom.line`` cannot block the form;
-        the product set stays a real recordset (``product.product``
+        BOM of another company is used (shared structures). The BOM is
+        sudoed structure metadata, so a US job can consume from its
+        TR-only BOM despite the global multi-company rule on
+        ``mrp.bom(.line)``. Only plain values reach the view (name
+        text); the product set stays a real recordset (``product.product``
         carries no record rule). Consumption rows are prefilled from
         these BOM rows at job creation; later BOM edits do not touch
         existing rows (snapshot).
@@ -434,7 +468,7 @@ class NcrRework(models.Model):
         for job in self:
             bom = resolve_job_bom(self.env, job.product_id, job.company_id)
             job.bom_product_ids = bom_allowed_products(bom)
-            job.bom_line_ids = bom.bom_line_ids if bom else False
+            job.bom_line_ids = bom.bom_line_ids.sudo() if bom else False
             if not bom:
                 job.bom_name = False
                 continue
@@ -1184,9 +1218,12 @@ class NcrReworkLine(models.Model):
     )
     bom_qty = fields.Float(
         string="BOM Quantity",
-        related="bom_line_id.product_qty",
+        compute="_compute_bom_qty",
+        compute_sudo=True,
+        store=False,
         readonly=True,
         digits="Product Unit",
+        help="Quantity of the component on its BOM row (structure info).",
     )
     product_id = fields.Many2one(
         string="Product",
@@ -1366,6 +1403,23 @@ class NcrReworkLine(models.Model):
             self.product_id.display_name,
         )
 
+    @api.depends("bom_line_id")
+    def _compute_bom_qty(self):
+        """Show the BOM row quantity without cross-company read errors.
+
+        ``bom_line_id`` may point at another company's row (TR BOM used
+        from a US job); a plain related field would read it as the user
+        and hit the global multi-company rule. Sudo keeps it structure
+        metadata.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            sudo_line = (
+                line.bom_line_id.sudo() if line.bom_line_id else False
+            )
+            line.bom_qty = sudo_line.product_qty if sudo_line else 0.0
+
     def _check_job_open(self):
         """Ensure the parent job is still editable by this user.
 
@@ -1498,11 +1552,17 @@ class NcrReworkLine(models.Model):
     def _fill_from_bom_line(env, vals):
         """Derive the component and unit from the BOM row in values.
 
+        The row is read sudoed: it may belong to another company
+        (TR BOM used from a US job) and the global multi-company rule
+        would otherwise block the repair decision.
+
         :param env: Odoo environment.
         :param vals: line values holding ``bom_line_id``.
         :return: ``product.product`` record (possibly empty).
         """
-        bom_line = env["mrp.bom.line"].browse(vals.get("bom_line_id"))
+        bom_line = (
+            env["mrp.bom.line"].sudo().browse(vals.get("bom_line_id"))
+        )
         if bom_line.exists():
             vals["product_id"] = bom_line.product_id.id
             vals["uom_id"] = bom_line.product_id.uom_id.id
@@ -1515,7 +1575,8 @@ class NcrReworkLine(models.Model):
 
         Every consumption row comes from a BOM row of the job's own
         bill of materials; the component and unit follow that row, so
-        free product entry (including over RPC) is rejected.
+        free product entry (including over RPC) is rejected. BOM rows
+        are read sudoed so a US job can consume from its TR-only BOM.
 
         :param vals_list: list of value dicts.
         :return: created recordset.
@@ -1533,14 +1594,33 @@ class NcrReworkLine(models.Model):
                     )
                 )
             if not vals.get("bom_line_id"):
-                raise UserError(
-                    _(
-                        "Select the BOM line of %(job)s first: consumption "
-                        "rows come from the bill of materials.",
-                        job=job.name,
+                if not vals.get("product_id"):
+                    raise UserError(
+                        _(
+                            "Select the product of %(job)s first: consumption "
+                            "rows come from the bill of materials.",
+                            job=job.name,
+                        )
                     )
+                bom = resolve_job_bom(self.env, job.product_id, job.company_id)
+                product = self.env["product.product"].browse(
+                    vals.get("product_id")
                 )
-            bom_line = self.env["mrp.bom.line"].browse(
+                assert_job_bom_product(self.env, job, product)
+                sudo_line = _bom_line_for_product(bom, product)
+                if not sudo_line:
+                    raise UserError(
+                        _(
+                            "Product %(product)s is not in the bill of "
+                            "materials %(bom)s of repair job %(job)s; only "
+                            "BOM components can be consumed as material.",
+                            product=product.display_name,
+                            bom=bom.display_name,
+                            job=job.name,
+                        )
+                    )
+                vals["bom_line_id"] = sudo_line.id
+            bom_line = self.env["mrp.bom.line"].sudo().browse(
                 vals["bom_line_id"]
             )
             assert_job_bom_line(self.env, job, bom_line)
@@ -1557,8 +1637,10 @@ class NcrReworkLine(models.Model):
         """Block edits on finished jobs, and off-BOM rows.
 
         The component and unit always follow the BOM row: changing the
-        row re-derives them, while a direct product or unit edit is
-        rejected (change the BOM row instead).
+        row re-derives them. A direct product pick is accepted as well
+        (wizard path): its row is resolved sudoed per job, so a US job
+        can use its TR-only BOM. A direct unit edit alone is rejected.
+        BOM rows are read sudoed for cross-company structures.
 
         :param vals: values to write.
         :return: True.
@@ -1566,9 +1648,31 @@ class NcrReworkLine(models.Model):
         if is_trusted_migration(self.env):
             return super().write(vals)
         self._check_job_open()
+        if "product_id" in vals and "bom_line_id" not in vals:
+            for line in self:
+                job = (
+                    self.env["matiamobility.ncr.rework"].browse(vals["job_id"])
+                    if "job_id" in vals
+                    else line.job_id
+                )
+                bom = resolve_job_bom(
+                    self.env, job.product_id, job.company_id
+                )
+                product = self.env["product.product"].browse(
+                    vals["product_id"]
+                )
+                sudo_line = _bom_line_for_product(bom, product)
+                if not sudo_line:
+                    assert_job_bom_line(
+                        self.env, job, self.env["mrp.bom.line"].browse()
+                    )
+                per_vals = dict(vals)
+                per_vals["bom_line_id"] = sudo_line.id
+                super(NcrReworkLine, line).write(per_vals)
+            return True
         if "bom_line_id" in vals or "job_id" in vals:
             Jobs = self.env["matiamobility.ncr.rework"]
-            BomLines = self.env["mrp.bom.line"]
+            BomLines = self.env["mrp.bom.line"].sudo()
             for line in self:
                 job = (
                     Jobs.browse(vals["job_id"])
@@ -1590,8 +1694,8 @@ class NcrReworkLine(models.Model):
         elif "product_id" in vals or "uom_id" in vals:
             raise UserError(
                 _(
-                    "Product and unit of %(job)s follow its BOM line; "
-                    "change the BOM line instead.",
+                    "Product and unit of %(job)s follow its bill of "
+                    "materials; pick the product instead.",
                     job=self[:1].job_id.name,
                 )
             )

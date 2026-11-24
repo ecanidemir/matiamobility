@@ -74,7 +74,6 @@
                     <separator string="Bill of Materials" invisible="not bom_name"/>
                     <field name="bom_name" readonly="1" invisible="not bom_name"/>
                     <field name="bom_product_ids" invisible="1"/>
-                    <field name="bom_line_ids" invisible="1"/>
                     <separator string="Repaired Lot" invisible="not repaired_lot_id"/>
                     <group invisible="not repaired_lot_id">
                         <field name="repaired_lot_id"/>
@@ -84,7 +83,6 @@
                     <p class="text-muted" invisible="not bom_name or state in ('done', 'cancelled')">One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Leave the source empty to take stock automatically from the warehouse. Executed when the job finishes; rows without a quantity are ignored.</p>
                     <field name="consumption_ids" readonly="state not in ('open', 'in_progress')" invisible="not bom_name">
                         <list string="Consumed Parts" editable="bottom" create="0">
-                            <field name="bom_line_id" column_invisible="1"/>
                             <field name="product_id" readonly="1"/>
                             <field name="has_product_pdf" column_invisible="1"/>
                             <button

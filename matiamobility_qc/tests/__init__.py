@@ -10,3 +10,4 @@ from . import test_ncr_report_conditions
 from . import test_qc_users
 from . import test_product_pdf
 from . import test_ncr_back_to_draft
+from . import test_rework_cross_company_bom

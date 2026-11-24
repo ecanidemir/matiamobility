@@ -3601,9 +3601,13 @@ msgstr "NCR Konum Denetim Satırı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__product_id
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_id
 msgid "New component taken from stock (from the BOM row above)."
 msgstr "Stoktan alınan yeni bileşen (yukarıdaki ürün ağacı satırından)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__product_id
+msgid "New component taken from stock (a first-level component of the bill of materials above)."
+msgstr "Stoktan alınan yeni bileşen (yukarıdaki ürün ağacının birinci-seviye bileşeni)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__expected_qty
@@ -4361,8 +4365,8 @@ msgstr "Bu bileşenin yerini aldığı arızalı parçaya ne olur: hurdaya ayır
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
-msgid "Pick the BOM row being consumed, enter the changed quantity and the consumed lot, then record what happens to the defective part it replaces."
-msgstr "Harcanan ürün ağacı satırını seçin, değişen miktarı ve tüketilen lotu girin, sonra yerini aldığı arızalı parçaya ne olacağını kaydedin."
+msgid "Pick the BOM component being consumed, enter the changed quantity and the consumed lot, then record what happens to the defective part it replaces."
+msgstr "Harcanan ürün ağacı bileşenini seçin, değişen miktarı ve tüketilen lotu girin, sonra yerini aldığı arızalı parçaya ne olacağını kaydedin."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
@@ -5614,8 +5618,8 @@ msgstr "Bu tüketimin geldiği ürün ağacı satırı: bileşen ve varyantı bu
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__bom_line_id
-msgid "BOM row being consumed: the component and its variant come from this row."
-msgstr "Harcanan ürün ağacı satırı: bileşen ve varyantı bu satırdan gelir."
+msgid "BOM row being consumed: resolved automatically from the picked product, never picked by hand across companies."
+msgstr "Harcanan ürün ağacı satırı: seçilen üründen otomatik çözülür, şirketler arası elle seçilmez."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__bom_line_ids
@@ -5660,6 +5664,23 @@ msgstr "Bitirirken NCR konumundaki eski-yeni lot dönüşümünü belgeleyen iç
 #: code:addons/matiamobility_qc/wizards/ncr_rework_consume_wizard.py:0
 msgid "Select the BOM line of %(job)s first: consumption rows come from the bill of materials."
 msgstr "Önce %(job)s işinin ürün ağacı satırını seçin: tüketim satırları ürün ağacından gelir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Select the product of %(job)s first: consumption rows come from the bill of materials."
+msgstr "Önce %(job)s işinin ürününü seçin: tüketim satırları ürün ağacından gelir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__bom_qty
+msgid "Quantity of the component on its BOM row (structure info)."
+msgstr "Bileşenin ürün ağacı satırındaki miktarı (yapı bilgisi)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Product and unit of %(job)s follow its bill of materials; pick the product instead."
+msgstr "%(job)s işinin ürün ve birimi ürün ağacını izler; ürünü seçin."
 
 #. module: matiamobility_qc
 #. odoo-python
