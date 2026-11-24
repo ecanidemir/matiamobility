@@ -60,6 +60,16 @@ class MrpProduction(models.Model):
         "Clear deletes only these when still unused.",
     )
 
+    matia_workcenter_id = fields.Many2one(
+        string="Work Center",
+        comodel_name="mrp.workcenter",
+        compute="_compute_matia_workcenter_id",
+        store=True,
+        readonly=True,
+        help="Work center of the first work order (sequence order); "
+        "empty when the order has no work orders. Used for list grouping.",
+    )
+
     can_edit_components = fields.Boolean(
         string="Can Edit Components",
         compute="_compute_can_edit_components",
@@ -73,6 +83,25 @@ class MrpProduction(models.Model):
         can_edit = self.env.user.has_group("mrp.group_mrp_manager")
         for order in self:
             order.can_edit_components = can_edit
+
+    @api.depends("workorder_ids.workcenter_id", "workorder_ids.sequence")
+    def _compute_matia_workcenter_id(self):
+        """Mirror the first work order's work center (stored, groupable).
+
+        Core ``mrp.production.workcenter_id`` is non-stored, so list
+        Group By cannot use it. This field stores the same single-operation
+        value (first work order by sequence, then id) for grouping and
+        filtering. Empty work orders yield False.
+
+        @return: None (writes computed fields).
+        """
+        for order in self:
+            ranked = order.workorder_ids.sorted(
+                key=lambda w: (w.sequence or 0, w.id or 0)
+            )
+            order.matia_workcenter_id = (
+                ranked[:1].workcenter_id.id or False
+            ) if ranked else False
 
     @api.constrains("manual_duration")
     def _check_manual_duration(self):

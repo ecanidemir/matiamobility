@@ -189,4 +189,26 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_mrp_production_list_workcenter" model="ir.ui.view">
+        <field name="name">mrp.production.list.workcenter</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='bom_id']" position="after">
+                <field name="matia_workcenter_id" optional="show" readonly="1" options="{'no_open': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_mrp_production_filter_workcenter" model="ir.ui.view">
+        <field name="name">mrp.production.select.workcenter</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.view_mrp_production_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='status']" position="after">
+                <filter string="Work Center" name="groupby_matia_workcenter" domain="[]" context="{'group_by': 'matia_workcenter_id'}"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

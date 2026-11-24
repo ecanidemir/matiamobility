@@ -711,8 +711,16 @@ msgstr "Üretilecek Miktar"
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
+#: model:ir.model.fields,field_description:matiamobility_manufacturing.field_mrp_production__matia_workcenter_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_list_workcenter
+#: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.view_mrp_production_filter_workcenter
 msgid "Work Center"
 msgstr "İş Merkezi"
+
+#. module: matiamobility_manufacturing
+#: model:ir.model.fields,help:matiamobility_manufacturing.field_mrp_production__matia_workcenter_id
+msgid "Work center of the first work order (sequence order); empty when the order has no work orders. Used for list grouping."
+msgstr "İlk iş emrinin iş merkezi (sıra düzeni); iş emri yoksa boş kalır. Liste gruplama için kullanılır."
 
 #. module: matiamobility_manufacturing
 #: model_terms:ir.ui.view,arch_db:matiamobility_manufacturing.report_mo_compact
