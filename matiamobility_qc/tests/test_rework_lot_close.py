@@ -246,7 +246,65 @@ class TestReworkLotClose(TransactionCase):
         move_lines = ncr.return_picking_id.move_ids.mapped("move_line_ids")
         self.assertEqual(move_lines.mapped("lot_id").ids, [self.serial.id])
 
+    def test_redecide_wizard_warns_relabel(self):
+        """The re-decide confirm warns to change the physical labels."""
+        ncr = self._draft_ncr(self.product, self.old_lot)
+        ncr.action_submit()
+        self._finish_repair(ncr)
+        wizard = (
+            self.env["matiamobility.ncr.redecide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "new_decision": "return_stock",
+                    "decision_note": "Repaired, return to stock.",
+                }
+            )
+        )
+        result = wizard.action_confirm_redecide()
+        self.assertEqual(result.get("type"), "ir.actions.client")
+        self.assertEqual(result.get("tag"), "display_notification")
+        params = result.get("params", {})
+        self.assertIn(self.old_lot.name, params.get("message", ""))
+        new_lot = ncr.rework_job_ids[:1].repaired_lot_id
+        self.assertIn(new_lot.name, params.get("message", ""))
+        self.assertEqual(params.get("next", {}).get("res_id"), ncr.id)
+
+    def test_plain_decide_wizard_returns_form(self):
+        """Without repair the decide confirm opens the form silently."""
+        ncr = self._draft_ncr(self.product, self.old_lot)
+        ncr.action_submit()
+        wizard = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "decision": "return_stock",
+                    "decision_note": "Use as is.",
+                }
+            )
+        )
+        result = wizard.action_submit_decision()
+        self.assertEqual(result.get("type"), "ir.actions.act_window")
+        self.assertEqual(result.get("res_id"), ncr.id)
+
     def test_plain_return_still_pins_original_lot(self):
+        """Without repair the return keeps pinning the batch lot."""
+        ncr = self._draft_ncr(self.product, self.old_lot)
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "return_stock",
+                "decision_note": "Use as is.",
+                "containment_actions": [(6, 0, self.tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        move_lines = ncr.return_picking_id.move_ids.mapped("move_line_ids")
+        self.assertTrue(move_lines)
+        self.assertEqual(move_lines.mapped("lot_id").ids, [self.old_lot.id])
         """Without repair the return keeps pinning the batch lot."""
         ncr = self._draft_ncr(self.product, self.old_lot)
         ncr.action_submit()

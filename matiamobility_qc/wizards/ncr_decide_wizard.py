@@ -272,7 +272,8 @@ class NcrDecideWizard(models.TransientModel):
         Decision" button, and the split wizard validates everything at
         confirm time.
 
-        :return: action opening the decided NCR.
+        :return: action opening the decided NCR, or a relabel warning
+            opening it next when the return carries repaired lots.
         """
         self.ensure_one()
         ncr = self.ncr_id
@@ -280,10 +281,31 @@ class NcrDecideWizard(models.TransientModel):
         ncr._check_state_requirements("decided", vals)
         ncr.write(vals)
         ncr.action_decide()
-        return {
+        form = {
             "type": "ir.actions.act_window",
             "name": ncr.name,
             "res_model": "matiamobility.ncr",
             "res_id": ncr.id,
             "view_mode": "form",
+        }
+        pairs = ncr._relabel_pairs()
+        if not pairs:
+            return form
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": _("Relabel required"),
+                "message": _(
+                    "Change the physical labels on the parts: "
+                    "%(pairs)s. The return transfer carries the new "
+                    "lots.",
+                    pairs=", ".join(
+                        "%s -> %s" % (old, new) for old, new in pairs
+                    ),
+                ),
+                "type": "warning",
+                "sticky": True,
+                "next": form,
+            },
         }

@@ -163,7 +163,8 @@ class NcrRedecideWizard(models.TransientModel):
     def action_confirm_redecide(self):
         """Record the new decision through the NCR's re-decision.
 
-        :return: action opening the re-decided NCR.
+        :return: action opening the re-decided NCR, or a relabel warning
+            opening it next when the return carries repaired lots.
         :raises UserError: on missing rights, wrong state, open jobs,
             missing verification, or missing new inputs.
         """
@@ -196,10 +197,31 @@ class NcrRedecideWizard(models.TransientModel):
             options["rework_instructions"] = self.rework_instructions
             options["rework_adverse_effect"] = self.rework_adverse_effect
         self.ncr_id.action_redecide(self.new_decision, options)
-        return {
+        form = {
             "type": "ir.actions.act_window",
             "name": self.ncr_id.name,
             "res_model": "matiamobility.ncr",
             "res_id": self.ncr_id.id,
             "view_mode": "form",
+        }
+        pairs = self.ncr_id._relabel_pairs()
+        if not pairs:
+            return form
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": _("Relabel required"),
+                "message": _(
+                    "Change the physical labels on the parts: "
+                    "%(pairs)s. The return transfer carries the new "
+                    "lots.",
+                    pairs=", ".join(
+                        "%s -> %s" % (old, new) for old, new in pairs
+                    ),
+                ),
+                "type": "warning",
+                "sticky": True,
+                "next": form,
+            },
         }

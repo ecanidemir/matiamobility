@@ -5242,6 +5242,29 @@ class Ncr(models.Model):
                     subtype_xmlid="mail.mt_note",
                 )
 
+    def _relabel_pairs(self):
+        """Old-to-new lot pairs the warehouse must relabel (single).
+
+        A return after repair moves the batch under its repaired lot,
+        so the physical label on the part must change from the old lot
+        to the new one. Serials keep theirs and untracked lines have
+        none, so neither ever appears here.
+
+        :return: list of ``(old name, new name)`` tuples.
+        """
+        self.ensure_one()
+        pairs = []
+        for line in self.line_ids:
+            if not line.lot_id or line.product_id.tracking == "serial":
+                continue
+            move = line.closing_move_id
+            if not move.exists():
+                continue
+            move_lot = move.move_line_ids[:1].lot_id
+            if move_lot and move_lot.id != line.lot_id.id:
+                pairs.append((line.lot_id.name, move_lot.name))
+        return pairs
+
     def _check_ncr_stock(self):
         """Verify every line is still physically in the NCR location.
 

@@ -23,14 +23,19 @@ the new lot carries the note too. Scrap-final opens no lot.
   + Close tab job lists show `lot_id` / `repaired_lot_id`, NCR report
   Repair Jobs table shows both, lot/serial `note` (Description) gets
   one appended paragraph (existing content kept).
+- Relabel warning: decide/re-decide wizard confirm returns a sticky
+  `display_notification` ("Relabel required: X -> XA") chaining to the
+  NCR form when the return transfer carries a repaired lot; plain
+  flows still open the form directly.
 - Close gate (`_check_ncr_stock`) keeps accepting original + repaired
   lots (needed for legacy rotated stock and post-rotation close).
 
 ## Scope
 - `matiamobility_qc` only: `models/ncr.py`, `models/ncr_rework.py`,
+  `wizards/ncr_decide_wizard.py`, `wizards/ncr_redecide_wizard.py`,
   `views/ncr_views.xml`, `reports/ncr_report.xml`, `i18n/tr.po`,
   `tests/test_rework_lot_close.py` (rewritten), `tests/__init__.py`,
-  `__manifest__.py` bump 19.0.1.3.242 -> 19.0.1.3.243.
+  `__manifest__.py` bump 19.0.1.3.242 -> 19.0.1.3.244.
 - Schema: no new stored fields (`repaired_lot_id` / `lot_move_id`
   reused, set at return instead of finish). Stored `stock.lot.note`
   is core-provided; only appended to, never overwritten.
