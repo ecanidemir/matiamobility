@@ -766,3 +766,11 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Duzeltme (`matiamobility_purchase` 19.0.1.9.3 -> 9.4, 5 dosya): YENI `view_purchase_rfq_list_receipt_status` (1365'e `state` sonrasi rozet + ayni 3 decoration + `effective_date` tasiyici; `date_planned` arch'ta zaten var) + YENI `view_purchase_rfq_search_receipt_status` (1361'e `approved` sonrasi 3 filtre + Group By); `tr.po`'ya 4 occurrence satiri (yeni search view; yeni msgid YOK); test'e RFQ ayna testi; plan guncellendi.
 - Kapi: py_compile + XML OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi RFQ listesinde sutun + filtre teyidi (TR/EN; taslak hucre bos, onayli dolu), sonra prod Upgrade (manuel, ayri onayli).
+## PO Receive Status RFQ duzeltme: hedef 1365 degil 1366 (2026-11-24, kodlandi - push bekliyor)
+
+- Ariza (kullanici, ekran goruntulu): RFQ filtresinde gorunup listede gorunmuyordu; sunucu birlesik arch'inda alan VARDI (shell kanitli).
+- Kok neden (ekran-kanitli): RFQ ekrani varsayilan 1365'i degil KPI kartli dashboard gorunumu `purchase_order_kpis_tree` (1366) render ediyor (goruntudeki New/RFQ Sent/Late RFQ/OTD kartlari + `amount_total_cc` = "Total in currency" sutunu 1366'ya ozgu). Miras yanlis hedefe yazilmisti.
+- Duzeltme (`matiamobility_purchase` 19.0.1.9.4 -> 9.5, 3 dosya): `view_purchase_rfq_list_receipt_status` `inherit_id` 1365 -> 1366 (anchor `state` + `date_planned` ikisinde de var; `effective_date` tasiyici aynen; rozet/decorationlar aynen). Search (1361) dogruydu, degismedi.
+- Kapi: py_compile + XML OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Ders: varsayilan gorunum secimini ezberden varsayma; render edilen gorunumu ekran goruntusu/DOM ile teyit et.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi RFQ listesinde sutun teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).
