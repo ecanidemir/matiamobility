@@ -31,7 +31,7 @@ class NcrRedecideWizard(models.TransientModel):
     new_decision = fields.Selection(
         string="New Decision",
         selection=[
-            ("return_stock", "Accept Under Concession"),
+            ("return_stock", "Conditional Acceptance"),
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
             ("rework", "Repair"),

@@ -70,7 +70,7 @@ class Ncr(models.Model):
     decision = fields.Selection(
         string="Decision Result",
         selection=[
-            ("return_stock", "Accept Under Concession"),
+            ("return_stock", "Conditional Acceptance"),
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
             ("rework", "Repair"),
@@ -327,8 +327,7 @@ class Ncr(models.Model):
             ("scrap", "Scrap"),
             ("rework", "Repair"),
             ("return_vendor", "Vendor Return"),
-            ("return_stock", "Return to Stock"),
-            ("conditional", "Concession"),
+            ("return_stock", "Conditional Acceptance"),
             ("investigate", "Investigation"),
         ],
         help="What kind of handling the reporter suggests. The choice never "
@@ -1392,7 +1391,7 @@ class Ncr(models.Model):
 
         return self._close_checklist_row(
             lambda: self._check_concession(val, "closed"),
-            _("Concession"),
+            _("Conditional Acceptance"),
         )
 
     def _close_checklist_impact_row(self):

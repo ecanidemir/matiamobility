@@ -506,7 +506,7 @@
                 <filter string="Non-Critical" name="non_critical" domain="[('severity', '=', 'non_critical')]"/>
                 <filter string="Deliveries Affected" name="field" domain="[('distributed_affected', '=', 'yes')]"/>
                 <filter string="Corrective Action Candidates" name="capa" domain="[('capa_required', '=', 'yes')]"/>
-                <filter string="Accept Under Concession" name="return_stock" domain="[('decision', '=', 'return_stock')]"/>
+                <filter string="Conditional Acceptance" name="return_stock" domain="[('decision', '=', 'return_stock')]"/>
                 <filter string="Scrap" name="scrap" domain="[('decision', '=', 'scrap')]"/>
                 <filter string="Vendor Return" name="vendor_return" domain="[('decision', '=', 'vendor_return')]"/>
                 <filter string="Repair" name="rework" domain="[('decision', '=', 'rework')]"/>

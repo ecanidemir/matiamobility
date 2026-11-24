@@ -2130,8 +2130,10 @@ msgstr "Bitmiş kontrolün sonuçları değişemez."
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__new_decision__return_stock
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__decision__return_stock
-msgid "Accept Under Concession"
-msgstr "Tavizle Kabul"
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_return_stock
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__return_stock
+msgid "Conditional Acceptance"
+msgstr "Şartlı Kabul"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__vendor_return
@@ -3528,15 +3530,9 @@ msgid "Batch Quantity"
 msgstr "Parti Miktarı"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_return_stock
-#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__return_stock
-msgid "Return to Stock"
-msgstr "Stoğa İade"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_return_stock
-msgid "Quantity of this batch going back to stock."
-msgstr "Bu partiden stoğa dönen miktar."
+msgid "Quantity of this batch accepted conditionally."
+msgstr "Bu partiden şartlı kabul edilen miktar."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__qty_scrap
@@ -5003,15 +4999,6 @@ msgstr "Öneri Türü"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__corrective_proposal_preset
 msgid "What kind of handling the reporter suggests. The choice never fills the note below; write the reason in Reporter Suggestion."
 msgstr "Raporlayanın ne tür işlem önerdiği. Seçim aşağıdaki notu asla doldurmaz; gerekçeyi Raporlayan Önerisi alanına yazın."
-
-#. module: matiamobility_qc
-#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__conditional
-msgid "Concession"
-msgstr "Taviz"
-
-
-
-
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__corrective_proposal_preset__investigate

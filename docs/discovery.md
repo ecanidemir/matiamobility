@@ -774,3 +774,10 @@ o_create aynen durur (savunma). Yeni kullanici metni YOK -> 	r.po degismedi. Ser
 - Kapi: py_compile + XML OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Ders: varsayilan gorunum secimini ezberden varsayma; render edilen gorunumu ekran goruntusu/DOM ile teyit et.
 - Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi RFQ listesinde sutun teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).
+
+## NCR sartli kabul: oneri + karar tek etikete indi (2026-11-24, kodlandi - push bekliyor)
+
+- Is (kullanici, onayli): NCR olustururken oneri turundeki `Stoga Iade` + `Taviz` yerine tek `Sartli Kabul`; karar kismindaki `Tavizle Kabul` de `Sartli Kabul` olacak; eski iki deger yeni degere tasinacak.
+- Cozum (`matiamobility_qc` 19.0.1.3.236 -> 3.237): `corrective_proposal_preset` `return_stock`/`conditional` cifti kalkti, tek `return_stock` = `Conditional Acceptance` / `Sartli Kabul` (key korundu, logic/gate etkilenmez; preset zaten non-binding); `decision`/`history`/`decide`/`redecide` + arama filtresi + split `qty_return_stock` ayni etikete cevrilti (`Accept Under Concession` kalmadi); close checklist `Concession` satiri da ayni etikete gecti (lint uyarisi kapandi); `tr.po` birlesti (2 stale msgid dustu, 1 help yenilendi); migration `19.0.1.3.237/pre-migrate.py` `conditional` -> `return_stock` tasir (idempotent); test etiket assertion guncellendi.
+- Kapi: py_compile OK, XML 21/21 OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK (pencere riski yok) ama view/registry icin bump verildi (staging otomatik `-u` tetiklesin). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi oneri turunde tek secenek + kararda `Sartli Kabul` teyidi (TR/EN), sonra prod Apps > matiamobility_qc > Upgrade (manuel, ayri onayli).

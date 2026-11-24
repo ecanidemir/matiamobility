@@ -251,7 +251,7 @@ class TestNcrFormRework(TransactionCase):
         )
         decision_labels = dict(model_fields["decision"].selection)
         self.assertEqual(
-            decision_labels["return_stock"], "Accept Under Concession"
+            decision_labels["return_stock"], "Conditional Acceptance"
         )
 
     def test_capa_ref_required_at_close_not_decision(self):

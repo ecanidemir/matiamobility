@@ -50,7 +50,7 @@ class NcrDecisionHistory(models.Model):
     decision = fields.Selection(
         string="Decision Result",
         selection=[
-            ("return_stock", "Accept Under Concession"),
+            ("return_stock", "Conditional Acceptance"),
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
             ("rework", "Repair"),

@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Split wizard: distribute a submitted parent NCR into child NCRs.
 
-One child per product and decision (return to stock (concession),
+One child per product and decision (conditional acceptance,
 scrap, vendor return, rework): every parent batch must be distributed
 exactly — no short, no excess. Children inherit description,
 containment, and evaluation from the parent and start submitted; each
@@ -71,9 +71,9 @@ class NcrSplitWizardLine(models.TransientModel):
         readonly=True,
     )
     qty_return_stock = fields.Float(
-        string="Return to Stock",
+        string="Conditional Acceptance",
         default=0.0,
-        help="Quantity of this batch going back to stock.",
+        help="Quantity of this batch accepted conditionally.",
     )
     qty_scrap = fields.Float(
         string="Scrap",
@@ -141,7 +141,7 @@ class NcrSplitWizardLine(models.TransientModel):
 
     @api.onchange("qty_return_stock")
     def _onchange_qty_return_stock(self):
-        """Trim return-to-stock so the row never exceeds its batch.
+        """Trim conditional acceptance so the row never exceeds its batch.
 
         :return: onchange warning dict, or None when nothing trimmed.
         """
