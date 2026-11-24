@@ -82,7 +82,6 @@
                             <tbody>
                                 <tr><td class="matia-label">Status</td><td><span t-field="doc.state"/></td><td class="matia-label">Severity</td><td><span t-field="doc.severity"/></td></tr>
                                 <tr><td class="matia-label">Reported By</td><td><span t-field="doc.reporter_id"/></td><td class="matia-label">Report Date</td><td><span t-field="doc.report_date"/></td></tr>
-                                <tr><td class="matia-label">Submitted By</td><td><span t-field="doc.submitted_by"/></td><td class="matia-label">Submission Date</td><td><span t-field="doc.submit_date"/></td></tr>
                                 <tr><td class="matia-label">Warehouse</td><td><span t-field="doc.warehouse_id"/></td><td class="matia-label">Detection Stage</td><td><span t-field="doc.detected_at_location"/></td></tr>
                                 <tr><td class="matia-label">Source</td><td><span t-field="doc.source_type"/></td><td class="matia-label">Supplier Related</td><td><span t-field="doc.supplier_related"/></td></tr>
                                 <tr t-if="doc.vendor_id"><td class="matia-label">Vendor</td><td colspan="3"><span t-field="doc.vendor_id"/></td></tr>
