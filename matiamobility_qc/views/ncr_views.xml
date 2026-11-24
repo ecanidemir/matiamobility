@@ -91,7 +91,7 @@
                     <group>
                         <group string="Reporting">
                             <field name="reporter_id" readonly="state != 'draft'" invisible="state == 'draft'"/>
-                            <label for="report_date" class="matia-ncr-required"/>
+                            <label for="report_date" class="matia-ncr-required" invisible="state == 'draft'"/>
                             <field name="report_date" nolabel="1" readonly="state != 'draft'" invisible="state == 'draft'"/>
                             <field name="decider_id"/>
                             <field name="decide_date"/>
