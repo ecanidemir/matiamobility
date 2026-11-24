@@ -11,16 +11,17 @@
             <xpath expr="//field[@name='move_ids']/list/field[@name='product_id']" position="after">
                 <field name="matia_subcontract_mo_id" column_invisible="1"/>
                 <field name="matia_purchase_order_id" column_invisible="1"/>
+                <field name="matia_mo_is_subcontract" column_invisible="1"/>
                 <button
                     name="action_open_matia_subcontract_mo"
-                    string="Subcontract MO"
+                    title="Subcontract MO"
                     type="object"
                     icon="fa-industry"
-                    invisible="not matia_subcontract_mo_id"
+                    invisible="not matia_subcontract_mo_id or matia_mo_is_subcontract"
                 />
                 <button
                     name="action_open_matia_purchase_order"
-                    string="Purchase Order"
+                    title="Purchase Order"
                     type="object"
                     icon="fa-shopping-cart"
                     invisible="not matia_purchase_order_id"

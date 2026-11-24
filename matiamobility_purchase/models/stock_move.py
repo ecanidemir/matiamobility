@@ -39,6 +39,14 @@ class StockMove(models.Model):
         help="Purchase order resolved through the subcontract MO chain. "
         "Empty when the line is not a RES line or the PO is ambiguous.",
     )
+    matia_mo_is_subcontract = fields.Boolean(
+        string="Is Subcontract MO",
+        compute="_compute_matia_subcontract_docs",
+        store=False,
+        readonly=True,
+        help="Whether the linked MO was created from a subcontract BOM. "
+        "The MO shortcut stays hidden for subcontract orders.",
+    )
 
     @api.depends("production_group_id", "picking_id.origin")
     def _compute_matia_subcontract_docs(self):
@@ -47,12 +55,14 @@ class StockMove(models.Model):
         One grouped search per level (MOs, IN pickings, POs) covers the
         whole batch; lines that are not internal -> Subcontracting with
         an origin, or whose group maps to zero/multiple MOs, stay empty.
+        The subcontract flag follows the linked MO's BOM type.
 
         @return: None (values are set on the records).
         """
         for move in self:
             move.matia_subcontract_mo_id = False
             move.matia_purchase_order_id = False
+            move.matia_mo_is_subcontract = False
         res_moves = self.filtered(
             lambda m: m.production_group_id
             and m.picking_id
@@ -99,6 +109,9 @@ class StockMove(models.Model):
                 continue
             mo = group_mos[0]
             move.matia_subcontract_mo_id = mo.id
+            move.matia_mo_is_subcontract = bool(
+                mo.bom_id and mo.bom_id.type == "subcontract"
+            )
             in_pick = in_by_name.get(mo.origin)
             if not in_pick:
                 continue

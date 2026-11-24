@@ -37,7 +37,12 @@ class TestResOversupplyMulti(TransactionCase):
     def test_04_shortcut_fields_exist(self):
         """RES shortcut fields are present on stock.move."""
         fields = self.env["stock.move"].fields_get(
-            ["matia_subcontract_mo_id", "matia_purchase_order_id"]
+            [
+                "matia_subcontract_mo_id",
+                "matia_purchase_order_id",
+                "matia_mo_is_subcontract",
+            ]
         )
         self.assertIn("matia_subcontract_mo_id", fields)
         self.assertIn("matia_purchase_order_id", fields)
+        self.assertIn("matia_mo_is_subcontract", fields)

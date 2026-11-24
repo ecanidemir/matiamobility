@@ -784,6 +784,17 @@ msgid "Purchase Order"
 msgstr "Satınalma Emri"
 
 #. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_stock_move__matia_mo_is_subcontract
+msgid "Is Subcontract MO"
+msgstr "Fason ÜE mi"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_move.py:0
+msgid "Whether the linked MO was created from a subcontract BOM. The MO shortcut stays hidden for subcontract orders."
+msgstr "Bağlı ÜE'nin fason reçeteden açılıp açılmadığı. Fason siparişlerde MO kısayolu gizli kalır."
+
+#. module: matiamobility_purchase
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_picking_form_subcontract_docs
 msgid "Subcontract MO"
 msgstr "Fason Üretim Emri"
