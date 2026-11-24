@@ -27,6 +27,14 @@ class TestPickingCompact(TransactionCase):
         self.assertTrue(self._make_picking("mrp_operation", "MO")._matia_compact_is_single_depot())
         self.assertFalse(self._make_picking("internal", "INT")._matia_compact_is_single_depot())
 
+    def test_receipt_side_matrix(self):
+        """Receipts read the destination side, others the source side."""
+        self.assertTrue(self._make_picking("incoming", "IN")._matia_compact_is_receipt())
+        self.assertTrue(self._make_picking("mrp_operation", "MO")._matia_compact_is_receipt())
+        self.assertFalse(self._make_picking("outgoing", "OUT")._matia_compact_is_receipt())
+        self.assertFalse(self._make_picking("internal", "RES")._matia_compact_is_receipt())
+        self.assertFalse(self._make_picking("internal", "INT")._matia_compact_is_receipt())
+
     def test_short_location_strips_stock_root(self):
         """TR shortens WHTR/Stock root, others hide warehouse root only."""
         company = self.env.company

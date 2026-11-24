@@ -178,10 +178,25 @@ class StockPicking(models.Model):
             return self._matia_compact_short_location(putaway)
         return self._matia_compact_short_location(move.location_dest_id)
 
+    def _matia_compact_is_receipt(self):
+        """Whether the single Depot column shows the destination side.
+
+        Receipts (IN/MO) print where the goods land (HEDEF), OUT/RES
+        print where they are taken from (Kaynak). Same direction rule
+        as ``_matia_compact_depot_for_move``; kept separate so the
+        header and the cells cannot drift apart.
+
+        @return: True for destination-side layout, False for source.
+        """
+        self.ensure_one()
+        code = self.picking_type_id.code or ""
+        seq = self.picking_type_id.sequence_code or ""
+        return code in ("incoming", "mrp_operation") or seq == "MO"
+
     def _matia_compact_depot_for_move(self, move):
         """Internal location name for one move in single-Depot mode.
 
-        IN/MO receipts use the destination side (real line
+        Receipts (IN/MO) use the destination side (real line
         destinations, else the putaway rule prediction, else the move
         destination); OUT/RES use the source side (real reservation
         shelves, else the move source).
@@ -190,10 +205,10 @@ class StockPicking(models.Model):
         @return: shortened location name (may be empty).
         """
         self.ensure_one()
+        if self._matia_compact_is_receipt():
+            return self._matia_compact_to_for_move(move)
         code = self.picking_type_id.code or ""
         seq = self.picking_type_id.sequence_code or ""
-        if code in ("incoming", "mrp_operation") or seq == "MO":
-            return self._matia_compact_to_for_move(move)
         if code == "outgoing" or (code == "internal" and seq == "RES"):
             return self._matia_compact_from_for_move(move)
         dest = move.location_dest_id

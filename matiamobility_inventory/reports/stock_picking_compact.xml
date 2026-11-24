@@ -78,7 +78,7 @@
                     <tr>
                         <th>Source Document</th>
                         <th>Date</th>
-                        <th>Partner</th>
+                        <th>Contact</th>
                         <th>Operator</th>
                     </tr>
                 </thead>
@@ -89,7 +89,10 @@
                             <t t-if="o.state == 'done'"><span t-field="o.date_done" t-options='{"widget": "date"}'/></t>
                             <t t-else=""><span t-field="o.scheduled_date" t-options='{"widget": "date"}'/></t>
                         </td>
-                        <td><span t-field="o.partner_id.name"/></td>
+                        <td>
+                            <t t-if="o.partner_id"><span t-field="o.partner_id.name"/></t>
+                            <t t-else="">N/A</t>
+                        </td>
                         <td><span t-field="o.user_id.name"/></td>
                     </tr>
                 </tbody>
@@ -123,7 +126,8 @@
                     <tr>
                         <th>Product</th>
                         <th class="num">Quantity</th>
-                        <th t-if="single_depot">Depot</th>
+                        <th t-if="single_depot and o._matia_compact_is_receipt()">Destination</th>
+                        <th t-if="single_depot and not o._matia_compact_is_receipt()">Source</th>
                         <th t-if="not single_depot">From</th>
                         <th t-if="not single_depot">To</th>
                         <th t-if="has_serial">Lot/Serial Number</th>

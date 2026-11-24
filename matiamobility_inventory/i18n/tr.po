@@ -684,8 +684,13 @@ msgstr "Miktar"
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
-msgid "Depot"
-msgstr "Depo"
+msgid "Destination"
+msgstr "Hedef"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
+msgid "Source"
+msgstr "Kaynak"
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
@@ -714,8 +719,8 @@ msgstr "Tarih"
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
-msgid "Partner"
-msgstr "Firma"
+msgid "Contact"
+msgstr "Kontak"
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
