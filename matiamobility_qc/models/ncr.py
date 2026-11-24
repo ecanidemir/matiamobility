@@ -35,6 +35,29 @@ from .ncr_rework import resolve_job_bom
 _logger = logging.getLogger(__name__)
 
 
+def _next_suffix(suffix):
+    """Step one repair letter forward (pure).
+
+    ``""`` takes ``A``, ``A`` takes ``B``, ..., ``Z`` takes ``AA`` and
+    so on (bijective base-26), so a lot repaired again becomes the next
+    letter instead of gaining another one.
+
+    :param suffix: current trailing repair letters (may be empty).
+    :return: next suffix string.
+    """
+    if not suffix:
+        return "A"
+    chars = list(suffix)
+    pos = len(chars) - 1
+    while pos >= 0:
+        if chars[pos] != "Z":
+            chars[pos] = chr(ord(chars[pos]) + 1)
+            return "".join(chars)
+        chars[pos] = "A"
+        pos -= 1
+    return "A" * (len(chars) + 1)
+
+
 class Ncr(models.Model):
     """Nonconforming product report (ISO 13485 §8.3)."""
 
@@ -5030,6 +5053,195 @@ class Ncr(models.Model):
             ids.update(jobs.mapped("repaired_lot_id").ids)
         return sorted(ids)
 
+    def _next_repair_lot_name(self, product, old_lot):
+        """Next repaired-lot name for an old lot (cross-NCR increment).
+
+        The repair generation is read from history, not from the round:
+        the root is the oldest ancestor lot (following each repaired
+        lot back to the job that created it), and the suffix steps one
+        letter past the current one (``X`` -> ``XA``, ``XA`` -> ``XB``).
+        A lot with no repair history starts at ``A``. A taken candidate
+        is skipped forward, so a manually created same-name lot can
+        never be overwritten.
+
+        :param product: ``product.product`` record (single).
+        :param old_lot: ``stock.lot`` record being repaired (single).
+        :return: free lot name string.
+        """
+        base = old_lot.name
+        seen = {old_lot.id}
+        current = old_lot
+        while True:
+            creator = self.env["matiamobility.ncr.rework"].search(
+                [
+                    ("repaired_lot_id", "=", current.id),
+                    ("state", "=", "done"),
+                ],
+                order="id desc",
+                limit=1,
+            )
+            if not creator or not creator.lot_id or creator.lot_id.id in seen:
+                break
+            base = creator.lot_id.name
+            seen.add(creator.lot_id.id)
+            current = creator.lot_id
+        suffix = (
+            old_lot.name[len(base):]
+            if old_lot.name.startswith(base)
+            else ""
+        )
+        candidate = base + _next_suffix(suffix)
+        company_id = self.company_id.id or False
+        while True:
+            if company_id:
+                domain = [
+                    ("name", "=", candidate),
+                    ("product_id", "=", product.id),
+                    "|",
+                    ("company_id", "=", company_id),
+                    ("company_id", "=", False),
+                ]
+            else:
+                domain = [
+                    ("name", "=", candidate),
+                    ("product_id", "=", product.id),
+                    ("company_id", "=", False),
+                ]
+            if not self.env["stock.lot"].search(domain, limit=1):
+                return candidate
+            candidate = base + _next_suffix(candidate[len(base):])
+
+    def _append_repair_note(self, lot, jobs):
+        """Append the NCR repair note to a lot/serial Description.
+
+        Existing content is never touched: the note is one added
+        paragraph carrying the NCR number, the repair jobs, and the
+        release date.
+
+        :param lot: ``stock.lot`` record (single).
+        :param jobs: repaired jobs proven by this lot (recordset).
+        :return: None.
+        """
+        note = _(
+            "Repaired under %(ncr)s (%(jobs)s); released to stock "
+            "on %(date)s.",
+            ncr=self.name,
+            jobs=", ".join(jobs.mapped("name")),
+            date=fields.Date.context_today(self),
+        )
+        current = lot.note or ""
+        lot.write(
+            {"note": "%s<p>%s</p>" % (current, escape(note))}
+        )
+
+    def _rotate_repair_lots(self):
+        """Open one repaired lot per repaired batch at return to stock.
+
+        Repairs run on the original lot through every round; only the
+        final return opens the new lot, once per NCR. A line whose done
+        jobs already carry a repaired lot (rotated before this rule
+        existed) reuses it instead of opening another. Serials keep
+        theirs and only collect the NCR note; untracked lines need
+        nothing.
+
+        :return: None.
+        """
+        self.ensure_one()
+        Quant = self.env["stock.quant"]
+        for line in self.line_ids:
+            jobs = self.env["matiamobility.ncr.rework"].search(
+                [
+                    ("ncr_line_id", "=", line.id),
+                    ("state", "=", "done"),
+                ],
+                order="id",
+            )
+            if not jobs:
+                continue
+            tracking = line.product_id.tracking
+            if tracking == "serial" and line.lot_id:
+                self._append_repair_note(line.lot_id, jobs)
+                continue
+            if tracking != "lot" or not line.lot_id:
+                continue
+            stamped = jobs.filtered("repaired_lot_id")
+            if stamped:
+                new_lot = stamped.sorted("id", reverse=True)[:1].repaired_lot_id
+                (jobs - stamped).write({"repaired_lot_id": new_lot.id})
+            else:
+                new_name = self._next_repair_lot_name(
+                    line.product_id, line.lot_id
+                )
+                new_lot = self.env["stock.lot"].create(
+                    {
+                        "name": new_name,
+                        "product_id": line.product_id.id,
+                        "company_id": self.company_id.id,
+                    }
+                )
+                qty = line.uom_id._compute_quantity(
+                    line.product_uom_qty, line.product_id.uom_id
+                )
+                available = available_qty_at(
+                    self.env,
+                    line.product_id,
+                    self.ncr_location_id,
+                    line.lot_id,
+                )
+                if available < qty:
+                    raise UserError(
+                        _(
+                            "Only %(avail)s available for %(product)s in "
+                            "%(loc)s.",
+                            avail=available,
+                            product=line.product_id.display_name,
+                            loc=self.ncr_location_id.display_name,
+                        )
+                    )
+                move = self._make_internal_move(
+                    line.product_id,
+                    line.product_uom_qty,
+                    line.uom_id,
+                    line.lot_id,
+                    self.ncr_location_id,
+                    self.ncr_location_id,
+                    self.name,
+                )
+                Quant._update_available_quantity(
+                    line.product_id,
+                    self.ncr_location_id,
+                    -qty,
+                    lot_id=line.lot_id,
+                )
+                Quant._update_available_quantity(
+                    line.product_id, self.ncr_location_id, qty, lot_id=new_lot
+                )
+                jobs.write(
+                    {
+                        "repaired_lot_id": new_lot.id,
+                        "lot_move_id": move.id,
+                    }
+                )
+                self._append_repair_note(new_lot, jobs)
+            for job in jobs:
+                self.message_post(
+                    body=_(
+                        "Repair job %(job)s rotated %(qty)s %(unit)s from lot "
+                        "%(old)s to new lot %(new)s (round %(round)d) in "
+                        "%(loc)s.",
+                        job=job.name,
+                        qty=job.uom_id._compute_quantity(
+                            job.product_uom_qty, job.product_id.uom_id
+                        ),
+                        unit=job.product_id.uom_id.display_name,
+                        old=job.lot_id.name,
+                        new=new_lot.name,
+                        round=job.round,
+                        loc=self.ncr_location_id.display_name,
+                    ),
+                    subtype_xmlid="mail.mt_note",
+                )
+
     def _check_ncr_stock(self):
         """Verify every line is still physically in the NCR location.
 
@@ -5525,6 +5737,12 @@ class Ncr(models.Model):
             # the decision that sends stock back, never to the repair.
             self._prepare_rework_jobs()
             return
+        if self.decision == "return_stock":
+            # Repairs run on the original lot through every round; only
+            # the final return opens the single repaired lot per NCR
+            # (serials keep theirs). The execution picking below then
+            # pins the lot the warehouse must pick.
+            self._rotate_repair_lots()
         self._prepare_execution_picking()
 
     def _prepare_scrap(self):
@@ -5538,27 +5756,25 @@ class Ncr(models.Model):
         for line in self.line_ids:
             if line.scrap_id:
                 continue
-            # A repaired batch is scrapped under its repaired lot, not
-            # the original: leave the lot open so the warehouse picks
-            # the lot that sits in the NCR location (same rule as the
-            # decision transfer above).
-            scrapped_lot_open = bool(
-                self.env["matiamobility.ncr.rework"].search_count(
-                    [
-                        ("ncr_line_id", "=", line.id),
-                        ("state", "=", "done"),
-                        ("repaired_lot_id", "!=", False),
-                    ]
-                )
-            )
+            # A repaired batch is scrapped under its repaired lot when
+            # one exists (legacy finish-time rotation); otherwise the
+            # original batch lot is scrapped: no new lot is ever opened
+            # for a scrap decision.
+            repaired = self.env["matiamobility.ncr.rework"].search(
+                [
+                    ("ncr_line_id", "=", line.id),
+                    ("state", "=", "done"),
+                    ("repaired_lot_id", "!=", False),
+                ],
+                order="id desc",
+                limit=1,
+            ).repaired_lot_id
             line.scrap_id = scrap_model.create(
                 {
                     "product_id": line.product_id.id,
                     "product_uom_id": line.uom_id.id,
                     "scrap_qty": line.product_uom_qty,
-                    "lot_id": (
-                        False if scrapped_lot_open else line.lot_id.id or False
-                    ),
+                    "lot_id": repaired.id or line.lot_id.id or False,
                     "location_id": self.ncr_location_id.id,
                     "origin": self.name,
                     "company_id": self.company_id.id,
@@ -5914,21 +6130,19 @@ class Ncr(models.Model):
             # quantity, which would reserve NCR stock the moment the
             # decision is recorded. The warehouse sets the actual
             # quantities when it validates the transfer in Inventory.
-            # For rework the repaired lot is also left open: the lot
-            # rotation at job finish renames it, so a pinned old lot
-            # could never be fulfilled at closing. The same applies to
-            # any later return of a repaired batch (Record New Decision
-            # after a finished round): the repaired lot is what sits
-            # in the NCR location, so the warehouse picks it.
-            open_lot = self.decision == "rework" or bool(
-                self.env["matiamobility.ncr.rework"].search_count(
-                    [
-                        ("ncr_line_id", "=", line.id),
-                        ("state", "=", "done"),
-                        ("repaired_lot_id", "!=", False),
-                    ]
-                )
-            )
+            # A repaired batch returns under its repaired lot: the lot
+            # rotation at the return decision renames it, so a pinned
+            # old lot could never be fulfilled at closing. Lines never
+            # repaired keep the original batch lot.
+            repaired = self.env["matiamobility.ncr.rework"].search(
+                [
+                    ("ncr_line_id", "=", line.id),
+                    ("state", "=", "done"),
+                    ("repaired_lot_id", "!=", False),
+                ],
+                order="id desc",
+                limit=1,
+            ).repaired_lot_id
             move_vals = {
                 "product_id": line.product_id.id,
                 "product_uom_qty": line.product_uom_qty,
@@ -5949,8 +6163,12 @@ class Ncr(models.Model):
                             "location_dest_id": line_dest.id,
                             "lot_id": (
                                 False
-                                if open_lot
-                                else line.lot_id.id or False
+                                if self.decision == "rework"
+                                else (
+                                    repaired.id
+                                    or line.lot_id.id
+                                    or False
+                                )
                             ),
                         },
                     )

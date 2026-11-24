@@ -211,14 +211,16 @@
                             <h3>Repair Jobs</h3>
                             <table class="table table-sm matia-compact matia-frame">
                                 <colgroup>
+                                    <col style="width: 14%"/>
                                     <col style="width: 18%"/>
-                                    <col style="width: 24%"/>
+                                    <col style="width: 8%"/>
+                                    <col style="width: 10%"/>
                                     <col style="width: 10%"/>
                                     <col style="width: 12%"/>
-                                    <col style="width: 14%"/>
-                                    <col style="width: 22%"/>
+                                    <col style="width: 12%"/>
+                                    <col style="width: 16%"/>
                                 </colgroup>
-                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Status</th><th>Technician</th><th>Work Performed &amp; Result</th></tr></thead>
+                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Status</th><th>Technician</th><th>Lot/Serial</th><th>Repaired Lot</th><th>Work Performed &amp; Result</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.rework_job_ids" t-as="job">
                                         <tr>
@@ -227,6 +229,8 @@
                                             <td class="num"><span t-field="job.product_uom_qty"/></td>
                                             <td><span t-field="job.state"/></td>
                                             <td><span t-field="job.operator_id"/></td>
+                                            <td><span t-field="job.lot_id"/></td>
+                                            <td><span t-field="job.repaired_lot_id"/></td>
                                             <td><span t-field="job.work_note"/></td>
                                         </tr>
                                     </t>

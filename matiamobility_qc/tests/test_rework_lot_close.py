@@ -1,11 +1,11 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Repair rotates the lot; closing must follow the repaired lot.
+"""One repaired lot per NCR, opened at return to stock.
 
-Finishing a repair job moves the batch from ``OLD`` to ``OLDA`` inside
-the NCR location. The close gate used to look for the original lot only
-and blocked with "NCR location holds only 0.0", and the return transfer
-pinned the gone lot so the warehouse could never fulfill it.
+Repairs run on the original lot through every round; only the final
+return opens the single new lot (``243800`` -> ``243800A``), and a later
+NCR repairing that lot steps to ``243800B``. Serials keep theirs and
+only collect the NCR note on their Description.
 """
 
 from odoo import fields
@@ -14,7 +14,7 @@ from odoo.tests import TransactionCase, tagged
 
 @tagged("standard", "at_install")
 class TestReworkLotClose(TransactionCase):
-    """Close gate and execution docs accept the repaired lot."""
+    """Return-time lot rotation, suffix increment, and serial notes."""
 
     @classmethod
     def setUpClass(cls):
@@ -40,6 +40,26 @@ class TestReworkLotClose(TransactionCase):
         cls.env["stock.quant"]._update_available_quantity(
             cls.product, cls.warehouse.lot_stock_id, 1.0, lot_id=cls.old_lot
         )
+        cls.serial_product = cls.env["product.product"].create(
+            {
+                "name": "Rework Serial Part",
+                "is_storable": True,
+                "tracking": "serial",
+            }
+        )
+        cls.serial = cls.env["stock.lot"].create(
+            {
+                "name": "RWSER-1",
+                "product_id": cls.serial_product.id,
+                "note": "<p>Factory note stays.</p>",
+            }
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.serial_product,
+            cls.warehouse.lot_stock_id,
+            1.0,
+            lot_id=cls.serial,
+        )
         cls.category = cls.env[
             "matiamobility.ncr.requirement.category"
         ].create({"name": "Rework Lot Category", "code": "rework_lot"})
@@ -47,9 +67,11 @@ class TestReworkLotClose(TransactionCase):
             [("active", "=", True)], limit=1
         )
 
-    def _draft_ncr(self):
-        """Create a draft NCR with one lot-tracked batch line.
+    def _draft_ncr(self, product, lot):
+        """Create a draft NCR with one tracked batch line.
 
+        :param product: product to quarantine.
+        :param lot: source lot/serial of the batch.
         :return: draft NCR record.
         """
         return self.env["matiamobility.ncr"].create(
@@ -60,7 +82,7 @@ class TestReworkLotClose(TransactionCase):
                 "detected_at_location": "warehouse",
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
-                "defect_description": "Lot-tracked batch to repair.",
+                "defect_description": "Tracked batch to repair.",
                 "requirement_category_ids": [(6, 0, self.category.ids)],
                 "severity": "critical",
                 "corrective_proposal_preset": "scrap",
@@ -70,10 +92,10 @@ class TestReworkLotClose(TransactionCase):
                         0,
                         0,
                         {
-                            "product_id": self.product.id,
+                            "product_id": product.id,
                             "product_uom_qty": 1.0,
-                            "uom_id": self.product.uom_id.id,
-                            "lot_id": self.old_lot.id,
+                            "uom_id": product.uom_id.id,
+                            "lot_id": lot.id,
                             "origin_location_id": (
                                 self.warehouse.lot_stock_id.id
                             ),
@@ -83,14 +105,12 @@ class TestReworkLotClose(TransactionCase):
             }
         )
 
-    def _decided_rework_ncr(self):
-        """Submit, decide rework, and finish the repair job (lot rotates).
+    def _finish_repair(self, ncr):
+        """Decide rework on the NCR and finish its repair job.
 
-        :return: decided NCR with a done repair job.
+        :param ncr: submitted NCR record.
+        :return: done repair job.
         """
-        ncr = self._draft_ncr()
-        ncr.action_submit()
-        self.assertEqual(ncr.state, "submitted")
         ncr.write(
             {
                 "decision": "rework",
@@ -102,7 +122,6 @@ class TestReworkLotClose(TransactionCase):
             }
         )
         ncr.action_decide()
-        self.assertEqual(ncr.state, "decided")
         job = ncr.rework_job_ids[:1]
         self.assertTrue(job, "Deciding rework must open a repair job.")
         job.write(
@@ -117,16 +136,14 @@ class TestReworkLotClose(TransactionCase):
         job.action_start()
         job.action_finish()
         self.assertEqual(job.state, "done")
-        self.assertTrue(
-            job.repaired_lot_id, "Finishing must rotate the repaired lot."
-        )
-        self.assertNotEqual(job.repaired_lot_id.id, self.old_lot.id)
-        return ncr
+        return job
 
-    def test_rotated_line_passes_stock_gate(self):
-        """The close gate counts the repaired lot next to the old one."""
-        ncr = self._decided_rework_ncr()
-        line = ncr.line_ids[:1]
+    def test_finish_keeps_original_lot(self):
+        """Finishing a repair does not rename anything yet."""
+        ncr = self._draft_ncr(self.product, self.old_lot)
+        ncr.action_submit()
+        job = self._finish_repair(ncr)
+        self.assertFalse(job.repaired_lot_id)
         ncr_loc = ncr.ncr_location_id
         old_onhand = sum(
             quant.quantity
@@ -138,28 +155,100 @@ class TestReworkLotClose(TransactionCase):
                 ]
             )
         )
-        self.assertEqual(old_onhand, 0.0)
-        # The reported failure: the old lot is gone from the NCR
-        # location, the repaired lot holds the batch instead.
+        self.assertEqual(old_onhand, 1.0)
         ncr._check_ncr_stock()
 
-    def test_return_after_repair_leaves_lot_open(self):
-        """A return recorded after repair does not pin the gone lot."""
-        ncr = self._decided_rework_ncr()
+    def test_return_opens_single_repaired_lot(self):
+        """The return opens XA once; the transfer pins it."""
+        ncr = self._draft_ncr(self.product, self.old_lot)
+        ncr.action_submit()
+        job = self._finish_repair(ncr)
         ncr.action_redecide(
             "return_stock", {"decision_note": "Repaired, return to stock."}
         )
-        self.assertTrue(ncr.return_picking_id)
-        move_lines = ncr.return_picking_id.move_ids.mapped("move_line_ids")
-        self.assertTrue(move_lines, "The return must carry move lines.")
-        self.assertFalse(
-            move_lines.mapped("lot_id"),
-            "The repaired lot is picked by the warehouse, not pinned.",
+        new_lot = job.repaired_lot_id
+        self.assertTrue(new_lot)
+        self.assertEqual(new_lot.name, "%sA" % self.old_lot.name)
+        ncr_loc = ncr.ncr_location_id
+        self.assertEqual(
+            sum(
+                quant.quantity
+                for quant in self.env["stock.quant"].search(
+                    [
+                        ("product_id", "=", self.product.id),
+                        ("location_id", "=", ncr_loc.id),
+                        ("lot_id", "=", self.old_lot.id),
+                    ]
+                )
+            ),
+            0.0,
         )
+        self.assertEqual(
+            sum(
+                quant.quantity
+                for quant in self.env["stock.quant"].search(
+                    [
+                        ("product_id", "=", self.product.id),
+                        ("location_id", "=", ncr_loc.id),
+                        ("lot_id", "=", new_lot.id),
+                    ]
+                )
+            ),
+            1.0,
+        )
+        self.assertIn(ncr.name, new_lot.note or "")
+        move_lines = ncr.return_picking_id.move_ids.mapped("move_line_ids")
+        self.assertTrue(move_lines)
+        self.assertEqual(move_lines.mapped("lot_id").ids, [new_lot.id])
+        ncr._check_ncr_stock()
+
+    def test_second_ncr_steps_suffix_forward(self):
+        """Repairing XA in a new NCR opens XB, not XAA."""
+        first = self._draft_ncr(self.product, self.old_lot)
+        first.action_submit()
+        self._finish_repair(first)
+        first.action_redecide(
+            "return_stock", {"decision_note": "Repaired, return to stock."}
+        )
+        repaired_a = first.rework_job_ids[:1].repaired_lot_id
+        self.assertTrue(repaired_a)
+        self.env["stock.quant"]._update_available_quantity(
+            self.product, self.warehouse.lot_stock_id, 1.0, lot_id=repaired_a
+        )
+        second = self._draft_ncr(self.product, repaired_a)
+        second.action_submit()
+        self._finish_repair(second)
+        second.action_redecide(
+            "return_stock", {"decision_note": "Repaired again."}
+        )
+        repaired_b = second.rework_job_ids[:1].repaired_lot_id
+        self.assertTrue(repaired_b)
+        self.assertEqual(repaired_b.name, "%sB" % self.old_lot.name)
+
+    def test_serial_keeps_number_collects_note(self):
+        """A repaired serial keeps its number; the NCR note is appended."""
+        ncr = self._draft_ncr(self.serial_product, self.serial)
+        ncr.action_submit()
+        job = self._finish_repair(ncr)
+        ncr.action_redecide(
+            "return_stock", {"decision_note": "Repaired, return to stock."}
+        )
+        self.assertFalse(job.repaired_lot_id)
+        self.assertEqual(
+            self.env["stock.lot"].search_count(
+                [("product_id", "=", self.serial_product.id)]
+            ),
+            1,
+        )
+        self.serial.invalidate_recordset()
+        self.assertIn("Factory note stays.", self.serial.note or "")
+        self.assertIn(ncr.name, self.serial.note or "")
+        move_lines = ncr.return_picking_id.move_ids.mapped("move_line_ids")
+        self.assertEqual(move_lines.mapped("lot_id").ids, [self.serial.id])
 
     def test_plain_return_still_pins_original_lot(self):
         """Without repair the return keeps pinning the batch lot."""
-        ncr = self._draft_ncr()
+        ncr = self._draft_ncr(self.product, self.old_lot)
         ncr.action_submit()
         ncr.write(
             {
@@ -170,7 +259,5 @@ class TestReworkLotClose(TransactionCase):
         )
         ncr.action_decide()
         move_lines = ncr.return_picking_id.move_ids.mapped("move_line_ids")
-        self.assertTrue(move_lines, "The return must carry move lines.")
-        self.assertEqual(
-            move_lines.mapped("lot_id").ids, [self.old_lot.id]
-        )
+        self.assertTrue(move_lines)
+        self.assertEqual(move_lines.mapped("lot_id").ids, [self.old_lot.id])

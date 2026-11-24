@@ -25,26 +25,6 @@ from ..ncr_stock import (
 )
 
 
-def round_suffix(round_no):
-    """Return the round letter suffix for a repair round (pure).
-
-    Round 1 takes ``A``, 2 takes ``B``, ..., 26 takes ``Z``, 27 takes
-    ``AA`` and so on (bijective base-26), so ``251200`` becomes
-    ``251200A`` on the first repair.
-
-    :param round_no: repair round number (1-based).
-    :return: letter suffix string.
-    :raises ValueError: when the round number is below 1.
-    """
-    if round_no < 1:
-        raise ValueError("Repair round must be 1 or higher.")
-    letters = ""
-    rest = round_no
-    while rest > 0:
-        rest, rem = divmod(rest - 1, 26)
-        letters = chr(65 + rem) + letters
-    return letters
-
 
 def resolve_job_bom(env, product, company):
     """Return the active manufacturing BOM for a repair job (read-only).
@@ -422,7 +402,7 @@ class NcrRework(models.Model):
         string="Repaired Lot",
         comodel_name="stock.lot",
         readonly=True,
-        help="New lot opened for the repaired quantity at finish "
+        help="New lot opened for the repaired quantity at return "
         "(lot-tracked finished products only).",
     )
     lot_move_id = fields.Many2one(
@@ -430,7 +410,7 @@ class NcrRework(models.Model):
         comodel_name="stock.move",
         readonly=True,
         help="Internal move documenting the old-to-new lot rotation "
-        "in the NCR location at finish.",
+        "in the NCR location at return.",
     )
 
     _name_unique = models.Constraint(
@@ -716,18 +696,6 @@ class NcrRework(models.Model):
                         job=self.name,
                     )
                 )
-            if (
-                not self.repaired_lot_id.exists()
-                or not self.lot_move_id.exists()
-                or self.lot_move_id.state != "done"
-            ):
-                raise UserError(
-                    _(
-                        "The repaired lot of %(job)s is not rotated yet; "
-                        "finish through the button of %(job)s.",
-                        job=self.name,
-                    )
-                )
         if not self.consumption_ids:
             return
         for line in self.consumption_ids:
@@ -820,14 +788,16 @@ class NcrRework(models.Model):
         return True
 
     def action_finish(self):
-        """Validate, execute consumption, rotate the lot, and finish.
+        """Validate, execute consumption, and finish.
 
-        Lot-tracked finished products move to a new round-suffixed
-        lot in the NCR location (serials keep theirs, untracked need
-        none). The re-examination lives on the job form itself; when
+        The lot stays untouched at finish: a finished repair round does
+        not rename anything. The single repaired lot per NCR is opened
+        later, once, when the stock returns (Record New Decision with a
+        return to stock); serials keep theirs and only collect the NCR
+        note. The re-examination lives on the job form itself; when
         the job carries a verdict, the NCR mirror updates in the
         same transaction. Everything runs in one transaction, so a
-        failure rolls back consumption, rotation, and closing together.
+        failure rolls back consumption and closing together.
 
         :return: True.
         :raises UserError: on missing data or insufficient stock.
@@ -850,10 +820,8 @@ class NcrRework(models.Model):
         for line in self.consumption_ids:
             line._check_complete()
         self._check_consumption_stock()
-        self._check_finished_lot_name()
         for line in self.consumption_ids:
             line._execute()
-        self._rotate_finished_lot()
         self.with_context(ncr_job_button="finish").write({"state": "done"})
         if self.verify_verdict:
             self.ncr_id.with_context(ncr_finish=True)._mirror_rework_verification(
@@ -861,214 +829,6 @@ class NcrRework(models.Model):
             )
         return True
 
-    def _check_finished_lot_name(self):
-        """Pre-check the finished-lot rotation name (fail fast, no moves).
-
-        Runs the rotation validations without touching stock: a missing
-        source lot, an invalid round, and a colliding lot name raise
-        here, so the finish flow can fail before consuming any stock.
-        An already rotated job returns its own lot name (retry-safe);
-        serial or untracked products return False.
-
-        Uniqueness follows the core ``stock.lot`` rule
-        (``_check_unique_lot`` constrains name + product + company,
-        where a company-less lot also collides), so the search covers
-        the job company and company-less lots.
-
-        :return: new lot name, own lot name when already rotated, or
-            False when no rotation applies.
-        :raises UserError: on a missing source lot, an invalid round,
-            or a colliding lot name.
-        """
-        self.ensure_one()
-        if (
-            self.repaired_lot_id.exists()
-            and self.lot_move_id.exists()
-            and self.lot_move_id.state == "done"
-        ):
-            return self.repaired_lot_id.name
-        product = self.product_id
-        if product.tracking != "lot":
-            return False
-        old_lot = self.lot_id
-        if not old_lot.exists():
-            raise UserError(
-                _(
-                    "Lot-tracked %(product)s needs its repaired lot to "
-                    "finish %(job)s; record the source lot on the job "
-                    "first.",
-                    product=product.display_name,
-                    job=self.name,
-                )
-            )
-        if self.round < 1:
-            raise UserError(
-                _(
-                    "Repair round of %(job)s is invalid; rounds start "
-                    "at 1.",
-                    job=self.name,
-                )
-            )
-        new_name = "%s%s" % (old_lot.name, round_suffix(self.round))
-        company_id = self.company_id.id or False
-        if company_id:
-            domain = [
-                ("name", "=", new_name),
-                ("product_id", "=", product.id),
-                "|",
-                ("company_id", "=", company_id),
-                ("company_id", "=", False),
-            ]
-        else:
-            domain = [
-                ("name", "=", new_name),
-                ("product_id", "=", product.id),
-                ("company_id", "=", False),
-            ]
-        existing = self.env["stock.lot"].search(domain, limit=1)
-        if existing:
-            raise UserError(
-                _(
-                    "Lot %(lot)s already exists for %(product)s; refusing "
-                    "to overwrite it. Resolve the existing lot first, "
-                    "then finish %(job)s again.",
-                    lot=new_name,
-                    product=product.display_name,
-                    job=self.name,
-                )
-            )
-        return new_name
-
-    def _rotate_finished_lot(self):
-        """Rotate a lot-tracked product to its new round lot at finish.
-
-        Serial-tracked products keep their serial and untracked
-        products need no lot, so both return without touching stock.
-        A lot-tracked product opens ``<old lot><round letter>`` (round
-        1 takes ``A``), moves the repaired quantity from the old lot
-        to the new lot inside the NCR location, and leaves a chatter
-        trace (old to new). An existing lot name is never overwritten:
-        it stops with a concrete message instead.
-
-        A single internal move cannot change a lot (Odoo preserves the
-        lot on both ends), so the rotation itself runs as a quant pair
-        (old lot down, new lot up); a done NCR-location move under the
-        old lot documents the rotation next to the job origin.
-
-        :return: True when rotated (or already rotated), False when
-            no lot applies.
-        :raises UserError: on a missing source lot, an invalid round,
-            a colliding lot name, or short stock in the NCR location.
-        """
-        self.ensure_one()
-        if (
-            self.repaired_lot_id.exists()
-            and self.lot_move_id.exists()
-            and self.lot_move_id.state == "done"
-        ):
-            return True
-        product = self.product_id
-        if product.tracking != "lot":
-            return False
-        new_name = self._check_finished_lot_name()
-        old_lot = self.lot_id
-        new_lot = self.env["stock.lot"].create(
-            {
-                "name": new_name,
-                "product_id": product.id,
-                "company_id": self.company_id.id,
-            }
-        )
-        qty = self.uom_id._compute_quantity(
-            self.product_uom_qty, product.uom_id
-        )
-        if qty <= 0:
-            raise UserError(
-                _(
-                    "Quantity must be positive to rotate the lot of "
-                    "%(job)s: enter the repaired amount.",
-                    job=self.name,
-                )
-            )
-        ncr_location = self.ncr_id.ncr_location_id
-        available = available_qty_at(self.env, product, ncr_location, old_lot)
-        if available < qty:
-            raise UserError(
-                _(
-                    "Only %(avail)s available for %(product)s in "
-                    "%(loc)s.",
-                    avail=available,
-                    product=product.display_name,
-                    loc=ncr_location.display_name,
-                )
-            )
-        move = self.env["stock.move"].create(
-            {
-                "product_id": product.id,
-                "product_uom_qty": self.product_uom_qty,
-                "quantity": self.product_uom_qty,
-                "product_uom": self.uom_id.id,
-                # Same guard as NCR segregation moves: never inherit a
-                # default_picking_id from the caller context.
-                "picking_id": False,
-                "location_id": ncr_location.id,
-                "location_dest_id": ncr_location.id,
-                "company_id": self.company_id.id,
-                "origin": self.name,
-                "picked": True,
-                "move_line_ids": [
-                    (
-                        0,
-                        0,
-                        {
-                            "product_id": product.id,
-                            "product_uom_id": self.uom_id.id,
-                            "quantity": self.product_uom_qty,
-                            "location_id": ncr_location.id,
-                            "location_dest_id": ncr_location.id,
-                            "lot_id": old_lot.id,
-                        },
-                    )
-                ],
-            }
-        )
-        # Standalone move (no picking/scrap/inventory): core computes
-        # ``reference`` only from those, so it stays False and
-        # stock_account crashes on ``self.reference + ' - '`` at
-        # valuation. A create value would be overwritten by the
-        # compute, so pin it with a write (no dependency changes
-        # afterwards, the value sticks).
-        move.write({"reference": self.name})
-        move._action_done()
-        Quant = self.env["stock.quant"]
-        Quant._update_available_quantity(
-            product, ncr_location, -qty, lot_id=old_lot
-        )
-        Quant._update_available_quantity(
-            product, ncr_location, qty, lot_id=new_lot
-        )
-        self.write(
-            {
-                "repaired_lot_id": new_lot.id,
-                "lot_move_id": move.id,
-            }
-        )
-        self.ncr_id.message_post(
-            body=_(
-                "Repair job %(job)s rotated %(qty)s %(unit)s from lot "
-                "%(old)s to new lot %(new)s (round %(round)d) in "
-                "%(loc)s.",
-                job=self.name,
-                qty=qty,
-                unit=product.uom_id.display_name,
-                old=old_lot.name,
-                new=new_name,
-                round=self.round,
-                loc=ncr_location.display_name,
-            ),
-            subtype_xmlid="mail.mt_note",
-        )
-        return True
 
     def action_cancel(self):
         """Cancel an unfinished job (no stock moves exist yet).

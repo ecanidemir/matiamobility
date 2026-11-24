@@ -5646,13 +5646,14 @@ msgstr "NCR deposunun Stok/Yedek Parça kapsamında serbest stoku olan bu ürün
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__repaired_lot_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Repaired Lot"
 msgstr "Tamir Lotu"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__repaired_lot_id
-msgid "New lot opened for the repaired quantity at finish (lot-tracked finished products only)."
-msgstr "Bitirirken tamir miktarı için açılan yeni lot (yalnızca lot takipli mamuller)."
+msgid "New lot opened for the repaired quantity at return (lot-tracked finished products only)."
+msgstr "İade sırasında tamir miktarı için açılan yeni lot (yalnızca lot takipli mamuller)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__lot_move_id
@@ -5661,8 +5662,8 @@ msgstr "Lot Değişim Hareketi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__lot_move_id
-msgid "Internal move documenting the old-to-new lot rotation in the NCR location at finish."
-msgstr "Bitirirken NCR konumundaki eski-yeni lot dönüşümünü belgeleyen iç hareket."
+msgid "Internal move documenting the old-to-new lot rotation in the NCR location at return."
+msgstr "İade sırasında NCR konumundaki eski-yeni lot dönüşümünü belgeleyen iç hareket."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -5754,6 +5755,12 @@ msgstr "%(job)s işinin tamir lotu henüz döndürülmedi; %(job)s işinin düğ
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Repair job %(job)s rotated %(qty)s %(unit)s from lot %(old)s to new lot %(new)s (round %(round)d) in %(loc)s."
 msgstr "%(job)s tamir işi %(loc)s konumunda %(qty)s %(unit)s miktarı %(old)s lotundan yeni %(new)s lotuna döndürdü (%(round)d. tur)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Repaired under %(ncr)s (%(jobs)s); released to stock on %(date)s."
+msgstr "%(ncr)s (%(jobs)s) kapsamında tamir edildi; %(date)s tarihinde stoğa alındı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__severity__non_critical
