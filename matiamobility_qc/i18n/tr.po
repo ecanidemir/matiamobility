@@ -2684,13 +2684,13 @@ msgstr "Uygunsuz miktarın nereden geldiği."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__reporter_id
-msgid "User who opened this NCR. Only the reporter or a manager can edit the draft."
-msgstr "NCR'yi açan kullanıcı. Taslağı yalnızca raporlayan veya bir yönetici düzenleyebilir."
+msgid "User responsible for this NCR: whoever submits the draft claims it (empty in draft means the pool owns it). Only the reporter or a manager can edit the draft."
+msgstr "Bu NCR'dan sorumlu kullanıcı: taslağı gönderen devralır (taslakta boş olması havuzun sahip olduğu anlamına gelir). Taslağı yalnızca raportör veya bir yönetici düzenleyebilir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__report_date
-msgid "Date the nonconformity was reported."
-msgstr "Uygunsuzluğun raporlandığı tarih."
+msgid "Submit day of this NCR (stamped automatically on submit)."
+msgstr "Bu NCR'ın gönderim günü (gönderimde otomatik işlenir)."
 
 #. module: matiamobility_qc
 #. odoo-python

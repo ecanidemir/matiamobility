@@ -201,16 +201,14 @@ class Ncr(models.Model):
     reporter_id = fields.Many2one(
         string="Reported By",
         comodel_name="res.users",
-        required=True,
         readonly=True,
-        default=lambda self: self.env.user,
-        help="User who opened this NCR. Only the reporter or a manager can edit the draft.",
+        help="User responsible for this NCR: whoever submits the draft "
+        "claims it (empty in draft means the pool owns it). Only the "
+        "reporter or a manager can edit the draft.",
     )
     report_date = fields.Date(
         string="Report Date",
-        required=True,
-        default=fields.Date.context_today,
-        help="Date the nonconformity was reported.",
+        help="Submit day of this NCR (stamped automatically on submit).",
     )
     detected_at_location = fields.Selection(
         string="Detection Stage",
@@ -3245,7 +3243,7 @@ class Ncr(models.Model):
                                 ncr=rec.name,
                             )
                         )
-                    if rec.reporter_id != self.env.user:
+                    if not self._is_pool_or_owner_write(rec, vals, target):
                         raise UserError(
                             _(
                                 "Only the reporter or a manager can change draft %(ncr)s.",
@@ -3262,7 +3260,7 @@ class Ncr(models.Model):
                             state=rec._state_label(rec.state),
                         )
                     )
-                if rec.reporter_id != self.env.user:
+                if not self._is_pool_or_owner_write(rec, vals, None):
                     raise UserError(
                         _(
                             "Only the reporter or a manager can edit draft %(ncr)s.",
@@ -3270,6 +3268,32 @@ class Ncr(models.Model):
                         )
                     )
         return super().write(vals)
+
+    def _is_pool_or_owner_write(self, rec, vals, target):
+        """Whether a non-manager may write this draft.
+
+        Unclaimed drafts (empty reporter) belong to the pool: any
+        reporter may fill them in. A claimed draft belongs to its
+        reporter, except at submit time, when the submitter claims it
+        (the submitter becomes the reporter in the same write).
+
+        :param rec: NCR record (single).
+        :param vals: values being written.
+        :param target: destination state key, or None for a plain edit.
+        :return: True when the write is the pool fill or the owner
+            (or the submit-time self-claim).
+        """
+        if not rec.reporter_id:
+            if "reporter_id" not in vals:
+                return True
+            return vals["reporter_id"] in (False, self.env.user.id)
+        if rec.reporter_id == self.env.user:
+            return True
+        return (
+            target == "submitted"
+            and self.env.context.get("ncr_button") == "submit"
+            and vals.get("reporter_id") == self.env.user.id
+        )
 
     @staticmethod
     def _is_empty_text(value):
@@ -4098,7 +4122,9 @@ class Ncr(models.Model):
         and names the short line. The inspection plan is synced just
         before (a plan opened after the batches were added still
         pins); if the product has an active plan it must be set.
-        Recipients come from Quality / Settings / Notification Rules.
+        Whoever submits claims the draft: an empty reporter (the pool
+        owns unclaimed drafts) becomes the submitter. Recipients come
+        from Quality / Settings / Notification Rules.
 
         :return: True.
         """
@@ -4111,11 +4137,14 @@ class Ncr(models.Model):
             # the stock moved: a forged flag without moves still
             # segregates here instead of submitting unsegregated.
             self.with_context(ncr_segregate=True)._segregate_stock()
+        today = fields.Date.context_today(self)
         self.with_context(ncr_button="submit").write(
             {
                 "state": "submitted",
                 "submitted_by": self.env.user.id,
-                "submit_date": fields.Date.context_today(self),
+                "submit_date": today,
+                "reporter_id": self.env.user.id,
+                "report_date": today,
             }
         )
         self._notify_stage("submit")
