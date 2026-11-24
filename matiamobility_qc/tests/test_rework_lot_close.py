@@ -9,6 +9,7 @@ only collect the NCR note on their Description.
 """
 
 from odoo import fields
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -290,21 +291,24 @@ class TestReworkLotClose(TransactionCase):
         self.assertEqual(result.get("type"), "ir.actions.act_window")
         self.assertEqual(result.get("res_id"), ncr.id)
 
-    def test_plain_return_still_pins_original_lot(self):
-        """Without repair the return keeps pinning the batch lot."""
+    def test_stamped_job_rejects_forged_rewrite(self):
+        """A stamped repaired lot cannot be rewritten afterwards."""
         ncr = self._draft_ncr(self.product, self.old_lot)
         ncr.action_submit()
-        ncr.write(
-            {
-                "decision": "return_stock",
-                "decision_note": "Use as is.",
-                "containment_actions": [(6, 0, self.tag.ids)],
-            }
+        self._finish_repair(ncr)
+        ncr.action_redecide(
+            "return_stock", {"decision_note": "Repaired, return to stock."}
         )
-        ncr.action_decide()
-        move_lines = ncr.return_picking_id.move_ids.mapped("move_line_ids")
-        self.assertTrue(move_lines)
-        self.assertEqual(move_lines.mapped("lot_id").ids, [self.old_lot.id])
+        job = ncr.rework_job_ids[:1]
+        self.assertTrue(job.repaired_lot_id)
+        foreign = self.env["stock.lot"].create(
+            {"name": "RWLOT-FOREIGN", "product_id": self.product.id}
+        )
+        with self.assertRaises(UserError):
+            job.write({"repaired_lot_id": foreign.id})
+        self.assertNotEqual(job.repaired_lot_id.id, foreign.id)
+
+    def test_plain_return_still_pins_original_lot(self):
         """Without repair the return keeps pinning the batch lot."""
         ncr = self._draft_ncr(self.product, self.old_lot)
         ncr.action_submit()

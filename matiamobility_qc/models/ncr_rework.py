@@ -582,6 +582,20 @@ class NcrRework(models.Model):
             if job.state in ("done", "cancelled"):
                 if set(vals) == {"active"} and manager_or_admin:
                     continue
+                if (
+                    job.state == "done"
+                    and self.env.context.get("ncr_return_rotation")
+                    and manager_or_admin
+                    and set(vals) <= {"repaired_lot_id", "lot_move_id"}
+                    and not job.repaired_lot_id
+                    and not job.lot_move_id
+                ):
+                    # The return rotation stamps the repaired lot (and its
+                    # documenting move) on finished jobs: filling empty
+                    # fields only, never changing a stamp. Forged
+                    # rewrites stay rejected; managers reach here only
+                    # through the return decision.
+                    continue
                 raise UserError(
                     _(
                         "Finished %(job)s cannot change.",

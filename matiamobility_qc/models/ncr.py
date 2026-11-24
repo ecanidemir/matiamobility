@@ -5196,7 +5196,9 @@ class Ncr(models.Model):
             stamped = jobs.filtered("repaired_lot_id")
             if stamped:
                 new_lot = stamped.sorted("id", reverse=True)[:1].repaired_lot_id
-                (jobs - stamped).write({"repaired_lot_id": new_lot.id})
+                (jobs - stamped).with_context(ncr_return_rotation=True).write(
+                    {"repaired_lot_id": new_lot.id}
+                )
             else:
                 new_name = self._next_repair_lot_name(
                     line.product_id, line.lot_id
@@ -5245,7 +5247,7 @@ class Ncr(models.Model):
                 Quant._update_available_quantity(
                     line.product_id, self.ncr_location_id, qty, lot_id=new_lot
                 )
-                jobs.write(
+                jobs.with_context(ncr_return_rotation=True).write(
                     {
                         "repaired_lot_id": new_lot.id,
                         "lot_move_id": move.id,
