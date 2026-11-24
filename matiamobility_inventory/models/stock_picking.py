@@ -92,12 +92,99 @@ class StockPicking(models.Model):
             short = "/".join(parts[1:]) if len(parts) > 1 else name
         return short or parts[-1]
 
+    def _matia_compact_line_locations(self, move, side):
+        """Distinct line locations on one side of a move, in line order.
+
+        ``side="in"`` reads ``location_dest_id`` (the actual putaway
+        result on receipts), ``side="out"`` reads ``location_id`` (the
+        actual reservation shelves on deliveries). Only non-cancelled
+        lines are read; empty when the picking has no lines yet.
+
+        @param move: ``stock.move`` record.
+        @param side: ``"in"`` or ``"out"``.
+        @return: ``stock.location`` recordset (may be empty).
+        """
+        self.ensure_one()
+        field = "location_dest_id" if side == "in" else "location_id"
+        found = []
+        for line in move.move_line_ids.sorted(key=lambda ml: (ml.id or 0)):
+            if line.state == "cancel":
+                continue
+            loc = line[field]
+            if loc and loc not in found:
+                found.append(loc)
+        return found
+
+    def _matia_compact_putaway_for_move(self, move):
+        """Core putaway prediction for one receipt move.
+
+        Same anchor core assign uses: the move destination's
+        ``_get_putaway_strategy`` (rules on ``location_in_id``). Only a
+        prediction for open pickings without lines; assigned/done
+        pickings show their real line destinations instead. Returns
+        False when no rule matches.
+
+        @param move: ``stock.move`` record.
+        @return: ``stock.location`` record or False.
+        """
+        self.ensure_one()
+        dest = move.location_dest_id
+        product = move.product_id
+        if not dest or not product:
+            return False
+        demand = move.product_uom._compute_quantity(
+            move.product_uom_qty or 0.0, product.uom_id, rounding_method="HALF-UP"
+        )
+        putaway = dest._get_putaway_strategy(product, demand)
+        if not putaway or putaway == dest:
+            return False
+        return putaway
+
+    def _matia_compact_from_for_move(self, move):
+        """Source side of one move for the compact print.
+
+        Real reservation shelves (line sources) first, move source as
+        fallback, shortened.
+
+        @param move: ``stock.move`` record.
+        @return: shortened location name(s), comma-separated.
+        """
+        self.ensure_one()
+        locs = self._matia_compact_line_locations(move, "out")
+        if locs:
+            return ", ".join(
+                self._matia_compact_short_location(loc) for loc in locs
+            )
+        return self._matia_compact_short_location(move.location_id)
+
+    def _matia_compact_to_for_move(self, move):
+        """Destination side of one move for the compact print.
+
+        Real line destinations first (actual putaway result), core
+        putaway prediction second (open pickings without lines), move
+        destination last, shortened.
+
+        @param move: ``stock.move`` record.
+        @return: shortened location name(s), comma-separated.
+        """
+        self.ensure_one()
+        locs = self._matia_compact_line_locations(move, "in")
+        if locs:
+            return ", ".join(
+                self._matia_compact_short_location(loc) for loc in locs
+            )
+        putaway = self._matia_compact_putaway_for_move(move)
+        if putaway:
+            return self._matia_compact_short_location(putaway)
+        return self._matia_compact_short_location(move.location_dest_id)
+
     def _matia_compact_depot_for_move(self, move):
         """Internal location name for one move in single-Depot mode.
 
-        IN/MO receipts use the destination, OUT/RES use the source;
-        anything else falls back to whichever side is internal (dest
-        preferred), still shortened.
+        IN/MO receipts use the destination side (real line
+        destinations, else the putaway rule prediction, else the move
+        destination); OUT/RES use the source side (real reservation
+        shelves, else the move source).
 
         @param move: ``stock.move`` record.
         @return: shortened location name (may be empty).
@@ -105,23 +192,17 @@ class StockPicking(models.Model):
         self.ensure_one()
         code = self.picking_type_id.code or ""
         seq = self.picking_type_id.sequence_code or ""
-        target = False
         if code in ("incoming", "mrp_operation") or seq == "MO":
-            target = move.location_dest_id
-        elif code == "outgoing" or (code == "internal" and seq == "RES"):
-            target = move.location_id
-        else:
-            dest = move.location_dest_id
-            src = move.location_id
-            if dest and dest.usage == "internal":
-                target = dest
-            elif src and src.usage == "internal":
-                target = src
-            else:
-                target = dest or src
-        if not target:
-            return ""
-        return self._matia_compact_short_location(target)
+            return self._matia_compact_to_for_move(move)
+        if code == "outgoing" or (code == "internal" and seq == "RES"):
+            return self._matia_compact_from_for_move(move)
+        dest = move.location_dest_id
+        src = move.location_id
+        if dest and dest.usage == "internal":
+            return self._matia_compact_short_location(dest)
+        if src and src.usage == "internal":
+            return self._matia_compact_short_location(src)
+        return self._matia_compact_short_location(dest or src)
 
     def _matia_compact_has_serial(self):
         """Whether any line carries a lot/serial.

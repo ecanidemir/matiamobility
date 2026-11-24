@@ -715,7 +715,7 @@ msgstr "Tarih"
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
 msgid "Partner"
-msgstr "İş Ortağı"
+msgstr "Firma"
 
 #. module: matiamobility_inventory
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document

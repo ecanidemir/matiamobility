@@ -61,3 +61,93 @@ class TestPickingCompact(TransactionCase):
         self.assertEqual(
             picking._matia_compact_format_qty(5.0, uom), "5"
         )
+
+    def _make_shelf_setup(self):
+        """Parent stock location with one shelf, product and IN picking."""
+        company = self.env.company
+        parent = self.env["stock.location"].create(
+            {
+                "name": "TEST Compact Stock",
+                "usage": "internal",
+                "company_id": company.id,
+            }
+        )
+        shelf = self.env["stock.location"].create(
+            {
+                "name": "TEST Shelf 52D",
+                "location_id": parent.id,
+                "usage": "internal",
+                "company_id": company.id,
+            }
+        )
+        product = self.env["product.product"].create(
+            {"name": "TEST COMPACT DEPOT", "is_storable": True}
+        )
+        ptype = self.env["stock.picking.type"].new(
+            {"code": "incoming", "sequence_code": "IN"}
+        )
+        picking = self.env["stock.picking"].new(
+            {"picking_type_id": ptype, "company_id": company.id}
+        )
+        return parent, shelf, product, picking
+
+    def test_depot_prefers_line_destination(self):
+        """Assigned lines beat the generic move destination."""
+        parent, shelf, product, picking = self._make_shelf_setup()
+        move = self.env["stock.move"].new(
+            {
+                "product_id": product.id,
+                "product_uom": product.uom_id.id,
+                "product_uom_qty": 2.0,
+                "location_dest_id": parent.id,
+                "move_line_ids": [
+                    (0, 0, {"location_dest_id": shelf.id, "quantity": 2.0})
+                ],
+            }
+        )
+        self.assertEqual(
+            picking._matia_compact_depot_for_move(move), "TEST Shelf 52D"
+        )
+
+    def test_depot_falls_back_to_putaway_rule(self):
+        """Open moves predict the shelf from the putaway rule."""
+        parent, shelf, product, picking = self._make_shelf_setup()
+        self.env["stock.putaway.rule"].create(
+            {
+                "product_id": product.id,
+                "location_in_id": parent.id,
+                "location_out_id": shelf.id,
+                "company_id": self.env.company.id,
+            }
+        )
+        move = self.env["stock.move"].new(
+            {
+                "product_id": product.id,
+                "product_uom": product.uom_id.id,
+                "product_uom_qty": 2.0,
+                "location_dest_id": parent.id,
+            }
+        )
+        self.assertEqual(
+            picking._matia_compact_depot_for_move(move), "TEST Shelf 52D"
+        )
+
+    def test_from_prefers_line_source(self):
+        """Outbound depot reads reservation shelves, not the type."""
+        _parent, shelf, product, picking = self._make_shelf_setup()
+        picking.picking_type_id = self.env["stock.picking.type"].new(
+            {"code": "outgoing", "sequence_code": "OUT"}
+        )
+        move = self.env["stock.move"].new(
+            {
+                "product_id": product.id,
+                "product_uom": product.uom_id.id,
+                "product_uom_qty": 1.0,
+                "move_line_ids": [
+                    (0, 0, {"location_id": shelf.id, "quantity": 1.0})
+                ],
+            }
+        )
+        self.assertEqual(
+            picking._matia_compact_depot_for_move(move), "TEST Shelf 52D"
+        )

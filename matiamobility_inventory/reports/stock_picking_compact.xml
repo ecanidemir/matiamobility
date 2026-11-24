@@ -133,17 +133,14 @@
                     <tr t-foreach="o._matia_compact_sorted_moves().filtered(lambda m: m.product_uom_qty or m.quantity)" t-as="move">
                         <td>
                             <span t-field="move.product_id.display_name"/>
-                            <t t-if="move.description_picking and move.description_picking.strip() != (move.product_id.name or '').strip()">
-                                <br/><span class="text-muted" t-out="move.description_picking" t-options="{'widget': 'text'}"/>
-                            </t>
                         </td>
                         <td class="num">
                             <span t-out="o._matia_compact_format_qty(o._matia_compact_qty_for_move(move), move.product_uom)"/>
                             <span t-field="move.product_uom" groups="uom.group_uom"/>
                         </td>
                         <td t-if="single_depot"><span t-out="o._matia_compact_depot_for_move(move)"/></td>
-                        <td t-if="not single_depot"><span t-out="o._matia_compact_short_location(move.location_id)"/></td>
-                        <td t-if="not single_depot"><span t-out="o._matia_compact_short_location(move.location_dest_id)"/></td>
+                        <td t-if="not single_depot"><span t-out="o._matia_compact_from_for_move(move)"/></td>
+                        <td t-if="not single_depot"><span t-out="o._matia_compact_to_for_move(move)"/></td>
                         <td t-if="has_serial"><span t-out="o._matia_compact_lot_for_move(move)"/></td>
                     </tr>
                 </tbody>
