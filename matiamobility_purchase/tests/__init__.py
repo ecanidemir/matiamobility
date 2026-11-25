@@ -3,4 +3,5 @@
 """Purchase tests."""
 
 from . import test_po_receipt_status
+from . import test_pp03_estimated_price
 from . import test_res_oversupply_multi
