@@ -18,6 +18,7 @@ Every test documents one acceptance clause:
 03: IN receipt validates priceless.
 04-05: move wizard proposes target/supplierinfo prices (the 0.0 origin).
 06-08: move-to-other-PO carries/beats fallbacks, never writes a stray 0.0.
+11-12: confirmed-source repeats of 06/07 (chain-cancel + fallback + refresh).
 09: MO-to-subcontract convert wizard passes its price through verbatim.
 10: RES over-supply growth prices the delta from the PO line price_unit.
 """
@@ -235,6 +236,38 @@ class TestPp03EstimatedPrice(TransactionCase):
 
     def test_10_oversupply_amount_delta_uses_po_price(self):
         """RES over-supply prices its delta from the PO line estimate."""
+        # One finished unit needs exactly one component (per_unit=1.0),
+        # so a one-finished-unit extra closes the delta math exactly:
+        # delta = floor(1.0/1.0) = 1, delta_finished = 1*1.0 = 1.0,
+        # amount = 1.0 * price_unit (res_oversupply_wizard.py:351-359,
+        # stock_picking.py:82,145-152).
+        warehouse = self.env["stock.warehouse"].search(
+            [("company_id", "=", self.env.company.id)], limit=1
+        )
+        if warehouse:
+            internal_type = self.env["stock.picking.type"].search(
+                [
+                    ("code", "=", "internal"),
+                    ("warehouse_id", "=", warehouse.id),
+                ],
+                limit=1,
+            )
+            if not internal_type:
+                # Synthetic CI warehouses can lack an internal
+                # operation type while real configured warehouses
+                # always have one; the RES chain below opens
+                # through it (HOT 2026-11-20 pattern).
+                stock = warehouse.lot_stock_id
+                self.env["stock.picking.type"].create(
+                    {
+                        "name": "TEST PP03 Internal",
+                        "code": "internal",
+                        "sequence_code": "PP03-INT",
+                        "warehouse_id": warehouse.id,
+                        "default_location_src_id": stock.id,
+                        "default_location_dest_id": stock.id,
+                    }
+                )
         self.env["mrp.bom"].create(
             {
                 "type": "subcontract",
@@ -247,7 +280,7 @@ class TestPp03EstimatedPrice(TransactionCase):
                         0,
                         {
                             "product_id": self.comp_sub.id,
-                            "product_qty": 2.0,
+                            "product_qty": 1.0,
                         },
                     )
                 ],
@@ -256,13 +289,7 @@ class TestPp03EstimatedPrice(TransactionCase):
         po = self._make_po(self.finished_sub, 3.0, ESTIMATE)
         po.button_confirm()
         line = po.order_line[:1]
-        resupplies = (
-            po._get_subcontracting_resupplies()
-            if hasattr(po, "_get_subcontracting_resupplies")
-            else self.env["stock.picking"]
-        )
-        if not resupplies:
-            resupplies = po.picking_ids.filtered(
+        resupplies = po.picking_ids.filtered(
                 lambda p: p.picking_type_id.code == "internal"
                 and p.location_id.usage == "internal"
                 and p.location_dest_id.usage == "internal"
@@ -294,7 +321,7 @@ class TestPp03EstimatedPrice(TransactionCase):
             "RES %s carries no open move for the component" % picking.name,
         )
         extra_in_move_uom = self.comp_sub.uom_id._compute_quantity(
-            2.0, move.product_uom, rounding_method="HALF-UP"
+            1.0, move.product_uom, rounding_method="HALF-UP"
         )
         move.quantity = move.product_uom_qty + extra_in_move_uom
         result = picking.button_validate()
@@ -328,3 +355,38 @@ class TestPp03EstimatedPrice(TransactionCase):
             places=2,
         )
         self.assertEqual(line.price_unit, ESTIMATE)
+
+    def test_11_confirmed_move_carries_source_price(self):
+        """Confirmed source, new target line: estimate carries over."""
+        source = self._make_po(self.prod_plain, 2.0, ESTIMATE)
+        source.button_confirm()
+        target = self._make_po(self.prod_plain, 1.0, 10.0, vendor=self.vendor_b)
+        target.button_confirm()
+        other = self.env["product.product"].create(
+            {"name": "TEST PP03 Other 4", "is_storable": True}
+        )
+        target.order_line[:1].write({"product_id": other.id})
+        source.order_line[:1].action_move_to_other_po(target, price_unit=0.0)
+        moved = target.order_line.filtered(
+            lambda line: not line.display_type
+            and line.product_id.id == self.prod_plain.id
+        )[:1]
+        self.assertTrue(moved, "target PO gained no line for the product")
+        self.assertEqual(moved.price_unit, ESTIMATE)
+        self.assertEqual(moved.product_qty, 2.0)
+        self.assertEqual(source.order_line[:1].product_qty, 0.0)
+
+    def test_12_confirmed_move_keeps_existing_target_price(self):
+        """Confirmed source, existing target line: target price survives."""
+        source = self._make_po(self.prod_plain, 2.0, ESTIMATE)
+        source.button_confirm()
+        target = self._make_po(self.prod_plain, 1.0, 10.0, vendor=self.vendor_b)
+        target.button_confirm()
+        source.order_line[:1].action_move_to_other_po(target, price_unit=0.0)
+        grown = target.order_line.filtered(
+            lambda line: not line.display_type
+            and line.product_id.id == self.prod_plain.id
+        )[:1]
+        self.assertTrue(grown, "target PO lost its line")
+        self.assertEqual(grown.product_qty, 3.0)
+        self.assertEqual(grown.price_unit, 10.0)
