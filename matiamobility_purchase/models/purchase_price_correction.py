@@ -440,7 +440,8 @@ class PurchaseOrder(models.Model):
         returns success instead of rolling the PO write back. Compute
         preview is applied, Validate stays manual.
 
-        @return: window action opening the landed cost, or True.
+        @return: window action opening the landed cost, or the
+            purchase order form when no landed cost is needed.
         """
         self.ensure_one()
         self._pp04_check_scope()
@@ -677,21 +678,23 @@ class PurchaseOrder(models.Model):
                     "another one."
                 )
             )
-        elif gap_checked:
-            if po_changed:
-                self.message_post(
-                    body=_(
-                        "Bill price applied to the purchase order; "
-                        "no landed cost needed (values already correct)."
-                    )
-                )
-                return True
+        elif gap_checked and not po_changed:
             raise UserError(
                 _("Bill prices already match %s; nothing to apply.")
                 % self.name
             )
         else:
-            landed_msg = _("No remaining stock, so no landed cost.")
+            if po_changed:
+                # OCA-first-run (or pre-corrected values): the PO sync
+                # is the whole job. Report it and return the PO form
+                # like every other non-LC path (no bool returns, so
+                # callers always get an action dict).
+                landed_msg = _(
+                    "Bill price applied to the purchase order; "
+                    "no landed cost needed (values already correct)."
+                )
+            else:
+                landed_msg = _("No remaining stock, so no landed cost.")
             pool_total = sum(d["pool"] for d in deltas)
         self.message_post(
             body=_(
