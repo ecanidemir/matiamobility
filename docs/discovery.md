@@ -1122,3 +1122,11 @@ reassigns by hand.
 - Dogrulama beklentisi (kosulmadi): depends'e eklenince `-i` kurulumda `mrp_landed_costs` OTOMATIK kurulur -> `mrp_production_ids` alani gelir -> `_pp05_mo_booked` search'i calisir. Yerel kanit: manifest AST parse + depends sirasi (`mrp_landed_costs`/`stock_landed_costs` bitisik) OK.
 - Kapi: AST parse OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (SKIP'siz, bump var), `lint_error_log` temiz, `git diff --check` temiz.
 - Push edilmedi: orchestrator karari bekler.
+
+## pp-05 6. tur: staging 3 bulgu (2026-11-26, kodlandi - staging orchestrator'da)
+
+- (1) Anglo gate: fixture sirketinde `anglo_saxon_accounting` acik (scratch default) tum testleri blokluyordu. Fix: setUpClass'ta pinlendi (`anglo_saxon_accounting=False`; gercek TR sirkette kapali — pp-01 kanitli).
+- (2) test_03 `ValueError: Invalid field 'uom_po_id'`: Odoo 19 `product.product/template`'ten `uom_po_id`'yi KALDIRDI (repo error-log 2026-11-09 deseni + odoo-functional "no `uom_po_id`" hukmu); 19 mekanizmasi satir-seviyesi UoM (`product_uom_id`) + ceviri. Fix: write'tan `uom_po_id` dustu (`uom_id` -> kg aynen; taze fixture, islem yok).
+- (3) Idempotency raise KALSIN (karar, pp-04 ile tutarli): ikinci kosu `UserError("...already match...")` bilgi mesaji degil, sozlesme. Kilit: test_08 `assertRaisesRegex(..., "already match")`'e yukseltildi + test_09'a ikinci-kosu blogu eklendi (raise + LC sayisi sabit). Dosyadaki "test_09" test_08'in idempotency kilidiydi; simdi ikisi de kilitli.
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (SKIP'siz: yalniz tests/, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging loguyla kurulu; yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
