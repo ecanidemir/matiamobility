@@ -65,6 +65,13 @@ class TestPp04InvoicePriceSync(TransactionCase):
         cls.finished = cls.env["product.product"].create(
             {"name": "TEST PP04 Sub Finished", "is_storable": True}
         )
+        # Landed costs need FIFO/AVCO costing (core get_valuation_lines
+        # rejects standard); cost_method is computed, so pin the category.
+        cls.avco_categ = cls.env["product.category"].create(
+            {"name": "TEST PP04 AVCO", "property_cost_method": "average"}
+        )
+        for prod in (cls.prod_plain, cls.comp, cls.finished):
+            prod.product_tmpl_id.categ_id = cls.avco_categ
 
     @classmethod
     def _ensure_expense_account(cls, company, code, name=None):
