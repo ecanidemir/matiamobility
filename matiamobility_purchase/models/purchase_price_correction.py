@@ -23,6 +23,11 @@ Design notes (plan ``plans/pp-04-invoice-price-sync.md``):
   are re-read (est_post floats with the OCA sync, the frozen est does
   not); the landed cost books only the remaining gap (est_post x
   remaining + eligible gross - current values - pending drafts).
+  Current is the STORED move value pro-rated to the remaining quantity:
+  product standard_price (hence ``remaining_value``) self-updates on
+  every posted vendor bill, so ``remaining_value`` would erase the
+  billed delta this run must book, while stored values move only via
+  OCA syncs, validated landed costs, or manual corrections.
   An OCA-synced remaining stock yields zero need (no ghost landed
   cost); validated landed costs already live in the re-read values, so
   a zero gap means covered and a negative gap books a reverse top-up.
@@ -505,6 +510,20 @@ class PurchaseOrder(models.Model):
         )[-1:]
         latest_date = latest_overall.date or latest_overall.invoice_date
         po_changed = False
+        # Fail fast on infra prerequisites BEFORE writing anything: a
+        # missing PPV account or journal must block before the PO sync,
+        # so a DUR never leaves a half-applied order behind. Only when
+        # some line could actually need a landed cost.
+        lc_candidates = [
+            d
+            for d in deltas
+            if d["line"].product_id.is_storable
+            and d["line"].product_uom_id.compare(d["remaining"], 0.0) > 0
+        ]
+        account = journal = False
+        if lc_candidates:
+            account = self._pp04_ppv_account()
+            journal = self._pp04_inventory_journal()
         for d in deltas:
             po_line = d["line"]
             try:
@@ -536,6 +555,12 @@ class PurchaseOrder(models.Model):
         # Re-read post-write values AND the post-write estimate; book
         # only the remaining gap.
         # need = est_post x remaining + eligible gross - current - drafts.
+        # current re-reads STORED move values pro-rated to the remaining
+        # quantity: product standard_price (hence remaining_value)
+        # self-updates on every posted vendor bill, so remaining_value
+        # would erase the billed delta this run must book. Stored values
+        # move only via OCA syncs, validated landed costs, or manual
+        # corrections -- exactly what a top-up must not repeat.
         # est_post floats with the OCA sync, so an OCA-synced remaining
         # stock is not re-corrected (no ghost landed cost); an untouched
         # stock keeps the frozen estimate and behaves as before.
@@ -548,13 +573,13 @@ class PurchaseOrder(models.Model):
             po_line = d["line"]
             if not (
                 po_line.product_id.is_storable
-                and po_line.product_id.uom_id.compare(d["remaining"], 0.0)
+                and po_line.product_uom_id.compare(d["remaining"], 0.0)
                 > 0
             ):
                 continue
             gap_checked = True
             current = sum(
-                m.remaining_value
+                m.value * (m.remaining_qty / m.quantity) if m.quantity else 0.0
                 for m in po_line.move_ids.filtered(
                     lambda m: m.state == "done"
                     and m.picking_id
@@ -598,8 +623,6 @@ class PurchaseOrder(models.Model):
             all_pickings = self.env["stock.picking"].browse()
             for d in uncovered:
                 all_pickings |= d["pickings"]
-            account = self._pp04_ppv_account()
-            journal = self._pp04_inventory_journal()
             in_bills = bills.filtered(
                 lambda b: b.move_type == "in_invoice"
             )
@@ -691,7 +714,14 @@ class PurchaseOrder(models.Model):
                 "view_mode": "form",
                 "target": "current",
             }
-        return True
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.display_name,
+            "res_model": "purchase.order",
+            "res_id": self.id,
+            "view_mode": "form",
+            "target": "current",
+        }
 
     def _pp04_ppv_product(self):
         """Price-variance service product (landed-cost enabled)."""

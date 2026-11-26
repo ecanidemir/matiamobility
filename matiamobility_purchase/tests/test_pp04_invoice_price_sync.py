@@ -30,6 +30,7 @@ Every test documents one acceptance clause:
     OCA/validated-LC path is read, not re-booked).
 20: pre-corrected values still sync the PO without a landed cost.
 21: a second bill only tops up the applied gap (no double count).
+22: fully consumed lines return the PO form (no landed cost).
 """
 
 from odoo import fields
@@ -229,6 +230,43 @@ class TestPp04InvoicePriceSync(TransactionCase):
                 "purchase_line_id": po_line.id,
                 "company_id": self.company.id,
                 "price_unit": price_unit,
+            }
+        )
+        move.quantity = qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        return picking
+
+    def _consume_all(self, po_line, qty, source_location):
+        """Consume qty fully through a done outgoing transfer."""
+        product = po_line.product_id
+        ptype = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "outgoing"),
+                ("company_id", "=", self.company.id),
+            ],
+            limit=1,
+        )
+        self.assertTrue(ptype, "no outgoing operation type")
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": ptype.id,
+                "location_id": source_location.id,
+                "location_dest_id": self.env.ref(
+                    "stock.stock_location_customers"
+                ).id,
+                "company_id": self.company.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": qty,
+                "product_uom": product.uom_id.id,
+                "location_id": picking.location_id.id,
+                "location_dest_id": picking.location_dest_id.id,
+                "picking_id": picking.id,
+                "company_id": self.company.id,
             }
         )
         move.quantity = qty
@@ -696,3 +734,22 @@ class TestPp04InvoicePriceSync(TransactionCase):
         self.assertNotEqual(lc2.id, lc1.id)
         self.assertEqual(lc2.cost_lines[:1].price_unit, -200.0)
         self.assertEqual(line.price_unit, 200.0)
+
+    def test_22_consumed_stock_returns_po_form(self):
+        """Fully consumed lines return the PO form (no landed cost)."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        receipt = self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._consume_all(line, 10.0, receipt.location_dest_id)
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        result = po.action_apply_bill_price()
+        self.assertIsInstance(result, dict)
+        self.assertEqual(result.get("res_model"), "purchase.order")
+        self.assertEqual(result.get("res_id"), po.id)
+        self.assertEqual(line.price_unit, 120.0)
+        self.assertFalse(
+            self.env["stock.landed.cost"].search(
+                [("picking_ids", "in", receipt.ids)]
+            )
+        )
