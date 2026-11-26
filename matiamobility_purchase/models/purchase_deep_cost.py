@@ -771,13 +771,19 @@ class PurchaseOrder(models.Model):
             created |= self._pp05_make_receipt_lc(
                 plan["receipt"], account, journal, latest_bill, lc_date,
                 company_currency, notes)
+        groups_b = {}
         for row in plan["mos"]:
+            groups_b.setdefault(row["mo"].id, []).append(row)
+        for rows in groups_b.values():
             created |= self._pp05_make_mo_lc(
-                row, account, journal, latest_bill, lc_date,
+                rows, account, journal, latest_bill, lc_date,
                 company_currency, notes, level="B")
+        groups_c = {}
         for row in plan["next"]:
+            groups_c.setdefault(row["mo"].id, []).append(row)
+        for rows in groups_c.values():
             created |= self._pp05_make_mo_lc(
-                row, account, journal, latest_bill, lc_date,
+                rows, account, journal, latest_bill, lc_date,
                 company_currency, notes, level="C")
         for lc in created:
             lc.compute_landed_cost()
@@ -909,31 +915,47 @@ class PurchaseOrder(models.Model):
                 booked += cl.price_unit
         return booked
 
-    def _pp05_make_mo_lc(self, row, account, journal, latest_bill, lc_date,
-                         company_currency, notes, level):
-        """One validated LC for a single consuming MO (B or C level).
+    def _pp05_make_mo_lc(self, rows, account, journal, latest_bill,
+                         lc_date, company_currency, notes, level):
+        """One LC for a single consuming MO (B or C level).
+
+        One landed cost per MO no matter how many products it consumed:
+        each product gets its own cost line (product-pinned label, so
+        ``_pp05_mo_booked`` still matches per line and idempotency
+        holds). The split method is chosen once per MO
+        (``_pp05_split_for_mo``); the zero floor is enforced
+        sequentially across the lines so their sum can never push the
+        output value below zero.
 
         Fason MOs get their own LC (separate cost line); the label pins
         the consumed product so booked matching stays deterministic.
 
-        @param row: {"mo", "product", "pool"} (+qty/lot for B rows).
+        @param rows: non-empty list of {"mo", "product", "pool"} for one
+            MO (level B or C rows).
         @param level: "B" or "C" (description tag only).
         @return: ``stock.landed.cost`` (single) or empty when covered.
         """
-        mo = row["mo"]
-        booked = self._pp05_mo_booked(mo, row["product"])
-        name = _("Price cascade %s %s") % (
-            self.name, row["product"].display_name)
-        pool = company_currency.round(row["pool"] - booked)
-        if company_currency.is_zero(pool):
+        mo = rows[0]["mo"]
+        floor_left = mo.product_id.total_value
+        pending = []
+        for row in rows:
+            booked = self._pp05_mo_booked(mo, row["product"])
+            pool = company_currency.round(row["pool"] - booked)
+            if company_currency.is_zero(pool):
+                continue
+            fitted, capped = fit_pool_to_floor(pool, floor_left)
+            if capped:
+                notes.append(
+                    _("Fitted to the zero floor (no hard block): %s.")
+                    % mo.display_name)
+            if company_currency.is_zero(fitted):
+                continue
+            floor_left += fitted
+            pending.append(
+                (_("Price cascade %s %s")
+                 % (self.name, row["product"].display_name), fitted))
+        if not pending:
             return self.env["stock.landed.cost"].browse()
-        fitted, capped = fit_pool_to_floor(pool, mo.product_id.total_value)
-        if company_currency.is_zero(fitted):
-            return self.env["stock.landed.cost"].browse()
-        if capped:
-            notes.append(
-                _("Fitted to the zero floor (no hard block): %s.")
-                % mo.display_name)
         split, fallback = self._pp05_split_for_mo(mo)
         if fallback:
             notes.append(
@@ -956,7 +978,8 @@ class PurchaseOrder(models.Model):
                 "company_id": self.company_id.id,
                 "description": "%s|level:%s" % (tag, level),
                 "cost_lines": [
-                    self._pp05_cost_line_vals(name, fitted, split, account)],
+                    self._pp05_cost_line_vals(name, fitted, split, account)
+                    for name, fitted in pending],
             }
         )
 
