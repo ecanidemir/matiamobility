@@ -12,14 +12,25 @@ Design notes (plan ``plans/pp-04-invoice-price-sync.md``):
 - Estimated side is the FROZEN base: done receipt ``price_unit`` read
   BEFORE the PO write (never ``move.value``, which carries earlier LCs).
 - Real side is ``SUM(balance) / SUM(quantity)`` in the stock UoM and the
-  company currency (``balance`` is already FX-converted by Odoo).
+  company currency (``balance`` is already FX-converted by Odoo);
+  ``in_refund`` lines subtract with abs-normalized signs (real UI data:
+  positive quantity, negative balance).
+- The PO write converts back through the order currency
+  (``_convert``), so foreign-currency POs are safe.
 - Pool per line is ``d x min(net received, net invoiced)``; partial
   refunds shrink the pool through the net invoiced quantity.
+- The landed cost targets ONLY gross receipt pickings: core
+  ``compute_landed_cost`` spreads over every done move of the target
+  pickings, so return moves would dilute the pool (verified against
+  19.0 ``stock_landed_costs`` source). Returns already shrink the pool.
+- A second bill re-opens its line: coverage is per (gross pickings +
+  latest bill), never a blanket pickings+bills block.
+- Negative pools are allowed (core books them reversed); no hard block.
+- Pre-receipt runs exit with an info message (no doc, no PO write).
 - The landed cost is a draft with ``compute_landed_cost()`` applied
   (preview); the user validates it by hand. ``remaining == 0`` lines
   are skipped (no receipt LC without remaining stock).
-- Scope is TR only: US-company orders are refused, mirroring the
-  conversion block in ``common.py``.
+- Scope is TR only (default-deny): non-TR companies are refused.
 """
 
 import datetime as _dt
@@ -27,8 +38,9 @@ import datetime as _dt
 from odoo import _, fields, models
 from odoo.exceptions import UserError
 
-#: Company country excluded from price correction (US is out of scope).
-PP04_BLOCKED_COUNTRY = "US"
+#: Company country allowed for price correction (TR only; everything
+#: else is out of scope).
+PP04_ALLOWED_COUNTRY = "TR"
 
 #: Account code pattern for the price-difference (PPV) account (TDHP 712).
 PP04_PPV_CODE_PATTERN = "712%"
@@ -54,15 +66,18 @@ class PurchaseOrder(models.Model):
     _inherit = "purchase.order"
 
     def _pp04_check_scope(self):
-        """Refuse non-TR (US) companies and non-confirmed orders.
+        """Refuse non-TR companies and non-confirmed orders.
+
+        Default-deny: only TR runs; any other country (including an
+        empty one) is refused.
 
         @return: None.
         """
         self.ensure_one()
         country = (self.company_id.country_id.code or "").upper()
-        if country == PP04_BLOCKED_COUNTRY:
+        if country != PP04_ALLOWED_COUNTRY:
             raise UserError(
-                _("Price correction is disabled for this company.")
+                _("Price correction is available only for TR companies.")
             )
         if self.state not in ("purchase", "done"):
             raise UserError(
@@ -124,8 +139,11 @@ class PurchaseOrder(models.Model):
         """Real unit price from bills, in stock UoM + company currency.
 
         Amount comes from ``balance`` (company currency), quantity is
-        converted to the stock UoM. Zero-quantity lines (e.g. a lump-sum
-        credit) count toward the amount but not the quantity.
+        converted to the stock UoM. Refund lines (``in_refund``) subtract:
+        signs are normalized per line (real UI data carries a positive
+        quantity with a negative balance), so the math holds regardless
+        of the sign convention on the stored lines. Zero-quantity lines
+        count toward the amount but not the quantity.
 
         @param po_line: ``purchase.order.line`` (single).
         @param bill_lines: this order's bill lines.
@@ -139,6 +157,7 @@ class PurchaseOrder(models.Model):
         net_qty = 0.0
         net_amount = 0.0
         for bl in lines:
+            sign = -1 if bl.move_id.move_type == "in_refund" else 1
             from_uom = bl.product_uom_id or product.uom_id
             try:
                 line_qty = from_uom._compute_quantity(
@@ -156,8 +175,8 @@ class PurchaseOrder(models.Model):
                         "line": bl.display_name,
                     }
                 )
-            net_qty += line_qty
-            net_amount += bl.balance
+            net_qty += sign * abs(line_qty)
+            net_amount += sign * abs(bl.balance)
         if product.uom_id.compare(net_qty, 0.0) == 0:
             return None, 0.0, net_amount
         return net_amount / net_qty, net_qty, net_amount
@@ -202,12 +221,16 @@ class PurchaseOrder(models.Model):
         return total_value / total_qty
 
     def _pp04_net_received(self, po_line):
-        """Net received quantity and receipt pickings for a PO line.
+        """Net received quantity and gross receipt pickings for a PO line.
 
         Done incoming moves net of their done returns, in the stock UoM.
+        The returned pickings are pickings too: the landed cost targets
+        ONLY the gross receipts (core ``compute_landed_cost`` spreads over
+        every done move of the target pickings, so return moves would
+        dilute the pool); returns already shrink the pool quantity.
 
         @param po_line: ``purchase.order.line`` (single).
-        @return: (net_qty, pickings).
+        @return: (net_qty, gross_pickings).
         """
         product = po_line.product_id
         moves = po_line.move_ids.filtered(
@@ -231,7 +254,7 @@ class PurchaseOrder(models.Model):
             except Exception:
                 continue
             net_qty += qty if move in gross else -qty
-        pickings = (gross + returns).mapped("picking_id").filtered(
+        pickings = gross.mapped("picking_id").filtered(
             lambda p: p.state == "done"
         )
         return net_qty, pickings
@@ -309,15 +332,42 @@ class PurchaseOrder(models.Model):
             )
         return journal
 
-    def _pp04_existing_landed_cost(self, pickings, bills):
-        """Non-cancelled LC already covering these pickings + bills."""
-        return self.env["stock.landed.cost"].search(
+    def _pp04_line_latest_bill(self, po_line, bill_lines):
+        """Latest bill feeding one PO line (by date, then id).
+
+        @param po_line: ``purchase.order.line`` (single).
+        @param bill_lines: this order's bill lines.
+        @return: ``account.move`` (single, maybe empty).
+        """
+        bills = bill_lines.filtered(
+            lambda l: l.purchase_line_id.id == po_line.id
+        ).mapped("move_id")
+        if not bills:
+            return self.env["account.move"].browse()
+        return bills.sorted(
+            lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
+        )[-1:]
+
+    def _pp04_line_covered(self, po_line, pickings, latest_bill):
+        """Whether a non-cancelled LC already covers this line's input.
+
+        Same gross pickings + same latest bill means the same correction
+        was already drafted; a new bill (new latest) re-opens the line.
+
+        @return: True when covered.
+        """
+        if not latest_bill or not pickings:
+            return False
+        target = set(pickings.ids)
+        candidates = self.env["stock.landed.cost"].search(
             [
                 ("picking_ids", "in", pickings.ids),
-                ("vendor_bill_id", "in", bills.ids),
+                ("vendor_bill_id", "=", latest_bill.id),
                 ("state", "!=", "cancel"),
-            ],
-            limit=1,
+            ]
+        )
+        return any(
+            set(lc.picking_ids.ids) == target for lc in candidates
         )
 
     def action_apply_bill_price(self):
@@ -334,9 +384,11 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         self._pp04_check_scope()
         company_currency = self.company_id.currency_id
+        order_currency = self.currency_id
         bill_lines = self._pp04_bill_lines()
         bills = bill_lines.mapped("move_id")
         deltas = []
+        any_received = False
         for po_line in self.order_line.filtered(
             lambda l: not l.display_type and l.product_id
         ):
@@ -345,6 +397,13 @@ class PurchaseOrder(models.Model):
             )
             if not line_bills:
                 continue
+            if any(
+                m.state == "done"
+                and m.picking_id
+                and m.picking_id.picking_type_id.code == "incoming"
+                for m in po_line.move_ids
+            ):
+                any_received = True
             real, net_bill_qty, _net_amount = self._pp04_line_real(
                 po_line, bill_lines
             )
@@ -369,10 +428,17 @@ class PurchaseOrder(models.Model):
                     "pool": pool,
                     "pickings": pickings,
                     "remaining": remaining,
-                    "bills": line_bills.mapped("move_id"),
                 }
             )
         if not deltas:
+            if not any_received:
+                raise UserError(
+                    _(
+                        "No receipts are done for %s yet; apply the bill "
+                        "price after the receipt."
+                    )
+                    % self.name
+                )
             raise UserError(
                 _("Bill prices already match %s; nothing to apply.")
                 % self.name
@@ -384,22 +450,34 @@ class PurchaseOrder(models.Model):
             and d["line"].product_id.uom_id.compare(d["remaining"], 0.0)
             > 0
         ]
+        uncovered = [
+            d
+            for d in lc_deltas
+            if not self._pp04_line_covered(
+                d["line"],
+                d["pickings"],
+                self._pp04_line_latest_bill(d["line"], bill_lines),
+            )
+        ]
         landed = False
-        if lc_deltas:
-            all_pickings = self.env["stock.picking"].browse()
-            for d in lc_deltas:
-                all_pickings |= d["pickings"]
-            if self._pp04_existing_landed_cost(all_pickings, bills):
-                raise UserError(
-                    _(
-                        "A landed cost already covers these receipts "
-                        "and bills; validate it instead of creating "
-                        "another one."
-                    )
+        if lc_deltas and not uncovered:
+            raise UserError(
+                _(
+                    "A landed cost already covers these receipts "
+                    "and bills; validate it instead of creating "
+                    "another one."
                 )
+            )
+        if uncovered:
+            all_pickings = self.env["stock.picking"].browse()
+            for d in uncovered:
+                all_pickings |= d["pickings"]
             account = self._pp04_ppv_account()
             journal = self._pp04_inventory_journal()
-            latest_bill = bills.sorted(
+            in_bills = bills.filtered(
+                lambda b: b.move_type == "in_invoice"
+            )
+            latest_bill = (in_bills or bills).sorted(
                 lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
             )[-1:]
             cost_lines = [
@@ -420,7 +498,7 @@ class PurchaseOrder(models.Model):
                         "account_id": account.id,
                     },
                 )
-                for d in lc_deltas
+                for d in uncovered
             ]
             landed = self.env["stock.landed.cost"].create(
                 {
@@ -429,15 +507,31 @@ class PurchaseOrder(models.Model):
                     "date": latest_bill.date or fields.Date.today(),
                     "account_journal_id": journal.id,
                     "company_id": self.company_id.id,
+                    "description": "pp-04:%s|bills:%s|pickings:%s"
+                    % (
+                        self.name,
+                        ",".join(sorted(bills.mapped("name"))),
+                        ",".join(sorted(all_pickings.mapped("name"))),
+                    ),
                     "cost_lines": cost_lines,
                 }
             )
             landed.compute_landed_cost()
+        latest_overall = bills.sorted(
+            lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
+        )[-1:]
+        latest_date = latest_overall.date or latest_overall.invoice_date
         for d in deltas:
             po_line = d["line"]
             try:
+                real_in_order_ccy = company_currency._convert(
+                    d["real"],
+                    order_currency,
+                    self.company_id,
+                    latest_date or fields.Date.today(),
+                )
                 new_price = po_line.product_id.uom_id._compute_price(
-                    d["real"], po_line.product_uom_id
+                    real_in_order_ccy, po_line.product_uom_id
                 )
             except Exception:
                 raise UserError(
@@ -456,7 +550,7 @@ class PurchaseOrder(models.Model):
                 po_line.write({"price_unit": new_price})
         if landed:
             landed_msg = _("Landed cost %s is drafted.") % landed.name
-            pool_total = sum(d["pool"] for d in lc_deltas)
+            pool_total = sum(d["pool"] for d in uncovered)
         else:
             landed_msg = _("No remaining stock, so no landed cost.")
             pool_total = sum(d["pool"] for d in deltas)

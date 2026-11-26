@@ -1,6 +1,6 @@
 {
     "name": "Matia Purchase",
-    "version": "19.0.1.9.8",
+    "version": "19.0.1.9.9",
     "category": "Matia",
     "summary": "Matia purchase and subcontracting extensions.",
     "description": """
@@ -25,7 +25,13 @@ if a delivery or production is done, the button is blocked.
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",
     "license": "AGPL-3",
-    "depends": ["purchase", "stock", "mrp", "mrp_subcontracting"],
+    "depends": [
+        "purchase",
+        "stock",
+        "mrp",
+        "mrp_subcontracting",
+        "stock_landed_costs",
+    ],
     "data": [
         "security/ir.model.access.csv",
         "views/purchase_order_views.xml",

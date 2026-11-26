@@ -57,3 +57,21 @@ prod/staging write YOK.
 - Normal zincir + fason zincir (RES/SBC/MO'ya dokunulmaz) testleri yeşil.
 - `lint_i18n --strict` 0/0, `check_manifest_bump` temiz,
   `lint_error_log` temiz.
+
+## Düzeltme turu (2026-11-26, review 4 BLOCKING + 4 küçük)
+
+- B1: iade işareti `move_type`'a göre normalize (`in_refund` → -1,
+  `abs` ile; gerçek UI girdisi pozitif miktar + negatif bakiye).
+- B2: LC guard'ı (gross pickings + latest bill) çiftine daraltıldı;
+  ikinci fatura satırı yeniden açar. Header `vendor_bill_id` tercihen
+  latest `in_invoice` (domain uyumu).
+- B3: negatif havuz serbest (çekirdek ters kayıt destekler); blok yok.
+- B4: `depends` += `stock_landed_costs`.
+- P1: guard default-deny (`!= TR`); fixture TR ülkeli.
+- P2: teslimatsız koşu "receipt" mesajıyla çıkar (PO yazılmaz, belge yok).
+- P3: PO yazımı order kuruna `_convert` ile döner (çekirdek `_convert`
+  imzası 19.0 kaynak-kanıtlı); yabancı-para PO akışı gerçektir (ithalat).
+- P4: iade picking'leri LC hedefinde YOK — çekirdek `compute_landed_cost`
+  hedefteki TÜM done harekete dağıtır (`_get_targeted_move_ids` +
+  `get_valuation_lines` filtrelerinde iade istisnası yok), iade dahil
+  edilse havuz seyrelirdi; iade zaten havuzda netlenir.

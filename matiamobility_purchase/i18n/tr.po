@@ -835,8 +835,8 @@ msgstr "Alındı"
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
-msgid "Price correction is disabled for this company."
-msgstr "Fiyat düzeltme bu şirkette kapalı."
+msgid "Price correction is available only for TR companies."
+msgstr "Fiyat düzeltme yalnızca TR şirketlerde kullanılabilir."
 
 #. module: matiamobility_purchase
 #. odoo-python
@@ -879,6 +879,12 @@ msgstr "%s şirketinde Stok Değerleme yevmiyesi yok; önce muhasebeye sorun."
 #: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
 msgid "A landed cost already covers these receipts and bills; validate it instead of creating another one."
 msgstr "Bu giriş ve faturaları kapsayan bir ek maliyet kaydı zaten var; yenisini açmak yerine onu onaylayın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "No receipts are done for %s yet; apply the bill price after the receipt."
+msgstr "%s için henüz giriş tamamlanmadı; fatura fiyatını girişten sonra uygulayın."
 
 #. module: matiamobility_purchase
 #. odoo-python

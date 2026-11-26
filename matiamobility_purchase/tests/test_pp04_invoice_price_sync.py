@@ -16,8 +16,13 @@ Every test documents one acceptance clause:
 07: a partial refund shrinks the pool via net invoiced quantity.
 08: missing 712 account blocks LC creation (DUR, no chart change here).
 09: subcontract chain (RES/SBC/MO) is untouched by bridge + LC.
-10: US company is blocked (TR-only scope).
+10: non-TR companies are blocked (default-deny TR-only scope).
 11: PO line UoM (dozen) converts both ways around the stock UoM.
+12: a second bill re-opens its line with a new landed cost (no blanket
+    block).
+13: a price-drop bill drafts a negative landed cost (no hard block).
+14: pre-receipt runs exit with a receipt message (no PO write).
+15: foreign-currency POs convert through the company currency.
 """
 
 from odoo import fields
@@ -34,6 +39,7 @@ class TestPp04InvoicePriceSync(TransactionCase):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
         cls.company = cls.env.company
+        cls.company.write({"country_id": cls.env.ref("base.tr").id})
         cls.vendor = cls.env["res.partner"].create(
             {"name": "TEST PP04 Vendor", "supplier_rank": 1}
         )
@@ -142,16 +148,17 @@ class TestPp04InvoicePriceSync(TransactionCase):
             vals["is_downpayment"] = True
         return (0, 0, vals)
 
-    def _post_bill(self, line_cmds, move_type="in_invoice"):
+    def _post_bill(self, line_cmds, move_type="in_invoice", currency=None):
         """Post a vendor bill/credit note with the given line commands."""
-        bill = self.env["account.move"].create(
-            {
-                "move_type": move_type,
-                "partner_id": self.vendor.id,
-                "invoice_date": fields.Date.today(),
-                "invoice_line_ids": line_cmds,
-            }
-        )
+        vals = {
+            "move_type": move_type,
+            "partner_id": self.vendor.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": line_cmds,
+        }
+        if currency:
+            vals["currency_id"] = currency.id
+        bill = self.env["account.move"].create(vals)
         bill.action_post()
         self.assertEqual(bill.state, "posted")
         return bill
@@ -263,7 +270,7 @@ class TestPp04InvoicePriceSync(TransactionCase):
         line = po.order_line[:1]
         self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
         self._post_bill(
-            [self._bill_line_vals(line, -4.0, 120.0)], move_type="in_refund"
+            [self._bill_line_vals(line, 4.0, 120.0)], move_type="in_refund"
         )
         result = po.action_apply_bill_price()
         lc = self.env["stock.landed.cost"].browse(result["res_id"])
@@ -342,8 +349,8 @@ class TestPp04InvoicePriceSync(TransactionCase):
             }
             self.assertEqual(res_moves_before, after)
 
-    def test_10_us_company_blocked(self):
-        """US-company orders refuse the correction (TR-only scope)."""
+    def test_10_non_tr_company_blocked(self):
+        """Non-TR-company orders refuse the correction (default-deny)."""
         us = self.env.ref("base.us")
         company_us = self.env["res.company"].create(
             {"name": "TEST PP04 US", "country_id": us.id}
@@ -390,3 +397,85 @@ class TestPp04InvoicePriceSync(TransactionCase):
         self.assertEqual(line.price_unit, 1320.0)
         lc = self.env["stock.landed.cost"].browse(result["res_id"])
         self.assertEqual(lc.cost_lines[:1].price_unit, 240.0)
+
+    def test_12_second_bill_reopens_line(self):
+        """A new bill creates a new landed cost; no blanket block."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        bill1 = self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        result1 = po.action_apply_bill_price()
+        lc1 = self.env["stock.landed.cost"].browse(result1["res_id"])
+        self.assertEqual(lc1.vendor_bill_id.id, bill1.id)
+        self.assertEqual(lc1.cost_lines[:1].price_unit, 200.0)
+        bill2 = self._post_bill([self._bill_line_vals(line, 10.0, 140.0)])
+        result2 = po.action_apply_bill_price()
+        lc2 = self.env["stock.landed.cost"].browse(result2["res_id"])
+        self.assertNotEqual(lc2.id, lc1.id)
+        self.assertEqual(lc2.vendor_bill_id.id, bill2.id)
+        self.assertEqual(lc2.cost_lines[:1].price_unit, 100.0)
+        self.assertEqual(line.price_unit, 130.0)
+        with self.assertRaises(UserError):
+            po.action_apply_bill_price()
+
+    def test_13_negative_pool_drafts_landed_cost(self):
+        """A price-drop bill drafts a negative landed cost (no block)."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 60.0)])
+        result = po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 60.0)
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertEqual(lc.cost_lines[:1].price_unit, -400.0)
+        self.assertTrue(
+            lc.valuation_adjustment_lines,
+            "compute preview produced no valuation lines",
+        )
+
+    def test_14_pre_receipt_exits_with_receipt_message(self):
+        """Before any receipt, the run names the receipt (no PO write)."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        with self.assertRaisesRegex(UserError, "receipts are done"):
+            po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 100.0)
+
+    def test_15_cross_currency_po_converts(self):
+        """Foreign-currency POs convert through the company currency."""
+        company_ccy = self.company.currency_id
+        foreign = self.env.ref("base.USD")
+        if foreign.id == company_ccy.id:
+            foreign = self.env.ref("base.EUR")
+        foreign.write({"active": True})
+        Rate = self.env["res.currency.rate"]
+        Rate.search(
+            [
+                ("currency_id", "in", (foreign.id, company_ccy.id)),
+                ("company_id", "in", (False, self.company.root_id.id)),
+            ]
+        ).unlink()
+        Rate.create(
+            {
+                "currency_id": foreign.id,
+                "rate": 0.5,
+                "name": fields.Date.today(),
+                "company_id": self.company.root_id.id,
+            }
+        )
+        po = self._make_po(self.prod_plain, 10.0, 50.0)
+        po.write({"currency_id": foreign.id})
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill(
+            [self._bill_line_vals(line, 10.0, 60.0)], currency=foreign
+        )
+        result = po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 60.0)
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertEqual(lc.cost_lines[:1].price_unit, 200.0)
