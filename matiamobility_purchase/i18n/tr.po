@@ -982,8 +982,8 @@ msgstr "vergi kilidi"
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
-msgid "Open MOs (listed, not processed): %s."
-msgstr "Açık ÜE'ler (listelendi, işlenmedi): %s."
+msgid "Open MOs (listed, not processed; they pick up the current cost automatically at closing): %s."
+msgstr "Açık ÜE'ler (listelendi, işlenmedi; kapanışta güncel maliyeti otomatik alır): %s."
 
 #. module: matiamobility_purchase
 #. odoo-python
