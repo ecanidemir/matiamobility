@@ -95,3 +95,19 @@ prod/staging write YOK.
   test_05/08/12/15-19'da LC'siz bool/dict); mevcut ağaçtaki
   value-bazlı `current` + dict-only dönüş ile 22 testin tamamı
   el-iziyle kapanıyor (CI koşusu orchestrator'da).
+- TUR-19 kök-nedeni (çekirdek-kanıtlı, FINAL-7/8 imzası): value-bazlı
+  `current` OCA'sız ortamda da SIFIRLANIR. Bill-post
+  (`stock_account/.../account_move.py:42` → `_set_value`) ve PO-write
+  (`purchase_stock/.../purchase_order_line.py:122` valuation_trigger)
+  done hareketleri faturadan yeniden değerler; post-write okuma her
+  zaman gerçeği bulur, `need` tam-faturalıda 0'a, kısmi-faturalıda
+  negatife düşer (0.0 / eksik-LC / −80 / −400 — FINAL-7/8 ile birebir).
+  TUR-15/18 pinleri de bu yüzden tabloyu kıpırdatmadı (bill-post
+  pin'i ezer). Çözüm: havuz DONMUŞ bazdan hesaplanır (FINAL-5
+  semantiği: `(real−est) x min(alınan,faturalı) − booked(non-cancel)
+  − manual`), değerler HİÇ okunmaz; izlenen manuel düzeltme
+  (`product.value` kaydı, `value_manual`/Adjust Valuation) uygulanan
+  havuz sayılır (test_19/20/21 kurulumları izlenen kayda çevrildi;
+  çıplak `value` yazımı çekirdekçe silinir, teste yaramaz). PO-write
+  sonrası `est` re-read SADECE OCA-korumasıdır (CI'da no-op): estimate
+  yüzdüyse satır atlanır (çift-sayım yok).

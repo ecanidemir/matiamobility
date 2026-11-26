@@ -689,9 +689,14 @@ class TestPp04InvoicePriceSync(TransactionCase):
         lc1 = self.env["stock.landed.cost"].browse(result1["res_id"])
         self.assertEqual(lc1.cost_lines[:1].price_unit, 200.0)
         # Simulate an applied correction outside pending drafts (OCA
-        # sync or validated landed cost: value moves, price untouched).
+        # sync or validated landed cost): a TRACKED manual correction
+        # (product.value record). A plain value write would be erased by
+        # the next bill-post revaluation and stay invisible (core
+        # _set_value hook re-prices moves from the posted bills).
         for move in line.move_ids.filtered(lambda m: m.state == "done"):
-            move.write({"value": 1200.0})
+            self.env["product.value"].create(
+                {"move_id": move.id, "value": 1200.0}
+            )
         self._post_bill([self._bill_line_vals(line, 10.0, 140.0)])
         result2 = po.action_apply_bill_price()
         lc2 = self.env["stock.landed.cost"].browse(result2["res_id"])
@@ -708,8 +713,12 @@ class TestPp04InvoicePriceSync(TransactionCase):
         receipt = self._validate_receipt(po)
         line = po.order_line[:1]
         self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        # Pre-corrected values as a TRACKED manual correction
+        # (product.value record), so the top-up math sees them.
         for move in line.move_ids.filtered(lambda m: m.state == "done"):
-            move.write({"value": 2000.0})
+            self.env["product.value"].create(
+                {"move_id": move.id, "value": 2000.0}
+            )
         result = po.action_apply_bill_price()
         self.assertIsInstance(result, dict)
         self.assertEqual(result.get("res_model"), "purchase.order")
@@ -731,9 +740,12 @@ class TestPp04InvoicePriceSync(TransactionCase):
         result1 = po.action_apply_bill_price()
         lc1 = self.env["stock.landed.cost"].browse(result1["res_id"])
         self.assertEqual(lc1.cost_lines[:1].price_unit, 600.0)
-        # Simulate the draft's validation landing in the values.
+        # Simulate the draft's validation landing in the values with a
+        # TRACKED manual correction (product.value record).
         for move in line.move_ids.filtered(lambda m: m.state == "done"):
-            move.write({"value": 1600.0})
+            self.env["product.value"].create(
+                {"move_id": move.id, "value": 1600.0}
+            )
         self._post_bill([self._bill_line_vals(line, 4.0, 200.0)])
         result2 = po.action_apply_bill_price()
         lc2 = self.env["stock.landed.cost"].browse(result2["res_id"])
