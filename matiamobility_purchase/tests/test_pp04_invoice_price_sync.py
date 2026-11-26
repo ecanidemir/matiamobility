@@ -216,7 +216,6 @@ class TestPp04InvoicePriceSync(TransactionCase):
         )
         move = self.env["stock.move"].create(
             {
-                "name": product.display_name,
                 "product_id": product.id,
                 "product_uom_qty": qty,
                 "product_uom": product.uom_id.id,
