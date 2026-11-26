@@ -292,8 +292,48 @@ class TestPp05DeepCost(TransactionCase):
         self.assertEqual(found.state, "done")
         return found
 
+    def _layer_auto(self, po_line, product):
+        """Independently measured auto-realized variance (test helper).
+
+        Same definition as production (live minus frozen receipt moves,
+        minus done LC adjustments), recomputed here with plain ORM reads
+        so the test pins the invariant instead of the implementation.
+        """
+        stock_uom = product.uom_id
+        moves = po_line.move_ids.filtered(
+            lambda m: m.state == "done"
+            and m.purchase_line_id.id == po_line.id
+            and m.picking_id
+            and m.picking_id.picking_type_id.code == "incoming"
+            and not m.origin_returned_move_id
+        )
+        frozen = 0.0
+        live = 0.0
+        for m in moves:
+            pu = m.product_uom._compute_price(
+                m.price_unit, stock_uom)
+            qty = m.product_uom._compute_quantity(
+                m.quantity, stock_uom, round=False)
+            frozen += pu * qty
+            live += m.value or 0.0
+        done_adj = 0.0
+        adjustments = self.env[
+            "stock.valuation.adjustment.lines"
+        ].search_read(
+            [("move_id", "in", moves.ids)], ["additional_landed_cost"]
+        )
+        for adj in adjustments:
+            done_adj += adj["additional_landed_cost"] or 0.0
+        return self.company.currency_id.round(live - frozen - done_adj)
+
     def test_01_chain_receipt_b_c(self):
-        """A 10@100->200: receipt 1000, B +200, C +200, all validated."""
+        """Bill-before-consumption: receipt stays untouched (auto did it).
+
+        Pool 1000 is fully auto-realized (10 x 100 -> 10 x 200); the
+        cascade books NO receipt top-up. B/C legs book their frozen
+        shares (B evaporates, consumed away; C sticks). Conservation:
+        pool == auto + embedded + receipt, all measured independently.
+        """
         po = self._make_po(self.prod_a, 10.0, 100.0)
         po.button_confirm()
         self._validate_receipt(po)
@@ -304,17 +344,25 @@ class TestPp05DeepCost(TransactionCase):
         bom_c = self._make_bom(self.prod_c, [(self.prod_b, 2.0)])
         mo_c = self._finish_mo(self.prod_c, 1.0, bom_c)
         result = po.action_process_price()
-        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
-        self.assertEqual(len(lcs), 3)
-        self.assertTrue(all(lc.state == "done" for lc in lcs))
-        receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
-        self.assertEqual(len(receipt_lc), 1)
-        self.assertEqual(receipt_lc.cost_lines[:1].price_unit, 1000.0)
-        lc_b = self._lc_by_target_mo(lcs, mo_b)
-        self.assertEqual(lc_b.cost_lines[:1].price_unit, 200.0)
-        lc_c = self._lc_by_target_mo(lcs, mo_c)
-        self.assertEqual(lc_c.cost_lines[:1].price_unit, 200.0)
+        self.assertTrue(result is True)
+        self.assertEqual(
+            self.env["stock.landed.cost"].search_count(
+                [("description", "like", "pp-05:%s|" % po.name)]
+            ),
+            0,
+        )
         self.assertEqual(line.price_unit, 200.0)
+        # Conservation invariant, independently measured: the whole pool
+        # was already realized by the bill posting (remaining stock at
+        # real prices, consumption at real prices), so nothing is left
+        # to book.
+        auto = self._layer_auto(line, self.prod_a)
+        self.assertEqual(auto, 1000.0)
+        self.assertEqual(1000.0, auto + 0.0 + 0.0,
+                         "pool == auto + embedded + receipt")
+        # End state stays correct: A at real cost, C at real recipe cost.
+        self.assertEqual(self.prod_a.standard_price, 200.0)
+        self.assertEqual(self.prod_c.standard_price, 400.0)
 
     def test_02_cutoff_ignores_older_mo(self):
         """Consumption before the receipt never enters the cascade."""
@@ -371,7 +419,12 @@ class TestPp05DeepCost(TransactionCase):
         return picking
 
     def test_03_tonne_bill_converts_to_kg(self):
-        """Tonne-priced PO/bill converts into the kg stock UoM."""
+        """Tonne-priced PO/bill converts into the kg stock UoM.
+
+        The bill auto-corrects the remaining stock to the real price,
+        so no receipt top-up is booked; the conversion itself is proven
+        by the synced PO price and the corrected stock value.
+        """
         kg = self.env.ref("uom.product_uom_kgm")
         tonne = self.env["uom.uom"].search(
             [("name", "=", "Ton")], limit=1
@@ -388,11 +441,16 @@ class TestPp05DeepCost(TransactionCase):
             [self._bill_line_vals(line, 1.0, 200000.0, uom=tonne)]
         )
         result = po.action_process_price()
-        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
-        receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
-        self.assertEqual(len(receipt_lc), 1)
-        # d = 200 - 100 per kg over 1000 kg.
-        self.assertEqual(receipt_lc.cost_lines[:1].price_unit, 100000.0)
+        self.assertTrue(result is True)
+        # d = 200 - 100 per kg over 1000 kg, fully auto-realized.
+        self.assertEqual(line.price_unit, 200000.0)
+        self.assertEqual(self.prod_a.standard_price, 200.0)
+        self.assertEqual(
+            self.env["stock.landed.cost"].search_count(
+                [("description", "like", "pp-05:%s|" % po.name)]
+            ),
+            0,
+        )
 
     def test_04_refund_shrinks_pool_and_drop_reverses(self):
         """Refunds shrink via net invoiced qty; drops book negative."""
@@ -488,9 +546,12 @@ class TestPp05DeepCost(TransactionCase):
         )
         mo_open.action_confirm()
         result = po.action_process_price()
-        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
-        self.assertNotIn(
-            mo_open.id, lcs.mapped("mrp_production_ids").ids
+        self.assertTrue(result is True)
+        self.assertEqual(
+            self.env["stock.landed.cost"].search_count(
+                [("description", "like", "pp-05:%s|" % po.name)]
+            ),
+            0,
         )
         bodies = " ".join(po.message_ids.mapped("body") or [])
         self.assertIn(mo_open.name, bodies)
@@ -635,7 +696,12 @@ class TestPp05DeepCost(TransactionCase):
         self.assertEqual(lc_b.cost_lines[:1].price_unit, 100.0)
 
     def test_12_lot_tracked_b_matches_producing_lot(self):
-        """Lot-tracked B consumption attributes through the making lot."""
+        """Lot-tracked B consumption attributes through the making lot.
+
+        The MO consumes at estimated cost (bill comes after), so the
+        embedded extra survives into the C level and the lot match can
+        be verified end to end.
+        """
         lot_product = self.prod_b
         lot_product.write({"tracking": "lot"})
         lot = self.env["stock.lot"].create(
@@ -649,7 +715,6 @@ class TestPp05DeepCost(TransactionCase):
         po.button_confirm()
         self._validate_receipt(po)
         line = po.order_line[:1]
-        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         found = po._pp05_move_lot(line.move_ids[:1].id, self.prod_a)
         self.assertFalse(found, "untracked consume move has no lot")
         bom_b = self._make_bom(lot_product, [(self.prod_a, 1.0)])
@@ -674,10 +739,12 @@ class TestPp05DeepCost(TransactionCase):
         )
         bom_c = self._make_bom(self.prod_c, [(lot_product, 1.0)])
         mo_c = self._finish_mo(self.prod_c, 1.0, bom_c)
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         result = po.action_process_price()
         lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
         lc_c = self._lc_by_target_mo(lcs, mo_c)
         self.assertEqual(lc_c.cost_lines[:1].price_unit, 100.0)
+        self.assertEqual(self.prod_a.standard_price, 200.0)
 
     def test_13_two_lines_one_mo_books_both(self):
         """Two PO lines into one MO: neither share is dropped (B1)."""
@@ -723,7 +790,43 @@ class TestPp05DeepCost(TransactionCase):
             sum(lc_b.mapped("cost_lines.price_unit")), 200.0
         )
         receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
+        self.assertFalse(
+            receipt_lc, "auto-realized layer needs no top-up")
+
+    def test_14_bill_after_consumption_cascades_remainder(self):
+        """Design-order flow: consume first, bill later, then process.
+
+        The bill auto-corrects only the remaining stock; the consumed
+        share travels embedded into C. Conservation holds exactly:
+        pool == auto + embedded + receipt_delta (all zeros booked
+        on the receipt, B evaporates, C carries the remainder).
+        """
+        po = self._make_po(self.prod_a, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
+        mo_b = self._finish_mo(self.prod_b, 2.0, bom_b)
+        bom_c = self._make_bom(self.prod_c, [(self.prod_b, 2.0)])
+        mo_c = self._finish_mo(self.prod_c, 1.0, bom_c)
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
+        self.assertFalse(receipt_lc, "auto-realized layer needs no top-up")
+        self.assertFalse(
+            lcs.filtered(lambda lc: lc.mrp_production_ids.ids == [mo_b.id]),
+            "consumed-away B books nothing (evaporates)",
+        )
+        lc_c = self._lc_by_target_mo(lcs, mo_c)
+        self.assertEqual(lc_c.cost_lines[:1].price_unit, 200.0)
+        self.assertEqual(line.price_unit, 200.0)
+        self.assertEqual(self.prod_a.standard_price, 200.0)
+        self.assertEqual(self.prod_c.standard_price, 400.0)
+        auto = self._layer_auto(line, self.prod_a)
+        self.assertEqual(auto, 800.0)
+        embedded = 2.0 * (200.0 - 100.0)
         self.assertEqual(
-            sorted(receipt_lc.mapped("cost_lines.price_unit")),
-            [1000.0, 1000.0],
+            1000.0, auto + embedded + 0.0,
+            "pool == auto + embedded + receipt",
         )
