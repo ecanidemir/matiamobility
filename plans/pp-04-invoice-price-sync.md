@@ -87,5 +87,11 @@ prod/staging write YOK.
   `remaining_value` DEĞİL, kalana oranlı stored `move.value` okur —
   cünkü fatura-post `standard_price`'i (dolayısıyla
   `remaining_value`'yi) otomatik günceller ve eski okuma faturalanan
-  farkı sıfırlıyordu. Dönüş tipi kararlı: LC→LC dict, LC'siz→PO dict,
-  tek istisna OCA-first-run success bool'u (test_20).
+  farkı sıfırlıyordu. Dönüş tipi kararlı: LC→LC dict, LC'siz→PO dict
+  (bool dönüş KALDIRILDI; test_20 dict bekler).
+- FINAL-3/4 doğrulaması (canlı çekirdek + staging log çaprazı):
+  FINAL-4'teki 13 fail, pre-round-13 kodun (`remaining_value`-bazlı
+  `current`) birebir imzasıdır (test_07'de −80, test_21'de −400,
+  test_05/08/12/15-19'da LC'siz bool/dict); mevcut ağaçtaki
+  value-bazlı `current` + dict-only dönüş ile 22 testin tamamı
+  el-iziyle kapanıyor (CI koşusu orchestrator'da).

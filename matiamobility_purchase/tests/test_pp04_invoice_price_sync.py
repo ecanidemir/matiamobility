@@ -748,6 +748,10 @@ class TestPp04InvoicePriceSync(TransactionCase):
         receipt = self._validate_receipt(po)
         line = po.order_line[:1]
         self._consume_all(line, 10.0, receipt.location_dest_id)
+        remaining = sum(
+            m.remaining_qty for m in line.move_ids.filtered(lambda m: m.state == "done")
+        )
+        self.assertEqual(remaining, 0.0, "test setup did not fully consume")
         self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
         result = po.action_apply_bill_price()
         self.assertIsInstance(result, dict)
