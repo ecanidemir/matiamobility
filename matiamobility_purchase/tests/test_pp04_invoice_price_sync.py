@@ -31,6 +31,8 @@ Every test documents one acceptance clause:
 20: pre-corrected values still sync the PO without a landed cost.
 21: a second bill only tops up the applied gap (no double count).
 22: fully consumed lines return the PO form (no landed cost).
+23: two lines book separate LCs; a later bill tops up one line only.
+24: a physical return on an outgoing picking shrinks the pool.
 """
 
 from odoo import fields
@@ -239,6 +241,53 @@ class TestPp04InvoicePriceSync(TransactionCase):
         # later receipt must not reprice this receipt through _get_value
         # (frozen-base rule: the bridge prices the delta, not the receipt).
         move.write({"value": qty * price_unit})
+        return picking
+
+    def _make_vendor_return(self, po_line, qty, receipt):
+        """Done vendor return on an OUTGOING picking, linked to the PO line.
+
+        The return leg carries ``origin_returned_move_id`` but travels
+        on an outgoing picking (the standard physical-return shape).
+        """
+        product = po_line.product_id
+        ptype = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "outgoing"),
+                ("company_id", "=", self.company.id),
+            ],
+            limit=1,
+        )
+        self.assertTrue(ptype, "no outgoing operation type")
+        origin = po_line.move_ids.filtered(
+            lambda m: m.state == "done" and m.picking_id.id == receipt.id
+        )[:1]
+        self.assertTrue(origin, "no done receipt move to return")
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": ptype.id,
+                "location_id": receipt.location_dest_id.id,
+                "location_dest_id": self.env.ref(
+                    "stock.stock_location_customers"
+                ).id,
+                "company_id": self.company.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": qty,
+                "product_uom": product.uom_id.id,
+                "location_id": picking.location_id.id,
+                "location_dest_id": picking.location_dest_id.id,
+                "picking_id": picking.id,
+                "purchase_line_id": po_line.id,
+                "origin_returned_move_id": origin.id,
+                "company_id": self.company.id,
+            }
+        )
+        move.quantity = qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
         return picking
 
     def _consume_all(self, po_line, qty, source_location):
@@ -775,3 +824,84 @@ class TestPp04InvoicePriceSync(TransactionCase):
                 [("picking_ids", "in", receipt.ids)]
             )
         )
+
+    def test_23_two_lines_top_up_per_line(self):
+        """Two lines book separate LCs; a later bill tops up one line only."""
+        second = self.env["product.product"].create(
+            {"name": "TEST PP04 Second", "is_storable": True}
+        )
+        second.product_tmpl_id.categ_id = self.avco_categ
+        po = self.env["purchase.order"].create(
+            {
+                "partner_id": self.vendor.id,
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.prod_plain.id,
+                            "product_qty": 10.0,
+                            "price_unit": 100.0,
+                        },
+                    ),
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": second.id,
+                            "product_qty": 5.0,
+                            "price_unit": 50.0,
+                        },
+                    ),
+                ],
+            }
+        )
+        po.button_confirm()
+        receipt = self._validate_receipt(po)
+        line_a = po.order_line.filtered(
+            lambda l: l.product_id.id == self.prod_plain.id
+        )
+        line_b = po.order_line.filtered(lambda l: l.product_id.id == second.id)
+        bill_a1 = self._post_bill([self._bill_line_vals(line_a, 10.0, 120.0)])
+        bill_b1 = self._post_bill([self._bill_line_vals(line_b, 5.0, 60.0)])
+        result1 = po.action_apply_bill_price()
+        self.assertEqual(result1.get("res_model"), "stock.landed.cost")
+        run1 = self.env["stock.landed.cost"].search(
+            [("picking_ids", "in", receipt.ids)]
+        )
+        self.assertEqual(len(run1), 2, "one landed cost per line expected")
+        by_bill = {lc.vendor_bill_id.id: lc for lc in run1}
+        self.assertEqual(by_bill[bill_a1.id].cost_lines[:1].price_unit, 200.0)
+        self.assertEqual(len(by_bill[bill_a1.id].cost_lines), 1)
+        self.assertEqual(by_bill[bill_b1.id].cost_lines[:1].price_unit, 50.0)
+        self.assertEqual(len(by_bill[bill_b1.id].cost_lines), 1)
+        self.assertEqual(line_a.price_unit, 120.0)
+        self.assertEqual(line_b.price_unit, 60.0)
+        # A new bill for line A only tops up line A; line B stays covered.
+        bill_a2 = self._post_bill([self._bill_line_vals(line_a, 10.0, 140.0)])
+        result2 = po.action_apply_bill_price()
+        run2 = self.env["stock.landed.cost"].search(
+            [("picking_ids", "in", receipt.ids)]
+        )
+        self.assertEqual(len(run2), 3, "only line A may reopen")
+        lc_a2 = run2.filtered(lambda lc: lc.vendor_bill_id.id == bill_a2.id)
+        self.assertEqual(len(lc_a2), 1)
+        self.assertEqual(lc_a2.cost_lines[:1].price_unit, 100.0)
+        self.assertEqual(line_a.price_unit, 130.0)
+        self.assertEqual(line_b.price_unit, 60.0)
+        self.assertEqual(result2.get("res_model"), "stock.landed.cost")
+        with self.assertRaises(UserError):
+            po.action_apply_bill_price()
+
+    def test_24_physical_return_shrinks_pool(self):
+        """A done vendor return on an outgoing picking shrinks the pool."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        receipt = self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._make_vendor_return(line, 4.0, receipt)
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        result = po.action_apply_bill_price()
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertEqual(lc.cost_lines[:1].price_unit, 120.0)
+        self.assertEqual(line.price_unit, 120.0)
