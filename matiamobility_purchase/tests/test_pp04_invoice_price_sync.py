@@ -23,6 +23,8 @@ Every test documents one acceptance clause:
 13: a price-drop bill drafts a negative landed cost (no hard block).
 14: pre-receipt runs exit with a receipt message (no PO write).
 15: foreign-currency POs convert through the company currency.
+16: a second delivery only tops up the pool (subset pickings match).
+17: a credit note books a reverse top-up landed cost (no hard block).
 """
 
 from odoo import fields
@@ -130,6 +132,49 @@ class TestPp04InvoicePriceSync(TransactionCase):
             move.quantity = move.product_uom_qty
         receipt.button_validate()
         return receipt
+
+    def _make_manual_receipt(self, po_line, qty, price_unit):
+        """Done receipt picking linked to the PO line (partial delivery).
+
+        Procurement builds one receipt per PO; partial deliveries are
+        modelled by creating the receipt directly (no backorder wizard),
+        with the estimated price pinned on the move.
+        """
+        product = po_line.product_id
+        ptype = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "incoming"),
+                ("company_id", "=", self.company.id),
+            ],
+            limit=1,
+        )
+        self.assertTrue(ptype, "no incoming operation type")
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": ptype.id,
+                "location_id": ptype.default_location_src_id.id,
+                "location_dest_id": ptype.default_location_dest_id.id,
+                "company_id": self.company.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "name": product.display_name,
+                "product_id": product.id,
+                "product_uom_qty": qty,
+                "product_uom": product.uom_id.id,
+                "location_id": picking.location_id.id,
+                "location_dest_id": picking.location_dest_id.id,
+                "picking_id": picking.id,
+                "purchase_line_id": po_line.id,
+                "company_id": self.company.id,
+                "price_unit": price_unit,
+            }
+        )
+        move.quantity = qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        return picking
 
     def _bill_line_vals(
         self, po_line, qty, price, uom=None, downpayment=False
@@ -479,3 +524,40 @@ class TestPp04InvoicePriceSync(TransactionCase):
         self.assertEqual(line.price_unit, 60.0)
         lc = self.env["stock.landed.cost"].browse(result["res_id"])
         self.assertEqual(lc.cost_lines[:1].price_unit, 200.0)
+
+    def test_16_partial_delivery_topup(self):
+        """A second delivery only books the incremental pool."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        line = po.order_line[:1]
+        self._make_manual_receipt(line, 6.0, 100.0)
+        self._post_bill([self._bill_line_vals(line, 6.0, 120.0)])
+        result1 = po.action_apply_bill_price()
+        lc1 = self.env["stock.landed.cost"].browse(result1["res_id"])
+        self.assertEqual(lc1.cost_lines[:1].price_unit, 120.0)
+        self.assertEqual(line.price_unit, 120.0)
+        self._make_manual_receipt(line, 4.0, 100.0)
+        self._post_bill([self._bill_line_vals(line, 4.0, 120.0)])
+        result2 = po.action_apply_bill_price()
+        lc2 = self.env["stock.landed.cost"].browse(result2["res_id"])
+        self.assertNotEqual(lc2.id, lc1.id)
+        self.assertEqual(lc2.cost_lines[:1].price_unit, 80.0)
+        self.assertEqual(len(lc2.picking_ids), 2)
+        self.assertEqual(line.price_unit, 120.0)
+
+    def test_17_credit_note_reverse_topup(self):
+        """A credit note books a reverse top-up landed cost (no block)."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 120.0)
+        self._post_bill(
+            [self._bill_line_vals(line, 5.0, 120.0)], move_type="in_refund"
+        )
+        result = po.action_apply_bill_price()
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertEqual(lc.cost_lines[:1].price_unit, -100.0)
+        self.assertEqual(line.price_unit, 120.0)

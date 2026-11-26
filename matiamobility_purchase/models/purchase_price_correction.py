@@ -20,9 +20,10 @@ Design notes (plan ``plans/pp-04-invoice-price-sync.md``):
 - Pool per line is ``d x min(net received, net invoiced)``; partial
   refunds shrink the pool through the net invoiced quantity.
 - Recompute-and-topup: the already-booked pool (non-cancelled LCs of
-  this flow — PPV lines under the ``pp-04:`` header tag on the same
-  gross pickings) is subtracted; ``pool <= 0`` means covered. A new
-  bill re-opens the line with only the incremental delta.
+  this flow — PPV lines under the ``pp-04:`` header tag on a subset of
+  the gross pickings) is subtracted; a zero pool means covered. A new
+  bill re-opens the line with only the incremental delta; a negative
+  net books a reverse top-up instead of being mistaken for covered.
 - The landed cost targets ONLY gross receipt pickings: core
   ``compute_landed_cost`` spreads over every done move of the target
   pickings, so return moves would dilute the pool (verified against
@@ -356,9 +357,11 @@ class PurchaseOrder(models.Model):
         """Pool already booked for this line by this flow (recompute top-up).
 
         Sums the PPV cost lines of non-cancelled landed costs that carry
-        this order's ``pp-04:`` tag and target exactly this line's gross
-        pickings. A renamed product breaks the name match (conservative
-        fallback: the pickings+bill guard still blocks a full duplicate).
+        this order's ``pp-04:`` tag and target a SUBSET of this line's
+        gross pickings: an earlier delivery's LC still counts after a
+        later delivery widens the set (equal sets match too). A renamed
+        product breaks the name match (conservative fallback: the
+        pickings+bill guard still blocks a full duplicate).
 
         @param po_line: ``purchase.order.line`` (single).
         @param pickings: this line's gross receipt pickings.
@@ -381,7 +384,7 @@ class PurchaseOrder(models.Model):
             ]
         )
         for lc in candidates:
-            if set(lc.picking_ids.ids) != target:
+            if not set(lc.picking_ids.ids) <= target:
                 continue
             if not (lc.description or "").startswith(tag):
                 continue
@@ -465,8 +468,8 @@ class PurchaseOrder(models.Model):
             booked = self._pp04_booked_pool(po_line, pickings)
             if not company_currency.is_zero(booked):
                 pool = company_currency.round(pool - booked)
-                if pool <= 0.0:
-                    continue  # fully booked already (covered)
+            if company_currency.is_zero(pool):
+                continue  # fully booked already (covered)
             remaining = self._pp04_remaining(po_line)
             deltas.append(
                 {
