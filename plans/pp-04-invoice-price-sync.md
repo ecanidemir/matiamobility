@@ -83,3 +83,9 @@ prod/staging write YOK.
   ve kalan ihtiyaç sıfırsa hata yerine success dönülür (rollback yok,
   PO senkronu korunur); est_post re-read sayesinde OCA'lı kısmi
   faturada hayalet LC çıkmaz (test_20/test_21).
+- FINAL-2 düzeltmesi (staging, 13 test): `current` artık
+  `remaining_value` DEĞİL, kalana oranlı stored `move.value` okur —
+  cünkü fatura-post `standard_price`'i (dolayısıyla
+  `remaining_value`'yi) otomatik günceller ve eski okuma faturalanan
+  farkı sıfırlıyordu. Dönüş tipi kararlı: LC→LC dict, LC'siz→PO dict,
+  tek istisna OCA-first-run success bool'u (test_20).
