@@ -1139,3 +1139,11 @@ reassigns by hand.
 - (4) pp-04/pp-05 etkilesimi: atan guard pp-05'in kendi bos-delta raise'iydi (pp-04 degil). Fix: receipt-booked artik MO bacaklarini bloklamaz (build_plan'da delta; covered bayragi); raise YALNIZ hicbir sey uretilmeyip her katman booked ise (idempotent re-run). Secenek (a)/(b) yerine mimari karsilik: guard receipt-kapsamina indi, MO bacaklari guard'siz ilerler. pp-04 dosyasina DOKUNULMADI (test_12/17 aynen).
 - Kapi: py_compile OK, math cutoff green (yerel), `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz metot govdesi + test, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging loglariyla kuruldu; yesil staging kosusunda teyit edilecek.
 - Push edilmedi: orchestrator karari bekler.
+
+## pp-05 8. tur: `search_read` `date` eksigi (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Ariza (staging, 12/12 kirmizi): `_pp05_stock_before:615` (`move["date"]`) -> `KeyError: 'date'`. FIFO `search_read` cagrisi `date` alanini donmuyordu (fields listesinde yoktu; `order="date, id"` siralama okumayi getirmez).
+- Fix (SADECE `models/purchase_deep_cost.py`): iki `stock.move` `search_read` fields listesine `date` eklendi (`_pp05_fetch_moves` + `_pp05_stock_before`).
+- Tam tarama (AST ile, 3 cagri): fetch `[date, product_uom, quantity, raw_material_production_id, scrap_id, origin_returned_move_id, is_inventory, location_id, location_dest_id]` — yuruyusteki 9 erisim + prefetch + `_pp05_to_stock_uom` + `is_after_cutoff` tamam; stock_before `[date, product_uom, quantity, location_id, location_dest_id, is_inventory, origin_returned_move_id]` — 6 erisim tamam; move.line `[lot_id, quantity]` — tek erisim tamam. `id` search_read'de otomatik gelir. `scrap_id` fetch'te durur (hurda, `inventory`-usage konuma giden akista kayitsiz tuketim olarak islenir — davranis degisikligi yok).
+- Kapi: py_compile OK, AST fields-audit OK, `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz fields listesi, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging loguyla kuruldu (12x KeyError); yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
