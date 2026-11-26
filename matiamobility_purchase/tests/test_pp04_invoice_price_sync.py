@@ -51,6 +51,7 @@ class TestPp04InvoicePriceSync(TransactionCase):
             cls.company, "712000", name="TEST PP04 Price Variance"
         )
         cls.journal = cls._ensure_inventory_journal(cls.company)
+        cls.purchase_journal = cls._ensure_purchase_journal(cls.company)
         cls.prod_plain = cls.env["product.product"].create(
             {"name": "TEST PP04 Plain", "is_storable": True}
         )
@@ -100,6 +101,24 @@ class TestPp04InvoicePriceSync(TransactionCase):
                     "name": "Inventory Valuation",
                     "code": "STJ",
                     "type": "general",
+                    "company_id": company.id,
+                }
+            )
+        return journal
+
+    @classmethod
+    def _ensure_purchase_journal(cls, company):
+        """Find or create the vendor-bill journal (type purchase)."""
+        journal = cls.env["account.journal"].search(
+            [("company_id", "=", company.id), ("type", "=", "purchase")],
+            limit=1,
+        )
+        if not journal:
+            journal = cls.env["account.journal"].create(
+                {
+                    "name": "TEST PP04 Vendor Bills",
+                    "code": "PP04",
+                    "type": "purchase",
                     "company_id": company.id,
                 }
             )
@@ -203,6 +222,7 @@ class TestPp04InvoicePriceSync(TransactionCase):
         """Post a vendor bill/credit note with the given line commands."""
         vals = {
             "move_type": move_type,
+            "journal_id": self.purchase_journal.id,
             "partner_id": self.vendor.id,
             "invoice_date": fields.Date.today(),
             "invoice_line_ids": line_cmds,
@@ -235,6 +255,7 @@ class TestPp04InvoicePriceSync(TransactionCase):
         self.env["account.move"].create(
             {
                 "move_type": "in_invoice",
+                "journal_id": self.purchase_journal.id,
                 "partner_id": self.vendor.id,
                 "invoice_date": fields.Date.today(),
                 "invoice_line_ids": [self._bill_line_vals(line, 10.0, 120.0)],

@@ -290,7 +290,7 @@ class PurchaseOrder(models.Model):
             [
                 ("company_ids", "in", [self.company_id.id]),
                 ("code", "=like", PP04_PPV_CODE_PATTERN),
-                ("deprecated", "=", False),
+                ("active", "=", True),
                 ("account_type", "in", list(PP04_PPV_ACCOUNT_TYPES)),
             ],
             order="code",
