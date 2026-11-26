@@ -377,10 +377,13 @@ class PurchaseOrder(models.Model):
         target = set(pickings.ids)
         tags = ("pp-04:%s|" % self.name, "pp-05:%s|" % self.name)
         ppv = self._pp04_ppv_product()
-        want_name = "Price difference %s %s" % (
-            self.name,
-            po_line.product_id.display_name,
-        )
+        order_name = self.name
+        product_name = po_line.product_id.display_name
+        want_names = {
+            "Price difference %s %s" % (order_name, product_name),
+            _("Price difference %(order)s %(product)s")
+            % {"order": order_name, "product": product_name},
+        }
         booked = 0.0
         candidates = self.env["stock.landed.cost"].search(
             [
@@ -394,7 +397,7 @@ class PurchaseOrder(models.Model):
             if not (lc.description or "").startswith(tags):
                 continue
             for cl in lc.cost_lines.filtered(
-                lambda l: l.product_id.id == ppv.id and l.name == want_name
+                lambda l: l.product_id.id == ppv.id and l.name in want_names
             ):
                 booked += cl.price_unit
         return booked
