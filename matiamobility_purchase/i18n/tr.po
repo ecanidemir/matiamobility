@@ -1030,6 +1030,12 @@ msgstr "Dağıtım miktara dayalıya döndü (önceki maliyet yok): %s."
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "No remaining output on %s; landed cost skipped."
+msgstr "%s üzerinde kalan çıktı yok; ek maliyet atlandı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
 msgid "Price cascade %s %s"
 msgstr "Fiyat geçişi %s %s"
 

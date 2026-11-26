@@ -9,13 +9,26 @@ pp-04's (``purchase_price_correction.py``): frozen estimated base
 converted, ``purchase_line_id`` orphans stop the run). pp-05 reuses those
 helpers instead of copying them, then walks the consumption forward:
 
-- receipt layer: FULL pool minus already-booked (pp-04 ``pp-04:`` and
-  pp-05 ``pp-05:`` tags both count) as a receipt landed cost
-  (``by_quantity``; skipped when nothing remains);
+- receipt layer: FULL pool minus auto-realized variance minus already
+  booked PPV (pp-04 ``pp-04:`` and pp-05 ``pp-05:`` tags both count) as
+  a receipt landed cost (``by_quantity``; skipped when nothing remains);
 - B level: one landed cost per done MO consuming the receipt layer
-  (``by_quantity``; byproducts split ``by_current_cost_price``);
+  (``by_quantity``; byproducts split ``by_current_cost_price``;
+  skipped when the MO has no remaining output);
 - C level: consuming MOs inherit the B unit extra (weighted average for
   fungible B, lot-matched when the B is lot-tracked).
+
+Conservation invariant (per PO line, company currency)::
+
+    pool == auto + embedded + receipt_delta + ppv_booked
+
+``pool`` is the frozen variance (d x net received); ``auto`` the upward
+bill-posting auto-correction already sitting in remaining stock (a
+price DROP books in full, pp-04 parity); ``embedded`` the variance
+already carried away by consumption at real prices; ``receipt_delta``
+the top-up this run books; ``ppv_booked`` prior PPV lines. A negative
+receipt delta on an already-booked layer is skipped, never
+auto-reversed.
 
 Depth is capped at A→B→C (``visited_mo_ids`` + depth guard); sold,
 scrapped, counted-out and internally-relocated shares book NO entry
@@ -218,6 +231,9 @@ class PurchaseOrder(models.Model):
             pool = (real - estimated) * pool_qty
             if company_currency.is_zero(pool):
                 continue
+            has_refund = any(
+                l.move_id.move_type == "in_refund" for l in line_bills
+            )
             deltas.append(
                 {
                     "line": po_line,
@@ -229,6 +245,7 @@ class PurchaseOrder(models.Model):
                     "net_received": net_received,
                     "pickings": pickings,
                     "remaining": self._pp04_remaining(po_line),
+                    "has_refund": has_refund,
                 }
             )
         return {"deltas": deltas, "skipped": skipped}
@@ -309,10 +326,21 @@ class PurchaseOrder(models.Model):
     def _pp05_build_plan(self, plan, company_currency):
         """Attribute each line's pool to receipt layer + B + C MOs.
 
-        The receipt top-up nets the already-booked pool, but a fully
-        booked receipt never blocks the MO legs: consumption attribution
-        is independent of receipt coverage. ``covered`` marks runs where
-        every layer was already booked (idempotent re-run signal).
+        Conservation invariant (per PO line, company currency)::
+
+            pool == auto + embedded + receipt_delta + ppv_booked
+
+        where ``pool`` is the frozen variance (d x net received),
+        ``auto`` the upward bill-posting auto-correction already sitting
+        in the layer (drops keep the full frozen pool, pp-04 parity),
+        ``embedded`` the variance already carried away by consumption
+        (real price minus consume-time cost), ``receipt_delta`` the
+        top-up this run books on receipts, and ``ppv_booked`` prior PPV
+        lines. A fully booked receipt never blocks the MO legs:
+        consumption attribution is independent of receipt coverage.
+        ``covered`` marks runs where every layer was already booked
+        (idempotent re-run signal); a negative receipt delta on a
+        covered layer is skipped, never auto-reversed.
 
         @param plan: ``_pp05_line_deltas`` output.
         @param company_currency: company ``res.currency``.
@@ -327,6 +355,8 @@ class PurchaseOrder(models.Model):
             "open_mos": self.env["mrp.production"].browse(),
             "unbuild_mos": self.env["mrp.production"].browse(),
             "skipped": plan["skipped"],
+            "auto_total": 0.0,
+            "embedded_total": 0.0,
         }
         visited = set()
         new_bases = set()
@@ -334,15 +364,28 @@ class PurchaseOrder(models.Model):
         for entry in plan["deltas"]:
             po_line = entry["line"]
             product = entry["product"]
+            layer = self._pp05_layer_auto(
+                po_line, product, skip_auto=entry["has_refund"])
+            auto = layer["auto"]
             booked = self._pp05_receipt_booked(po_line, entry["pickings"])
             if not company_currency.is_zero(booked):
                 out["covered"] = True
-            delta = company_currency.round(entry["pool"] - booked)
+            consumed = self._pp05_receipt_consumption(po_line, entry)
+            embedded = company_currency.round(sum(
+                emb for _mo_id, _share, _unit, _lot, emb in consumed["done"]
+            ))
+            delta = company_currency.round(
+                entry["pool"] - auto - embedded - booked)
+            if delta < 0.0 and not company_currency.is_zero(booked):
+                delta = 0.0
+            out["auto_total"] = company_currency.round(
+                out["auto_total"] + auto)
+            out["embedded_total"] = company_currency.round(
+                out["embedded_total"] + embedded)
             if entry["product"].uom_id.compare(entry["remaining"], 0.0) > 0 \
                     and not company_currency.is_zero(delta):
                 out["receipt"].append({**entry, "pool": delta})
-            consumed = self._pp05_receipt_consumption(po_line, entry)
-            for mo_id, share, unit, lot in consumed["done"]:
+            for mo_id, share, unit, lot, emb in consumed["done"]:
                 tracked = product.tracking != "none"
                 lot_id = lot.id if lot else 0
                 key = (mo_id, product.id, lot_id) if tracked \
@@ -350,11 +393,13 @@ class PurchaseOrder(models.Model):
                 slot = agg_b.setdefault(key, {
                     "mo": self.env["mrp.production"].browse(mo_id),
                     "product": product, "qty": 0.0, "pool": 0.0,
+                    "embedded": 0.0,
                     "lot": self.env["stock.lot"].browse(),
                     "top": (0.0, self.env["stock.lot"].browse()),
                 })
                 slot["qty"] += share
                 slot["pool"] += unit * share
+                slot["embedded"] += emb
                 if share > slot["top"][0]:
                     slot["top"] = (share, lot)
                     slot["lot"] = lot
@@ -370,7 +415,7 @@ class PurchaseOrder(models.Model):
                 {"mo": slot["mo"], "product": slot["product"],
                  "qty": slot["qty"], "lot": slot["lot"],
                  "unit": slot["pool"] / slot["qty"] if slot["qty"] else 0.0,
-                 "pool": slot["pool"]}
+                 "pool": slot["pool"], "embedded": slot["embedded"]}
             )
         visited |= new_bases
         for row in out["mos"]:
@@ -386,6 +431,83 @@ class PurchaseOrder(models.Model):
         out["open_mos"] |= nxt["open"]
         out["unbuild_mos"] |= nxt["unbuild"]
         return out
+
+    def _pp05_receipt_moves(self, po_line):
+        """Done gross receipt moves pinned to one purchase order line.
+
+        ``po_line.move_ids`` is broad (same-product receipts without a PO
+        link ride along); the ``purchase_line_id`` pin keeps the cutoff,
+        the layer value and the pool on this line's own receipts.
+
+        @param po_line: ``purchase.order.line`` (single).
+        @return: done incoming moves of this line (no returns).
+        """
+        return po_line.move_ids.filtered(
+            lambda m: m.state == "done"
+            and m.purchase_line_id.id == po_line.id
+            and m.picking_id
+            and m.picking_id.picking_type_id.code == "incoming"
+            and not m.origin_returned_move_id
+        )
+
+    def _pp05_layer_auto(self, po_line, product, skip_auto):
+        """Auto-realized variance on this line's receipt layer.
+
+        The bill posting revalues done receipt moves on its own, so part
+        of the pool may already sit in stock before pp-05 runs. Only the
+        UPWARD drift is netted (a drop keeps the full frozen pool, pp-04
+        parity); refund-linked lines skip netting entirely (refund
+        interplay is unmapped, conservative frozen pool).
+
+        @param po_line: ``purchase.order.line`` (single).
+        @param product: ``product.product`` (line product).
+        @param skip_auto: True to force zero (refunds).
+        @return: {"auto", "frozen", "live", "done_adj"} (company ccy).
+        """
+        stock_uom = product.uom_id
+        if skip_auto:
+            return {"auto": 0.0, "frozen": 0.0, "live": 0.0, "done_adj": 0.0}
+        frozen = 0.0
+        live = 0.0
+        move_ids = []
+        for move in self._pp05_receipt_moves(po_line):
+            try:
+                pu_stock = move.product_uom._compute_price(
+                    move.price_unit, stock_uom)
+                qty_stock = move.product_uom._compute_quantity(
+                    move.quantity, stock_uom, round=False)
+            except Exception:
+                continue
+            frozen += pu_stock * qty_stock
+            live += move.value or 0.0
+            move_ids.append(move.id)
+        done_adj = 0.0
+        if move_ids:
+            adjustments = self.env[
+                "stock.valuation.adjustment.lines"
+            ].search_read(
+                [("move_id", "in", move_ids)],
+                ["additional_landed_cost", "cost_id"],
+            )
+            done_costs = self.env["stock.landed.cost"].browse(
+                list({
+                    a["cost_id"][0] for a in adjustments if a["cost_id"]
+                })
+            ).filtered(lambda lc: lc.state == "done")
+            done_ids = set(done_costs.ids)
+            for adj in adjustments:
+                if adj["cost_id"] and adj["cost_id"][0] in done_ids:
+                    done_adj += adj["additional_landed_cost"] or 0.0
+        auto = live - frozen - done_adj
+        company_currency = self.company_id.currency_id
+        if company_currency.is_zero(auto) or auto < 0.0:
+            auto = 0.0
+        return {
+            "auto": company_currency.round(auto),
+            "frozen": company_currency.round(frozen),
+            "live": company_currency.round(live),
+            "done_adj": company_currency.round(done_adj),
+        }
 
     def _pp05_receipt_consumption(self, po_line, entry):
         """FIFO-attribute the receipt layer to consuming MOs.
@@ -405,20 +527,16 @@ class PurchaseOrder(models.Model):
         never shift ``first_id``.
 
         @param po_line: ``purchase.order.line`` (single).
-        @param entry: delta entry (pool/pickings/product/unit).
-        @return: {"done": [(mo_id, qty, unit, lot)], "open": MOs,
-            "unbuild": MOs}.
+        @param entry: delta entry (pool/pickings/product/unit/real).
+        @return: {"done": [(mo_id, qty, unit, lot, embedded)], "open": MOs,
+            "unbuild": MOs}. ``embedded`` is the variance carried away
+            by this consumption (real price minus consume-time cost);
+            zero when the consumption already ran at real prices.
         """
         product = entry["product"]
         stock_uom = product.uom_id
         po_line = entry["line"]
-        receipts = po_line.move_ids.filtered(
-            lambda m: m.state == "done"
-            and m.purchase_line_id.id == po_line.id
-            and m.picking_id
-            and m.picking_id.picking_type_id.code == "incoming"
-            and not m.origin_returned_move_id
-        )
+        receipts = self._pp05_receipt_moves(po_line)
         if not receipts:
             return {"done": [], "open": self.env["mrp.production"].browse(),
                     "unbuild": self.env["mrp.production"].browse()}
@@ -444,6 +562,9 @@ class PurchaseOrder(models.Model):
                 move["raw_material_production_id"][0]
                 if move["raw_material_production_id"] else 0)
             qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
+            consume_unit = (
+                (move["value"] or 0.0) / qty if qty else 0.0
+            )
             if stock_uom.compare(old_stock, 0.0) > 0:
                 eaten = min(old_stock, qty)
                 old_stock -= eaten
@@ -470,7 +591,8 @@ class PurchaseOrder(models.Model):
                 continue
             layer_left -= share
             lot = self._pp05_move_lot(move["id"], product)
-            done.append((mo.id, share, entry["unit"], lot))
+            embedded = (entry["real"] - consume_unit) * share
+            done.append((mo.id, share, entry["unit"], lot, embedded))
             if stock_uom.compare(layer_left, 0.0) <= 0:
                 break
         return {"done": done, "open": open_mos, "unbuild": unbuild_mos}
@@ -519,7 +641,7 @@ class PurchaseOrder(models.Model):
                 ("company_id", "=", self.company_id.id),
                 ("id", ">=", first_id),
             ],
-            ["product_uom", "quantity", "raw_material_production_id",
+            ["product_uom", "quantity", "value", "raw_material_production_id",
              "scrap_id", "origin_returned_move_id",
              "is_inventory", "location_id", "location_dest_id"],
             order="id",
@@ -627,13 +749,17 @@ class PurchaseOrder(models.Model):
     def _pp05_next_level(self, mos, visited):
         """Attribute B extras to consuming (C) MOs.
 
-        Per producing MO: share = Σ(unit × attributed A qty); the unit
-        extra spreads over everything the MO produced. Fungible B shares
-        the weighted-average rate; lot-tracked B matches the producing
-        lot first (pro-rata over the MO's output of that lot), then
-        falls back to the average. Depth stops here (no D level).
+        Per producing MO: share = embedded extra carried into this MO's
+        consumption (real price minus consume-time cost, i.e. the part
+        the bill-posting auto-correction did NOT already realize); the
+        unit extra spreads over everything the MO produced. Fungible B
+        shares the weighted-average rate; lot-tracked B matches the
+        producing lot first (pro-rata over the MO's output of that lot),
+        then falls back to the average. Depth stops here (no D level).
+        No live values are read here: the rate comes from frozen pools
+        plus consume-time costs, consistent with the receipt leg.
 
-        @param mos: B-level plan rows (mo/product/qty/lot/unit/pool).
+        @param mos: B-level plan rows (mo/product/qty/lot/unit/pool/embedded).
         @param visited: (mo_id, product_id) keys from the B stage; a C
             row reusing a B-stage key is dropped (cycle guard). Each
             stage aggregates in its own local set first, so a diamond
@@ -678,7 +804,7 @@ class PurchaseOrder(models.Model):
                 slot["produced"] = produced
                 slot["out_ids"] = out_ids
                 per_mo[mo.id] = slot
-            slot["share"] += row["unit"] * row["qty"]
+            slot["share"] += row["embedded"]
         buckets = {}
         for slot in per_mo.values():
             if slot["produced"] <= 0:
@@ -961,6 +1087,28 @@ class PurchaseOrder(models.Model):
                 booked += cl.price_unit
         return booked
 
+    def _pp05_mo_remaining(self, mo):
+        """Remaining output of one MO (finished + byproducts, stock UoM).
+
+        A fully consumed/transferred MO has nothing left to adjust: any
+        LC on it would evaporate, so the cascade skips it (the C level
+        still inherits the embedded share from the walk, unaffected).
+
+        @param mo: ``mrp.production`` (single).
+        @return: remaining quantity (float, may be 0.0).
+        """
+        uom = mo.product_id.uom_id
+        total = 0.0
+        for move in (
+            mo.move_finished_ids | mo.move_byproduct_ids
+        ).filtered(lambda m: m.state == "done"):
+            try:
+                total += move.product_uom._compute_quantity(
+                    move.remaining_qty, uom, round=False)
+            except Exception:
+                continue
+        return total
+
     def _pp05_make_mo_lc(self, rows, account, journal, latest_bill,
                          lc_date, company_currency, notes, level):
         """One LC for a single consuming MO (B or C level).
@@ -971,7 +1119,8 @@ class PurchaseOrder(models.Model):
         holds). The split method is chosen once per MO
         (``_pp05_split_for_mo``); the zero floor is enforced
         sequentially across the lines so their sum can never push the
-        output value below zero.
+        output value below zero. MOs with no remaining output are
+        skipped: an LC on them would evaporate (nothing to adjust).
 
         Fason MOs get their own LC (separate cost line); the label pins
         the consumed product so booked matching stays deterministic.
@@ -982,6 +1131,12 @@ class PurchaseOrder(models.Model):
         @return: ``stock.landed.cost`` (single) or empty when covered.
         """
         mo = rows[0]["mo"]
+        if mo.product_id.uom_id.compare(
+                self._pp05_mo_remaining(mo), 0.0) <= 0:
+            notes.append(
+                _("No remaining output on %s; landed cost skipped.")
+                % mo.display_name)
+            return self.env["stock.landed.cost"].browse()
         floor_left = mo.product_id.total_value
         pending = []
         for row in rows:
