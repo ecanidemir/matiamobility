@@ -1116,17 +1116,20 @@ class PurchaseOrder(models.Model):
         One landed cost per MO no matter how many products it consumed:
         each product gets its own cost line (product-pinned label, so
         ``_pp05_mo_booked`` still matches per line and idempotency
-        holds). The split method is chosen once per MO
-        (``_pp05_split_for_mo``); the zero floor is enforced
-        sequentially across the lines so their sum can never push the
-        output value below zero. MOs with no remaining output are
-        skipped: an LC on them would evaporate (nothing to adjust).
+        holds). Cost lines book the EMBEDDED share (real price minus
+        consume-time cost): post-bill consumption at real prices books
+        nothing, pre-bill consumption books the frozen delta. The split
+        method is chosen once per MO (``_pp05_split_for_mo``); the zero
+        floor is enforced sequentially across the lines so their sum can
+        never push the output value below zero. MOs with no remaining
+        output are skipped: an LC on them would evaporate
+        (nothing to adjust).
 
         Fason MOs get their own LC (separate cost line); the label pins
         the consumed product so booked matching stays deterministic.
 
-        @param rows: non-empty list of {"mo", "product", "pool"} for one
-            MO (level B or C rows).
+        @param rows: non-empty list of {"mo", "product", "embedded", ...}
+            for one MO (level B or C rows).
         @param level: "B" or "C" (description tag only).
         @return: ``stock.landed.cost`` (single) or empty when covered.
         """
@@ -1141,7 +1144,7 @@ class PurchaseOrder(models.Model):
         pending = []
         for row in rows:
             booked = self._pp05_mo_booked(mo, row["product"])
-            pool = company_currency.round(row["pool"] - booked)
+            pool = company_currency.round(row["embedded"] - booked)
             if company_currency.is_zero(pool):
                 continue
             fitted, capped = fit_pool_to_floor(pool, floor_left)
@@ -1195,7 +1198,7 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         total = company_currency.round(
             sum(e["pool"] for e in plan["receipt"])
-            + sum(r["pool"] for r in plan["mos"])
+            + sum(r["embedded"] for r in plan["mos"])
             + sum(r["pool"] for r in plan["next"])
         )
         if not created:

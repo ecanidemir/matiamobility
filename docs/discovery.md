@@ -1175,3 +1175,11 @@ reassigns by hand.
 - Testler (11 yeni/guncel kilit): test_01 bill-oncesi (True + 0 LC + A 200 + C 400 + auto 1000 + invaryant); test_03/06 True + deger + chatter (receipt yok); test_12 bill-sonrasi siraya alindi; test_13 receipt beklentisi kaldirildi (B 2-satir aynen); test_14 YENI (bill-sonrasi tasarim akisi: receipt 0 + B yok + C 200 + A/C degerleri + invaryant 1000=800+200+0). test_04-po2 upward-clamp ile guvende (drop tam iade eder); refund guard test_04-po1'i korur.
 - Kapi: py_compile OK, `lint_i18n --strict` 0/0 (1 yeni msgid EN+TR + occurrence), `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz mantik + test, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi: staging log + zincir DB; yesil staging kosusunda teyit edilecek.
 - Push edilmedi: orchestrator karari bekler.
+
+## pp-05 10. tur: B bacagi embedded paya gecti (2026-11-26, kodlandi - staging orchestrator'da)
+
+- BLOCKING (takip-review): B bacagi frozen pool yaziyordu; bill-sonrasi tuketim zaten gercek fiyatta oldugu icin uzerine +100/+200 cift-kayit (olcum B=544.44 vs ~444 taban; C tabaninda da ayni risk).
+- Fix (SADECE B satiri: `make_mo_lc` artik `row["embedded"]` yazar; C orani zaten embedded'liydi, receipt zaten netliyordu; kablolama + test iskeleti round-10'dan hazirdi): tuketim gercek fiyattaysa B 0 yazar (ve skip edilir), tahminiyse frozen payi aynen yazar. pp-04'e DOKUNULMADI.
+- Test siralamasi (tum assertion'lar AYNI): test_02/08/09/11/13'te `_post_bill` MO sonrasina alindi (test_12 emsali, docstring'li) — boylece tuketim tahmini fiyattan olur, embedded == frozen olur, B LC'leri + C orani + idempotency raise aynen calisir. test_01/03/04/05/06/07/10/12/14 degismedi (bill-oncesi veya tuketimsiz akislarda embedded sifir/None davranisi ayni).
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0 (yeni metin YOK), `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz B satiri + test sirasi, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi: staging log + zincir DB; yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
