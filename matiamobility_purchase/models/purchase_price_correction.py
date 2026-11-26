@@ -357,10 +357,12 @@ class PurchaseOrder(models.Model):
         )[-1:]
 
     def _pp04_booked_pool(self, po_line, pickings):
-        """Pool already booked for this line by this flow (recompute top-up).
+        """Pool already booked for this line by either flow (recompute top-up).
 
         Sums the PPV cost lines of non-cancelled landed costs that carry
-        this order's ``pp-04:`` tag and target a SUBSET of this line's
+        this order's tag (``pp-04:`` OR ``pp-05:`` — the receipt pool is
+        shared, so either flow's booked lines reduce the other's delta;
+        two-way idempotency, pp-05) and target a SUBSET of this line's
         gross pickings: an earlier delivery's LC still counts after a
         later delivery widens the set (equal sets match too). A renamed
         product breaks the name match (conservative fallback: the
@@ -373,7 +375,7 @@ class PurchaseOrder(models.Model):
         if not pickings:
             return 0.0
         target = set(pickings.ids)
-        tag = "pp-04:%s|" % self.name
+        tags = ("pp-04:%s|" % self.name, "pp-05:%s|" % self.name)
         ppv = self._pp04_ppv_product()
         want_name = "Price difference %s %s" % (
             self.name,
@@ -389,7 +391,7 @@ class PurchaseOrder(models.Model):
         for lc in candidates:
             if not set(lc.picking_ids.ids) <= target:
                 continue
-            if not (lc.description or "").startswith(tag):
+            if not (lc.description or "").startswith(tags):
                 continue
             for cl in lc.cost_lines.filtered(
                 lambda l: l.product_id.id == ppv.id and l.name == want_name
@@ -419,6 +421,52 @@ class PurchaseOrder(models.Model):
             set(lc.picking_ids.ids) == target for lc in candidates
         )
 
+    def _pp04_write_line_prices(self, deltas, bills):
+        """Write the real (billed) price back to the PO lines.
+
+        Shared by pp-04 and pp-05: the real unit (company currency, stock
+        UoM) converts back through the order currency and the line UoM.
+        Lines already at the real price are untouched.
+
+        @param deltas: [{"line", "real", ...}] with company-ccy real units.
+        @param bills: ``account.move`` recordset (for the conversion date).
+        @return: None.
+        """
+        self.ensure_one()
+        company_currency = self.company_id.currency_id
+        order_currency = self.currency_id
+        latest_overall = bills.sorted(
+            lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
+        )[-1:]
+        latest_date = latest_overall.date or latest_overall.invoice_date
+        for d in deltas:
+            po_line = d["line"]
+            try:
+                real_in_order_ccy = company_currency._convert(
+                    d["real"],
+                    order_currency,
+                    self.company_id,
+                    latest_date or fields.Date.today(),
+                )
+                new_price = po_line.product_id.uom_id._compute_price(
+                    real_in_order_ccy, po_line.product_uom_id
+                )
+            except Exception:
+                raise UserError(
+                    _(
+                        "Cannot convert the real price back to %(uom)s "
+                        "for %(product)s."
+                    )
+                    % {
+                        "uom": po_line.product_uom_id.display_name,
+                        "product": po_line.product_id.display_name,
+                    }
+                )
+            if po_line.product_uom_id.compare(
+                new_price, po_line.price_unit
+            ) != 0:
+                po_line.write({"price_unit": new_price})
+
     def action_apply_bill_price(self):
         """Sync PO lines to posted bill prices + draft receipt landed cost.
 
@@ -433,7 +481,6 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         self._pp04_check_scope()
         company_currency = self.company_id.currency_id
-        order_currency = self.currency_id
         bill_lines = self._pp04_bill_lines()
         bills = bill_lines.mapped("move_id")
         deltas = []
@@ -571,37 +618,7 @@ class PurchaseOrder(models.Model):
                 }
             )
             landed.compute_landed_cost()
-        latest_overall = bills.sorted(
-            lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
-        )[-1:]
-        latest_date = latest_overall.date or latest_overall.invoice_date
-        for d in deltas:
-            po_line = d["line"]
-            try:
-                real_in_order_ccy = company_currency._convert(
-                    d["real"],
-                    order_currency,
-                    self.company_id,
-                    latest_date or fields.Date.today(),
-                )
-                new_price = po_line.product_id.uom_id._compute_price(
-                    real_in_order_ccy, po_line.product_uom_id
-                )
-            except Exception:
-                raise UserError(
-                    _(
-                        "Cannot convert the real price back to %(uom)s "
-                        "for %(product)s."
-                    )
-                    % {
-                        "uom": po_line.product_uom_id.display_name,
-                        "product": po_line.product_id.display_name,
-                    }
-                )
-            if po_line.product_uom_id.compare(
-                new_price, po_line.price_unit
-            ) != 0:
-                po_line.write({"price_unit": new_price})
+        self._pp04_write_line_prices(deltas, bills)
         if landed:
             landed_msg = _("Landed cost %s is drafted.") % landed.name
             pool_total = sum(d["pool"] for d in uncovered)
