@@ -2,6 +2,8 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """PO Receive Status labels (post-install)."""
 
+import xml.etree.ElementTree as ET
+
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
@@ -46,8 +48,24 @@ class TestPoReceiptStatus(TransactionCase):
             "matiamobility_purchase.view_purchase_order_list_receipt_status"
         )
         self.assertTrue(view.exists())
-        self.assertIn('name="receipt_status"', view.arch_db)
-        self.assertIn('"show"', view.arch_db)
+        # Semantic check: the inherit view is an xpath attribute setter
+        # (expr uses single quotes, "show" is element text), so raw
+        # substring matching on quote style is brittle. Parse instead.
+        setters = [
+            node
+            for node in ET.fromstring(view.arch_db).iter("xpath")
+            if "receipt_status" in (node.get("expr") or "")
+        ]
+        self.assertTrue(setters, "no xpath targets receipt_status")
+        self.assertTrue(
+            any(
+                attr.get("name") == "optional"
+                and (attr.text or "").strip() == "show"
+                for node in setters
+                for attr in node.iter("attribute")
+            ),
+            "receipt_status is not set to visible",
+        )
 
     def test_partial_pill_is_orange_not_red(self):
         """Partial forces warning; danger excludes partial."""
