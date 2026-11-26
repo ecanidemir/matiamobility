@@ -235,6 +235,10 @@ class TestPp04InvoicePriceSync(TransactionCase):
         move.quantity = qty
         picking.button_validate()
         self.assertEqual(picking.state, "done")
+        # Pin the value to the estimated price: a bill posted before a
+        # later receipt must not reprice this receipt through _get_value
+        # (frozen-base rule: the bridge prices the delta, not the receipt).
+        move.write({"value": qty * price_unit})
         return picking
 
     def _consume_all(self, po_line, qty, source_location):
