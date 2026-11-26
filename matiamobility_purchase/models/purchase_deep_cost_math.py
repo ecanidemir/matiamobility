@@ -34,6 +34,27 @@ def fit_pool_to_floor(pool, total_value):
     return pool, False
 
 
+def is_after_cutoff(move_date, move_id, since, cutoff_id):
+    """Whether a move belongs to the post-cutoff side of a FIFO walk.
+
+    Compares (date, id) pairs so same-second ties resolve by creation
+    order: anything created at or before the cutoff move is old stock,
+    anything after is new. ``cutoff_id`` None disables the id tie-break
+    (plain date comparison).
+
+    @param move_date: move ``date`` (datetime).
+    @param move_id: move id (creation order).
+    @param since: cutoff ``date`` (inclusive boundary).
+    @param cutoff_id: cutoff move id, or None.
+    @return: True when the move counts as post-cutoff.
+    """
+    if move_date < since:
+        return False
+    if cutoff_id is not None and move_date == since and move_id <= cutoff_id:
+        return False
+    return True
+
+
 def pp05_tag(order_name, bill_names, target_names):
     """Build the structural ``description`` tag for this flow's LCs.
 

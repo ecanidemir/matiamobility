@@ -32,6 +32,7 @@ from odoo.exceptions import UserError
 
 from .purchase_deep_cost_math import (
     fit_pool_to_floor,
+    is_after_cutoff,
     is_flow_tag,
     parse_tag_order,
     pp05_tag,
@@ -88,6 +89,10 @@ class PurchaseOrder(models.Model):
         created = self._pp05_execute_plan(
             plan, account, journal, latest_bill, lc_date, company_currency
         )
+        if not created and plan["covered"]:
+            raise UserError(
+                _("Bill prices already match %s; nothing to apply.") % self.name
+            )
         self._pp04_write_line_prices(
             [e for e in deltas["deltas"]], bills)
         self._pp05_report(created, plan, company_currency)
@@ -214,11 +219,6 @@ class PurchaseOrder(models.Model):
             pool = (real - estimated) * pool_qty
             if company_currency.is_zero(pool):
                 continue
-            booked = self._pp05_receipt_booked(po_line, pickings)
-            if not company_currency.is_zero(booked):
-                pool = company_currency.round(pool - booked)
-            if company_currency.is_zero(pool):
-                continue
             deltas.append(
                 {
                     "line": po_line,
@@ -310,15 +310,21 @@ class PurchaseOrder(models.Model):
     def _pp05_build_plan(self, plan, company_currency):
         """Attribute each line's pool to receipt layer + B + C MOs.
 
+        The receipt top-up nets the already-booked pool, but a fully
+        booked receipt never blocks the MO legs: consumption attribution
+        is independent of receipt coverage. ``covered`` marks runs where
+        every layer was already booked (idempotent re-run signal).
+
         @param plan: ``_pp05_line_deltas`` output.
         @param company_currency: company ``res.currency``.
-        @return: plan dict (receipt/mos/next/open/unbuild/skipped lists).
+        @return: plan dict (receipt/mos/next/covered/open/unbuild/...).
         """
         out = {
             "receipt": [],
             "mos": [],
             "next": [],
             "notes": [],
+            "covered": False,
             "open_mos": self.env["mrp.production"].browse(),
             "unbuild_mos": self.env["mrp.production"].browse(),
             "skipped": plan["skipped"],
@@ -329,9 +335,13 @@ class PurchaseOrder(models.Model):
         for entry in plan["deltas"]:
             po_line = entry["line"]
             product = entry["product"]
+            booked = self._pp05_receipt_booked(po_line, entry["pickings"])
+            if not company_currency.is_zero(booked):
+                out["covered"] = True
+            delta = company_currency.round(entry["pool"] - booked)
             if entry["product"].uom_id.compare(entry["remaining"], 0.0) > 0 \
-                    and not company_currency.is_zero(entry["pool"]):
-                out["receipt"].append(entry)
+                    and not company_currency.is_zero(delta):
+                out["receipt"].append({**entry, "pool": delta})
             consumed = self._pp05_receipt_consumption(po_line, entry)
             for mo_id, share, unit, lot in consumed["done"]:
                 tracked = product.tracking != "none"
@@ -364,8 +374,16 @@ class PurchaseOrder(models.Model):
                  "pool": slot["pool"]}
             )
         visited |= new_bases
+        for row in out["mos"]:
+            if not company_currency.is_zero(
+                    self._pp05_mo_booked(row["mo"], row["product"])):
+                out["covered"] = True
         nxt = self._pp05_next_level(out["mos"], visited)
         out["next"] = nxt["rows"]
+        for row in out["next"]:
+            if not company_currency.is_zero(
+                    self._pp05_mo_booked(row["mo"], row["product"])):
+                out["covered"] = True
         out["open_mos"] |= nxt["open"]
         out["unbuild_mos"] |= nxt["unbuild"]
         return out
@@ -390,8 +408,10 @@ class PurchaseOrder(models.Model):
         """
         product = entry["product"]
         stock_uom = product.uom_id
-        receipts = entry["line"].move_ids.filtered(
+        po_line = entry["line"]
+        receipts = po_line.move_ids.filtered(
             lambda m: m.state == "done"
+            and m.purchase_line_id.id == po_line.id
             and m.picking_id
             and m.picking_id.picking_type_id.code == "incoming"
             and not m.origin_returned_move_id
@@ -402,14 +422,20 @@ class PurchaseOrder(models.Model):
         since = min(
             (m.picking_id.date_done or m.date) for m in receipts
         )
+        cutoff_id = max(m.id for m in receipts)
         layer_cap = entry["net_received"]
-        old_stock = self._pp05_stock_before(product, since, stock_uom)
+        old_stock = self._pp05_stock_before(
+            product, since, stock_uom, cutoff_id)
         moves, usage, uom_by_id = self._pp05_fetch_moves(product, since)
+        mo_by_id = self._pp05_prefetch_consumers(moves)
         done = []
         open_mos = self.env["mrp.production"].browse()
         unbuild_mos = self.env["mrp.production"].browse()
         layer_left = layer_cap
         for move in moves:
+            if not is_after_cutoff(
+                    move["date"], move["id"], since, cutoff_id):
+                continue
             if move["origin_returned_move_id"]:
                 continue
             src = usage.get(move["location_id"][0])
@@ -418,6 +444,16 @@ class PurchaseOrder(models.Model):
                 continue
             if dst == "internal" and src != "internal":
                 continue  # supply: receipts, outputs, count-ins, returns
+            mo = mo_by_id.get(
+                move["raw_material_production_id"][0]
+                if move["raw_material_production_id"] else 0)
+            if mo is not None:
+                if mo.unbuild_ids:
+                    unbuild_mos |= mo
+                    continue
+                if mo.state != "done":
+                    open_mos |= mo
+                    continue
             if move["is_inventory"]:
                 qty = self._pp05_to_stock_uom(
                     move, uom_by_id, stock_uom)
@@ -435,17 +471,9 @@ class PurchaseOrder(models.Model):
                 qty -= eaten
             if qty <= 0:
                 continue
-            mo_ref = move["raw_material_production_id"]
-            if not mo_ref:
+            if mo is None:
                 if stock_uom.compare(qty, 0.0) > 0:
                     layer_left = max(0.0, layer_left - qty)
-                continue
-            mo = self.env["mrp.production"].browse(mo_ref[0])
-            if mo.unbuild_ids:
-                unbuild_mos |= mo
-                continue
-            if mo.state != "done":
-                open_mos |= mo
                 continue
             share = min(qty, layer_left)
             if stock_uom.compare(share, 0.0) <= 0:
@@ -510,6 +538,24 @@ class PurchaseOrder(models.Model):
         )
         return moves, usage, {u.id: u for u in uoms}
 
+    def _pp05_prefetch_consumers(self, moves):
+        """Batch-read consuming MOs (state + unbuild link) once.
+
+        Walks classify every consume move without per-row queries: one
+        recordset warms ``state`` and ``unbuild_ids`` for all of them.
+
+        @param moves: ``search_read`` rows (raw_material_production_id).
+        @return: {mo id: ``mrp.production``} (cache warmed).
+        """
+        ids = sorted({
+            m["raw_material_production_id"][0]
+            for m in moves if m["raw_material_production_id"]
+        })
+        mos = self.env["mrp.production"].browse(ids)
+        for mo in mos:
+            _warm = (mo.state, bool(mo.unbuild_ids))
+        return {mo.id: mo for mo in mos}
+
     def _pp05_move_lot(self, move_id, product):
         """Primary lot of a done move line (None when untracked/absent).
 
@@ -529,15 +575,18 @@ class PurchaseOrder(models.Model):
             return self.env["stock.lot"].browse()
         return self.env["stock.lot"].browse(line[0]["lot_id"][0])
 
-    def _pp05_stock_before(self, product, since, stock_uom):
+    def _pp05_stock_before(self, product, since, stock_uom, cutoff_id=None):
         """On-hand just before the receipt (reconstructed, clamped ≥ 0).
 
         Q_before = now + outs − ins over done moves since the receipt.
         Fresh products naturally yield 0 (all consumption attributed).
+        The (date, id) cutoff must match the walk's: reconstruction and
+        attribution always read the identical move set.
 
         @param product: ``product.product``.
         @param since: earliest receipt ``date`` (cutoff).
         @param stock_uom: product stock UoM.
+        @param cutoff_id: cutoff move id for same-second ties, or None.
         @return: float quantity.
         """
         moves = self.env["stock.move"].search_read(
@@ -562,6 +611,9 @@ class PurchaseOrder(models.Model):
         outs = 0.0
         ins = 0.0
         for move in moves:
+            if not is_after_cutoff(
+                    move["date"], move["id"], since, cutoff_id):
+                continue
             if move["origin_returned_move_id"]:
                 continue
             qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
@@ -716,6 +768,7 @@ class PurchaseOrder(models.Model):
         stock_uom = b_product.uom_id
         old_stock = self._pp05_stock_before(b_product, since, stock_uom)
         moves, usage, uom_by_id = self._pp05_fetch_moves(b_product, since)
+        mo_by_id = self._pp05_prefetch_consumers(moves)
         done = []
         open_mos = self.env["mrp.production"].browse()
         unbuild_mos = self.env["mrp.production"].browse()
@@ -728,6 +781,16 @@ class PurchaseOrder(models.Model):
                 continue
             if dst == "internal" and src != "internal":
                 continue
+            mo = mo_by_id.get(
+                move["raw_material_production_id"][0]
+                if move["raw_material_production_id"] else 0)
+            if mo is not None:
+                if mo.unbuild_ids:
+                    unbuild_mos |= mo
+                    continue
+                if mo.state != "done":
+                    open_mos |= mo
+                    continue
             if move["is_inventory"]:
                 qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
                 old_stock = max(0.0, old_stock - qty)
@@ -739,15 +802,7 @@ class PurchaseOrder(models.Model):
                 qty -= eaten
             if stock_uom.compare(qty, 0.0) <= 0:
                 continue
-            mo_ref = move["raw_material_production_id"]
-            if not mo_ref:
-                continue
-            mo = self.env["mrp.production"].browse(mo_ref[0])
-            if mo.unbuild_ids:
-                unbuild_mos |= mo
-                continue
-            if mo.state != "done":
-                open_mos |= mo
+            if mo is None:
                 continue
             done.append(
                 (mo.id, qty, self._pp05_move_lot(move["id"], b_product)))

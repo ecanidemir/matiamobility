@@ -1130,3 +1130,12 @@ reassigns by hand.
 - (3) Idempotency raise KALSIN (karar, pp-04 ile tutarli): ikinci kosu `UserError("...already match...")` bilgi mesaji degil, sozlesme. Kilit: test_08 `assertRaisesRegex(..., "already match")`'e yukseltildi + test_09'a ikinci-kosu blogu eklendi (raise + LC sayisi sabit). Dosyadaki "test_09" test_08'in idempotency kilidiydi; simdi ikisi de kilitli.
 - Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (SKIP'siz: yalniz tests/, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging loguyla kurulu; yesil staging kosusunda teyit edilecek.
 - Push edilmedi: orchestrator karari bekler.
+
+## pp-05 7. tur: kesim + listeleme + unbuild + guard (2026-11-26, kodlandi - staging orchestrator'da)
+
+- (1) Kesim: `po_line.move_ids` ayni urunun bagsiz fislerini de iceriyor (hata imzasi `[3,4]` yalniz boyle mumkun: `since` eski fisten aliniyordu) + ayni-saniye baglarinda id sirasi belirsizdi. Fix: receipt kumesine dogrudan `purchase_line_id` pini + (date, id) tie-break (`is_after_cutoff`, saf-math; reconstruction ve yuruyus AYNI kumeyi okur).
+- (2) Acik-MO listesi: sifir-tuketimli acik MO'lar `qty<=0` dalinda gorunmezdi (siniflandirma qty'den ONCE olmali). Fix: MO siniflandirmasi (`_pp05_prefetch_consumers` ile tek seferde isitilmis state/unbuild) qty kontrolunden once; ayni desen B-seviyesine de uygulandi.
+- (3) Unbuild: test baglantisiz (orphan) unbuild aciyordu; `mo_id` MO<->unbuild arasindaki TEK bag (19.0 reference: required degil, settable) ve gercek akis (MO-form Unbuild) onu kurar. Fix: test `mo_id` baglar (uretim guard'i aynen dogru calisiyordu). Urun/lot eslemeli fuzzy alternatif bilerek REDDEDILDI (asiri-dislamaya yol acar).
+- (4) pp-04/pp-05 etkilesimi: atan guard pp-05'in kendi bos-delta raise'iydi (pp-04 degil). Fix: receipt-booked artik MO bacaklarini bloklamaz (build_plan'da delta; covered bayragi); raise YALNIZ hicbir sey uretilmeyip her katman booked ise (idempotent re-run). Secenek (a)/(b) yerine mimari karsilik: guard receipt-kapsamina indi, MO bacaklari guard'siz ilerler. pp-04 dosyasina DOKUNULMADI (test_12/17 aynen).
+- Kapi: py_compile OK, math cutoff green (yerel), `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz metot govdesi + test, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging loglariyla kuruldu; yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
