@@ -19,11 +19,13 @@ Design notes (plan ``plans/pp-04-invoice-price-sync.md``):
   (``_convert``), so foreign-currency POs are safe.
 - Pool per line is ``d x min(net received, net invoiced)``; partial
   refunds shrink the pool through the net invoiced quantity.
-- Recompute-and-topup: after the PO write, move values are re-read
-  and the landed cost books only the remaining gap (est x remaining +
-  eligible gross - current values - pending drafts). The sync (OCA)
-  and validated landed costs already live in the re-read values, so a
-  zero gap means covered and a negative gap books a reverse top-up.
+- Recompute-and-topup: after the PO write, values AND the estimate
+  are re-read (est_post floats with the OCA sync, the frozen est does
+  not); the landed cost books only the remaining gap (est_post x
+  remaining + eligible gross - current values - pending drafts).
+  An OCA-synced remaining stock yields zero need (no ghost landed
+  cost); validated landed costs already live in the re-read values, so
+  a zero gap means covered and a negative gap books a reverse top-up.
   Pending drafts are subtracted explicitly (validated ones must not
   be, they are already in the values).
 - The landed cost targets ONLY gross receipt pickings: core
@@ -480,10 +482,10 @@ class PurchaseOrder(models.Model):
 
         Computes the delta per line first, then writes the PO lines
         (the OCA sync, when bound, corrects done moves in place).
-        The landed cost books only the remaining gap re-read after the
-        write (est x remaining + eligible gross - current values -
-        pending drafts); Compute preview is applied, Validate stays
-        manual.
+        Values and the estimate are re-read after the write; the landed
+        cost books only the remaining gap. A synced-but-LC-free run
+        returns success instead of rolling the PO write back. Compute
+        preview is applied, Validate stays manual.
 
         @return: window action opening the landed cost, or True.
         """
@@ -553,6 +555,7 @@ class PurchaseOrder(models.Model):
             lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
         )[-1:]
         latest_date = latest_overall.date or latest_overall.invoice_date
+        po_changed = False
         for d in deltas:
             po_line = d["line"]
             try:
@@ -580,10 +583,13 @@ class PurchaseOrder(models.Model):
                 new_price, po_line.price_unit
             ) != 0:
                 po_line.write({"price_unit": new_price})
-        # Re-read post-write values; book only the remaining gap.
-        # need = est x remaining + eligible gross - current - drafts.
-        # The sync (OCA) and validated landed costs already live in
-        # current values; pending drafts are subtracted explicitly.
+                po_changed = True
+        # Re-read post-write values AND the post-write estimate; book
+        # only the remaining gap.
+        # need = est_post x remaining + eligible gross - current - drafts.
+        # est_post floats with the OCA sync, so an OCA-synced remaining
+        # stock is not re-corrected (no ghost landed cost); an untouched
+        # stock keeps the frozen estimate and behaves as before.
         # A zero need means covered, a negative need books a reverse
         # top-up (never a silent skip of a real difference).
         lc_deltas = []
@@ -607,10 +613,11 @@ class PurchaseOrder(models.Model):
                     and not m.origin_returned_move_id
                 )
             )
+            est_post = self._pp04_line_estimated(po_line)
             eligible = min(d["remaining"], d["bill_qty"])
-            gross_elig = (d["real"] - d["estimated"]) * eligible
+            gross_elig = (d["real"] - est_post) * eligible
             booked = self._pp04_booked_pool(po_line, d["pickings"])
-            base = d["estimated"] * d["remaining"]
+            base = est_post * d["remaining"]
             need = company_currency.round(
                 base + gross_elig - current - booked
             )
@@ -699,6 +706,14 @@ class PurchaseOrder(models.Model):
                 )
             )
         elif gap_checked:
+            if po_changed:
+                self.message_post(
+                    body=_(
+                        "Bill price applied to the purchase order; "
+                        "no landed cost needed (values already correct)."
+                    )
+                )
+                return True
             raise UserError(
                 _("Bill prices already match %s; nothing to apply.")
                 % self.name
