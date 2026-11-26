@@ -6,12 +6,6 @@ Odoo-free on purpose: every function here is deterministic arithmetic or
 string handling, so it runs under plain ``python3`` without an Odoo
 environment. The ORM layer (``purchase_deep_cost.py``) imports these and
 adds currency/UoM rounding around them.
-
-Conventions:
-- Money enters as integer minor units (kurus/cents); the caller converts
-  with ``currency.round()`` / ``float`` before calling.
-- ``weights`` are non-negative floats in stock UoM (already converted with
-  ``round=False`` by the caller; final rounding happens here, once).
 """
 
 #: Description tag prefix marking landed costs of this flow.
@@ -20,35 +14,6 @@ PP05_TAG_PREFIX = "pp-05:"
 #: Description tag prefix of the receipt-only flow (pp-04); its booked
 #: pools count toward the same receipt pool (two-way idempotency).
 PP04_TAG_PREFIX = "pp-04:"
-
-
-def split_largest_remainder(total_minor, weights):
-    """Split an integer amount over weights; leftover goes to the largest.
-
-    @param total_minor: integer amount in minor units (may be negative).
-    @param weights: sequence of non-negative floats (same order as payees).
-    @return: list of integer shares summing exactly to ``total_minor``.
-    """
-    if not weights:
-        return []
-    sign = -1 if total_minor < 0 else 1
-    rest = abs(int(total_minor))
-    base = [int(w) for w in weights]
-    weight_sum = sum(base)
-    if weight_sum <= 0:
-        out = [0] * len(weights)
-        out[0] = total_minor
-        return out
-    shares = [(rest * w) // weight_sum for w in base]
-    leftover = rest - sum(shares)
-    remainders = sorted(
-        range(len(weights)),
-        key=lambda i: ((rest * base[i]) % weight_sum, base[i], -i),
-        reverse=True,
-    )
-    for i in remainders[:leftover]:
-        shares[i] += 1
-    return [sign * s for s in shares]
 
 
 def fit_pool_to_floor(pool, total_value):
@@ -67,21 +32,6 @@ def fit_pool_to_floor(pool, total_value):
             return 0.0, True
         return -total_value, True
     return pool, False
-
-
-def weighted_average(pairs):
-    """Quantity-weighted average price; None when the base is empty.
-
-    Zero-quantity lines stay out of the denominator (uzman C4): their
-    amount still counts in the caller's numerator.
-
-    @param pairs: iterable of (quantity, amount) floats.
-    @return: average or None.
-    """
-    qty = sum(q for q, _a in pairs)
-    if qty <= 0:
-        return None
-    return sum(a for _q, a in pairs) / qty
 
 
 def pp05_tag(order_name, bill_names, target_names):

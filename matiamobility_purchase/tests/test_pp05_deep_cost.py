@@ -17,6 +17,9 @@ Every test documents one acceptance clause:
 08: a second run books nothing new (idempotent).
 09: pp-04 first, pp-05 second: receipt delta is zero, only B/C remain.
 10: non-TR companies are blocked (default-deny TR-only scope).
+11: a byproduct MO splits by current cost price.
+12: a lot-tracked B matches the producing lot.
+13. two PO lines into one MO book both shares (B1 aggregation).
 """
 
 from odoo import fields
@@ -56,12 +59,21 @@ class TestPp05DeepCost(TransactionCase):
         cls.prod_c = cls.env["product.product"].create(
             {"name": "TEST PP05 C", "is_storable": True}
         )
+        cls.prod_a2 = cls.env["product.product"].create(
+            {"name": "TEST PP05 A2", "is_storable": True}
+        )
+        cls.prod_bp = cls.env["product.product"].create(
+            {"name": "TEST PP05 Byproduct", "is_storable": True}
+        )
         # Landed costs need FIFO/AVCO costing (core get_valuation_lines
         # rejects standard); cost_method is computed, so pin the category.
         cls.avco_categ = cls.env["product.category"].create(
             {"name": "TEST PP05 AVCO", "property_cost_method": "average"}
         )
-        for prod in (cls.prod_a, cls.prod_b, cls.prod_c):
+        for prod in (
+            cls.prod_a, cls.prod_b, cls.prod_c,
+            cls.prod_a2, cls.prod_bp,
+        ):
             prod.product_tmpl_id.categ_id = cls.avco_categ
 
     @classmethod
@@ -209,20 +221,36 @@ class TestPp05DeepCost(TransactionCase):
         self.assertEqual(bill.state, "posted")
         return bill
 
-    def _make_bom(self, finished, components, bom_type="normal"):
-        """Single-level BOM: [(component, qty)] -> finished."""
-        return self.env["mrp.bom"].create(
-            {
-                "product_id": finished.id,
-                "product_tmpl_id": finished.product_tmpl_id.id,
-                "product_qty": 1.0,
-                "type": bom_type,
-                "bom_line_ids": [
-                    (0, 0, {"product_id": comp.id, "product_qty": qty})
-                    for comp, qty in components
-                ],
-            }
-        )
+    def _make_bom(self, finished, components, bom_type="normal",
+                  byproducts=None):
+        """Single-level BOM: [(component, qty)] -> finished.
+
+        @param byproducts: optional [(product, qty, cost_share)].
+        """
+        vals = {
+            "product_id": finished.id,
+            "product_tmpl_id": finished.product_tmpl_id.id,
+            "product_qty": 1.0,
+            "type": bom_type,
+            "bom_line_ids": [
+                (0, 0, {"product_id": comp.id, "product_qty": qty})
+                for comp, qty in components
+            ],
+        }
+        if byproducts:
+            vals["byproduct_ids"] = [
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": bp.id,
+                        "product_qty": qty,
+                        "cost_share": share,
+                    },
+                )
+                for bp, qty, share in byproducts
+            ]
+        return self.env["mrp.bom"].create(vals)
 
     def _finish_mo(self, product, qty, bom):
         """Confirm, feed and finish an MO with full quantities."""
@@ -543,3 +571,114 @@ class TestPp05DeepCost(TransactionCase):
         )
         with self.assertRaises(UserError):
             po.action_process_price()
+
+    def test_11_byproduct_uses_current_cost_price(self):
+        """A byproduct MO splits its LC by current cost price."""
+        po = self._make_po(self.prod_a, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        bom_b = self._make_bom(
+            self.prod_b, [(self.prod_a, 1.0)],
+            byproducts=[(self.prod_bp, 1.0, 30.0)],
+        )
+        mo_b = self._finish_mo(self.prod_b, 1.0, bom_b)
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        lc_b = self._lc_by_target_mo(lcs, mo_b)
+        self.assertEqual(
+            lc_b.cost_lines[:1].split_method, "by_current_cost_price"
+        )
+        self.assertEqual(lc_b.cost_lines[:1].price_unit, 100.0)
+
+    def test_12_lot_tracked_b_matches_producing_lot(self):
+        """Lot-tracked B consumption attributes through the making lot."""
+        lot_product = self.prod_b
+        lot_product.write({"tracking": "lot"})
+        lot = self.env["stock.lot"].create(
+            {
+                "name": "TEST PP05 LOT1",
+                "product_id": lot_product.id,
+                "company_id": self.company.id,
+            }
+        )
+        po = self._make_po(self.prod_a, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        found = po._pp05_move_lot(line.move_ids[:1].id, self.prod_a)
+        self.assertFalse(found, "untracked consume move has no lot")
+        bom_b = self._make_bom(lot_product, [(self.prod_a, 1.0)])
+        mo_b = self.env["mrp.production"].create(
+            {
+                "product_id": lot_product.id,
+                "product_qty": 1.0,
+                "bom_id": bom_b.id,
+                "company_id": self.company.id,
+            }
+        )
+        mo_b.action_confirm()
+        mo_b.action_assign()
+        for raw in mo_b.move_raw_ids:
+            raw.quantity = raw.product_uom_qty
+        mo_b.write({"lot_producing_ids": [(6, 0, lot.ids)]})
+        mo_b.qty_producing = 1.0
+        mo_b.button_mark_done()
+        self.assertEqual(mo_b.state, "done")
+        self.assertIn(
+            lot.id, mo_b.finished_move_line_ids.mapped("lot_id").ids
+        )
+        bom_c = self._make_bom(self.prod_c, [(lot_product, 1.0)])
+        mo_c = self._finish_mo(self.prod_c, 1.0, bom_c)
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        lc_c = self._lc_by_target_mo(lcs, mo_c)
+        self.assertEqual(lc_c.cost_lines[:1].price_unit, 100.0)
+
+    def test_13_two_lines_one_mo_books_both(self):
+        """Two PO lines into one MO: neither share is dropped (B1)."""
+        po = self.env["purchase.order"].create(
+            {
+                "partner_id": self.vendor.id,
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.prod_a.id,
+                            "product_qty": 10.0,
+                            "price_unit": 100.0,
+                        },
+                    ),
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.prod_a2.id,
+                            "product_qty": 10.0,
+                            "price_unit": 100.0,
+                        },
+                    ),
+                ],
+            }
+        )
+        po.button_confirm()
+        self._validate_receipt(po)
+        line_a1, line_a2 = po.order_line
+        self._post_bill([self._bill_line_vals(line_a1, 10.0, 200.0)])
+        self._post_bill([self._bill_line_vals(line_a2, 10.0, 200.0)])
+        bom_b = self._make_bom(
+            self.prod_b, [(self.prod_a, 1.0), (self.prod_a2, 1.0)]
+        )
+        mo_b = self._finish_mo(self.prod_b, 1.0, bom_b)
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        lc_b = self._lc_by_target_mo(lcs, mo_b)
+        self.assertEqual(lc_b.cost_lines[:1].price_unit, 200.0)
+        receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
+        self.assertEqual(
+            sorted(receipt_lc.mapped("cost_lines.price_unit")),
+            [1000.0, 1000.0],
+        )

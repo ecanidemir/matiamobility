@@ -324,6 +324,8 @@ class PurchaseOrder(models.Model):
             "skipped": plan["skipped"],
         }
         visited = set()
+        new_bases = set()
+        agg_b = {}
         for entry in plan["deltas"]:
             po_line = entry["line"]
             product = entry["product"]
@@ -331,20 +333,37 @@ class PurchaseOrder(models.Model):
                     and not company_currency.is_zero(entry["pool"]):
                 out["receipt"].append(entry)
             consumed = self._pp05_receipt_consumption(po_line, entry)
-            for mo_id, qty, lot in consumed["done"]:
-                if mo_id in visited:
-                    continue
-                visited.add(mo_id)
-                out["mos"].append(
-                    {"mo": self.env["mrp.production"].browse(mo_id),
-                     "product": product,
-                     "qty": qty,
-                     "lot": lot,
-                     "unit": entry["unit"],
-                     "pool": entry["unit"] * qty}
-                )
+            for mo_id, share, unit, lot in consumed["done"]:
+                tracked = product.tracking != "none"
+                lot_id = lot.id if lot else 0
+                key = (mo_id, product.id, lot_id) if tracked \
+                    else (mo_id, product.id)
+                slot = agg_b.setdefault(key, {
+                    "mo": self.env["mrp.production"].browse(mo_id),
+                    "product": product, "qty": 0.0, "pool": 0.0,
+                    "lot": self.env["stock.lot"].browse(),
+                    "top": (0.0, self.env["stock.lot"].browse()),
+                })
+                slot["qty"] += share
+                slot["pool"] += unit * share
+                if share > slot["top"][0]:
+                    slot["top"] = (share, lot)
+                    slot["lot"] = lot
             out["open_mos"] |= consumed["open"]
             out["unbuild_mos"] |= consumed["unbuild"]
+        for key in sorted(agg_b, key=lambda k: (k[0], k[1], k[2] if len(k) > 2 else 0)):
+            slot = agg_b[key]
+            base = key[:2]
+            if base in visited:
+                continue
+            new_bases.add(base)
+            out["mos"].append(
+                {"mo": slot["mo"], "product": slot["product"],
+                 "qty": slot["qty"], "lot": slot["lot"],
+                 "unit": slot["pool"] / slot["qty"] if slot["qty"] else 0.0,
+                 "pool": slot["pool"]}
+            )
+        visited |= new_bases
         nxt = self._pp05_next_level(out["mos"], visited)
         out["next"] = nxt["rows"]
         out["open_mos"] |= nxt["open"]
@@ -358,14 +377,16 @@ class PurchaseOrder(models.Model):
         older stock first (``Q_before`` reconstructed from current
         on-hand): MO consumption → attributed; sales/deliveries → COGS
         (no entry); scrap (``scrap_id``) → loss (no entry); vendor
-        returns → already netted in the layer cap; count adjustments
-        (``is_inventory``) → dropped from the queue, undistributed;
+        returns → already netted in the layer cap; count shortages
+        (``is_inventory``) eat old stock first, then the layer, in the
+        same FIFO order as normal outs (undistributed either way);
         internal moves (both ends ``internal``, incl. NCR) →
         relocation, outside the walk.
 
         @param po_line: ``purchase.order.line`` (single).
-        @param entry: delta entry (pool/pickings/product).
-        @return: {"done": [(mo_id, qty, lot)], "open": MOs, "unbuild": MOs}.
+        @param entry: delta entry (pool/pickings/product/unit).
+        @return: {"done": [(mo_id, qty, unit, lot)], "open": MOs,
+            "unbuild": MOs}.
         """
         product = entry["product"]
         stock_uom = product.uom_id
@@ -383,27 +404,7 @@ class PurchaseOrder(models.Model):
         )
         layer_cap = entry["net_received"]
         old_stock = self._pp05_stock_before(product, since, stock_uom)
-        moves = self.env["stock.move"].search_read(
-            [
-                ("product_id", "=", product.id),
-                ("state", "=", "done"),
-                ("company_id", "=", self.company_id.id),
-                ("date", ">=", since),
-            ],
-            ["product_uom", "quantity", "raw_material_production_id",
-             "production_id", "scrap_id", "origin_returned_move_id",
-             "is_inventory", "location_id", "location_dest_id"],
-            order="date, id",
-        )
-        locations = self.env["stock.location"].browse(
-            list({m["location_id"][0] for m in moves}
-                 | {m["location_dest_id"][0] for m in moves})
-        )
-        usage = {loc.id: loc.usage for loc in locations}
-        uoms = self.env["uom.uom"].browse(
-            list({m["product_uom"][0] for m in moves})
-        )
-        uom_by_id = {u.id: u for u in uoms}
+        moves, usage, uom_by_id = self._pp05_fetch_moves(product, since)
         done = []
         open_mos = self.env["mrp.production"].browse()
         unbuild_mos = self.env["mrp.production"].browse()
@@ -420,7 +421,12 @@ class PurchaseOrder(models.Model):
             if move["is_inventory"]:
                 qty = self._pp05_to_stock_uom(
                     move, uom_by_id, stock_uom)
-                old_stock = max(0.0, old_stock - qty)
+                if stock_uom.compare(old_stock, 0.0) > 0:
+                    eaten = min(old_stock, qty)
+                    old_stock -= eaten
+                    qty -= eaten
+                if stock_uom.compare(qty, 0.0) > 0:
+                    layer_left = max(0.0, layer_left - qty)
                 continue
             qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
             if stock_uom.compare(old_stock, 0.0) > 0:
@@ -446,7 +452,7 @@ class PurchaseOrder(models.Model):
                 continue
             layer_left -= share
             lot = self._pp05_move_lot(move["id"], product)
-            done.append((mo.id, share, lot))
+            done.append((mo.id, share, entry["unit"], lot))
             if stock_uom.compare(layer_left, 0.0) <= 0:
                 break
         return {"done": done, "open": open_mos, "unbuild": unbuild_mos}
@@ -471,6 +477,38 @@ class PurchaseOrder(models.Model):
             )
         except Exception:
             return 0.0
+
+    def _pp05_fetch_moves(self, product, since):
+        """Done moves of one product since a cutoff + batched caches.
+
+        Shared by the A-level (receipt layer) and B-level (old-B) FIFO
+        walks: one ordered read, locations and UoMs batched once.
+
+        @param product: ``product.product``.
+        @param since: earliest ``date`` (cutoff, inclusive).
+        @return: (moves, {location id: usage}, {uom id: record}).
+        """
+        moves = self.env["stock.move"].search_read(
+            [
+                ("product_id", "=", product.id),
+                ("state", "=", "done"),
+                ("company_id", "=", self.company_id.id),
+                ("date", ">=", since),
+            ],
+            ["product_uom", "quantity", "raw_material_production_id",
+             "scrap_id", "origin_returned_move_id",
+             "is_inventory", "location_id", "location_dest_id"],
+            order="date, id",
+        )
+        locations = self.env["stock.location"].browse(
+            list({m["location_id"][0] for m in moves}
+                 | {m["location_dest_id"][0] for m in moves})
+        )
+        usage = {loc.id: loc.usage for loc in locations}
+        uoms = self.env["uom.uom"].browse(
+            list({m["product_uom"][0] for m in moves})
+        )
+        return moves, usage, {u.id: u for u in uoms}
 
     def _pp05_move_lot(self, move_id, product):
         """Primary lot of a done move line (None when untracked/absent).
@@ -553,7 +591,10 @@ class PurchaseOrder(models.Model):
         falls back to the average. Depth stops here (no D level).
 
         @param mos: B-level plan rows (mo/product/qty/lot/unit/pool).
-        @param visited: MO ids already in the cascade (cycle guard).
+        @param visited: (mo_id, product_id) keys from the B stage; a C
+            row reusing a B-stage key is dropped (cycle guard). Each
+            stage aggregates in its own local set first, so a diamond
+            (one MO both B and C, different products) keeps both rows.
         @return: {"rows": C rows, "open": MOs, "unbuild": MOs}.
         """
         per_mo = {}
@@ -619,74 +660,97 @@ class PurchaseOrder(models.Model):
             consumed = self._pp05_b_consumption(bucket["product"], since)
             out["open"] |= consumed["open"]
             out["unbuild"] |= consumed["unbuild"]
+            tracked_b = bucket["product"].tracking != "none"
+            agg_c = {}
             for mo_id, qty, lot in consumed["done"]:
-                if mo_id in visited:
+                key = (mo_id, lot.id if lot else 0) if tracked_b else mo_id
+                slot = agg_c.setdefault(key, {"qty": 0.0, "lot": lot})
+                slot["qty"] += qty
+            new_c = set()
+            order_c = sorted(
+                agg_c,
+                key=lambda k: (k[0], k[1]) if isinstance(k, tuple) else (k, 0),
+            )
+            for key in order_c:
+                slot = agg_c[key]
+                mo_id = key[0] if isinstance(key, tuple) else key
+                lot = slot["lot"]
+                base = (mo_id, bucket["product"].id)
+                if base in visited:
                     continue
-                visited.add(mo_id)
+                new_c.add(base)
                 rate = avg_rate
                 if lot:
                     lot_share = 0.0
                     lot_produced = 0.0
-                    for slot in bucket["slots"]:
-                        lot_slot = slot["lots"].get(lot.id)
+                    for slot_mo in bucket["slots"]:
+                        lot_slot = slot_mo["lots"].get(lot.id)
                         if not lot_slot:
                             continue
-                        frac = (lot_slot["produced"] / slot["produced"]
-                                if slot["produced"] > 0 else 0.0)
-                        lot_share += slot["share"] * frac
+                        frac = (lot_slot["produced"] / slot_mo["produced"]
+                                if slot_mo["produced"] > 0 else 0.0)
+                        lot_share += slot_mo["share"] * frac
                         lot_produced += lot_slot["produced"]
                     if lot_produced > 0:
                         rate = lot_share / lot_produced
                 out["rows"].append(
                     {"mo": self.env["mrp.production"].browse(mo_id),
                      "product": bucket["product"],
-                     "pool": rate * qty}
+                     "pool": rate * slot["qty"]}
                 )
+            visited |= new_c
         return out
 
     def _pp05_b_consumption(self, b_product, since):
         """Done MOs consuming a B product (open/unbuild sorted out).
 
-        Only consumption at/after the first attributed B output counts:
-        older consumption ate pre-existing B stock, which carries no
-        extra from this cascade.
+        Mirrors the A level: B stock present before the first attributed
+        output is reconstructed (``now + outs - ins``) and eaten FIFO
+        first; only the remainder is attributed. Older consumption ate
+        pre-existing B stock, which carries no extra from this cascade.
 
         @param b_product: ``product.product`` (a produced B).
         @param since: earliest attributed B output ``date`` (cutoff).
         @return: {"done": [(mo_id, qty, lot)], "open": MOs, "unbuild": MOs}.
         """
         stock_uom = b_product.uom_id
-        moves = self.env["stock.move"].search_read(
-            [
-                ("product_id", "=", b_product.id),
-                ("state", "=", "done"),
-                ("company_id", "=", self.company_id.id),
-                ("raw_material_production_id", "!=", False),
-                ("date", ">=", since),
-            ],
-            ["product_uom", "quantity", "raw_material_production_id", "id"],
-            order="date, id",
-        )
-        uoms = self.env["uom.uom"].browse(
-            list({m["product_uom"][0] for m in moves})
-        )
-        uom_by_id = {u.id: u for u in uoms}
+        old_stock = self._pp05_stock_before(b_product, since, stock_uom)
+        moves, usage, uom_by_id = self._pp05_fetch_moves(b_product, since)
         done = []
         open_mos = self.env["mrp.production"].browse()
         unbuild_mos = self.env["mrp.production"].browse()
         for move in moves:
-            mo = self.env["mrp.production"].browse(
-                move["raw_material_production_id"][0])
+            if move["origin_returned_move_id"]:
+                continue
+            src = usage.get(move["location_id"][0])
+            dst = usage.get(move["location_dest_id"][0])
+            if src == "internal" and dst == "internal":
+                continue
+            if dst == "internal" and src != "internal":
+                continue
+            if move["is_inventory"]:
+                qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
+                old_stock = max(0.0, old_stock - qty)
+                continue
+            qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
+            if stock_uom.compare(old_stock, 0.0) > 0:
+                eaten = min(old_stock, qty)
+                old_stock -= eaten
+                qty -= eaten
+            if stock_uom.compare(qty, 0.0) <= 0:
+                continue
+            mo_ref = move["raw_material_production_id"]
+            if not mo_ref:
+                continue
+            mo = self.env["mrp.production"].browse(mo_ref[0])
             if mo.unbuild_ids:
                 unbuild_mos |= mo
                 continue
             if mo.state != "done":
                 open_mos |= mo
                 continue
-            qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
-            if stock_uom.compare(qty, 0.0) <= 0:
-                continue
-            done.append((mo.id, qty, self._pp05_move_lot(move["id"], b_product)))
+            done.append(
+                (mo.id, qty, self._pp05_move_lot(move["id"], b_product)))
         return {"done": done, "open": open_mos, "unbuild": unbuild_mos}
 
     # ------------------------------------------------------------------
