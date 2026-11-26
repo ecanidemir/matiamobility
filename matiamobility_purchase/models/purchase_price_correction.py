@@ -572,10 +572,11 @@ class PurchaseOrder(models.Model):
             if d["line"].product_id.is_storable
             and d["line"].product_uom_id.compare(d["remaining"], 0.0) > 0
         ]
-        account = journal = False
+        account = journal = ppv_product = False
         if lc_candidates:
             account = self._pp04_ppv_account()
             journal = self._pp04_inventory_journal()
+            ppv_product = self._pp04_ppv_product()
         for d in deltas:
             po_line = d["line"]
             try:
@@ -686,7 +687,7 @@ class PurchaseOrder(models.Model):
                     0,
                     0,
                     {
-                        "product_id": self._pp04_ppv_product().id,
+                        "product_id": ppv_product.id,
                         "name": _(
                             "Price difference %(order)s %(product)s"
                         )
