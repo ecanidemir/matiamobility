@@ -707,7 +707,9 @@ class TestPp04InvoicePriceSync(TransactionCase):
         for move in line.move_ids.filtered(lambda m: m.state == "done"):
             move.write({"value": 2000.0})
         result = po.action_apply_bill_price()
-        self.assertTrue(result is True)
+        self.assertIsInstance(result, dict)
+        self.assertEqual(result.get("res_model"), "purchase.order")
+        self.assertEqual(result.get("res_id"), po.id)
         self.assertEqual(line.price_unit, 200.0)
         self.assertFalse(
             self.env["stock.landed.cost"].search(
