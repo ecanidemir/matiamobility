@@ -1,6 +1,6 @@
 {
     "name": "Matia Purchase",
-    "version": "19.0.1.9.11",
+    "version": "19.0.1.9.12",
     "category": "Matia",
     "summary": "Matia purchase and subcontracting extensions.",
     "description": """
@@ -30,6 +30,7 @@ if a delivery or production is done, the button is blocked.
         "stock",
         "mrp",
         "mrp_subcontracting",
+        "mrp_landed_costs",
         "stock_landed_costs",
     ],
     "data": [
