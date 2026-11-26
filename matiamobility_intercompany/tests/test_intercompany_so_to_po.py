@@ -135,3 +135,58 @@ class TestIntercompanySoToPo(TransactionCase):
         )[:1]
         self.assertTrue(po_line, "No purchase line is linked to the sale line.")
         self.assertEqual(po_line.price_unit, 10.0)
+
+    def test_out_first_then_po_confirm_fills_receipt(self):
+        """A delivery validated before PO confirm still fills the receipt."""
+        product = self.env["product.product"].create(
+            {"name": "Lot Widget", "type": "consu", "is_storable": True, "tracking": "lot"}
+        )
+        lot = self.env["stock.lot"].create(
+            {"name": "TEST-LOT-1", "product_id": product.id, "company_id": self.seller.id}
+        )
+        warehouse = self.env["stock.warehouse"].search(
+            [("company_id", "=", self.seller.id)], limit=1
+        )
+        self.env["stock.quant"].create(
+            {
+                "location_id": warehouse.lot_stock_id.id,
+                "product_id": product.id,
+                "lot_id": lot.id,
+                "quantity": 1.0,
+            }
+        )
+        sale = (
+            self.env["sale.order"]
+            .with_company(self.seller.id)
+            .create(
+                {
+                    "company_id": self.seller.id,
+                    "partner_id": self.buyer.partner_id.id,
+                    "order_line": [
+                        (0, 0, {"product_id": product.id, "product_uom_qty": 1.0})
+                    ],
+                }
+            )
+        )
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        delivery = sale.picking_ids.filtered(
+            lambda picking: picking.picking_type_id.code == "outgoing"
+        )[:1]
+        self.assertTrue(delivery, "No delivery found on the sale order.")
+        delivery.action_assign()
+        for move_line in delivery.move_line_ids:
+            move_line.write({"lot_id": lot.id, "quantity": move_line.product_uom_qty})
+        delivery._action_done()
+        self.assertEqual(delivery.state, "done")
+        # No receipt exists yet: the purchase is still a draft.
+        purchase.button_confirm()
+        receipt = purchase.picking_ids.filtered(
+            lambda picking: picking.picking_type_id.code == "incoming"
+            and picking.state not in ("done", "cancel")
+        )[:1]
+        self.assertTrue(receipt, "No open receipt found on the purchase.")
+        filled = receipt.move_line_ids.filtered(lambda line: line.quantity > 0)
+        self.assertTrue(filled, "Receipt lines were not filled from the delivery.")
+        self.assertEqual(filled[0].lot_id.name, "TEST-LOT-1")
+        self.assertEqual(receipt.intercompany_picking_id, delivery)

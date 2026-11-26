@@ -145,6 +145,18 @@ class StockPicking(models.Model):
                     "Intercompany sync notification failed for %s", self.name
                 )
 
+    def _get_intercompany_purchase(self):
+        """Return the purchase order behind this delivery, either direction.
+
+        Legacy PO -> SO transfers link through ``auto_purchase_order_id``;
+        SO -> PO transfers use ``x_intercompany_purchase_id``.
+
+        @return: the purchase order of the other company, or an empty recordset.
+        """
+        self.ensure_one()
+        sale = self.sale_id.sudo()
+        return sale.x_intercompany_purchase_id or sale.auto_purchase_order_id
+
     def _do_sync_intercompany_receipt(self):
         """Fill the open receipt of the purchase order behind this delivery."""
         self.ensure_one()
@@ -155,9 +167,7 @@ class StockPicking(models.Model):
             # This delivery already filled that receipt; running twice would
             # double the received quantities.
             return
-        purchase = self.sale_id.sudo().x_intercompany_purchase_id
-        if not purchase:
-            purchase = self.sale_id.sudo().auto_purchase_order_id
+        purchase = self._get_intercompany_purchase()
         if not purchase:
             return
         dest_picking = purchase.sudo()._get_intercompany_open_receipt()
@@ -170,7 +180,19 @@ class StockPicking(models.Model):
                     delivery=self.name,
                 )
             )
-        dest_picking = dest_picking.sudo()
+        self._fill_intercompany_receipt(dest_picking.sudo(), purchase)
+
+    def _fill_intercompany_receipt(self, dest_picking, purchase):
+        """Copy this done delivery into the given receipt.
+
+        A problem here must never roll back the delivery, so callers run
+        this in a savepoint and report failures with an activity instead of
+        an error.
+
+        @param dest_picking: the open receipt to fill (sudoed).
+        @param purchase: the purchase order owning the receipt.
+        """
+        self.ensure_one()
         # Lock the receipt row: two deliveries validated at the same time must
         # not both fill it.
         self.env.cr.execute(
@@ -241,6 +263,88 @@ class StockPicking(models.Model):
             )
             return
         self._clear_intercompany_sync_warnings(dest_picking, purchase)
+
+    def _pull_intercompany_from_done_deliveries(self):
+        """Fill this open receipt from already validated deliveries.
+
+        Covers the reverse order of operations: the seller validates the
+        delivery before the buyer confirms the purchase order, so no receipt
+        exists yet when the delivery sync runs. Called when the receipt
+        appears (purchase confirm) and from the upgrade migration for
+        receipts stuck the same way. Deliveries already paired elsewhere
+        are skipped; failures are reported with an activity on the receipt.
+
+        @return: None.
+        """
+        self.ensure_one()
+        if self.intercompany_picking_id:
+            return
+        self = self.sudo()
+        purchase = self.purchase_id
+        if not purchase:
+            moves_purchase = self.move_ids.purchase_line_id.order_id[:1]
+            purchase = moves_purchase or purchase
+        if not purchase:
+            return
+        sale = (
+            purchase.x_intercompany_sale_id
+            or purchase.intercompany_sale_order_id
+            or purchase.x_intercompany_sale_ids[:1]
+        )
+        if not sale:
+            return
+        deliveries = (
+            sale.picking_ids.filtered(
+                lambda picking: picking.state == "done"
+                and not picking.return_id
+                and picking.picking_type_id.code == "outgoing"
+            ).sorted("id")
+        )
+        for delivery in deliveries.sudo():
+            if (
+                delivery.intercompany_picking_id
+                and delivery.intercompany_picking_id != self
+            ):
+                continue
+            try:
+                with self.env.cr.savepoint():
+                    delivery._fill_intercompany_receipt(self, purchase)
+            except Exception as error:  # noqa: BLE001 - reported, never raised
+                _logger.warning(
+                    "Intercompany receipt pull failed for %s from %s: %s",
+                    self.name,
+                    delivery.name,
+                    error,
+                )
+                delivery._notify_intercompany_sync_failure(error)
+        if self.intercompany_picking_id:
+            self._clear_delivery_side_warnings(purchase)
+
+    def _clear_delivery_side_warnings(self, purchase):
+        """Mark delivery-side sync-failure warnings as done after a pull.
+
+        When the delivery was validated first, the failure activity landed
+        on the delivery itself; a later successful pull must clear it too.
+
+        @param purchase: the purchase order owning this receipt.
+        @return: None.
+        """
+        self.ensure_one()
+        warning = self.env.ref("mail.mail_activity_data_warning")
+        stale = (
+            self.env["mail.activity"]
+            .sudo()
+            .search(
+                [
+                    ("activity_type_id", "=", warning.id),
+                    ("note", "ilike", "could not be filled from delivery"),
+                    ("res_model", "=", "stock.picking"),
+                    ("res_id", "in", (self._get_intercompany_delivery() | self).ids),
+                ]
+            )
+        )
+        if stale:
+            stale.action_feedback()
 
     def _backorder_chain(self):
         """Return this transfer and the backorders it was created from.
@@ -425,7 +529,7 @@ class StockPicking(models.Model):
         """Schedule an activity so a human can complete the receipt."""
         self.ensure_one()
         sale = self.sale_id.sudo()
-        purchase = sale.auto_purchase_order_id
+        purchase = sale.x_intercompany_purchase_id or sale.auto_purchase_order_id
         target = purchase or self
         user = (
             self.company_id.intercompany_sync_notify_user_id or sale.user_id

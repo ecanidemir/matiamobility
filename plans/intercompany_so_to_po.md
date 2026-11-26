@@ -29,6 +29,9 @@ US PO, US SO with TR customer -> TR PO). No wizard, no Operations menu.
   PO while it is draft/RFQ (line link `purchase.order.line.x_intercompany_sale_line_id`);
   a confirmed PO keeps its price and the seller gets the manual reminder instead.
   Never breaks the sale write (savepoint + log).
+- Order-proof sync: OUT validated before PO confirm no longer strands the
+  receipt — `purchase.button_confirm` pulls done deliveries into the fresh
+  receipt, and the upgrade migration backfills receipts stuck the same way.
 - `purchase.order._inter_company_create_sale_order` returns existing sale
   when PO already has `x_intercompany_sale_id` (no duplicate SO on PO confirm).
 - `stock.picking`: delivery detection accepts both links; new receipt gate

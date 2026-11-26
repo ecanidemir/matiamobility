@@ -72,6 +72,32 @@ class PurchaseOrder(models.Model):
         linked = self.sudo().x_intercompany_sale_ids[:1]
         return linked or self.env["sale.order"]
 
+    def button_confirm(self):
+        """Confirm the order, then pull already validated deliveries.
+
+        When the seller validates the delivery before the buyer confirms
+        this purchase, no receipt exists yet for the delivery sync to fill.
+        Pulling here covers that order: open receipts copy lots and
+        quantities from the done deliveries. A pull problem never rolls
+        back the confirmation; it is logged for the buyer to handle.
+
+        @return: the result of the standard confirmation.
+        """
+        res = super().button_confirm()
+        for order in self.filtered(lambda po: po.sudo().x_intercompany_sale_id):
+            try:
+                with self.env.cr.savepoint():
+                    receipt = order._get_intercompany_open_receipt()
+                    if receipt:
+                        receipt.sudo()._pull_intercompany_from_done_deliveries()
+            except Exception:  # noqa: BLE001 - logged, never raised
+                _logger.warning(
+                    "Intercompany receipt pull failed on confirm of %s",
+                    order.name,
+                    exc_info=True,
+                )
+        return res
+
     def _inter_company_create_sale_order(self, dest_company):
         """Skip OCA creation when this purchase already has a sale order.
 
