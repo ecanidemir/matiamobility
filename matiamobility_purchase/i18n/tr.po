@@ -942,3 +942,98 @@ msgstr "Satınalma Fiyat Farkı"
 #: model:product.template,description:matiamobility_purchase.product_template_ppv
 msgid "Difference between the estimated purchase price and the invoiced price (pp-04)."
 msgstr "Tahmini satınalma fiyatı ile faturalı fiyat arasındaki fark (pp-04)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Deep price cascade needs periodic valuation without anglo-saxon accounting; %s uses anglo-saxon."
+msgstr "Derin fiyat geçişi Anglo-Sakson dışı periyodik değerleme ister; %s Anglo-Sakson kullanıyor."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Landed cost date %(date)s is inside the %(lock)s (%(day)s); post the bill outside the locked period."
+msgstr "Ek maliyet tarihi %(date)s %(lock)s (%(day)s) içinde kalıyor; faturayı kilitli dönem dışına alın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "fiscal lock"
+msgstr "mali kilit"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "hard lock"
+msgstr "sıkı kilit"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "purchase lock"
+msgstr "satınalma kilidi"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "tax lock"
+msgstr "vergi kilidi"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Open MOs (listed, not processed): %s."
+msgstr "Açık ÜE'ler (listelendi, işlenmedi): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "MOs with unbuild (out of scope): %s."
+msgstr "Sökümü olan ÜE'ler (kapsam dışı): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Lines skipped (non-AVCO/FIFO, non-periodic or non-storable): %s."
+msgstr "Atlanan satırlar (AVCO/FIFO dışı, periyodik-dışı ya da stoklanmayan): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Deep cascade applied: %(count)d landed cost(s), pool %(pool)s %(currency)s."
+msgstr "Derin dağıtım uygulandı: %(count)d ek maliyet, havuz %(pool)s %(currency)s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Deep cascade found nothing to book: the pool sits on sold or consumed stock, so it stays in P&L."
+msgstr "Derin dağıtım kaydedecek bir şey bulamadı: havuz satılmış ya da tüketilmiş stokta duruyor, gelir tablosunda kalıyor."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Validated landed costs %s"
+msgstr "Onaylanan ek maliyetler %s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Fitted to the zero floor (no hard block): %s."
+msgstr "Sıfır tabana sığdırıldı (katı blok yok): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Split fell back to by quantity (no former cost): %s."
+msgstr "Dağıtım miktara dayalıya döndü (önceki maliyet yok): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Price cascade %s %s"
+msgstr "Fiyat geçişi %s %s"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_form_price_cascade
+msgid "Process Price"
+msgstr "Fiyatı İşle"

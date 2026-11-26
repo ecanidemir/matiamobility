@@ -1,0 +1,545 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Deep cost cascade (pp-05): receipt + MO + next-MO landed costs.
+
+Scope: company-agnostic TransactionCase (rolls back, no prod/staging
+writes). Production scope is TR company only; the US guard carries no
+cascade branch, so the code paths under test are identical.
+
+Every test documents one acceptance clause:
+01: chain A 10@100->200: receipt 1000, B +200, C +200, all validated.
+02: older MOs/stock (before the receipt) are untouched (cutoff).
+03: tonne PO/bill converts to kg stock UoM.
+04: refunds shrink the pool to the net delta; price drops book negative.
+05: sub-zero fits to the floor + warns (no hard block).
+06: open MOs are listed, never processed.
+07: unbuild-touched MOs are out of scope + warned.
+08: a second run books nothing new (idempotent).
+09: pp-04 first, pp-05 second: receipt delta is zero, only B/C remain.
+10: non-TR companies are blocked (default-deny TR-only scope).
+"""
+
+from odoo import fields
+from odoo.exceptions import UserError
+from odoo.tests.common import TransactionCase, tagged
+
+
+@tagged("post_install", "matiamobility_purchase")
+class TestPp05DeepCost(TransactionCase):
+    """Bill price cascades from the receipt through two MO levels."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.company = cls.env.company
+        cls.company.write({"country_id": cls.env.ref("base.tr").id})
+        cls.vendor = cls.env["res.partner"].create(
+            {"name": "TEST PP05 Vendor", "supplier_rank": 1}
+        )
+        cls.payable_account = cls._ensure_payable_account(cls.company)
+        cls.vendor.write(
+            {"property_account_payable_id": cls.payable_account.id}
+        )
+        cls.expense_account = cls._ensure_expense_account(cls.company, "600000")
+        cls.ppv_account = cls._ensure_expense_account(
+            cls.company, "712000", name="TEST PP05 Price Variance"
+        )
+        cls.journal = cls._ensure_inventory_journal(cls.company)
+        cls.purchase_journal = cls._ensure_purchase_journal(cls.company)
+        cls.prod_a = cls.env["product.product"].create(
+            {"name": "TEST PP05 A", "is_storable": True}
+        )
+        cls.prod_b = cls.env["product.product"].create(
+            {"name": "TEST PP05 B", "is_storable": True}
+        )
+        cls.prod_c = cls.env["product.product"].create(
+            {"name": "TEST PP05 C", "is_storable": True}
+        )
+        # Landed costs need FIFO/AVCO costing (core get_valuation_lines
+        # rejects standard); cost_method is computed, so pin the category.
+        cls.avco_categ = cls.env["product.category"].create(
+            {"name": "TEST PP05 AVCO", "property_cost_method": "average"}
+        )
+        for prod in (cls.prod_a, cls.prod_b, cls.prod_c):
+            prod.product_tmpl_id.categ_id = cls.avco_categ
+
+    @classmethod
+    def _ensure_expense_account(cls, company, code, name=None):
+        """Find or create an expense account with the given code.
+
+        Odoo 19 has no ``account.account.company_id`` (multi-company
+        ``company_ids`` M2M instead); both search and create honor that.
+        """
+        account = cls.env["account.account"].search(
+            [("company_ids", "in", [company.id]), ("code", "=", code)],
+            limit=1,
+        )
+        if not account:
+            account = cls.env["account.account"].create(
+                {
+                    "code": code,
+                    "name": name or ("TEST PP05 Expense %s" % code),
+                    "account_type": "expense_direct_cost",
+                    "company_ids": [(6, 0, [company.id])],
+                }
+            )
+        return account
+
+    @classmethod
+    def _ensure_inventory_journal(cls, company):
+        """Find or create the Inventory Valuation journal (code STJ)."""
+        journal = cls.env["account.journal"].search(
+            [
+                ("company_id", "=", company.id),
+                ("code", "=", "STJ"),
+                ("type", "=", "general"),
+            ],
+            limit=1,
+        )
+        if not journal:
+            journal = cls.env["account.journal"].create(
+                {
+                    "name": "Inventory Valuation",
+                    "code": "STJ",
+                    "type": "general",
+                    "company_id": company.id,
+                }
+            )
+        return journal
+
+    @classmethod
+    def _ensure_payable_account(cls, company):
+        """Find or create the shared payable account for vendor bills."""
+        account = cls.env["account.account"].search(
+            [
+                ("company_ids", "in", [company.id]),
+                ("account_type", "=", "liability_payable"),
+            ],
+            limit=1,
+        )
+        if not account:
+            account = cls.env["account.account"].create(
+                {
+                    "code": "411000",
+                    "name": "TEST PP05 Payable",
+                    "account_type": "liability_payable",
+                    "company_ids": [(6, 0, [company.id])],
+                }
+            )
+        return account
+
+    @classmethod
+    def _ensure_purchase_journal(cls, company):
+        """Find or create the vendor-bill journal (type purchase)."""
+        journal = cls.env["account.journal"].search(
+            [("company_id", "=", company.id), ("type", "=", "purchase")],
+            limit=1,
+        )
+        if not journal:
+            journal = cls.env["account.journal"].create(
+                {
+                    "name": "TEST PP05 Vendor Bills",
+                    "code": "PP05",
+                    "type": "purchase",
+                    "company_id": company.id,
+                }
+            )
+        return journal
+
+    def _make_po(self, product, qty, price, uom=None):
+        """Create a draft PO with a single line."""
+        return self.env["purchase.order"].create(
+            {
+                "partner_id": self.vendor.id,
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": product.id,
+                            "product_qty": qty,
+                            "price_unit": price,
+                            "product_uom_id": (
+                                uom.id if uom else product.uom_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+
+    def _validate_receipt(self, po):
+        """Validate the open incoming receipt with full quantities."""
+        receipt = po.picking_ids.filtered(
+            lambda p: p.picking_type_id.code == "incoming"
+            and p.state not in ("done", "cancel")
+        )[:1]
+        self.assertTrue(receipt, "no open incoming receipt for %s" % po.name)
+        for move in receipt.move_ids:
+            move.quantity = move.product_uom_qty
+        receipt.button_validate()
+        return receipt
+
+    def _bill_line_vals(self, po_line, qty, price, uom=None):
+        """Single invoice line linked to the PO line."""
+        vals = {
+            "product_id": po_line.product_id.id,
+            "quantity": qty,
+            "price_unit": price,
+            "purchase_line_id": po_line.id,
+            "account_id": self.expense_account.id,
+        }
+        if uom:
+            vals["product_uom_id"] = uom.id
+        return (0, 0, vals)
+
+    def _post_bill(self, line_cmds, move_type="in_invoice"):
+        """Post a vendor bill/credit note with the given line commands."""
+        bill = self.env["account.move"].create(
+            {
+                "move_type": move_type,
+                "journal_id": self.purchase_journal.id,
+                "partner_id": self.vendor.id,
+                "invoice_date": fields.Date.today(),
+                "invoice_line_ids": line_cmds,
+            }
+        )
+        bill.action_post()
+        self.assertEqual(bill.state, "posted")
+        return bill
+
+    def _make_bom(self, finished, components, bom_type="normal"):
+        """Single-level BOM: [(component, qty)] -> finished."""
+        return self.env["mrp.bom"].create(
+            {
+                "product_id": finished.id,
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "type": bom_type,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": qty})
+                    for comp, qty in components
+                ],
+            }
+        )
+
+    def _finish_mo(self, product, qty, bom):
+        """Confirm, feed and finish an MO with full quantities."""
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": product.id,
+                "product_qty": qty,
+                "bom_id": bom.id,
+                "company_id": self.company.id,
+            }
+        )
+        mo.action_confirm()
+        mo.action_assign()
+        for raw in mo.move_raw_ids:
+            raw.quantity = raw.product_uom_qty
+        mo.qty_producing = qty
+        mo.button_mark_done()
+        self.assertEqual(mo.state, "done")
+        return mo
+
+    def _lc_by_target_mo(self, lcs, mo):
+        """Single validated LC of this flow targeting the MO."""
+        found = lcs.filtered(
+            lambda lc: lc.mrp_production_ids.ids == [mo.id]
+        )
+        self.assertEqual(len(found), 1, "one LC per MO expected")
+        self.assertEqual(found.state, "done")
+        return found
+
+    def test_01_chain_receipt_b_c(self):
+        """A 10@100->200: receipt 1000, B +200, C +200, all validated."""
+        po = self._make_po(self.prod_a, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
+        mo_b = self._finish_mo(self.prod_b, 2.0, bom_b)
+        bom_c = self._make_bom(self.prod_c, [(self.prod_b, 2.0)])
+        mo_c = self._finish_mo(self.prod_c, 1.0, bom_c)
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        self.assertEqual(len(lcs), 3)
+        self.assertTrue(all(lc.state == "done" for lc in lcs))
+        receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
+        self.assertEqual(len(receipt_lc), 1)
+        self.assertEqual(receipt_lc.cost_lines[:1].price_unit, 1000.0)
+        lc_b = self._lc_by_target_mo(lcs, mo_b)
+        self.assertEqual(lc_b.cost_lines[:1].price_unit, 200.0)
+        lc_c = self._lc_by_target_mo(lcs, mo_c)
+        self.assertEqual(lc_c.cost_lines[:1].price_unit, 200.0)
+        self.assertEqual(line.price_unit, 200.0)
+
+    def test_02_cutoff_ignores_older_mo(self):
+        """Consumption before the receipt never enters the cascade."""
+        bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
+        self._stock_receipt(self.prod_a, 5.0, 100.0)
+        old_mo = self._finish_mo(self.prod_b, 5.0, bom_b)
+        po = self._make_po(self.prod_a, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        new_mo = self._finish_mo(self.prod_b, 1.0, bom_b)
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        targets = lcs.mapped("mrp_production_ids")
+        self.assertNotIn(old_mo.id, targets.ids)
+        self.assertIn(new_mo.id, targets.ids)
+        lc_new = self._lc_by_target_mo(lcs, new_mo)
+        self.assertEqual(lc_new.cost_lines[:1].price_unit, 100.0)
+
+    def _stock_receipt(self, product, qty, price_unit):
+        """Standalone done receipt (old stock, no PO link)."""
+        ptype = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "incoming"),
+                ("company_id", "=", self.company.id),
+            ],
+            limit=1,
+        )
+        self.assertTrue(ptype, "no incoming operation type")
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": ptype.id,
+                "location_id": ptype.default_location_src_id.id,
+                "location_dest_id": ptype.default_location_dest_id.id,
+                "company_id": self.company.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": qty,
+                "product_uom": product.uom_id.id,
+                "location_id": picking.location_id.id,
+                "location_dest_id": picking.location_dest_id.id,
+                "picking_id": picking.id,
+                "company_id": self.company.id,
+                "price_unit": price_unit,
+            }
+        )
+        move.quantity = qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        return picking
+
+    def test_03_tonne_bill_converts_to_kg(self):
+        """Tonne-priced PO/bill converts into the kg stock UoM."""
+        kg = self.env.ref("uom.product_uom_kgm")
+        tonne = self.env["uom.uom"].search(
+            [("name", "=", "Ton")], limit=1
+        ) or self.env.ref("uom.product_uom_ton")
+        self.assertTrue(kg and tonne, "kg/ton UoMs missing")
+        self.prod_a.write({"uom_id": kg.id, "uom_po_id": kg.id})
+        po = self._make_po(self.prod_a, 1.0, 100000.0, uom=tonne)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill(
+            [self._bill_line_vals(line, 1.0, 200000.0, uom=tonne)]
+        )
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
+        self.assertEqual(len(receipt_lc), 1)
+        # d = 200 - 100 per kg over 1000 kg.
+        self.assertEqual(receipt_lc.cost_lines[:1].price_unit, 100000.0)
+
+    def test_04_refund_shrinks_pool_and_drop_reverses(self):
+        """Refunds shrink via net invoiced qty; drops book negative."""
+        po = self._make_po(self.prod_a, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        self._post_bill(
+            [self._bill_line_vals(line, 4.0, 200.0)], move_type="in_refund"
+        )
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
+        self.assertEqual(receipt_lc.cost_lines[:1].price_unit, 600.0)
+        # Price drop below estimate: negative receipt LC, no block.
+        po2 = self._make_po(self.prod_a, 10.0, 100.0)
+        po2.button_confirm()
+        self._validate_receipt(po2)
+        line2 = po2.order_line[:1]
+        self._post_bill([self._bill_line_vals(line2, 10.0, 60.0)])
+        result2 = po2.action_process_price()
+        lcs2 = self.env["stock.landed.cost"].browse(result2["domain"][0][2])
+        receipt_lc2 = lcs2.filtered(lambda lc: lc.picking_ids)
+        self.assertEqual(receipt_lc2.cost_lines[:1].price_unit, -400.0)
+
+    def test_05_subzero_fits_to_floor(self):
+        """A reversal never pushes the output value below zero."""
+        po = self._make_po(self.prod_a, 2.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
+        mo_b = self._finish_mo(self.prod_b, 2.0, bom_b)
+        self._deliver(self.prod_b, 1.0)
+        self._post_bill([self._bill_line_vals(line, 2.0, 10.0)])
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        lc_b = self._lc_by_target_mo(lcs, mo_b)
+        # Share -180 against 100 of remaining B value: fitted to -100.
+        self.assertEqual(lc_b.cost_lines[:1].price_unit, -100.0)
+
+    def _deliver(self, product, qty):
+        """Ship qty out through a manual outgoing picking (no sale app)."""
+        ptype = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "outgoing"),
+                ("company_id", "=", self.company.id),
+            ],
+            limit=1,
+        )
+        self.assertTrue(ptype, "no outgoing operation type")
+        customer_loc = self.env.ref("stock.stock_location_customers")
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": ptype.id,
+                "location_id": ptype.default_location_src_id.id,
+                "location_dest_id": customer_loc.id,
+                "company_id": self.company.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": qty,
+                "product_uom": product.uom_id.id,
+                "location_id": picking.location_id.id,
+                "location_dest_id": picking.location_dest_id.id,
+                "picking_id": picking.id,
+                "company_id": self.company.id,
+            }
+        )
+        move.quantity = qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        return picking
+
+    def test_06_open_mo_listed_not_processed(self):
+        """An unfinished MO is reported, never charged."""
+        po = self._make_po(self.prod_a, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
+        mo_open = self.env["mrp.production"].create(
+            {
+                "product_id": self.prod_b.id,
+                "product_qty": 1.0,
+                "bom_id": bom_b.id,
+                "company_id": self.company.id,
+            }
+        )
+        mo_open.action_confirm()
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        self.assertNotIn(
+            mo_open.id, lcs.mapped("mrp_production_ids").ids
+        )
+        bodies = " ".join(po.message_ids.mapped("body") or [])
+        self.assertIn(mo_open.name, bodies)
+
+    def test_07_unbuild_mo_out_of_scope(self):
+        """An unbuild-touched MO is excluded with a warning."""
+        po = self._make_po(self.prod_a, 2.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
+        mo_b = self._finish_mo(self.prod_b, 2.0, bom_b)
+        unbuild = self.env["mrp.unbuild"].create(
+            {
+                "product_id": self.prod_b.id,
+                "product_qty": 1.0,
+                "bom_id": bom_b.id,
+                "location_id": mo_b.location_dest_id.id,
+                "location_dest_id": mo_b.location_src_id.id,
+                "company_id": self.company.id,
+            }
+        )
+        unbuild.action_unbuild()
+        self.assertEqual(unbuild.state, "done")
+        self._post_bill([self._bill_line_vals(line, 2.0, 200.0)])
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        self.assertNotIn(mo_b.id, lcs.mapped("mrp_production_ids").ids)
+        bodies = " ".join(po.message_ids.mapped("body") or [])
+        self.assertIn(mo_b.name, bodies)
+
+    def test_08_second_run_books_nothing_new(self):
+        """Re-runs are idempotent: covered lines raise, nothing is born."""
+        po = self._make_po(self.prod_a, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
+        self._finish_mo(self.prod_b, 1.0, bom_b)
+        po.action_process_price()
+        count = self.env["stock.landed.cost"].search_count(
+            [("description", "like", "pp-05:%s|" % po.name)]
+        )
+        with self.assertRaises(UserError):
+            po.action_process_price()
+        self.assertEqual(
+            self.env["stock.landed.cost"].search_count(
+                [("description", "like", "pp-05:%s|" % po.name)]
+            ),
+            count,
+        )
+
+    def test_09_pp04_first_then_pp05_tops_up_mos(self):
+        """pp-04's receipt LC counts: pp-05 books only the B/C delta."""
+        po = self._make_po(self.prod_a, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
+        mo_b = self._finish_mo(self.prod_b, 1.0, bom_b)
+        po.action_apply_bill_price()
+        result = po.action_process_price()
+        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
+        self.assertFalse(lcs.filtered(lambda lc: lc.picking_ids))
+        lc_b = self._lc_by_target_mo(lcs, mo_b)
+        self.assertEqual(lc_b.cost_lines[:1].price_unit, 100.0)
+
+    def test_10_non_tr_company_blocked(self):
+        """Non-TR-company orders refuse the cascade (default-deny)."""
+        us = self.env.ref("base.us")
+        company_us = self.env["res.company"].create(
+            {"name": "TEST PP05 US", "country_id": us.id}
+        )
+        po = self.env["purchase.order"].create(
+            {
+                "partner_id": self.vendor.id,
+                "company_id": company_us.id,
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.prod_a.id,
+                            "product_qty": 2.0,
+                            "price_unit": 50.0,
+                        },
+                    )
+                ],
+            }
+        )
+        with self.assertRaises(UserError):
+            po.action_process_price()
