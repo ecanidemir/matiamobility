@@ -16,7 +16,9 @@ Design notes (plan ``plans/pp-04-invoice-price-sync.md``):
   ``in_refund`` lines subtract with abs-normalized signs (real UI data:
   positive quantity, negative balance).
 - The PO write converts back through the order currency
-  (``_convert``), so foreign-currency POs are safe.
+  (``_convert``), so foreign-currency POs are safe. All quantities
+  and unit prices are normalized to the product (stock) UoM first,
+  since receipt moves may carry the PO line UoM instead.
 - Pool per line is ``d x min(net received, net invoiced)``; partial
   refunds shrink the pool through the net invoiced quantity.
 - Recompute-and-topup: after the PO write, values AND the estimate
@@ -196,11 +198,12 @@ class PurchaseOrder(models.Model):
         return net_amount / net_qty, net_qty, net_amount
 
     def _pp04_line_estimated(self, po_line):
-        """Frozen estimated unit from done receipts (stock UoM).
+        """Frozen estimated unit in the stock UoM (move-price average).
 
-        Quantity-weighted average of done incoming moves (returns
-        excluded). Falls back to the current PO line price when nothing
-        is received yet (pre-receipt bills).
+        Quantity-weighted average of done incoming moves, with the move
+        price converted to the product UoM first (a receipt move may
+        carry the PO line UoM instead). Falls back to the PO line price
+        when nothing is received yet (pre-receipt bills).
 
         @param po_line: ``purchase.order.line`` (single).
         @return: estimated unit price (float, 0.0 when nothing to base on).
@@ -226,10 +229,13 @@ class PurchaseOrder(models.Model):
                 qty = move.product_uom._compute_quantity(
                     move.quantity, product.uom_id, rounding_method="HALF-UP"
                 )
+                unit_price = move.product_uom._compute_price(
+                    move.price_unit, product.uom_id
+                )
             except Exception:
                 continue
             total_qty += qty
-            total_value += move.price_unit * qty
+            total_value += unit_price * qty
         if product.uom_id.compare(total_qty, 0.0) == 0:
             return 0.0
         return total_value / total_qty
@@ -274,7 +280,11 @@ class PurchaseOrder(models.Model):
         return net_qty, pickings
 
     def _pp04_remaining(self, po_line):
-        """Remaining quantity of a PO line's done receipts (stock UoM)."""
+        """Remaining quantity of a PO line's done receipts, in stock UoM.
+
+        Receipt moves may carry the PO line UoM, so convert explicitly
+        (the pool math below is all stock-UoM based).
+        """
         product = po_line.product_id
         remaining = 0.0
         for move in po_line.move_ids.filtered(lambda m: m.state == "done"):
@@ -283,7 +293,12 @@ class PurchaseOrder(models.Model):
                 or move.picking_id.picking_type_id.code != "incoming"
             ):
                 continue
-            remaining += move.remaining_qty
+            try:
+                remaining += move.product_uom._compute_quantity(
+                    move.remaining_qty, product.uom_id, rounding_method="HALF-UP"
+                )
+            except Exception:
+                remaining += move.remaining_qty
         return remaining
 
     def _pp04_ppv_account(self):
