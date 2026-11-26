@@ -172,6 +172,18 @@ class StockPicking(models.Model):
             return
         dest_picking = purchase.sudo()._get_intercompany_open_receipt()
         if not dest_picking:
+            if purchase.state != "purchase":
+                # The purchase is still a draft: its receipt will appear on
+                # confirmation and the confirm hook pulls this delivery in.
+                # Staying silent keeps the chatter free of noise.
+                _logger.info(
+                    "Intercompany sync waits for %s: purchase order %s is "
+                    "still %s, no receipt yet.",
+                    self.name,
+                    purchase.name,
+                    purchase.state,
+                )
+                return
             raise UserError(
                 self.env._(
                     "No open receipt found on purchase order %(po)s for "

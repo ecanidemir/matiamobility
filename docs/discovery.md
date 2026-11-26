@@ -1049,3 +1049,10 @@ reassigns by hand.
 - Kok neden (kod): `_get_intercompany_purchase_line` yeni yonde fis *hareketini* donuyordu, cagiran `purchase_line.move_ids` okuyunca `AttributeError` veriyordu. Yani SO->PO yonunde lot kopyasi HIC calismamis.
 - Duzeltme (`matiamobility_intercompany` 19.0.1.3.2 -> 19.0.1.3.3, schema YOK): helper artik satin alma *satirini* doner (once `x_intercompany_sale_line_id` birebir, yoksa urun eslesmesi; legacy `auto_purchase_line_id` kolu aynen). Ayni cekme+migrasyon deseniyle takili IN'ler upgrade'de dolar (26-00014 + 26-00015). Mevcut `test_out_first_then_po_confirm_fills_receipt` bu dali kapsar.
 - Kapi: `lint_i18n --strict` 0/0 (yeni kullanici metni YOK), py_compile OK, `check_manifest_bump` temiz. Stok hareketi test-disi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+
+## Taslak PO'da uyarı sustu (2026-11-26, kodlandi - CI/push bekliyor)
+
+- Soru (kullanici, onayli): OUT onaylanmadan PO olusmasa daha mi saglikli olur (chatter'daki not gorunmesin)? Karar: PO erken gelsin (alici önden gorur, paralel yurutur), ama PO taslakken uyarı dusmesin. Gerekce: normal sira (PO-onay -> OUT) zaten sessiz doluyor; OUT-once sira da cekmeyle sessiz cozuluyor; geriye kalan tek gurultu taslak-PO uyarisiydi.
+- Duzeltme (`matiamobility_intercompany` 19.0.1.3.3 -> 19.0.1.3.4, schema YOK): acik IN yoksa ve PO henuz `purchase` degilse sessiz don (log info), yalniz onayli PO'da fis yoksa uyar. Test `test_out_first_then_po_confirm_fills_receipt` taslak sessizligi de denetler.
+- Kapi: `lint_i18n --strict` 0/0 (yeni kullanici metni YOK), py_compile OK, `check_manifest_bump` temiz. Stok hareketi test-disi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> staging otomatik `-u` sonrasi OUT-once akisinda PO chatter'inda uyari cikmadigi + IN'in doldugu teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).

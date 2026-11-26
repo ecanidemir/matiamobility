@@ -179,6 +179,16 @@ class TestIntercompanySoToPo(TransactionCase):
             move_line.write({"lot_id": lot.id, "quantity": move_line.product_uom_qty})
         delivery._action_done()
         self.assertEqual(delivery.state, "done")
+        # No warning while the purchase is still a draft: the receipt
+        # comes with confirmation and pulls this delivery in.
+        draft_warnings = self.env["mail.activity"].search(
+            [
+                ("res_model", "=", "purchase.order"),
+                ("res_id", "=", purchase.id),
+                ("note", "ilike", "could not be filled from delivery"),
+            ]
+        )
+        self.assertFalse(draft_warnings, "Draft purchase should stay silent.")
         # No receipt exists yet: the purchase is still a draft.
         purchase.button_confirm()
         receipt = purchase.picking_ids.filtered(

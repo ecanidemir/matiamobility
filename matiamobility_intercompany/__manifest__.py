@@ -1,6 +1,6 @@
 {
     "name": "Matia Intercompany Transfer",
-    "version": "19.0.1.3.3",
+    "version": "19.0.1.3.4",
     "summary": "Create the counterpart purchase from a sale order and carry "
     "quantities and lot/serial numbers to the matching purchase receipt",
     "category": "Inventory/Inventory",
