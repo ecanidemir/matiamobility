@@ -19,6 +19,10 @@ Design notes (plan ``plans/pp-04-invoice-price-sync.md``):
   (``_convert``), so foreign-currency POs are safe.
 - Pool per line is ``d x min(net received, net invoiced)``; partial
   refunds shrink the pool through the net invoiced quantity.
+- Recompute-and-topup: the already-booked pool (non-cancelled LCs of
+  this flow — PPV lines under the ``pp-04:`` header tag on the same
+  gross pickings) is subtracted; ``pool <= 0`` means covered. A new
+  bill re-opens the line with only the incremental delta.
 - The landed cost targets ONLY gross receipt pickings: core
   ``compute_landed_cost`` spreads over every done move of the target
   pickings, so return moves would dilute the pool (verified against
@@ -348,6 +352,45 @@ class PurchaseOrder(models.Model):
             lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
         )[-1:]
 
+    def _pp04_booked_pool(self, po_line, pickings):
+        """Pool already booked for this line by this flow (recompute top-up).
+
+        Sums the PPV cost lines of non-cancelled landed costs that carry
+        this order's ``pp-04:`` tag and target exactly this line's gross
+        pickings. A renamed product breaks the name match (conservative
+        fallback: the pickings+bill guard still blocks a full duplicate).
+
+        @param po_line: ``purchase.order.line`` (single).
+        @param pickings: this line's gross receipt pickings.
+        @return: booked pool (company currency, 0.0 when none).
+        """
+        if not pickings:
+            return 0.0
+        target = set(pickings.ids)
+        tag = "pp-04:%s|" % self.name
+        ppv = self._pp04_ppv_product()
+        want_name = "Price difference %s %s" % (
+            self.name,
+            po_line.product_id.display_name,
+        )
+        booked = 0.0
+        candidates = self.env["stock.landed.cost"].search(
+            [
+                ("picking_ids", "in", pickings.ids),
+                ("state", "!=", "cancel"),
+            ]
+        )
+        for lc in candidates:
+            if set(lc.picking_ids.ids) != target:
+                continue
+            if not (lc.description or "").startswith(tag):
+                continue
+            for cl in lc.cost_lines.filtered(
+                lambda l: l.product_id.id == ppv.id and l.name == want_name
+            ):
+                booked += cl.price_unit
+        return booked
+
     def _pp04_line_covered(self, po_line, pickings, latest_bill):
         """Whether a non-cancelled LC already covers this line's input.
 
@@ -419,6 +462,11 @@ class PurchaseOrder(models.Model):
             pool = (real - estimated) * pool_qty
             if company_currency.is_zero(pool):
                 continue
+            booked = self._pp04_booked_pool(po_line, pickings)
+            if not company_currency.is_zero(booked):
+                pool = company_currency.round(pool - booked)
+                if pool <= 0.0:
+                    continue  # fully booked already (covered)
             remaining = self._pp04_remaining(po_line)
             deltas.append(
                 {
