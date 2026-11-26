@@ -1055,3 +1055,9 @@ msgstr "Fiyat geçişi %s %s"
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_form_price_cascade
 msgid "Process Price"
 msgstr "Fiyatı İşle"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Cannot convert %(uom)s to %(stock)s for %(move)s; fix the UoM first."
+msgstr "%(move)s için %(uom)s birimi %(stock)s birimine çevrilemiyor; önce birimi düzeltin."
