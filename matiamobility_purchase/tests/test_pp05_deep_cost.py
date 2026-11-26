@@ -365,7 +365,11 @@ class TestPp05DeepCost(TransactionCase):
         self.assertEqual(self.prod_c.standard_price, 400.0)
 
     def test_02_cutoff_ignores_older_mo(self):
-        """Consumption before the receipt never enters the cascade."""
+        """Consumption before the receipt never enters the cascade.
+
+        The MO consumes at estimated cost (bill comes after), so the
+        embedded share survives and the B LC is booked.
+        """
         bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
         self._stock_receipt(self.prod_a, 5.0, 100.0)
         old_mo = self._finish_mo(self.prod_b, 5.0, bom_b)
@@ -373,8 +377,8 @@ class TestPp05DeepCost(TransactionCase):
         po.button_confirm()
         self._validate_receipt(po)
         line = po.order_line[:1]
-        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         new_mo = self._finish_mo(self.prod_b, 1.0, bom_b)
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         result = po.action_process_price()
         lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
         targets = lcs.mapped("mrp_production_ids")
@@ -597,14 +601,18 @@ class TestPp05DeepCost(TransactionCase):
         )
 
     def test_08_second_run_books_nothing_new(self):
-        """Re-runs are idempotent: covered lines raise, nothing is born."""
+        """Re-runs are idempotent: covered lines raise, nothing is born.
+
+        The MO consumes at estimated cost (bill comes after), so the
+        first run books the B leg and the second run raises.
+        """
         po = self._make_po(self.prod_a, 10.0, 100.0)
         po.button_confirm()
         self._validate_receipt(po)
         line = po.order_line[:1]
-        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
         self._finish_mo(self.prod_b, 1.0, bom_b)
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         po.action_process_price()
         count = self.env["stock.landed.cost"].search_count(
             [("description", "like", "pp-05:%s|" % po.name)]
@@ -623,14 +631,17 @@ class TestPp05DeepCost(TransactionCase):
 
         A further re-run still raises (pp-04-consistent): the raise is
         the idempotency contract, not a missing info message.
+
+        The MO consumes at estimated cost (bill comes after), so the
+        embedded share survives and the B top-up is booked.
         """
         po = self._make_po(self.prod_a, 10.0, 100.0)
         po.button_confirm()
         self._validate_receipt(po)
         line = po.order_line[:1]
-        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         bom_b = self._make_bom(self.prod_b, [(self.prod_a, 1.0)])
         mo_b = self._finish_mo(self.prod_b, 1.0, bom_b)
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         po.action_apply_bill_price()
         result = po.action_process_price()
         lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
@@ -676,17 +687,21 @@ class TestPp05DeepCost(TransactionCase):
             po.action_process_price()
 
     def test_11_byproduct_uses_current_cost_price(self):
-        """A byproduct MO splits its LC by current cost price."""
+        """A byproduct MO splits its LC by current cost price.
+
+        The MO consumes at estimated cost (bill comes after), so the
+        embedded share survives and the split is exercised.
+        """
         po = self._make_po(self.prod_a, 10.0, 100.0)
         po.button_confirm()
         self._validate_receipt(po)
         line = po.order_line[:1]
-        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         bom_b = self._make_bom(
             self.prod_b, [(self.prod_a, 1.0)],
             byproducts=[(self.prod_bp, 1.0, 30.0)],
         )
         mo_b = self._finish_mo(self.prod_b, 1.0, bom_b)
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
         result = po.action_process_price()
         lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
         lc_b = self._lc_by_target_mo(lcs, mo_b)
@@ -747,7 +762,11 @@ class TestPp05DeepCost(TransactionCase):
         self.assertEqual(self.prod_a.standard_price, 200.0)
 
     def test_13_two_lines_one_mo_books_both(self):
-        """Two PO lines into one MO: neither share is dropped (B1)."""
+        """Two PO lines into one MO: neither share is dropped (B1).
+
+        The MO consumes at estimated cost (bills come after), so both
+        lines book into the single MO landed cost.
+        """
         po = self.env["purchase.order"].create(
             {
                 "partner_id": self.vendor.id,
@@ -776,12 +795,12 @@ class TestPp05DeepCost(TransactionCase):
         po.button_confirm()
         self._validate_receipt(po)
         line_a1, line_a2 = po.order_line
-        self._post_bill([self._bill_line_vals(line_a1, 10.0, 200.0)])
-        self._post_bill([self._bill_line_vals(line_a2, 10.0, 200.0)])
         bom_b = self._make_bom(
             self.prod_b, [(self.prod_a, 1.0), (self.prod_a2, 1.0)]
         )
         mo_b = self._finish_mo(self.prod_b, 1.0, bom_b)
+        self._post_bill([self._bill_line_vals(line_a1, 10.0, 200.0)])
+        self._post_bill([self._bill_line_vals(line_a2, 10.0, 200.0)])
         result = po.action_process_price()
         lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
         lc_b = self._lc_by_target_mo(lcs, mo_b)
