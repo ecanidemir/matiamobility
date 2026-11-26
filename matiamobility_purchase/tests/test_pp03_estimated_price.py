@@ -205,6 +205,16 @@ class TestPp03EstimatedPrice(TransactionCase):
 
     def test_09_convert_wizard_price_passthrough(self):
         """MO-to-subcontract wizard carries its price to the PO line."""
+        # Pin the conversion-gate inputs: the company must not be US and
+        # the product must not sit under Finished Goods
+        # (common.conversion_block_reason; precedent
+        # test_picking_compact.py pins the country the same way).
+        tr = self.env["res.country"].search([("code", "=", "TR")], limit=1)
+        self.assertTrue(tr, "TR country missing in test database")
+        self.env.company.country_id = tr
+        self.finished_mo.product_tmpl_id.categ_id = self.env[
+            "product.category"
+        ].create({"name": "TEST PP03 Components"})
         bom = self.env["mrp.bom"].create(
             {
                 "type": "normal",
@@ -289,12 +299,20 @@ class TestPp03EstimatedPrice(TransactionCase):
         po = self._make_po(self.finished_sub, 3.0, ESTIMATE)
         po.button_confirm()
         line = po.order_line[:1]
-        resupplies = po.picking_ids.filtered(
-                lambda p: p.picking_type_id.code == "internal"
-                and p.location_id.usage == "internal"
-                and p.location_dest_id.usage == "internal"
-                and p.state not in ("done", "cancel")
-            )
+        # RES moves carry no purchase line, so po.picking_ids cannot see
+        # them; resolve by origin like the module itself does
+        # (purchase_order._get_x_subcontract_missing).
+        resupplies = self.env["stock.picking"].search(
+            [
+                ("origin", "=", po.name),
+                ("company_id", "=", po.company_id.id),
+            ]
+        ).filtered(
+            lambda p: p.picking_type_id.code == "internal"
+            and p.location_id.usage == "internal"
+            and p.location_dest_id.usage == "internal"
+            and p.state not in ("done", "cancel")
+        )
         self.assertTrue(
             resupplies,
             "PO %s formed no RES transfer (pickings: %s)"
@@ -360,12 +378,11 @@ class TestPp03EstimatedPrice(TransactionCase):
         """Confirmed source, new target line: estimate carries over."""
         source = self._make_po(self.prod_plain, 2.0, ESTIMATE)
         source.button_confirm()
-        target = self._make_po(self.prod_plain, 1.0, 10.0, vendor=self.vendor_b)
-        target.button_confirm()
         other = self.env["product.product"].create(
             {"name": "TEST PP03 Other 4", "is_storable": True}
         )
-        target.order_line[:1].write({"product_id": other.id})
+        target = self._make_po(other, 1.0, 10.0, vendor=self.vendor_b)
+        target.button_confirm()
         source.order_line[:1].action_move_to_other_po(target, price_unit=0.0)
         moved = target.order_line.filtered(
             lambda line: not line.display_type
