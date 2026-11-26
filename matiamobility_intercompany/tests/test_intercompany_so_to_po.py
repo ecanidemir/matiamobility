@@ -1,0 +1,110 @@
+from odoo.exceptions import UserError
+from odoo.tests import TransactionCase
+
+
+class TestIntercompanySoToPo(TransactionCase):
+    """Sale order confirm creates the draft purchase of the other company."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Create two companies with partner links and a storable product.
+
+        @return: None. Class fixtures are shared by every test method.
+        """
+        super().setUpClass()
+        cls.seller = cls.env.company
+        cls.buyer = cls.env["res.company"].create({"name": "Intercompany Buyer"})
+        cls.env.user.company_ids |= cls.buyer
+        cls.seller.partner_id.ref_company_ids |= cls.buyer
+        cls.buyer.partner_id.ref_company_ids |= cls.seller
+        cls.product = cls.env["product.product"].create(
+            {
+                "name": "Intercompany Widget",
+                "type": "consu",
+                "is_storable": True,
+            }
+        )
+
+    def _make_sale(self, company, customer_partner, price=10.0, qty=2.0):
+        """Create a draft sale order in one company for the other.
+
+        @param company: company the sale order belongs to.
+        @param customer_partner: customer (partner of the other company).
+        @param price: unit price carried to the purchase as-is.
+        @param qty: ordered quantity.
+        @return: the draft sale order.
+        """
+        return (
+            self.env["sale.order"]
+            .with_company(company.id)
+            .create(
+                {
+                    "company_id": company.id,
+                    "partner_id": customer_partner.id,
+                    "order_line": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": self.product.id,
+                                "product_uom_qty": qty,
+                                "price_unit": price,
+                            },
+                        )
+                    ],
+                }
+            )
+        )
+
+    def test_confirm_creates_draft_purchase_with_same_price(self):
+        """Confirming a sale opens a draft purchase with the same price."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id, price=42.5, qty=3.0)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        self.assertTrue(purchase, "No purchase was created from the sale order.")
+        self.assertEqual(purchase.company_id, self.buyer)
+        self.assertEqual(purchase.state, "draft", "Purchase must stay in draft.")
+        self.assertEqual(purchase.currency_id, sale.currency_id)
+        self.assertEqual(purchase.x_intercompany_sale_id, sale)
+        self.assertTrue(sale.x_intercompany_transfer)
+        self.assertTrue(purchase.x_intercompany_transfer)
+        self.assertEqual(len(purchase.order_line), 1)
+        line = purchase.order_line[:1]
+        self.assertEqual(line.product_id, self.product)
+        self.assertEqual(line.product_qty, 3.0)
+        self.assertEqual(line.price_unit, 42.5)
+
+    def test_no_purchase_for_regular_customer(self):
+        """A sale to a plain contact creates no intercompany purchase."""
+        outsider = self.env["res.partner"].create({"name": "Regular Customer"})
+        sale = self._make_sale(self.seller, outsider)
+        sale.action_confirm()
+        self.assertFalse(sale.x_intercompany_purchase_id)
+        self.assertFalse(sale.x_intercompany_transfer)
+
+    def test_no_duplicate_on_second_confirm(self):
+        """Confirming twice (or reconfirming) creates only one purchase."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id)
+        sale.action_confirm()
+        first = sale.x_intercompany_purchase_id
+        sale.with_context(skip_intercompany_po_creation=True).action_confirm()
+        self.assertEqual(sale.x_intercompany_purchase_id, first)
+        count = self.env["purchase.order"].search_count(
+            [("x_intercompany_sale_id", "=", sale.id)]
+        )
+        self.assertEqual(count, 1, "Second purchase was created for the same sale.")
+
+    def test_receipt_blocked_before_delivery_done(self):
+        """The receipt cannot be validated before the delivery is done."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        purchase.button_confirm()
+        receipt = purchase.picking_ids.filtered(
+            lambda picking: picking.picking_type_id.code == "incoming"
+            and picking.state not in ("done", "cancel")
+        )[:1]
+        self.assertTrue(receipt, "No open receipt found on the purchase.")
+        with self.assertRaises(UserError):
+            receipt._action_done()
+        self.assertNotEqual(receipt.state, "done")

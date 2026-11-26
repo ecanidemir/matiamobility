@@ -21,6 +21,14 @@ class PurchaseOrder(models.Model):
         readonly=True,
         help="Sales orders created from this purchase order by the intercompany synchronization.",
     )
+    x_intercompany_sale_id = fields.Many2one(
+        comodel_name="sale.order",
+        string="Intercompany Sale",
+        readonly=True,
+        copy=False,
+        index=True,
+        help="Sale order of the other company this purchase order was created from.",
+    )
     x_intercompany_transfer = fields.Boolean(
         string="Intercompany Transfer",
         compute="_compute_x_intercompany_transfer",
@@ -31,21 +39,54 @@ class PurchaseOrder(models.Model):
         help="Whether this purchase order is part of a company transfer.",
     )
 
-    @api.depends("x_intercompany_sale_ids")
+    @api.depends("x_intercompany_sale_ids", "x_intercompany_sale_id")
     def _compute_x_intercompany_transfer(self):
-        """Mirror the OCA sale link as a stored, searchable flag.
+        """Mirror both link directions as a stored, searchable flag.
 
         The OCA ``intercompany_sale_order_id`` is a non-stored compute with
         no ``@api.depends``, so a flag depending on it would go stale: it is
         computed once and never recomputed when the sale order is created
-        later. Depending on this reverse One2many instead lets Odoo
+        later. Depending on the reverse One2many instead lets Odoo
         invalidate the flag exactly when a sale order gains or loses its
         ``auto_purchase_order_id`` link. ``compute_sudo`` matches the OCA
         field: record rules hide the other company's sale order from regular
-        users.
+        users. The SO -> PO direction uses the stored ``x_intercompany_sale_id``.
         """
         for order in self:
-            order.x_intercompany_transfer = bool(order.x_intercompany_sale_ids)
+            order.x_intercompany_transfer = bool(
+                order.x_intercompany_sale_ids or order.x_intercompany_sale_id
+            )
+
+    def _get_intercompany_sale(self):
+        """Return the linked sale order, old direction first, then new.
+
+        @return: the sale order of the other company, or an empty recordset.
+        """
+        self.ensure_one()
+        sale = self.sudo().x_intercompany_sale_id
+        if sale:
+            return sale
+        legacy = self.sudo().intercompany_sale_order_id
+        if legacy:
+            return legacy
+        linked = self.sudo().x_intercompany_sale_ids[:1]
+        return linked or self.env["sale.order"]
+
+    def _inter_company_create_sale_order(self, dest_company):
+        """Skip OCA creation when this purchase already has a sale order.
+
+        Our SO -> PO purchases already point at their sale order through
+        ``x_intercompany_sale_id``. Creating another sale order would
+        duplicate the transfer, so the existing sale order is returned
+        instead.
+
+        @param dest_company: company OCA wants the sale order in.
+        @return: the existing or newly created sale order.
+        """
+        existing = self.filtered(lambda po: po.sudo().x_intercompany_sale_id)
+        if existing:
+            return existing[:1].sudo().x_intercompany_sale_id
+        return super()._inter_company_create_sale_order(dest_company)
 
     def _prepare_sale_order_line_data(self, purchase_line, dest_company, sale_order):
         """Carry the agreed purchase price to the intercompany sale line.

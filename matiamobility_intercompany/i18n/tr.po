@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-10 00:00+0000\n"
-"PO-Revision-Date: 2026-11-10 00:00+0000\n"
+"POT-Creation-Date: 2026-11-26 00:00+0000\n"
+"PO-Revision-Date: 2026-11-26 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -33,35 +33,19 @@ msgid "Intercompany Transfer"
 msgstr "Şirketler Arası Transfer"
 
 #. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
-msgid "No open receipt found on purchase order %(po)s for delivery %(delivery)s."
-msgstr "%(po)s satın alma siparişinde %(delivery)s sevkiyatı için açık giriş bulunamadı."
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_sale_order__x_intercompany_purchase_id
+msgid "Intercompany Purchase"
+msgstr "Şirketler Arası Satın Alma"
 
 #. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
-msgid "No open receipt line found on purchase order %(po)s for product %(product)s."
-msgstr "%(po)s satın alma siparişinde %(product)s ürünü için açık giriş satırı bulunamadı."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
-msgid ""
-"The intercompany receipt could not be filled from delivery %(delivery)s "
-"(purchase order %(po)s): %(error)s"
-msgstr ""
-"Şirketler arası giriş, %(delivery)s sevkiyatından doldurulamadı "
-"(%(po)s satın alma siparişi): %(error)s"
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_purchase_order__x_intercompany_sale_id
+msgid "Intercompany Sale"
+msgstr "Şirketler Arası Satış"
 
 #. module: matiamobility_intercompany
 #: model:ir.model.fields,help:matiamobility_intercompany.field_res_company__intercompany_sync_notify_user_id
-msgid ""
-"User who receives an activity when an intercompany transfer cannot be filled "
-"automatically."
-msgstr ""
-"Şirketler arası transfer otomatik doldurulamadığında aktivite alacak "
-"kullanıcı."
+msgid "User who receives an activity when an intercompany transfer cannot be filled automatically."
+msgstr "Şirketler arası transfer otomatik doldurulamadığında aktivite alacak kullanıcı."
 
 #. module: matiamobility_intercompany
 #: model:ir.model.fields,help:matiamobility_intercompany.field_stock_picking__intercompany_picking_id
@@ -69,204 +53,19 @@ msgid "Transfer of the other company that this transfer is paired with."
 msgstr "Bu transferin eşleştiği diğer şirketin transferi."
 
 #. module: matiamobility_intercompany
-#: model:ir.model,name:matiamobility_intercompany.model_matiamobility_intercompany_transfer_wizard
-#: model:ir.actions.act_window,name:matiamobility_intercompany.action_start_intercompany_transfer
-#: model:ir.ui.menu,name:matiamobility_intercompany.menu_start_intercompany_transfer
-msgid "Start Company Transfer"
-msgstr "Şirket Transferi Başlat"
+#: model:ir.model.fields,help:matiamobility_intercompany.field_sale_order__x_intercompany_purchase_id
+msgid "Purchase order created in the other company from this sale order."
+msgstr "Bu satış siparişinden diğer şirkette oluşturulan satın alma siparişi."
 
 #. module: matiamobility_intercompany
-#: model:ir.model,name:matiamobility_intercompany.model_matiamobility_intercompany_transfer_wizard_line
-msgid "Company Transfer Line"
-msgstr "Şirket Transfer Satırı"
+#: model:ir.model.fields,help:matiamobility_intercompany.field_sale_order__x_intercompany_transfer
+msgid "Whether this sale order is part of a company transfer."
+msgstr "Bu satış siparişinin şirket transferinin parçası olup olmadığı."
 
 #. module: matiamobility_intercompany
-#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__seller_company_id
-msgid "Sending Company"
-msgstr "Gönderen Şirket"
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__seller_company_id
-msgid "Company that sells and ships the goods."
-msgstr "Mal satan ve gönderen şirket."
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__buyer_company_id
-msgid "Receiving Company"
-msgstr "Alıcı Şirket"
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__buyer_company_id
-msgid "Company that buys and receives the goods."
-msgstr "Mal satın alan ve teslim alan şirket."
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__line_ids
-msgid "Products"
-msgstr "Ürünler"
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard__line_ids
-msgid "Products to transfer at the agreed transfer price."
-msgstr "Anlaşılan transfer fiyatıyla gönderilecek ürünler."
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__wizard_id
-msgid "Transfer"
-msgstr "Transfer"
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__product_id
-msgid "Product"
-msgstr "Ürün"
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__product_id
-msgid "Product to transfer. Services cannot be transferred."
-msgstr "Transfer edilecek ürün. Hizmet tipi ürünler transfer edilemez."
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__quantity
-msgid "Quantity"
-msgstr "Miktar"
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__quantity
-msgid "Quantity to transfer in the product unit of measure."
-msgstr "Ürünün ölçü birimiyle transfer edilecek miktar."
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,field_description:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__price_unit
-msgid "Transfer Price"
-msgstr "Transfer Fiyatı"
-
-#. module: matiamobility_intercompany
-#: model:ir.model.fields,help:matiamobility_intercompany.field_matiamobility_intercompany_transfer_wizard_line__price_unit
-msgid "Agreed transfer price. It is carried to the sale order as is."
-msgstr "Anlaşılan transfer fiyatı. Satış siparişine aynen taşınır."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "Enable company %(company)s for your user first. The transfer needs access to both companies."
-msgstr "Önce kullanıcınız için %(company)s şirketini etkinleştirin. Transfer iki şirkete de erişim gerektirir."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "Product %(product)s belongs to %(company)s, which is outside this transfer."
-msgstr "%(product)s ürünü bu transferin dışındaki %(company)s şirketine ait."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "sending"
-msgstr "gönderen"
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "receiving"
-msgstr "alıcı"
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "Sending and receiving companies must be different."
-msgstr "Gönderen ve alıcı şirketler farklı olmalı."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "Add at least one product line."
-msgstr "En az bir ürün satırı ekleyin."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "Quantity must be positive for product %(product)s."
-msgstr "%(product)s ürünü için miktar pozitif olmalı."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "Transfer price cannot be negative for product %(product)s."
-msgstr "%(product)s ürünü için transfer fiyatı negatif olamaz."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid ""
-"Product %(product)s is a service and cannot be transferred between "
-"companies."
-msgstr "%(product)s ürünü hizmet tipi olduğundan şirketler arası transfer edilemez."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid ""
-"Product %(product)s is not accessible in the %(role)s company (%(company)s). "
-"Enable both companies for your user or ask an administrator."
-msgstr ""
-"%(product)s ürününe %(role)s şirketinde (%(company)s) erişilemiyor. "
-"Kullanıcınız için iki şirketi de etkinleştirin veya yöneticinize danışın."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid ""
-"Company transfer started from %(seller)s to %(buyer)s. "
-"Counterpart sale order: %(sale)s."
-msgstr ""
-"Şirket transferi %(seller)s şirketinden %(buyer)s şirketine başlatıldı. "
-"Karşı satış siparişi: %(sale)s."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/intercompany_wizard.py:0
-msgid "not created"
-msgstr "oluşmadı"
-
-#. module: matiamobility_intercompany
-#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_intercompany_transfer_wizard_form
-msgid "Start Transfer"
-msgstr "Transferi Başlat"
-
-#. module: matiamobility_intercompany
-#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_intercompany_transfer_wizard_form
-msgid "Cancel"
-msgstr "Vazgeç"
-
-#. module: matiamobility_intercompany
-#: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_intercompany_transfer_wizard_form
-msgid "This will create and confirm a purchase order in the receiving company. Continue?"
-msgstr "Bu işlem alıcı şirkette satın alma siparişi oluşturup onaylayacak. Devam edilsin mi?"
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
-msgid ""
-"Receipt %(receipt)s is already paired with delivery %(other)s; this "
-"delivery was not copied."
-msgstr ""
-"%(receipt)s girişi zaten %(other)s sevkiyatıyla eşleşmiş; bu sevkiyat "
-"kopyalanmadı."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
-msgid "Some receipt lines could not be filled: %(errors)s."
-msgstr "Bazı giriş satırları doldurulamadı: %(errors)s."
-
-#. module: matiamobility_intercompany
-#. odoo-python
-#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
-msgid ""
-"Receipt line for product %(product)s already holds lot %(lot)s; shipped "
-"lot %(shipped)s was not copied. Fix the receipt line by hand."
-msgstr ""
-"%(product)s ürününün giriş satırında zaten %(lot)s lotu var; gönderilen "
-"%(shipped)s lotu kopyalanmadı. Giriş satırını elle düzeltin."
+#: model:ir.model.fields,help:matiamobility_intercompany.field_purchase_order__x_intercompany_sale_id
+msgid "Sale order of the other company this purchase order was created from."
+msgstr "Bu satın alma siparişinin oluşturulduğu diğer şirketin satış siparişi."
 
 #. module: matiamobility_intercompany
 #: model:ir.model.fields,field_description:matiamobility_intercompany.field_purchase_order__x_intercompany_sale_ids
@@ -284,11 +83,6 @@ msgid "Whether this purchase order is part of a company transfer."
 msgstr "Bu satın alma siparişinin şirket transferinin parçası olup olmadığı."
 
 #. module: matiamobility_intercompany
-#: model:ir.model.fields,help:matiamobility_intercompany.field_sale_order__x_intercompany_transfer
-msgid "Whether this sale order was created from an intercompany purchase order."
-msgstr "Bu satış siparişinin şirketler arası satın alma siparişinden oluşturulup oluşturulmadığı."
-
-#. module: matiamobility_intercompany
 #: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_purchase_order_filter_intercompany
 #: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_purchase_order_search_intercompany
 #: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_sale_order_filter_intercompany
@@ -296,6 +90,84 @@ msgstr "Bu satış siparişinin şirketler arası satın alma siparişinden olu�
 #: model_terms:ir.ui.view,arch_db:matiamobility_intercompany.view_sale_order_search_intercompany
 msgid "Intercompany Transfers"
 msgstr "Şirketler Arası Transferler"
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/sale_order.py:0
+msgid "Customer %(partner)s refers to several companies; use one customer per company for intercompany sales."
+msgstr "Müşteri %(partner)s birden fazla şirkete bağlı; şirketler arası satışlar için şirket başına ayrı müşteri kullanın."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/sale_order.py:0
+msgid "Company %(company)s has no partner, so no purchase order can be created from %(sale)s."
+msgstr "%(company)s şirketinin ortağı yok, bu yüzden %(sale)s satışından satın alma siparişi oluşturulamaz."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/sale_order.py:0
+msgid "Created from intercompany sale order %(sale)s."
+msgstr "Şirketler arası %(sale)s satış siparişinden oluşturuldu."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/sale_order.py:0
+msgid "Intercompany purchase order created: %(po)s."
+msgstr "Şirketler arası satın alma siparişi oluşturuldu: %(po)s."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/sale_order.py:0
+msgid "The intercompany purchase order could not be created from sale order %(sale)s: %(error)s"
+msgstr "Şirketler arası satın alma siparişi %(sale)s satış siparişinden oluşturulamadı: %(error)s"
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid "No open receipt found on purchase order %(po)s for delivery %(delivery)s."
+msgstr "%(po)s satın alma siparişinde %(delivery)s sevkiyatı için açık giriş bulunamadı."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid "No open receipt line found on purchase order %(po)s for product %(product)s."
+msgstr "%(po)s satın alma siparişinde %(product)s ürünü için açık giriş satırı bulunamadı."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid "The intercompany receipt could not be filled from delivery %(delivery)s (purchase order %(po)s): %(error)s"
+msgstr "Şirketler arası giriş, %(delivery)s sevkiyatından doldurulamadı (%(po)s satın alma siparişi): %(error)s"
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid "Receipt %(receipt)s is already paired with delivery %(other)s; this delivery was not copied."
+msgstr "%(receipt)s girişi zaten %(other)s sevkiyatıyla eşleşmiş; bu sevkiyat kopyalanmadı."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid "Some receipt lines could not be filled: %(errors)s."
+msgstr "Bazı giriş satırları doldurulamadı: %(errors)s."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid "Receipt line for product %(product)s already holds lot %(lot)s; shipped lot %(shipped)s was not copied. Fix the receipt line by hand."
+msgstr "%(product)s ürününün giriş satırında zaten %(lot)s lotu var; gönderilen %(shipped)s lotu kopyalanmadı. Giriş satırını elle düzeltin."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid "Validate the delivery %(delivery)s first; the receipt %(receipt)s cannot be validated before the goods are shipped."
+msgstr "Önce %(delivery)s sevkiyatını onaylayın; mallar gönderilmeden %(receipt)s girişi onaylanamaz."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/sale_order_line.py:0
+msgid "Quantity"
+msgstr "Miktar"
 
 #. module: matiamobility_intercompany
 #. odoo-python
@@ -308,6 +180,12 @@ msgstr "Birim Fiyat"
 #: code:addons/matiamobility_intercompany/models/sale_order_line.py:0
 msgid "Discount"
 msgstr "İndirim"
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/sale_order_line.py:0
+msgid "Product"
+msgstr "Ürün"
 
 #. module: matiamobility_intercompany
 #. odoo-python

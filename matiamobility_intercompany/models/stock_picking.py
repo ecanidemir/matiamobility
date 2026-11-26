@@ -1,10 +1,11 @@
 """Fill the destination receipt of an intercompany delivery.
 
-``purchase_sale_inter_company`` creates the sale order of the selling company
-from the purchase order of the buying company. Odoo 19 has no glue module for
-stock, so nothing carries the shipped quantities or lot/serial numbers to the
-receipt of the buying company. This module does exactly that, and nothing else:
-the receipt is left open so the buying company validates it by hand.
+The sale order is the source document in both directions: confirming it
+creates the draft purchase order of the other company. Odoo 19 has no
+glue module for stock, so nothing carries the shipped quantities or
+lot/serial numbers to the receipt of the buying company. This module
+does exactly that, and nothing else: the receipt is left open so the
+buying company validates it by hand, and only after the delivery is done.
 """
 
 import logging
@@ -34,18 +35,68 @@ class StockPicking(models.Model):
         """Return whether this transfer ships goods to another company.
 
         A transfer is an intercompany delivery when it leaves towards a customer
-        or transit location and its sale order was generated from a purchase
-        order of another company.
+        or transit location and its sale order is linked to a purchase order
+        of another company, in either direction (legacy PO -> SO through
+        ``auto_purchase_order_id``, or SO -> PO through
+        ``x_intercompany_purchase_id``).
         """
         self.ensure_one()
+        sale = self.sale_id.sudo()
         return bool(
             not self.return_id
             and self.location_dest_id.usage in ("customer", "transit")
-            and self.sale_id.sudo().auto_purchase_order_id
+            and (sale.auto_purchase_order_id or sale.x_intercompany_purchase_id)
         )
 
+    def _is_intercompany_receipt(self):
+        """Return whether this transfer receives goods from another company.
+
+        A transfer is an intercompany receipt when it comes in from a vendor
+        or transit location and its purchase order was created from a sale
+        order of another company (or, for legacy transfers, generated one).
+        """
+        self.ensure_one()
+        if self.return_id or self.picking_type_id.code != "incoming":
+            return False
+        purchase = self.purchase_id.sudo()
+        if not purchase:
+            return False
+        if purchase.x_intercompany_sale_id:
+            return True
+        return bool(purchase.intercompany_sale_order_id or purchase.x_intercompany_sale_ids)
+
+    def _get_intercompany_delivery(self):
+        """Return the linked delivery of this receipt, done or not.
+
+        @return: the outgoing transfer of the linked sale order, or empty.
+        """
+        self.ensure_one()
+        purchase = self.purchase_id.sudo()
+        sale = purchase.x_intercompany_sale_id or purchase.intercompany_sale_order_id
+        if not sale:
+            legacy = purchase.x_intercompany_sale_ids[:1].sudo()
+            sale = legacy or sale
+        if not sale:
+            return self.env["stock.picking"]
+        deliveries = sale.picking_ids.filtered(
+            lambda picking: not picking.return_id
+            and picking.picking_type_id.code == "outgoing"
+            and picking.state not in ("cancel",)
+        )
+        return deliveries
+
     def _action_done(self):
-        """Validate the transfers, then fill the paired receipts."""
+        """Validate the transfers, then fill the paired receipts.
+
+        An intercompany receipt cannot be validated before its delivery is
+        done: the shipped lots are only known once the seller validates.
+        """
+        receipts = self.filtered(
+            lambda picking: picking.state not in ("done", "cancel")
+            and picking._is_intercompany_receipt()
+        )
+        for receipt in receipts:
+            receipt._check_intercompany_delivery_done()
         res = super()._action_done()
         deliveries = self.filtered(
             lambda picking: picking.state == "done"
@@ -54,6 +105,26 @@ class StockPicking(models.Model):
         for delivery in deliveries:
             delivery._sync_intercompany_receipt()
         return res
+
+    def _check_intercompany_delivery_done(self):
+        """Block receipt validation while the linked delivery is open.
+
+        At least one linked delivery must be done; otherwise the receipt
+        has no shipped lots to receive yet.
+        """
+        self.ensure_one()
+        deliveries = self._get_intercompany_delivery()
+        if not deliveries:
+            return
+        if not deliveries.filtered(lambda picking: picking.state == "done"):
+            raise UserError(
+                self.env._(
+                    "Validate the delivery %(delivery)s first; the receipt "
+                    "%(receipt)s cannot be validated before the goods are shipped.",
+                    delivery=", ".join(deliveries.mapped("name")),
+                    receipt=self.name,
+                )
+            )
 
     def _sync_intercompany_receipt(self):
         """Copy the shipped quantities and lots to the destination receipt.
@@ -84,7 +155,9 @@ class StockPicking(models.Model):
             # This delivery already filled that receipt; running twice would
             # double the received quantities.
             return
-        purchase = self.sale_id.sudo().auto_purchase_order_id
+        purchase = self.sale_id.sudo().x_intercompany_purchase_id
+        if not purchase:
+            purchase = self.sale_id.sudo().auto_purchase_order_id
         if not purchase:
             return
         dest_picking = purchase.sudo()._get_intercompany_open_receipt()
@@ -192,7 +265,7 @@ class StockPicking(models.Model):
         instead of rolling everything back.
         """
         self.ensure_one()
-        purchase_line = move.sale_line_id.sudo().auto_purchase_line_id.sudo()
+        purchase_line = self._get_intercompany_purchase_line(move, dest_picking)
         if not purchase_line:
             _logger.info(
                 "Intercompany sync skips %s: its sale line has no purchase "
@@ -249,6 +322,34 @@ class StockPicking(models.Model):
                     dict(dest_move._prepare_move_line_vals(quantity=0), **values)
                 )
         return True
+
+    def _get_intercompany_purchase_line(self, move, dest_picking):
+        """Return the receipt move matching a delivered move.
+
+        Legacy PO -> SO transfers link lines through
+        ``auto_purchase_line_id``. SO -> PO transfers have no such link:
+        the purchase was created from the sale, so the match is by product
+        inside the destination receipt.
+
+        @param move: the delivered stock move.
+        @param dest_picking: the receipt to search in.
+        @return: the matching receipt move, or an empty recordset.
+        """
+        self.ensure_one()
+        sale_line = move.sale_line_id.sudo()
+        if sale_line:
+            purchase_line = sale_line.auto_purchase_line_id.sudo()
+            if purchase_line:
+                dest_move = purchase_line.move_ids.filtered(
+                    lambda candidate: candidate.picking_id == dest_picking
+                    and candidate.state not in ("done", "cancel")
+                )[:1]
+                if dest_move:
+                    return dest_move
+        return dest_picking.move_ids.filtered(
+            lambda candidate: candidate.product_id == move.product_id
+            and candidate.state not in ("done", "cancel")
+        )[:1]
 
     def _pick_intercompany_dest_line(self, free_lines, source_line):
         """Return the receipt line that should receive ``source_line``.

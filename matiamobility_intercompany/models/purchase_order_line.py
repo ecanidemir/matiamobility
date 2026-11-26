@@ -148,11 +148,16 @@ class PurchaseOrderLine(models.Model):
     def _skip_intercompany_price_sync(self):
         """Return whether the price of this line must not reach the sale order.
 
+        SO -> PO purchases are excluded on purpose: the sale order is the
+        source there, so a purchase price edit must never overwrite it.
+
         @return: True when the line has a linked sale line in another
             currency (raw copy would be wrong); False otherwise, including
             lines with no linked sale line (nothing to sync to anyway).
         """
         self.ensure_one()
+        if self.order_id.sudo().x_intercompany_sale_id:
+            return True
         sale_line = self.intercompany_sale_line_id
         if not sale_line:
             return False
