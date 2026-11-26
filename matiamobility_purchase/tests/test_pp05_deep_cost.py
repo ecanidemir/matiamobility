@@ -676,7 +676,10 @@ class TestPp05DeepCost(TransactionCase):
         result = po.action_process_price()
         lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
         lc_b = self._lc_by_target_mo(lcs, mo_b)
-        self.assertEqual(lc_b.cost_lines[:1].price_unit, 200.0)
+        self.assertEqual(len(lc_b.cost_lines), 2)
+        self.assertEqual(
+            sum(lc_b.mapped("cost_lines.price_unit")), 200.0
+        )
         receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
         self.assertEqual(
             sorted(receipt_lc.mapped("cost_lines.price_unit")),

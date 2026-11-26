@@ -1035,3 +1035,11 @@ reassigns by hand.
 - Test: 3 yeni (11 byproduct `by_current_cost_price` + 12 lot-takip B ureten-lot eslesmesi + 13 cok-satirli-tek-MO 200 = B1 regresyonu; eski kodda 100 cikardi). pp-04 regresyonu yerelde KOSULAMADI (Odoo runtime yok) — staging kosusunda orchestrator bakacak.
 - Kapi: py_compile OK, math `python` green, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (bump 9.11, staging otomatik `-u` tetikler), `lint_error_log` temiz, `git diff --check` temiz.
 - Push edilmedi: orchestrator karari bekler.
+
+## pp-05 3. tur: MO basina tek LC (2026-11-26, kodlandi - CI/staging orchestrator'da)
+
+- BLOCKING (takip-review): `_pp05_execute_plan` satir-basina LC uretiyordu; iki urunlu MO -> 2 LC (bilet "MO basina tek LC" ihlali; `test_13` kirmizi).
+- Fix (`matiamobility_purchase` 9.11 SABIT, schema YOK): execute'da B/C satirlari MO basina gruplanir (`groups_b/groups_c`, insertion-order'li dict); `_pp05_make_mo_lc(rows, ...)` tek LC acar, urun-basina ayri cost line (urun-pinli ad aynen; `_pp05_mo_booked` cost-line seviyesinde eslesir, idempotency bozulmaz); split MO basina tek (`_pp05_split_for_mo` aynen); sifir-taban cizgilerde sirayla uygulanir (toplam tabani delemez). `test_13` B assertion'i toplam-bazli guncellendi (tek LC + 2 satir: 100+100=200; `[:1]==200` tek-satir varsayimiydi, cok-urunlu LC'de aritmetik olarak mumkun degil — niyet korunur: pay kaybi yok). Receipt assertion `[1000.0, 1000.0]` aynen.
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0 (yeni msgid YOK), `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: schema/migration YOK, yalniz metot govdesi + test; 9.11 sabit), `lint_error_log` temiz, `git diff --check` temiz.
+- Staging notu: registry/data degisikligi YOK (saf Python) — kod pull + restart yeterli, `-u` gerekmez.
+- Push edilmedi: orchestrator karari bekler.
