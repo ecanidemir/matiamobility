@@ -36,7 +36,12 @@ class TestPp05DeepCost(TransactionCase):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
         cls.company = cls.env.company
-        cls.company.write({"country_id": cls.env.ref("base.tr").id})
+        cls.company.write(
+            {
+                "country_id": cls.env.ref("base.tr").id,
+                "anglo_saxon_accounting": False,
+            }
+        )
         cls.vendor = cls.env["res.partner"].create(
             {"name": "TEST PP05 Vendor", "supplier_rank": 1}
         )
@@ -372,7 +377,9 @@ class TestPp05DeepCost(TransactionCase):
             [("name", "=", "Ton")], limit=1
         ) or self.env.ref("uom.product_uom_ton")
         self.assertTrue(kg and tonne, "kg/ton UoMs missing")
-        self.prod_a.write({"uom_id": kg.id, "uom_po_id": kg.id})
+        # Odoo 19 has no template purchase UoM (uom_po_id removed up to
+        # 18.0); the line UoM plus conversion is the mechanism.
+        self.prod_a.write({"uom_id": kg.id})
         po = self._make_po(self.prod_a, 1.0, 100000.0, uom=tonne)
         po.button_confirm()
         self._validate_receipt(po)
@@ -528,7 +535,7 @@ class TestPp05DeepCost(TransactionCase):
         count = self.env["stock.landed.cost"].search_count(
             [("description", "like", "pp-05:%s|" % po.name)]
         )
-        with self.assertRaises(UserError):
+        with self.assertRaisesRegex(UserError, "already match"):
             po.action_process_price()
         self.assertEqual(
             self.env["stock.landed.cost"].search_count(
@@ -538,7 +545,11 @@ class TestPp05DeepCost(TransactionCase):
         )
 
     def test_09_pp04_first_then_pp05_tops_up_mos(self):
-        """pp-04's receipt LC counts: pp-05 books only the B/C delta."""
+        """pp-04's receipt LC counts: pp-05 books only the B/C delta.
+
+        A further re-run still raises (pp-04-consistent): the raise is
+        the idempotency contract, not a missing info message.
+        """
         po = self._make_po(self.prod_a, 10.0, 100.0)
         po.button_confirm()
         self._validate_receipt(po)
@@ -552,6 +563,17 @@ class TestPp05DeepCost(TransactionCase):
         self.assertFalse(lcs.filtered(lambda lc: lc.picking_ids))
         lc_b = self._lc_by_target_mo(lcs, mo_b)
         self.assertEqual(lc_b.cost_lines[:1].price_unit, 100.0)
+        count = self.env["stock.landed.cost"].search_count(
+            [("description", "like", "pp-05:%s|" % po.name)]
+        )
+        with self.assertRaisesRegex(UserError, "already match"):
+            po.action_process_price()
+        self.assertEqual(
+            self.env["stock.landed.cost"].search_count(
+                [("description", "like", "pp-05:%s|" % po.name)]
+            ),
+            count,
+        )
 
     def test_10_non_tr_company_blocked(self):
         """Non-TR-company orders refuse the cascade (default-deny)."""
