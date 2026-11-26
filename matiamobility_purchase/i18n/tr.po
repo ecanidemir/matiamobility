@@ -919,6 +919,12 @@ msgstr "Kalan stok yok, ek maliyet açılmadı."
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Bill price applied to the purchase order; no landed cost needed (values already correct)."
+msgstr "Fatura fiyatı satınalma emrine uygulandı; ek maliyet gerekmedi (değerler zaten doğru)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
 msgid "The price-variance product is missing; update the module."
 msgstr "Fiyat farkı ürünü eksik; modülü güncelleyin."
 

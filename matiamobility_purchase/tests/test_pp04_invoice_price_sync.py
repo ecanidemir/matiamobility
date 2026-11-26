@@ -28,6 +28,8 @@ Every test documents one acceptance clause:
 18: the 712 account and STJ journal resolve in a normal company.
 19: an already-applied value correction suppresses re-booking (the
     OCA/validated-LC path is read, not re-booked).
+20: pre-corrected values still sync the PO without a landed cost.
+21: a second bill only tops up the applied gap (no double count).
 """
 
 from odoo import fields
@@ -656,3 +658,41 @@ class TestPp04InvoicePriceSync(TransactionCase):
         self.assertEqual(line.price_unit, 130.0)
         with self.assertRaises(UserError):
             po.action_apply_bill_price()
+
+    def test_20_synced_values_sync_po_without_lc(self):
+        """Pre-corrected values: PO still syncs, no landed cost, no rollback."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        receipt = self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        for move in line.move_ids.filtered(lambda m: m.state == "done"):
+            move.write({"value": 2000.0})
+        result = po.action_apply_bill_price()
+        self.assertTrue(result is True)
+        self.assertEqual(line.price_unit, 200.0)
+        self.assertFalse(
+            self.env["stock.landed.cost"].search(
+                [("picking_ids", "in", receipt.ids)]
+            )
+        )
+
+    def test_21_second_bill_only_tops_up_applied_gap(self):
+        """A new bill books only what values + drafts do not cover yet."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 6.0, 200.0)])
+        result1 = po.action_apply_bill_price()
+        lc1 = self.env["stock.landed.cost"].browse(result1["res_id"])
+        self.assertEqual(lc1.cost_lines[:1].price_unit, 600.0)
+        # Simulate the draft's validation landing in the values.
+        for move in line.move_ids.filtered(lambda m: m.state == "done"):
+            move.write({"value": 1600.0})
+        self._post_bill([self._bill_line_vals(line, 4.0, 200.0)])
+        result2 = po.action_apply_bill_price()
+        lc2 = self.env["stock.landed.cost"].browse(result2["res_id"])
+        self.assertNotEqual(lc2.id, lc1.id)
+        self.assertEqual(lc2.cost_lines[:1].price_unit, -200.0)
+        self.assertEqual(line.price_unit, 200.0)

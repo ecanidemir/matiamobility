@@ -79,3 +79,7 @@ prod/staging write YOK.
   yazım SONRASI re-read ile `est x kalan + eligible brüt - güncel
   değerler - bekleyen taslaklar` olarak hesaplanır; senkron/validate
   ile değere girmiş kısım tekrar book edilmez (test_19).
+- Kısır-döngü düzeltmesi (OCA-bağlı first-run): PO gerçekten yazıldıysa
+  ve kalan ihtiyaç sıfırsa hata yerine success dönülür (rollback yok,
+  PO senkronu korunur); est_post re-read sayesinde OCA'lı kısmi
+  faturada hayalet LC çıkmaz (test_20/test_21).
