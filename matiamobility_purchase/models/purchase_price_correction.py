@@ -1,0 +1,497 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Invoice-driven price correction for purchase orders (pp-04).
+
+Flow (manual, single button): posted vendor bills give the real price,
+the PO line is synced to it, and the remaining stock is corrected with
+a standard receipt-targeted landed cost. The consumed/sold share needs
+NO separate journal entry (anglo=false + periodic books the full bill
+amount at closing already).
+
+Design notes (plan ``plans/pp-04-invoice-price-sync.md``):
+- Estimated side is the FROZEN base: done receipt ``price_unit`` read
+  BEFORE the PO write (never ``move.value``, which carries earlier LCs).
+- Real side is ``SUM(balance) / SUM(quantity)`` in the stock UoM and the
+  company currency (``balance`` is already FX-converted by Odoo).
+- Pool per line is ``d x min(net received, net invoiced)``; partial
+  refunds shrink the pool through the net invoiced quantity.
+- The landed cost is a draft with ``compute_landed_cost()`` applied
+  (preview); the user validates it by hand. ``remaining == 0`` lines
+  are skipped (no receipt LC without remaining stock).
+- Scope is TR only: US-company orders are refused, mirroring the
+  conversion block in ``common.py``.
+"""
+
+import datetime as _dt
+
+from odoo import _, fields, models
+from odoo.exceptions import UserError
+
+#: Company country excluded from price correction (US is out of scope).
+PP04_BLOCKED_COUNTRY = "US"
+
+#: Account code pattern for the price-difference (PPV) account (TDHP 712).
+PP04_PPV_CODE_PATTERN = "712%"
+
+#: Journal code preferred for receipt landed costs.
+PP04_LC_JOURNAL_CODE = "STJ"
+
+#: Bill types feeding the real price.
+PP04_BILL_TYPES = ("in_invoice", "in_refund")
+
+#: Account types accepted for the PPV account (expense side only; never
+#: an active (150) account, which would net itself off under perpetual).
+PP04_PPV_ACCOUNT_TYPES = (
+    "expense",
+    "expense_direct_cost",
+    "expense_depreciation",
+)
+
+
+class PurchaseOrder(models.Model):
+    """Apply posted bill prices to PO lines + receipt landed costs."""
+
+    _inherit = "purchase.order"
+
+    def _pp04_check_scope(self):
+        """Refuse non-TR (US) companies and non-confirmed orders.
+
+        @return: None.
+        """
+        self.ensure_one()
+        country = (self.company_id.country_id.code or "").upper()
+        if country == PP04_BLOCKED_COUNTRY:
+            raise UserError(
+                _("Price correction is disabled for this company.")
+            )
+        if self.state not in ("purchase", "done"):
+            raise UserError(
+                _("Apply the bill price on a confirmed order (state: %s).")
+                % self.state
+            )
+
+    def _pp04_bill_lines(self):
+        """Posted bill lines linked to this order's lines.
+
+        Downpayment lines are excluded. Product lines of the matched
+        bills that carry no ``purchase_line_id`` but match an order
+        product stop the run (unattributable amount).
+
+        @return: bill lines (``account.move.line``) for this order.
+        """
+        self.ensure_one()
+        order_lines = self.order_line.filtered(
+            lambda l: not l.display_type and l.product_id
+        )
+        bills = self.env["account.move"].search(
+            [
+                ("move_type", "in", list(PP04_BILL_TYPES)),
+                ("state", "=", "posted"),
+                ("company_id", "=", self.company_id.id),
+                ("invoice_line_ids.purchase_line_id", "in", order_lines.ids),
+            ]
+        )
+        if not bills:
+            raise UserError(
+                _("No posted vendor bills are linked to %s yet.") % self.name
+            )
+        bill_lines = bills.mapped("invoice_line_ids").filtered(
+            lambda l: l.purchase_line_id.id in order_lines.ids
+            and not l.is_downpayment
+        )
+        order_product_ids = set(order_lines.mapped("product_id").ids)
+        orphans = bills.mapped("invoice_line_ids").filtered(
+            lambda l: not l.purchase_line_id
+            and not l.is_downpayment
+            and l.product_id.id in order_product_ids
+        )
+        if orphans:
+            raise UserError(
+                _(
+                    "Bill %(bill)s has product lines without a PO link "
+                    "(%(products)s); link them before applying the price."
+                )
+                % {
+                    "bill": ", ".join(orphans.mapped("move_id.name")),
+                    "products": ", ".join(
+                        sorted(set(orphans.mapped("product_id.display_name")))
+                    ),
+                }
+            )
+        return bill_lines
+
+    def _pp04_line_real(self, po_line, bill_lines):
+        """Real unit price from bills, in stock UoM + company currency.
+
+        Amount comes from ``balance`` (company currency), quantity is
+        converted to the stock UoM. Zero-quantity lines (e.g. a lump-sum
+        credit) count toward the amount but not the quantity.
+
+        @param po_line: ``purchase.order.line`` (single).
+        @param bill_lines: this order's bill lines.
+        @return: (real_unit or None, net_qty_stock, net_amount).
+        """
+        self.ensure_one()
+        product = po_line.product_id
+        lines = bill_lines.filtered(
+            lambda l: l.purchase_line_id.id == po_line.id
+        )
+        net_qty = 0.0
+        net_amount = 0.0
+        for bl in lines:
+            from_uom = bl.product_uom_id or product.uom_id
+            try:
+                line_qty = from_uom._compute_quantity(
+                    bl.quantity, product.uom_id, rounding_method="HALF-UP"
+                )
+            except Exception:
+                raise UserError(
+                    _(
+                        "Cannot convert %(uom)s to %(stock)s for %(line)s; "
+                        "fix the bill UoM first."
+                    )
+                    % {
+                        "uom": from_uom.display_name,
+                        "stock": product.uom_id.display_name,
+                        "line": bl.display_name,
+                    }
+                )
+            net_qty += line_qty
+            net_amount += bl.balance
+        if product.uom_id.compare(net_qty, 0.0) == 0:
+            return None, 0.0, net_amount
+        return net_amount / net_qty, net_qty, net_amount
+
+    def _pp04_line_estimated(self, po_line):
+        """Frozen estimated unit from done receipts (stock UoM).
+
+        Quantity-weighted average of done incoming moves (returns
+        excluded). Falls back to the current PO line price when nothing
+        is received yet (pre-receipt bills).
+
+        @param po_line: ``purchase.order.line`` (single).
+        @return: estimated unit price (float, 0.0 when nothing to base on).
+        """
+        product = po_line.product_id
+        moves = po_line.move_ids.filtered(
+            lambda m: m.state == "done"
+            and m.picking_id
+            and m.picking_id.picking_type_id.code == "incoming"
+            and not m.origin_returned_move_id
+        )
+        if not moves:
+            try:
+                return po_line.product_uom_id._compute_price(
+                    po_line.price_unit, product.uom_id
+                )
+            except Exception:
+                return 0.0
+        total_qty = 0.0
+        total_value = 0.0
+        for move in moves:
+            try:
+                qty = move.product_uom._compute_quantity(
+                    move.quantity, product.uom_id, rounding_method="HALF-UP"
+                )
+            except Exception:
+                continue
+            total_qty += qty
+            total_value += move.price_unit * qty
+        if product.uom_id.compare(total_qty, 0.0) == 0:
+            return 0.0
+        return total_value / total_qty
+
+    def _pp04_net_received(self, po_line):
+        """Net received quantity and receipt pickings for a PO line.
+
+        Done incoming moves net of their done returns, in the stock UoM.
+
+        @param po_line: ``purchase.order.line`` (single).
+        @return: (net_qty, pickings).
+        """
+        product = po_line.product_id
+        moves = po_line.move_ids.filtered(
+            lambda m: m.state == "done"
+            and m.picking_id
+            and m.picking_id.picking_type_id.code == "incoming"
+        )
+        gross = self.env["stock.move"].browse()
+        returns = self.env["stock.move"].browse()
+        for move in moves:
+            if move.origin_returned_move_id:
+                returns += move
+            else:
+                gross += move
+        net_qty = 0.0
+        for move in gross + returns:
+            try:
+                qty = move.product_uom._compute_quantity(
+                    move.quantity, product.uom_id, rounding_method="HALF-UP"
+                )
+            except Exception:
+                continue
+            net_qty += qty if move in gross else -qty
+        pickings = (gross + returns).mapped("picking_id").filtered(
+            lambda p: p.state == "done"
+        )
+        return net_qty, pickings
+
+    def _pp04_remaining(self, po_line):
+        """Remaining quantity of a PO line's done receipts (stock UoM)."""
+        product = po_line.product_id
+        remaining = 0.0
+        for move in po_line.move_ids.filtered(lambda m: m.state == "done"):
+            if (
+                not move.picking_id
+                or move.picking_id.picking_type_id.code != "incoming"
+            ):
+                continue
+            remaining += move.remaining_qty
+        return remaining
+
+    def _pp04_ppv_account(self):
+        """Price-difference account (712%) in this order's company.
+
+        @return: ``account.account`` (single).
+        """
+        self.ensure_one()
+        account = self.env["account.account"].search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("code", "=like", PP04_PPV_CODE_PATTERN),
+                ("deprecated", "=", False),
+                ("account_type", "in", list(PP04_PPV_ACCOUNT_TYPES)),
+            ],
+            order="code",
+            limit=1,
+        )
+        if not account:
+            raise UserError(
+                _(
+                    "No 712 price-difference account exists in %s; "
+                    "opening one changes the chart of accounts, so it is "
+                    "out of scope here. Ask accounting first."
+                )
+                % self.company_id.display_name
+            )
+        return account
+
+    def _pp04_inventory_journal(self):
+        """Inventory Valuation journal of this order's company.
+
+        @return: ``account.journal`` (single).
+        """
+        self.ensure_one()
+        journal = self.env["account.journal"].search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("code", "=", PP04_LC_JOURNAL_CODE),
+                ("type", "=", "general"),
+            ],
+            limit=1,
+        )
+        if not journal:
+            journal = self.env["account.journal"].search(
+                [
+                    ("company_id", "=", self.company_id.id),
+                    ("name", "=", "Inventory Valuation"),
+                    ("type", "=", "general"),
+                ],
+                limit=1,
+            )
+        if not journal:
+            raise UserError(
+                _(
+                    "No Inventory Valuation journal in %s; "
+                    "ask accounting first."
+                )
+                % self.company_id.display_name
+            )
+        return journal
+
+    def _pp04_existing_landed_cost(self, pickings, bills):
+        """Non-cancelled LC already covering these pickings + bills."""
+        return self.env["stock.landed.cost"].search(
+            [
+                ("picking_ids", "in", pickings.ids),
+                ("vendor_bill_id", "in", bills.ids),
+                ("state", "!=", "cancel"),
+            ],
+            limit=1,
+        )
+
+    def action_apply_bill_price(self):
+        """Sync PO lines to posted bill prices + draft receipt landed cost.
+
+        Computes the delta per line first, validates every prerequisite
+        (bills, 712 account, journal, existing LC), then creates ONE
+        draft landed cost for the receipt pickings (Compute preview is
+        applied; Validate stays manual) and finally writes the PO lines
+        (the OCA sync, when bound, carries the price to done moves).
+
+        @return: window action opening the landed cost, or True.
+        """
+        self.ensure_one()
+        self._pp04_check_scope()
+        company_currency = self.company_id.currency_id
+        bill_lines = self._pp04_bill_lines()
+        bills = bill_lines.mapped("move_id")
+        deltas = []
+        for po_line in self.order_line.filtered(
+            lambda l: not l.display_type and l.product_id
+        ):
+            line_bills = bill_lines.filtered(
+                lambda l: l.purchase_line_id.id == po_line.id
+            )
+            if not line_bills:
+                continue
+            real, net_bill_qty, _net_amount = self._pp04_line_real(
+                po_line, bill_lines
+            )
+            estimated = self._pp04_line_estimated(po_line)
+            if real is None:
+                continue
+            if company_currency.is_zero(real - estimated):
+                continue
+            net_received, pickings = self._pp04_net_received(po_line)
+            pool_qty = min(net_received, net_bill_qty)
+            if po_line.product_id.uom_id.compare(pool_qty, 0.0) <= 0:
+                continue
+            pool = (real - estimated) * pool_qty
+            if company_currency.is_zero(pool):
+                continue
+            remaining = self._pp04_remaining(po_line)
+            deltas.append(
+                {
+                    "line": po_line,
+                    "real": real,
+                    "estimated": estimated,
+                    "pool": pool,
+                    "pickings": pickings,
+                    "remaining": remaining,
+                    "bills": line_bills.mapped("move_id"),
+                }
+            )
+        if not deltas:
+            raise UserError(
+                _("Bill prices already match %s; nothing to apply.")
+                % self.name
+            )
+        lc_deltas = [
+            d
+            for d in deltas
+            if d["line"].product_id.is_storable
+            and d["line"].product_id.uom_id.compare(d["remaining"], 0.0)
+            > 0
+        ]
+        landed = False
+        if lc_deltas:
+            all_pickings = self.env["stock.picking"].browse()
+            for d in lc_deltas:
+                all_pickings |= d["pickings"]
+            if self._pp04_existing_landed_cost(all_pickings, bills):
+                raise UserError(
+                    _(
+                        "A landed cost already covers these receipts "
+                        "and bills; validate it instead of creating "
+                        "another one."
+                    )
+                )
+            account = self._pp04_ppv_account()
+            journal = self._pp04_inventory_journal()
+            latest_bill = bills.sorted(
+                lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
+            )[-1:]
+            cost_lines = [
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self._pp04_ppv_product().id,
+                        "name": _(
+                            "Price difference %(order)s %(product)s"
+                        )
+                        % {
+                            "order": self.name,
+                            "product": d["line"].product_id.display_name,
+                        },
+                        "price_unit": company_currency.round(d["pool"]),
+                        "split_method": "by_quantity",
+                        "account_id": account.id,
+                    },
+                )
+                for d in lc_deltas
+            ]
+            landed = self.env["stock.landed.cost"].create(
+                {
+                    "picking_ids": [(6, 0, all_pickings.ids)],
+                    "vendor_bill_id": latest_bill.id,
+                    "date": latest_bill.date or fields.Date.today(),
+                    "account_journal_id": journal.id,
+                    "company_id": self.company_id.id,
+                    "cost_lines": cost_lines,
+                }
+            )
+            landed.compute_landed_cost()
+        for d in deltas:
+            po_line = d["line"]
+            try:
+                new_price = po_line.product_id.uom_id._compute_price(
+                    d["real"], po_line.product_uom_id
+                )
+            except Exception:
+                raise UserError(
+                    _(
+                        "Cannot convert the real price back to %(uom)s "
+                        "for %(product)s."
+                    )
+                    % {
+                        "uom": po_line.product_uom_id.display_name,
+                        "product": po_line.product_id.display_name,
+                    }
+                )
+            if po_line.product_uom_id.compare(
+                new_price, po_line.price_unit
+            ) != 0:
+                po_line.write({"price_unit": new_price})
+        if landed:
+            landed_msg = _("Landed cost %s is drafted.") % landed.name
+            pool_total = sum(d["pool"] for d in lc_deltas)
+        else:
+            landed_msg = _("No remaining stock, so no landed cost.")
+            pool_total = sum(d["pool"] for d in deltas)
+        self.message_post(
+            body=_(
+                "Bill price applied: %(count)d line(s), pool %(pool)s "
+                "%(currency)s. %(landed)s"
+            )
+            % {
+                "count": len(deltas),
+                "pool": company_currency.round(pool_total),
+                "currency": company_currency.display_name,
+                "landed": landed_msg,
+            }
+        )
+        if landed:
+            return {
+                "type": "ir.actions.act_window",
+                "name": landed.display_name,
+                "res_model": "stock.landed.cost",
+                "res_id": landed.id,
+                "view_mode": "form",
+                "target": "current",
+            }
+        return True
+
+    def _pp04_ppv_product(self):
+        """Price-variance service product (landed-cost enabled)."""
+        self.ensure_one()
+        template = self.env.ref(
+            "matiamobility_purchase.product_template_ppv", False
+        )
+        product = template.product_variant_id if template else False
+        if not product:
+            raise UserError(
+                _("The price-variance product is missing; update the module.")
+            )
+        return product

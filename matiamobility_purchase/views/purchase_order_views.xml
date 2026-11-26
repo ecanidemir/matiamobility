@@ -90,6 +90,22 @@
             </xpath>
         </field>
     </record>
+    <record id="view_purchase_order_form_price_correction" model="ir.ui.view">
+        <field name="name">purchase.order.form.price.correction</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button
+                    name="action_apply_bill_price"
+                    string="Apply Bill Price"
+                    type="object"
+                    groups="purchase.group_purchase_user"
+                    invisible="state not in ('purchase', 'done')"
+                />
+            </xpath>
+        </field>
+    </record>
     <record id="view_purchase_rfq_search_receipt_status" model="ir.ui.view">
         <field name="name">purchase.rfq.search.receipt.status</field>
         <field name="model">purchase.order</field>

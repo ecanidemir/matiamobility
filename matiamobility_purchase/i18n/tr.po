@@ -831,3 +831,108 @@ msgstr "Kısmi"
 #: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_rfq_search_receipt_status
 msgid "Received"
 msgstr "Alındı"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Price correction is disabled for this company."
+msgstr "Fiyat düzeltme bu şirkette kapalı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Apply the bill price on a confirmed order (state: %s)."
+msgstr "Fatura fiyatını onaylı bir emirde uygulayın (durum: %s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "No posted vendor bills are linked to %s yet."
+msgstr "%s ile bağlantılı onaylanmış tedarikçi faturası henüz yok."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Bill %(bill)s has product lines without a PO link (%(products)s); link them before applying the price."
+msgstr "%(bill)s faturasında SA bağlantısı olmayan ürün satırları var (%(products)s); fiyatı uygulamadan önce bağlayın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Cannot convert %(uom)s to %(stock)s for %(line)s; fix the bill UoM first."
+msgstr "%(line)s için %(uom)s birimi %(stock)s birimine çevrilemiyor; önce fatura birimini düzeltin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "No 712 price-difference account exists in %s; opening one changes the chart of accounts, so it is out of scope here. Ask accounting first."
+msgstr "%s şirketinde 712 fiyat farkı hesabı yok; yeni hesap hesap planını değiştirir, bu işin dışında. Önce muhasebeye sorun."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "No Inventory Valuation journal in %s; ask accounting first."
+msgstr "%s şirketinde Stok Değerleme yevmiyesi yok; önce muhasebeye sorun."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "A landed cost already covers these receipts and bills; validate it instead of creating another one."
+msgstr "Bu giriş ve faturaları kapsayan bir ek maliyet kaydı zaten var; yenisini açmak yerine onu onaylayın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Bill prices already match %s; nothing to apply."
+msgstr "Fatura fiyatları %s ile zaten aynı; uygulanacak fark yok."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Price difference %(order)s %(product)s"
+msgstr "Fiyat farkı %(order)s %(product)s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Bill price applied: %(count)d line(s), pool %(pool)s %(currency)s. %(landed)s"
+msgstr "Fatura fiyatı uygulandı: %(count)d satır, havuz %(pool)s %(currency)s. %(landed)s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Landed cost %s is drafted."
+msgstr "%s ek maliyet taslağı açıldı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "No remaining stock, so no landed cost."
+msgstr "Kalan stok yok, ek maliyet açılmadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "The price-variance product is missing; update the module."
+msgstr "Fiyat farkı ürünü eksik; modülü güncelleyin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Cannot convert the real price back to %(uom)s for %(product)s."
+msgstr "Gerçek fiyat %(product)s için %(uom)s birimine çevrilemiyor."
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_form_price_correction
+msgid "Apply Bill Price"
+msgstr "Fatura Fiyatını Uygula"
+
+#. module: matiamobility_purchase
+#: model:product.template,name:matiamobility_purchase.product_template_ppv
+msgid "Purchase Price Variance"
+msgstr "Satınalma Fiyat Farkı"
+
+#. module: matiamobility_purchase
+#: model:product.template,description:matiamobility_purchase.product_template_ppv
+msgid "Difference between the estimated purchase price and the invoiced price (pp-04)."
+msgstr "Tahmini satınalma fiyatı ile faturalı fiyat arasındaki fark (pp-04)."

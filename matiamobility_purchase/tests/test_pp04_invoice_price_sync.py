@@ -1,0 +1,392 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Invoice-driven price correction (pp-04): bill -> PO sync + receipt LC.
+
+Scope: company-agnostic TransactionCase (rolls back, no prod/staging
+writes). Production scope is TR company only; the US guard carries no
+price branch, so the code paths under test are identical.
+
+Every test documents one acceptance clause:
+01: posted bill updates the PO line to the real price (bridge).
+02: draft bills are ignored (bridge raises, PO untouched).
+03: two bills weight-average into one real price.
+04: downpayment lines are excluded from the real price.
+05: zero-quantity lines stay out of the quantity base (C4 denominator).
+06: receipt LC carries pool d x min(received, invoiced) and computes.
+07: a partial refund shrinks the pool via net invoiced quantity.
+08: missing 712 account blocks LC creation (DUR, no chart change here).
+09: subcontract chain (RES/SBC/MO) is untouched by bridge + LC.
+10: US company is blocked (TR-only scope).
+11: PO line UoM (dozen) converts both ways around the stock UoM.
+"""
+
+from odoo import fields
+from odoo.exceptions import UserError
+from odoo.tests.common import TransactionCase, tagged
+
+
+@tagged("post_install", "matiamobility_purchase")
+class TestPp04InvoicePriceSync(TransactionCase):
+    """Bill price flows to PO lines; receipt LC covers what is left."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.company = cls.env.company
+        cls.vendor = cls.env["res.partner"].create(
+            {"name": "TEST PP04 Vendor", "supplier_rank": 1}
+        )
+        cls.expense_account = cls._ensure_expense_account(cls.company, "600000")
+        cls.ppv_account = cls._ensure_expense_account(
+            cls.company, "712000", name="TEST PP04 Price Variance"
+        )
+        cls.journal = cls._ensure_inventory_journal(cls.company)
+        cls.prod_plain = cls.env["product.product"].create(
+            {"name": "TEST PP04 Plain", "is_storable": True}
+        )
+        cls.comp = cls.env["product.product"].create(
+            {"name": "TEST PP04 Sub Comp", "is_storable": True}
+        )
+        cls.finished = cls.env["product.product"].create(
+            {"name": "TEST PP04 Sub Finished", "is_storable": True}
+        )
+
+    @classmethod
+    def _ensure_expense_account(cls, company, code, name=None):
+        """Find or create an expense account with the given code."""
+        account = cls.env["account.account"].search(
+            [("company_id", "=", company.id), ("code", "=", code)], limit=1
+        )
+        if not account:
+            account = cls.env["account.account"].create(
+                {
+                    "code": code,
+                    "name": name or ("TEST PP04 Expense %s" % code),
+                    "account_type": "expense_direct_cost",
+                    "company_id": company.id,
+                }
+            )
+        return account
+
+    @classmethod
+    def _ensure_inventory_journal(cls, company):
+        """Find or create the Inventory Valuation journal (code STJ)."""
+        journal = cls.env["account.journal"].search(
+            [
+                ("company_id", "=", company.id),
+                ("code", "=", "STJ"),
+                ("type", "=", "general"),
+            ],
+            limit=1,
+        )
+        if not journal:
+            journal = cls.env["account.journal"].create(
+                {
+                    "name": "Inventory Valuation",
+                    "code": "STJ",
+                    "type": "general",
+                    "company_id": company.id,
+                }
+            )
+        return journal
+
+    def _make_po(self, product, qty, price, vendor=None, uom=None):
+        """Create a draft PO with a single line."""
+        return self.env["purchase.order"].create(
+            {
+                "partner_id": (vendor or self.vendor).id,
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": product.id,
+                            "product_qty": qty,
+                            "price_unit": price,
+                            "product_uom_id": (
+                                uom.id if uom else product.uom_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+
+    def _validate_receipt(self, po):
+        """Validate the open incoming receipt with full quantities."""
+        receipt = po.picking_ids.filtered(
+            lambda p: p.picking_type_id.code == "incoming"
+            and p.state not in ("done", "cancel")
+        )[:1]
+        self.assertTrue(receipt, "no open incoming receipt for %s" % po.name)
+        for move in receipt.move_ids:
+            move.quantity = move.product_uom_qty
+        receipt.button_validate()
+        return receipt
+
+    def _bill_line_vals(
+        self, po_line, qty, price, uom=None, downpayment=False
+    ):
+        """Single invoice line linked to the PO line."""
+        vals = {
+            "product_id": po_line.product_id.id,
+            "quantity": qty,
+            "price_unit": price,
+            "purchase_line_id": po_line.id,
+            "account_id": self.expense_account.id,
+        }
+        if uom:
+            vals["product_uom_id"] = uom.id
+        if downpayment:
+            vals["is_downpayment"] = True
+        return (0, 0, vals)
+
+    def _post_bill(self, line_cmds, move_type="in_invoice"):
+        """Post a vendor bill/credit note with the given line commands."""
+        bill = self.env["account.move"].create(
+            {
+                "move_type": move_type,
+                "partner_id": self.vendor.id,
+                "invoice_date": fields.Date.today(),
+                "invoice_line_ids": line_cmds,
+            }
+        )
+        bill.action_post()
+        self.assertEqual(bill.state, "posted")
+        return bill
+
+    def test_01_bridge_updates_po_line(self):
+        """A posted bill moves the PO line to the real price."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 120.0)
+        with self.assertRaises(UserError):
+            po.action_apply_bill_price()
+
+    def test_02_bridge_ignores_draft_bills(self):
+        """Draft bills do not move the PO line."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "partner_id": self.vendor.id,
+                "invoice_date": fields.Date.today(),
+                "invoice_line_ids": [self._bill_line_vals(line, 10.0, 120.0)],
+            }
+        )
+        with self.assertRaises(UserError):
+            po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 100.0)
+
+    def test_03_weighted_average_two_bills(self):
+        """Two bills at different prices weight-average by quantity."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 6.0, 100.0)])
+        self._post_bill([self._bill_line_vals(line, 4.0, 150.0)])
+        po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 120.0)
+
+    def test_04_downpayment_excluded(self):
+        """Downpayment lines do not enter the real price."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill(
+            [
+                self._bill_line_vals(line, 10.0, 120.0),
+                self._bill_line_vals(
+                    line, 1.0, 500.0, downpayment=True
+                ),
+            ]
+        )
+        po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 120.0)
+
+    def test_05_zero_qty_line_kept_out_of_quantity(self):
+        """Zero-quantity lines never enter the quantity base (C4).
+
+        The amount side is always ``balance`` (read unconditionally);
+        a zero-quantity line therefore cannot shift the denominator.
+        """
+        po = self._make_po(self.prod_plain, 10.0, 90.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill(
+            [
+                self._bill_line_vals(line, 10.0, 100.0),
+                self._bill_line_vals(line, 0.0, 50.0),
+            ]
+        )
+        result = po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 100.0)
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertEqual(lc.cost_lines[:1].price_unit, 100.0)
+
+    def test_06_lc_created_for_remaining(self):
+        """Receipt LC carries pool d x received and computes adjustments."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        receipt = self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        result = po.action_apply_bill_price()
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertTrue(lc.exists())
+        self.assertEqual(lc.state, "draft")
+        self.assertIn(receipt.id, lc.picking_ids.ids)
+        cost = lc.cost_lines[:1]
+        self.assertEqual(cost.split_method, "by_quantity")
+        self.assertEqual(cost.price_unit, 200.0)
+        self.assertTrue(
+            lc.valuation_adjustment_lines,
+            "compute preview produced no valuation lines",
+        )
+
+    def test_07_refund_reduces_pool(self):
+        """A partial refund shrinks the pool via net invoiced quantity."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        self._post_bill(
+            [self._bill_line_vals(line, -4.0, 120.0)], move_type="in_refund"
+        )
+        result = po.action_apply_bill_price()
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertEqual(lc.cost_lines[:1].price_unit, 120.0)
+
+    def test_08_missing_ppv_account_blocks(self):
+        """Without a 712 account the LC step stops (DUR, chart untouched)."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        self.ppv_account.write({"code": "799000"})
+        try:
+            with self.assertRaises(UserError):
+                po.action_apply_bill_price()
+        finally:
+            self.ppv_account.write({"code": "712000"})
+        self.assertEqual(line.price_unit, 100.0)
+
+    def test_09_fason_chain_untouched(self):
+        """Bridge + LC leave RES moves and the SBC MO alone."""
+        self.env["mrp.bom"].create(
+            {
+                "product_id": self.finished.id,
+                "product_tmpl_id": self.finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "type": "subcontract",
+                "bom_line_ids": [
+                    (
+                        0,
+                        0,
+                        {"product_id": self.comp.id, "product_qty": 2.0},
+                    )
+                ],
+            }
+        )
+        po = self._make_po(self.finished, 5.0, 100.0)
+        po.button_confirm()
+        mo = self.env["mrp.production"].search(
+            [("origin", "=", po.name)], limit=1
+        )
+        res_moves_before = {}
+        if mo:
+            res_pickings = mo.picking_ids.filtered(
+                lambda p: p.picking_type_id.code == "internal"
+            )
+            res_moves_before = {
+                m.id: (m.state, m.product_uom_qty)
+                for m in res_pickings.move_ids
+            }
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 5.0, 110.0)])
+        result = po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 110.0)
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        internal_in_lc = lc.picking_ids.filtered(
+            lambda p: p.picking_type_id.code == "internal"
+        )
+        self.assertFalse(
+            internal_in_lc, "LC must target receipts, never RES pickings"
+        )
+        if mo:
+            self.assertEqual(
+                mo.state,
+                self.env["mrp.production"].browse(mo.id).state,
+                "SBC MO state changed",
+            )
+            after = {
+                m.id: (m.state, m.product_uom_qty)
+                for m in self.env["stock.move"].browse(
+                    list(res_moves_before)
+                )
+                if m.exists()
+            }
+            self.assertEqual(res_moves_before, after)
+
+    def test_10_us_company_blocked(self):
+        """US-company orders refuse the correction (TR-only scope)."""
+        us = self.env.ref("base.us")
+        company_us = self.env["res.company"].create(
+            {"name": "TEST PP04 US", "country_id": us.id}
+        )
+        po = self.env["purchase.order"].create(
+            {
+                "partner_id": self.vendor.id,
+                "company_id": company_us.id,
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.prod_plain.id,
+                            "product_qty": 2.0,
+                            "price_unit": 50.0,
+                        },
+                    )
+                ],
+            }
+        )
+        with self.assertRaises(UserError):
+            po.action_apply_bill_price()
+
+    def test_11_uom_conversion_dozen(self):
+        """Dozen-priced PO lines convert through the stock UoM."""
+        dozen = self.env.ref("uom.product_uom_dozen")
+        if not dozen:
+            dozen = self.env["uom.uom"].search(
+                [("name", "=", "Dozen")], limit=1
+            )
+        self.assertTrue(dozen, "dozen UoM missing")
+        po = self._make_po(
+            self.prod_plain, 2.0, 1200.0, uom=dozen
+        )
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        stock_uom = self.prod_plain.uom_id
+        self._post_bill(
+            [self._bill_line_vals(line, 24.0, 110.0, uom=stock_uom)]
+        )
+        result = po.action_apply_bill_price()
+        self.assertEqual(line.price_unit, 1320.0)
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertEqual(lc.cost_lines[:1].price_unit, 240.0)

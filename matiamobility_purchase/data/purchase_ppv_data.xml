@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- PPV service product (pp-04): carries the receipt landed-cost
+         lines for invoice-driven price differences. The 712 account is
+         resolved at runtime (per company); it is intentionally NOT set
+         here so a missing account stops the run instead of silently
+         posting elsewhere. -->
+    <record id="product_template_ppv" model="product.template">
+        <field name="name">Purchase Price Variance</field>
+        <field name="type">service</field>
+        <field name="landed_cost_ok">True</field>
+        <field name="purchase_ok">False</field>
+        <field name="sale_ok">False</field>
+        <field name="description">Difference between the estimated purchase price and the invoiced price (pp-04).</field>
+    </record>
+</odoo>

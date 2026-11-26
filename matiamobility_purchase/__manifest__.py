@@ -1,6 +1,6 @@
 {
     "name": "Matia Purchase",
-    "version": "19.0.1.9.7",
+    "version": "19.0.1.9.8",
     "category": "Matia",
     "summary": "Matia purchase and subcontracting extensions.",
     "description": """
@@ -34,6 +34,7 @@ if a delivery or production is done, the button is blocked.
         "views/purchase_move_wizard_views.xml",
         "views/res_oversupply_wizard_views.xml",
         "views/stock_picking_docs_views.xml",
+        "data/purchase_ppv_data.xml",
     ],
     "installable": True,
     "application": False,

@@ -1,0 +1,59 @@
+# pp-04: fatura kesinleşince fiyat düzeltme (standart yol)
+
+Tarih: 2026-11-26 | Bilet: `.opencode/backlog/pp-04-fatura-duzeltme-akis.md`
+Kapsam: YALNIZ `matiamobility_purchase` + TR şirketi (kod US'de bloklar);
+prod/staging write YOK.
+
+## Alan doğrulaması (canlı `fields_get`, 2026-11-26, prod salt-okunur)
+
+- `stock.landed.cost`: `target_model` required [picking, manufacturing];
+  `picking_ids` M2M, `vendor_bill_id` M2O account.move, `date` required,
+  `account_journal_id` required, `cost_lines` O2M → `stock.landed.cost.lines`.
+- `stock.landed.cost.lines`: `product_id` required (product.product),
+  `price_unit` required (Cost), `split_method` required
+  [equal, by_quantity, by_current_cost_price, by_weight, by_volume],
+  `account_id` optional.
+- `product.template`: `landed_cost_ok` bool, `type` [consu, service, combo],
+  `is_storable` bool.
+- `account.move.line`: `purchase_line_id`, `quantity`, `balance`,
+  `price_unit`, `discount`, `is_downpayment`, `product_uom_id`,
+  `amount_currency` — hepsi mevcut.
+- `account.move`: `state` [draft, posted, cancel], `move_type`
+  [in_invoice, in_refund, ...], `invoice_date`, `date`, `currency_id`.
+- `stock.move`: `purchase_line_id`, `picking_id`, `state`, `date`,
+  `origin_returned_move_id`, `remaining_qty`/`remaining_value` (non-stored),
+  `price_unit`, `value`, `quantity`.
+- `purchase.order.line`: `price_unit`, `product_qty`, `product_uom_id`,
+  `qty_invoiced`, `qty_received`.
+- Şirket 1 = TR (TRY), şirket 2 = US (USD). `712%` hesap YOK (prod, 2026-11-26).
+- OCA `purchase_stock_price_unit_sync` prod'da YOK (bind teklifi ayrı bölüm).
+
+## Tasarım (pp-05 ile çakışmaz)
+
+- Köprü (MANUEL buton, oto yok): `action_sync_prices_from_bills` posted
+  faturalardan gerçek birim fiyatı hesaplar, PO satırına yazar. OCA modülü
+  (kurulunca) done hareketleri senkronlar. Tahmini taraf = DONMUŞ BAZ:
+  yazımdan ÖNCE okunan done receipt `price_unit` ağırlıklı ortalaması
+  (`move.value` kullanılmaz, pp-01 kararı).
+- Gerçek taraf = Σ `balance` / Σ `quantity` (stok UoM'üne çevrilmiş;
+  avans satırları hariç; `purchase_line_id` boşsa uyar+dur; miktarsız
+  `in_refund` satırı tutara girer, paydaya girmez).
+- Receipt LC: `action_create_receipt_price_landed_cost` havuz
+  `d × min(net alınan, net faturalı)` ile TASLAK LC + `compute_landed_cost`
+  (önizleme); Validate kullanıcıda. `remaining==0` satır atlanır.
+  By_quantity; satılmış/tüketilmiş pay için ayrı yevmiye YOK.
+- PPV hesabı: `712%` + expense-tipi + `deprecated=False`, şirket içinde;
+  yoksa UserError (DUR — hesap planı değişikliği bu bilette YOK).
+- Journal: şirketin `Inventory Valuation` (STJ) jurnali; yoksa UserError.
+- PPV hizmet ürünü: `data/purchase_ppv_data.xml` (type service,
+  `landed_cost_ok`, purchase/sale kapalı). Hesap ürüne DEĞİL cost line'a
+  (runtime çözünürlük).
+- İdempotens: ikinci çalış yeni delta yoksa bilgi mesajı; aynı
+  PO+fatura+picking üçlüsünde iptal-dışı LC varsa blok.
+- US şirket: iki aksiyon da UserError (TR-dışı kapsam dışı).
+
+## Kabul
+
+- Normal zincir + fason zincir (RES/SBC/MO'ya dokunulmaz) testleri yeşil.
+- `lint_i18n --strict` 0/0, `check_manifest_bump` temiz,
+  `lint_error_log` temiz.
