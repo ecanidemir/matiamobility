@@ -75,3 +75,7 @@ prod/staging write YOK.
   hedefteki TÜM done harekete dağıtır (`_get_targeted_move_ids` +
   `get_valuation_lines` filtrelerinde iade istisnası yok), iade dahil
   edilse havuz seyrelirdi; iade zaten havuzda netlenir.
+- OCA-etkisi düzeltmesi (FINAL staging, OCA-bağlı E2E): LC havuzu
+  yazım SONRASI re-read ile `est x kalan + eligible brüt - güncel
+  değerler - bekleyen taslaklar` olarak hesaplanır; senkron/validate
+  ile değere girmiş kısım tekrar book edilmez (test_19).
