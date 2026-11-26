@@ -32,6 +32,11 @@ US PO, US SO with TR customer -> TR PO). No wizard, no Operations menu.
 - Order-proof sync: OUT validated before PO confirm no longer strands the
   receipt — `purchase.button_confirm` pulls done deliveries into the fresh
   receipt, and the upgrade migration backfills receipts stuck the same way.
+- Line-match fix (3.3): `_get_intercompany_purchase_line` returned the
+  receipt *move* on the SO->PO path and the caller read `move_ids` off it
+  (`'stock.move' object has no attribute 'move_ids'`); it now returns the
+  purchase *line* (exact `x_intercompany_sale_line_id` match, product
+  fallback), so lot copy actually runs.
 - `purchase.order._inter_company_create_sale_order` returns existing sale
   when PO already has `x_intercompany_sale_id` (no duplicate SO on PO confirm).
 - `stock.picking`: delivery detection accepts both links; new receipt gate

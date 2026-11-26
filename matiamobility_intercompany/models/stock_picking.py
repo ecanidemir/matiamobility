@@ -428,32 +428,37 @@ class StockPicking(models.Model):
         return True
 
     def _get_intercompany_purchase_line(self, move, dest_picking):
-        """Return the receipt move matching a delivered move.
+        """Return the purchase line matching a delivered move.
 
         Legacy PO -> SO transfers link lines through
-        ``auto_purchase_line_id``. SO -> PO transfers have no such link:
-        the purchase was created from the sale, so the match is by product
-        inside the destination receipt.
+        ``auto_purchase_line_id``. SO -> PO transfers match the exact
+        counterpart through ``x_intercompany_sale_line_id`` (same product
+        on several lines stays distinct), falling back to a product match
+        for lines created before that link existed.
 
         @param move: the delivered stock move.
         @param dest_picking: the receipt to search in.
-        @return: the matching receipt move, or an empty recordset.
+        @return: the matching purchase order line, or an empty recordset.
         """
         self.ensure_one()
         sale_line = move.sale_line_id.sudo()
         if sale_line:
             purchase_line = sale_line.auto_purchase_line_id.sudo()
             if purchase_line:
-                dest_move = purchase_line.move_ids.filtered(
-                    lambda candidate: candidate.picking_id == dest_picking
-                    and candidate.state not in ("done", "cancel")
+                return purchase_line
+            purchase = dest_picking.purchase_id.sudo()
+            if not purchase:
+                purchase = dest_picking.move_ids.purchase_line_id.order_id[:1].sudo()
+            if purchase:
+                linked = purchase.order_line.filtered(
+                    lambda line: line.x_intercompany_sale_line_id.id == sale_line.id
                 )[:1]
-                if dest_move:
-                    return dest_move
-        return dest_picking.move_ids.filtered(
-            lambda candidate: candidate.product_id == move.product_id
-            and candidate.state not in ("done", "cancel")
-        )[:1]
+                if linked:
+                    return linked
+                return purchase.order_line.filtered(
+                    lambda line: line.product_id == move.product_id
+                )[:1]
+        return self.env["purchase.order.line"]
 
     def _pick_intercompany_dest_line(self, free_lines, source_line):
         """Return the receipt line that should receive ``source_line``.
