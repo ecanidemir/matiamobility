@@ -765,7 +765,8 @@ class TestPp05DeepCost(TransactionCase):
         """Two PO lines into one MO: neither share is dropped (B1).
 
         The MO consumes at estimated cost (bills come after), so both
-        lines book into the single MO landed cost.
+        lines book into the single MO landed cost. A second run books
+        nothing: covered lines raise instead of double-booking.
         """
         po = self.env["purchase.order"].create(
             {
@@ -811,6 +812,17 @@ class TestPp05DeepCost(TransactionCase):
         receipt_lc = lcs.filtered(lambda lc: lc.picking_ids)
         self.assertFalse(
             receipt_lc, "auto-realized layer needs no top-up")
+        count = self.env["stock.landed.cost"].search_count(
+            [("description", "like", "pp-05:%s|" % po.name)]
+        )
+        with self.assertRaisesRegex(UserError, "already match"):
+            po.action_process_price()
+        self.assertEqual(
+            self.env["stock.landed.cost"].search_count(
+                [("description", "like", "pp-05:%s|" % po.name)]
+            ),
+            count,
+        )
 
     def test_14_bill_after_consumption_cascades_remainder(self):
         """Design-order flow: consume first, bill later, then process.

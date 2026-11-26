@@ -863,10 +863,13 @@ class PurchaseOrder(models.Model):
                         lot_produced += lot_slot["produced"]
                     if lot_produced > 0:
                         rate = lot_share / lot_produced
+                pool = rate * slot["qty"]
                 out["rows"].append(
                     {"mo": self.env["mrp.production"].browse(mo_id),
                      "product": bucket["product"],
-                     "pool": rate * slot["qty"]}
+                     # C-level pool is entirely embedded variance: the
+                     # transferred unit extra times consumed quantity.
+                     "pool": pool, "embedded": pool}
                 )
             visited |= new_c
         return out
