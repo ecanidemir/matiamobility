@@ -253,7 +253,14 @@ class TestPp05DeepCost(TransactionCase):
         return self.env["mrp.bom"].create(vals)
 
     def _finish_mo(self, product, qty, bom):
-        """Confirm, feed and finish an MO with full quantities."""
+        """Confirm, feed and finish an MO with full quantities.
+
+        Bypasses the in-house controlled produce wizard
+        (``skip_produce_wizard``): tests exercise core completion, the
+        wizard stays the user path. Without the bypass,
+        ``button_mark_done`` returns the wizard action and the MO never
+        reaches ``done`` (staging: ``to_close``).
+        """
         mo = self.env["mrp.production"].create(
             {
                 "product_id": product.id,
@@ -267,7 +274,7 @@ class TestPp05DeepCost(TransactionCase):
         for raw in mo.move_raw_ids:
             raw.quantity = raw.product_uom_qty
         mo.qty_producing = qty
-        mo.button_mark_done()
+        mo.with_context(skip_produce_wizard=True).button_mark_done()
         self.assertEqual(mo.state, "done")
         return mo
 
@@ -625,7 +632,7 @@ class TestPp05DeepCost(TransactionCase):
             raw.quantity = raw.product_uom_qty
         mo_b.write({"lot_producing_ids": [(6, 0, lot.ids)]})
         mo_b.qty_producing = 1.0
-        mo_b.button_mark_done()
+        mo_b.with_context(skip_produce_wizard=True).button_mark_done()
         self.assertEqual(mo_b.state, "done")
         self.assertIn(
             lot.id, mo_b.finished_move_line_ids.mapped("lot_id").ids

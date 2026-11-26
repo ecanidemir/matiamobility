@@ -1043,3 +1043,12 @@ reassigns by hand.
 - Kapi: py_compile OK, `lint_i18n --strict` 0/0 (yeni msgid YOK), `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: schema/migration YOK, yalniz metot govdesi + test; 9.11 sabit), `lint_error_log` temiz, `git diff --check` temiz.
 - Staging notu: registry/data degisikligi YOK (saf Python) — kod pull + restart yeterli, `-u` gerekmez.
 - Push edilmedi: orchestrator karari bekler.
+
+## pp-05 4. tur: `_finish_mo` sihirbaz duvari (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Ariza (staging): 13 pp-05 testinden 11'i `button_mark_done` sonrasi MO `to_close`'da kaliyordu (`'to_close' != 'done'`). Uretim kodu MO tamamlamaya dokunmuyor (sadece okur).
+- Kok neden (kod-kanitli): `matiamobility_manufacturing.button_mark_done` override'i (`mrp_production.py:564`) tekil sirket-ici MO'da cekirdek kapatma yerine kontrollu uretim sihirbazini aciyor; test helper'i action dict alip MO'yu acik birakiyordu.
+- Fix (SADECE `tests/test_pp05_deep_cost.py`, uretim kodu YOK): `_finish_mo` + test_12 ouline `with_context(skip_produce_wizard=True).button_mark_done()` ile cekirdek tamamlamaya alindi (override'in kendi bypass'i, satir 588; modulun multi-select testi ayni standart akisin testte tamamlardigini kanitlar). Sihirbaz kullanici yolu aynen durur.
+- Faz etiketi karari: DEGISTIRILMEDI (`post_install + matiamobility_purchase` aynen). Gerekce: pp-04 birebir ayni etiketle FINAL-5'te cift-kosumsuz 18/18 yesil; kanitsiz `-at_install` repo konvansiyonunu bozar. test_04 faz-2 ERROR surerse orchestrator traceback'i getirsin — birincil supheli: negatif receipt LC'nin `button_validate`'i (pp-05 negatifleri aninda validate eder; uzman C2 "gecer" diyor, hakem staging).
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (SKIP'siz: tests/ degisikligi schema sayilmaz, 9.11 sabit), `lint_error_log` temiz, `git diff --check` temiz. TDD kirmizi staging loguyla kuruldu (11x wall); yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
