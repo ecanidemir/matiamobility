@@ -26,6 +26,8 @@ Every test documents one acceptance clause:
 16: a second delivery only tops up the pool (subset pickings match).
 17: a credit note books a reverse top-up landed cost (no hard block).
 18: the 712 account and STJ journal resolve in a normal company.
+19: an already-applied value correction suppresses re-booking (the
+    OCA/validated-LC path is read, not re-booked).
 """
 
 from odoo import fields
@@ -631,3 +633,26 @@ class TestPp04InvoicePriceSync(TransactionCase):
         lc = self.env["stock.landed.cost"].browse(result["res_id"])
         self.assertEqual(lc.cost_lines[:1].account_id.id, self.ppv_account.id)
         self.assertEqual(lc.account_journal_id.id, self.journal.id)
+
+    def test_19_applied_value_suppresses_rebooking(self):
+        """A value correction already in the moves is not booked again."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        result1 = po.action_apply_bill_price()
+        lc1 = self.env["stock.landed.cost"].browse(result1["res_id"])
+        self.assertEqual(lc1.cost_lines[:1].price_unit, 200.0)
+        # Simulate an applied correction outside pending drafts (OCA
+        # sync or validated landed cost: value moves, price untouched).
+        for move in line.move_ids.filtered(lambda m: m.state == "done"):
+            move.write({"value": 1200.0})
+        self._post_bill([self._bill_line_vals(line, 10.0, 140.0)])
+        result2 = po.action_apply_bill_price()
+        lc2 = self.env["stock.landed.cost"].browse(result2["res_id"])
+        self.assertNotEqual(lc2.id, lc1.id)
+        self.assertEqual(lc2.cost_lines[:1].price_unit, -100.0)
+        self.assertEqual(line.price_unit, 130.0)
+        with self.assertRaises(UserError):
+            po.action_apply_bill_price()
