@@ -1113,3 +1113,12 @@ reassigns by hand.
 - Faz etiketi karari: DEGISTIRILMEDI (`post_install + matiamobility_purchase` aynen). Gerekce: pp-04 birebir ayni etiketle FINAL-5'te cift-kosumsuz 18/18 yesil; kanitsiz `-at_install` repo konvansiyonunu bozar. test_04 faz-2 ERROR surerse orchestrator traceback'i getirsin — birincil supheli: negatif receipt LC'nin `button_validate`'i (pp-05 negatifleri aninda validate eder; uzman C2 "gecer" diyor, hakem staging).
 - Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (SKIP'siz: tests/ degisikligi schema sayilmaz, 9.11 sabit), `lint_error_log` temiz, `git diff --check` temiz. TDD kirmizi staging loguyla kuruldu (11x wall); yesil staging kosusunda teyit edilecek.
 - Push edilmedi: orchestrator karari bekler.
+
+## pp-05 5. tur: `mrp_landed_costs` depends eksikligi (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Ariza (staging, `KeyError`): `stock.landed.cost` uzerinde `mrp_production_ids` alani YOK; pp-05 MO-hedefli LC uretemiyor. Kok neden: alan cekirdek `stock_landed_costs`'ten DEGIL `mrp_landed_costs` modulunden geliyor (staging'de kurulu oldugu icin pp-01 olcumu gormus); ne modul depends'inde vardi ne test `-i` listesinde.
+- Fix (SADECE `__manifest__.py`): depends += `mrp_landed_costs` (`stock_landed_costs` yaninda) + bump 19.0.1.9.11 -> 19.0.1.9.12 (depends degisikligi registry'yi etkiler, staging otomatik `-u` tetiklesin; schema YOK, pencere riski yok).
+- CE-mevcudiyet kaniti (canli DB'ye bakilmadi, MCP yok): odoo19-core reference (19.0 CE kaynagindan) `mrp_landed_costs — Landed Costs On MO` modulunu listeler (depends: `stock_landed_costs, mrp`; `stock.landed.cost`'a `target_model` + `mrp_production_ids` ekler) + plan §9.1'de prod'da `installed` teyitli. Canli `ir.module.module` salt-okunur teyidi orchestrator'da.
+- Dogrulama beklentisi (kosulmadi): depends'e eklenince `-i` kurulumda `mrp_landed_costs` OTOMATIK kurulur -> `mrp_production_ids` alani gelir -> `_pp05_mo_booked` search'i calisir. Yerel kanit: manifest AST parse + depends sirasi (`mrp_landed_costs`/`stock_landed_costs` bitisik) OK.
+- Kapi: AST parse OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (SKIP'siz, bump var), `lint_error_log` temiz, `git diff --check` temiz.
+- Push edilmedi: orchestrator karari bekler.
