@@ -523,7 +523,7 @@ class PurchaseOrder(models.Model):
                 ("company_id", "=", self.company_id.id),
                 ("date", ">=", since),
             ],
-            ["product_uom", "quantity", "raw_material_production_id",
+            ["date", "product_uom", "quantity", "raw_material_production_id",
              "scrap_id", "origin_returned_move_id",
              "is_inventory", "location_id", "location_dest_id"],
             order="date, id",
@@ -596,8 +596,8 @@ class PurchaseOrder(models.Model):
                 ("company_id", "=", self.company_id.id),
                 ("date", ">=", since),
             ],
-            ["product_uom", "quantity", "location_id", "location_dest_id",
-             "is_inventory", "origin_returned_move_id"],
+            ["date", "product_uom", "quantity", "location_id",
+             "location_dest_id", "is_inventory", "origin_returned_move_id"],
         )
         locations = self.env["stock.location"].browse(
             list({m["location_id"][0] for m in moves}
