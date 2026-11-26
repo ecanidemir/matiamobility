@@ -1147,3 +1147,12 @@ reassigns by hand.
 - Tam tarama (AST ile, 3 cagri): fetch `[date, product_uom, quantity, raw_material_production_id, scrap_id, origin_returned_move_id, is_inventory, location_id, location_dest_id]` — yuruyusteki 9 erisim + prefetch + `_pp05_to_stock_uom` + `is_after_cutoff` tamam; stock_before `[date, product_uom, quantity, location_id, location_dest_id, is_inventory, origin_returned_move_id]` — 6 erisim tamam; move.line `[lot_id, quantity]` — tek erisim tamam. `id` search_read'de otomatik gelir. `scrap_id` fetch'te durur (hurda, `inventory`-usage konuma giden akista kayitsiz tuketim olarak islenir — davranis degisikligi yok).
 - Kapi: py_compile OK, AST fields-audit OK, `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz fields listesi, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging loguyla kuruldu (12x KeyError); yesil staging kosusunda teyit edilecek.
 - Push edilmedi: orchestrator karari bekler.
+
+## pp-05 9. tur: kesim olcutu id-sirasi (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Kok neden (kanitli cikarim): `stock.move.date` PLANLANAN tarihtir, icra sirasi DEGIL. Datetime kesim iki turda zit yonde patladi (6. tur: eski MO dahil [3,4]; 7. tur: walk tam bos []): planlanan tarih fiiliyattan once de sonra da olabiliyor. Receipt `date_done` (gercek) ile move `date` (plan) kiyaslanamaz.
+- Fix: kesim olcutu olusturma sirasi (`id`) — bu akislarda id == fiziksel sira. `_pp05_fetch_moves(product, first_id)` + `_pp05_stock_before(product, uom, first_id)`: domain `id >= first_id`, sira `id`; reconstruction ve yuruyus AYNI kumeyi okur. A-seviyesi: first = min receipt move id; B-seviyesi: min uretim cikti move id (`out_ids`). `since`/datetime yuruyus yolundan tamamen cikti; `is_after_cutoff` silindi (olu kod).
+- test_07 sozlesme duzeltmesi: unbuild'li MO + bos remainder = kitaplanacak LN yok -> `True` + "nothing to book" chatter doner (eski `result["domain"]` beklentisi yanlisti).
+- Sinir (kayitli): fason-negatif-stok akisinda fişten once tuketim (id kucuk) yuruyuse girmez; planin "kesim mal kabul tarihidir" kuraliyla tutarli.
+- Kapi: py_compile OK, math green (helper kaldirildi, kalanlar intact), `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz yuruyus mantigi + test, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging kaniti + muhakeme; yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.

@@ -501,6 +501,8 @@ class TestPp05DeepCost(TransactionCase):
         The unbuild links back to its MO (``mo_id``, as the MO-form
         Unbuild button does): that link is the only MO↔unbuild relation,
         so an orphan disassembly cannot — and must not — exclude anyone.
+        With the whole cascade excluded and the receipt layer empty
+        (remaining 0), the run books nothing and reports why.
         """
         po = self._make_po(self.prod_a, 2.0, 100.0)
         po.button_confirm()
@@ -523,10 +525,15 @@ class TestPp05DeepCost(TransactionCase):
         self.assertEqual(unbuild.state, "done")
         self._post_bill([self._bill_line_vals(line, 2.0, 200.0)])
         result = po.action_process_price()
-        lcs = self.env["stock.landed.cost"].browse(result["domain"][0][2])
-        self.assertNotIn(mo_b.id, lcs.mapped("mrp_production_ids").ids)
+        self.assertTrue(result is True)
         bodies = " ".join(po.message_ids.mapped("body") or [])
         self.assertIn(mo_b.name, bodies)
+        self.assertEqual(
+            self.env["stock.landed.cost"].search_count(
+                [("description", "like", "pp-05:%s|" % po.name)]
+            ),
+            0,
+        )
 
     def test_08_second_run_books_nothing_new(self):
         """Re-runs are idempotent: covered lines raise, nothing is born."""
