@@ -280,12 +280,15 @@ class PurchaseOrder(models.Model):
     def _pp04_ppv_account(self):
         """Price-difference account (712%) in this order's company.
 
+        Odoo 19 has no ``account.account.company_id`` (multi-company
+        ``company_ids`` M2M instead).
+
         @return: ``account.account`` (single).
         """
         self.ensure_one()
         account = self.env["account.account"].search(
             [
-                ("company_id", "=", self.company_id.id),
+                ("company_ids", "in", [self.company_id.id]),
                 ("code", "=like", PP04_PPV_CODE_PATTERN),
                 ("deprecated", "=", False),
                 ("account_type", "in", list(PP04_PPV_ACCOUNT_TYPES)),

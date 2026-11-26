@@ -25,6 +25,7 @@ Every test documents one acceptance clause:
 15: foreign-currency POs convert through the company currency.
 16: a second delivery only tops up the pool (subset pickings match).
 17: a credit note books a reverse top-up landed cost (no hard block).
+18: the 712 account and STJ journal resolve in a normal company.
 """
 
 from odoo import fields
@@ -566,3 +567,15 @@ class TestPp04InvoicePriceSync(TransactionCase):
         lc = self.env["stock.landed.cost"].browse(result["res_id"])
         self.assertEqual(lc.cost_lines[:1].price_unit, -100.0)
         self.assertEqual(line.price_unit, 120.0)
+
+    def test_18_ppv_account_and_journal_resolved(self):
+        """The 712 account and STJ journal resolve in a normal company."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        result = po.action_apply_bill_price()
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertEqual(lc.cost_lines[:1].account_id.id, self.ppv_account.id)
+        self.assertEqual(lc.account_journal_id.id, self.journal.id)
