@@ -32,7 +32,6 @@ from odoo.exceptions import UserError
 
 from .purchase_deep_cost_math import (
     fit_pool_to_floor,
-    is_after_cutoff,
     is_flow_tag,
     parse_tag_order,
     pp05_tag,
@@ -391,15 +390,19 @@ class PurchaseOrder(models.Model):
     def _pp05_receipt_consumption(self, po_line, entry):
         """FIFO-attribute the receipt layer to consuming MOs.
 
-        Chronological done out-moves from the earliest receipt date eat
+        Creation-ordered done moves at/after the first receipt move eat
         older stock first (``Q_before`` reconstructed from current
         on-hand): MO consumption → attributed; sales/deliveries → COGS
-        (no entry); scrap (``scrap_id``) → loss (no entry); vendor
-        returns → already netted in the layer cap; count shortages
+        (no entry); scrap moves → loss (no entry); vendor returns →
+        already netted in the layer cap; count shortages
         (``is_inventory``) eat old stock first, then the layer, in the
         same FIFO order as normal outs (undistributed either way);
-        internal moves (both ends ``internal``, incl. NCR) →
-        relocation, outside the walk.
+        internal moves (both ends ``internal``, incl. NCR) → relocation,
+        outside the walk.
+
+        Only moves of THIS purchase line's receipts anchor the cutoff
+        (``purchase_line_id`` pin): other receipts of the same product
+        never shift ``first_id``.
 
         @param po_line: ``purchase.order.line`` (single).
         @param entry: delta entry (pool/pickings/product/unit).
@@ -419,23 +422,16 @@ class PurchaseOrder(models.Model):
         if not receipts:
             return {"done": [], "open": self.env["mrp.production"].browse(),
                     "unbuild": self.env["mrp.production"].browse()}
-        since = min(
-            (m.picking_id.date_done or m.date) for m in receipts
-        )
-        cutoff_id = max(m.id for m in receipts)
+        first_id = min(m.id for m in receipts)
         layer_cap = entry["net_received"]
-        old_stock = self._pp05_stock_before(
-            product, since, stock_uom, cutoff_id)
-        moves, usage, uom_by_id = self._pp05_fetch_moves(product, since)
+        old_stock = self._pp05_stock_before(product, stock_uom, first_id)
+        moves, usage, uom_by_id = self._pp05_fetch_moves(product, first_id)
         mo_by_id = self._pp05_prefetch_consumers(moves)
         done = []
         open_mos = self.env["mrp.production"].browse()
         unbuild_mos = self.env["mrp.production"].browse()
         layer_left = layer_cap
         for move in moves:
-            if not is_after_cutoff(
-                    move["date"], move["id"], since, cutoff_id):
-                continue
             if move["origin_returned_move_id"]:
                 continue
             src = usage.get(move["location_id"][0])
@@ -506,14 +502,17 @@ class PurchaseOrder(models.Model):
         except Exception:
             return 0.0
 
-    def _pp05_fetch_moves(self, product, since):
-        """Done moves of one product since a cutoff + batched caches.
+    def _pp05_fetch_moves(self, product, first_id):
+        """Done moves of one product at/after a cutoff id + batched caches.
 
-        Shared by the A-level (receipt layer) and B-level (old-B) FIFO
-        walks: one ordered read, locations and UoMs batched once.
+        Cutoff is creation order (``id``), NOT the scheduled ``date``:
+        ``stock.move.date`` is the demand/plan date and can predate the
+        actual execution by days, so a datetime cutoff misfires in both
+        directions (old layers admitted, new layers dropped). In these
+        flows creation order equals physical order.
 
         @param product: ``product.product``.
-        @param since: earliest ``date`` (cutoff, inclusive).
+        @param first_id: include moves with this id or newer.
         @return: (moves, {location id: usage}, {uom id: record}).
         """
         moves = self.env["stock.move"].search_read(
@@ -521,12 +520,12 @@ class PurchaseOrder(models.Model):
                 ("product_id", "=", product.id),
                 ("state", "=", "done"),
                 ("company_id", "=", self.company_id.id),
-                ("date", ">=", since),
+                ("id", ">=", first_id),
             ],
-            ["date", "product_uom", "quantity", "raw_material_production_id",
+            ["product_uom", "quantity", "raw_material_production_id",
              "scrap_id", "origin_returned_move_id",
              "is_inventory", "location_id", "location_dest_id"],
-            order="date, id",
+            order="id",
         )
         locations = self.env["stock.location"].browse(
             list({m["location_id"][0] for m in moves}
@@ -575,18 +574,16 @@ class PurchaseOrder(models.Model):
             return self.env["stock.lot"].browse()
         return self.env["stock.lot"].browse(line[0]["lot_id"][0])
 
-    def _pp05_stock_before(self, product, since, stock_uom, cutoff_id=None):
-        """On-hand just before the receipt (reconstructed, clamped ≥ 0).
+    def _pp05_stock_before(self, product, stock_uom, first_id):
+        """On-hand just before the cutoff (reconstructed, clamped ≥ 0).
 
-        Q_before = now + outs − ins over done moves since the receipt.
+        Q_before = now + outs − ins over moves at/after ``first_id``.
         Fresh products naturally yield 0 (all consumption attributed).
-        The (date, id) cutoff must match the walk's: reconstruction and
-        attribution always read the identical move set.
+        Reconstruction and the walk read the identical move set.
 
         @param product: ``product.product``.
-        @param since: earliest receipt ``date`` (cutoff).
         @param stock_uom: product stock UoM.
-        @param cutoff_id: cutoff move id for same-second ties, or None.
+        @param first_id: include moves with this id or newer.
         @return: float quantity.
         """
         moves = self.env["stock.move"].search_read(
@@ -594,9 +591,9 @@ class PurchaseOrder(models.Model):
                 ("product_id", "=", product.id),
                 ("state", "=", "done"),
                 ("company_id", "=", self.company_id.id),
-                ("date", ">=", since),
+                ("id", ">=", first_id),
             ],
-            ["date", "product_uom", "quantity", "location_id",
+            ["product_uom", "quantity", "location_id",
              "location_dest_id", "is_inventory", "origin_returned_move_id"],
         )
         locations = self.env["stock.location"].browse(
@@ -611,9 +608,6 @@ class PurchaseOrder(models.Model):
         outs = 0.0
         ins = 0.0
         for move in moves:
-            if not is_after_cutoff(
-                    move["date"], move["id"], since, cutoff_id):
-                continue
             if move["origin_returned_move_id"]:
                 continue
             qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
@@ -656,9 +650,9 @@ class PurchaseOrder(models.Model):
             if slot is None:
                 slot = {"mo": mo, "product": mo.product_id,
                         "share": 0.0, "produced": 0.0,
-                        "since": False, "lots": {}}
+                        "out_ids": [], "lots": {}}
                 produced = 0.0
-                since = False
+                out_ids = []
                 for move in mo.move_finished_ids.filtered(
                     lambda m: m.state == "done"
                     and m.product_id.id == mo.product_id.id
@@ -670,8 +664,7 @@ class PurchaseOrder(models.Model):
                     except Exception:
                         continue
                     produced += qty
-                    if not since or move.date < since:
-                        since = move.date
+                    out_ids.append(move.id)
                 for line in mo.finished_move_line_ids.filtered(
                     lambda l: l.lot_id
                 ):
@@ -686,7 +679,7 @@ class PurchaseOrder(models.Model):
                                          "produced": 0.0})
                     lot_slot["produced"] += lqty
                 slot["produced"] = produced
-                slot["since"] = since
+                slot["out_ids"] = out_ids
                 per_mo[mo.id] = slot
             slot["share"] += row["unit"] * row["qty"]
         buckets = {}
@@ -705,11 +698,13 @@ class PurchaseOrder(models.Model):
             if total_produced <= 0:
                 continue
             avg_rate = total_share / total_produced
-            sinces = [s["since"] for s in bucket["slots"] if s["since"]]
-            if not sinces:
+            out_ids = sorted(
+                {i for s in bucket["slots"] for i in s["out_ids"]})
+            if not out_ids:
                 continue
-            since = min(sinces)
-            consumed = self._pp05_b_consumption(bucket["product"], since)
+            first_out = out_ids[0]
+            consumed = self._pp05_b_consumption(
+                bucket["product"], first_out)
             out["open"] |= consumed["open"]
             out["unbuild"] |= consumed["unbuild"]
             tracked_b = bucket["product"].tracking != "none"
@@ -753,21 +748,22 @@ class PurchaseOrder(models.Model):
             visited |= new_c
         return out
 
-    def _pp05_b_consumption(self, b_product, since):
+    def _pp05_b_consumption(self, b_product, first_id):
         """Done MOs consuming a B product (open/unbuild sorted out).
 
         Mirrors the A level: B stock present before the first attributed
         output is reconstructed (``now + outs - ins``) and eaten FIFO
         first; only the remainder is attributed. Older consumption ate
         pre-existing B stock, which carries no extra from this cascade.
+        Cutoff is creation order (``id``), like the A level.
 
         @param b_product: ``product.product`` (a produced B).
-        @param since: earliest attributed B output ``date`` (cutoff).
+        @param first_id: include moves with this id or newer.
         @return: {"done": [(mo_id, qty, lot)], "open": MOs, "unbuild": MOs}.
         """
         stock_uom = b_product.uom_id
-        old_stock = self._pp05_stock_before(b_product, since, stock_uom)
-        moves, usage, uom_by_id = self._pp05_fetch_moves(b_product, since)
+        old_stock = self._pp05_stock_before(b_product, stock_uom, first_id)
+        moves, usage, uom_by_id = self._pp05_fetch_moves(b_product, first_id)
         mo_by_id = self._pp05_prefetch_consumers(moves)
         done = []
         open_mos = self.env["mrp.production"].browse()
