@@ -25,10 +25,14 @@ US PO, US SO with TR customer -> TR PO). No wizard, no Operations menu.
   intercompany company (`partner.commercial_partner_id.ref_company_ids`).
   Skip when sale already has a link or is OCA-generated
   (`auto_purchase_order_id` set).
-- Price follow-up: SO `price_unit`/`discount` edits sync to the counterpart
-  PO while it is draft/RFQ (line link `purchase.order.line.x_intercompany_sale_line_id`);
-  a confirmed PO keeps its price and the seller gets the manual reminder instead.
-  Never breaks the sale write (savepoint + log).
+- Price follow-up: SO `price_unit`/`discount`/`product_uom_qty`/`product_id`
+  edits sync to the counterpart PO while it is draft/RFQ (line link
+  `purchase.order.line.x_intercompany_sale_line_id`; quantity maps to
+  `product_qty`, product carries its description); a confirmed PO keeps its
+  values and the seller gets the manual reminder instead. New SO lines are
+  added to the draft PO the same way (confirmed PO: reminder only), and
+  deleted SO lines drop their draft PO line (confirmed PO: reminder only).
+  Never breaks the sale write/delete (savepoint + log).
 - Order-proof sync: OUT validated before PO confirm no longer strands the
   receipt — `purchase.button_confirm` pulls done deliveries into the fresh
   receipt, and the upgrade migration backfills receipts stuck the same way.

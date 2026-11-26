@@ -22,8 +22,9 @@ _logger = logging.getLogger(__name__)
 #: Sale line fields watched for manual edits on linked lines.
 SO_REMINDER_FIELDS = ("product_uom_qty", "price_unit", "discount", "product_id")
 
-#: Sale line fields carried to the draft counterpart purchase order.
-PO_PRICE_SYNC_FIELDS = ("price_unit", "discount")
+#: Sale line fields carried to the editable counterpart purchase order.
+#: ``product_uom_qty`` maps to the purchase ``product_qty``.
+PO_PRICE_SYNC_FIELDS = ("price_unit", "discount", "product_uom_qty", "product_id")
 
 #: Purchase states that still accept a synced price.
 PO_EDITABLE_STATES = ("draft", "sent")
@@ -68,7 +69,7 @@ class SaleOrderLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Remind the seller when a manual line lands on a linked order.
+        """Sync new lines with the counterpart purchase order.
 
         @param vals_list: values for the new sale lines.
         @return: the created lines.
@@ -76,7 +77,9 @@ class SaleOrderLine(models.Model):
         Lines created by the OCA bridge already carry
         ``auto_purchase_line_id`` and stay silent; only hand-added product
         lines on an order linked to a purchase order trigger one reminder
-        per sale order.
+        per sale order. Lines on an SO -> PO sale order are added to the
+        counterpart purchase while it is still editable, with a reminder
+        once it is confirmed.
         """
         lines = super().create(vals_list)
         if self.env.context.get(SKIP_SO_REMINDER):
@@ -108,6 +111,7 @@ class SaleOrderLine(models.Model):
                     po=purchase._get_html_link(),
                 ),
             )
+        self._sync_created_lines_to_po(lines)
         return lines
 
     def write(self, vals):
@@ -121,10 +125,11 @@ class SaleOrderLine(models.Model):
         purchase-side sync writes (``SKIP_SO_REMINDER`` context) never
         remind.
 
-        Price edits on an SO -> PO sale order are carried to the counterpart
-        purchase order while it is still editable (draft/RFQ); once confirmed
-        the purchase keeps its price and the reminder below is the only trace.
-        The sync never breaks the sale write: failures are logged.
+        Price, discount, quantity and product edits on an SO -> PO sale
+        order are carried to the counterpart purchase order while it is
+        still editable (draft/RFQ); once confirmed the purchase keeps its
+        values and the reminder below is the only trace. The sync never
+        breaks the sale write: failures are logged.
         """
         changed = [field for field in SO_REMINDER_FIELDS if field in vals]
         linked = (
@@ -165,15 +170,17 @@ class SaleOrderLine(models.Model):
         return result
 
     def _sync_intercompany_po_price(self, vals):
-        """Carry a sale price edit to the editable counterpart purchase.
+        """Carry a sale edit to the editable counterpart purchase.
 
         @param vals: the values just written on the sale lines.
         @return: None. Failures are logged and never break the sale write.
 
-        Only ``price_unit``/``discount`` travel, and only while the purchase
-        order is still editable (draft/RFQ): a confirmed purchase keeps its
-        price and gets the manual reminder instead. The purchase write runs
-        with ``SKIP_SO_REMINDER`` so it never loops back onto the sale order
+        ``price_unit``/``discount`` travel as-is, ``product_uom_qty`` maps
+        to the purchase ``product_qty``, and ``product_id`` carries the new
+        product with its description. All only while the purchase order is
+        still editable (draft/RFQ): a confirmed purchase keeps its values
+        and gets the manual reminder instead. The purchase write runs with
+        ``SKIP_SO_REMINDER`` so it never loops back onto the sale order
         (our purchases skip the OCA price sync by design).
         """
         if self.env.context.get(SKIP_SO_REMINDER):
@@ -199,7 +206,7 @@ class SaleOrderLine(models.Model):
                 )
 
     def _sync_single_po_price(self, price_changed):
-        """Sync one sale line's price to its purchase counterpart.
+        """Sync one sale line's values to its purchase counterpart.
 
         @param price_changed: subset of ``PO_PRICE_SYNC_FIELDS`` just written.
         @return: None.
@@ -218,8 +225,12 @@ class SaleOrderLine(models.Model):
                     "remember to update the counterpart purchase order "
                     "%(po)s accordingly.",
                     fields=", ".join(
-                        {"price_unit": self.env._("Unit Price"),
-                         "discount": self.env._("Discount")}[field]
+                        {
+                            "price_unit": self.env._("Unit Price"),
+                            "discount": self.env._("Discount"),
+                            "product_uom_qty": self.env._("Quantity"),
+                            "product_id": self.env._("Product"),
+                        }[field]
                         for field in price_changed
                     ),
                     po=purchase._get_html_link(),
@@ -229,7 +240,7 @@ class SaleOrderLine(models.Model):
         if purchase.currency_id != order.currency_id:
             _logger.warning(
                 "Intercompany price not synced for %s: SO currency %s vs "
-                "PO currency %s; purchase price kept.",
+                "PO currency %s; purchase values kept.",
                 self.display_name,
                 order.currency_id.name,
                 purchase.currency_id.name,
@@ -245,8 +256,181 @@ class SaleOrderLine(models.Model):
                 self.display_name,
             )
             return
-        sync_vals = {field: self[field] for field in price_changed}
+        sync_vals = {}
+        for field in price_changed:
+            if field == "product_uom_qty":
+                sync_vals["product_qty"] = self.product_uom_qty
+            elif field == "product_id":
+                sync_vals["product_id"] = self.product_id.id
+                sync_vals["name"] = self.name
+            else:
+                sync_vals[field] = self[field]
         counterpart.with_context(**{SKIP_SO_REMINDER: True}).write(sync_vals)
+
+    def unlink(self):
+        """Mirror line removal on the editable counterpart purchase.
+
+        @return: True when every deletion succeeded.
+
+        Counterpart purchase lines disappear with their sale line while the
+        purchase is still editable (draft/RFQ); once confirmed the purchase
+        keeps its lines and the seller gets the manual reminder instead.
+        The sync never breaks the sale deletion: failures are logged.
+        """
+        if self.env.context.get(SKIP_SO_REMINDER):
+            return super().unlink()
+        try:
+            doomed = self._collect_intercompany_counterparts()
+        except Exception:
+            _logger.warning(
+                "Intercompany unlink pre-check failed", exc_info=True
+            )
+            return super().unlink()
+        res = super().unlink()
+        for order, line_name, po_line in doomed:
+            try:
+                with self.env.cr.savepoint():
+                    self._drop_intercompany_counterpart(order, line_name, po_line)
+            except Exception:  # noqa: BLE001 - logged, never raised
+                _logger.warning(
+                    "Intercompany unlink sync failed for %s", line_name,
+                    exc_info=True,
+                )
+        return res
+
+    def _collect_intercompany_counterparts(self):
+        """Snapshot counterpart purchase lines before the sale lines vanish.
+
+        @return: list of (sale order, sale line name, purchase line) tuples.
+        """
+        doomed = []
+        pairs = self.filtered(
+            lambda line: not line.display_type and line.product_id
+        )
+        for line in pairs:
+            order = line.order_id
+            purchase = order.sudo().x_intercompany_purchase_id
+            if not purchase:
+                continue
+            counterpart = (
+                purchase.sudo()
+                .order_line.filtered(
+                    lambda po_line: po_line.x_intercompany_sale_line_id.id == line.id
+                )[:1]
+            )
+            if counterpart:
+                doomed.append((order, line.display_name, counterpart))
+        return doomed
+
+    def _drop_intercompany_counterpart(self, order, line_name, po_line):
+        """Delete one counterpart purchase line, or remind when confirmed.
+
+        @param order: the sale order losing the line.
+        @param line_name: display name of the removed sale line.
+        @param po_line: the linked purchase order line (sudoed).
+        @return: None.
+        """
+        purchase = po_line.order_id
+        if purchase.state not in PO_EDITABLE_STATES:
+            self._post_intercompany_reminder(
+                order,
+                self.env._(
+                    "You removed the line %(line)s from this intercompany "
+                    "sale order; remember to update the counterpart purchase "
+                    "order %(po)s accordingly.",
+                    line=line_name,
+                    po=purchase._get_html_link(),
+                ),
+            )
+            return
+        po_line.unlink()
+
+    def _sync_created_lines_to_po(self, lines):
+        """Add newly created sale lines to the editable counterpart purchase.
+
+        @param lines: the sale lines just created.
+        @return: None. Failures are logged and never break the sale write.
+
+        Lines land on the counterpart purchase order while it is still
+        editable (draft/RFQ) with the same product, quantity, price and
+        discount. Once confirmed, the purchase is untouched and the seller
+        gets the manual reminder instead.
+        """
+        if self.env.context.get(SKIP_SO_REMINDER):
+            return
+        try:
+            fresh = lines.filtered(
+                lambda line: not line.display_type and line.product_id
+            )
+        except Exception:
+            _logger.warning(
+                "Intercompany new-line sync pre-check failed", exc_info=True
+            )
+            return
+        for order in fresh.order_id:
+            try:
+                with self.env.cr.savepoint():
+                    self._sync_created_lines_for_order(
+                        order,
+                        fresh.filtered(lambda line: line.order_id == order),
+                    )
+            except Exception:  # noqa: BLE001 - logged, never raised
+                _logger.warning(
+                    "Intercompany new-line sync failed for %s", order.name,
+                    exc_info=True,
+                )
+
+    def _sync_created_lines_for_order(self, order, order_lines):
+        """Add new lines of one sale order to its counterpart purchase.
+
+        @param order: the sale order receiving the new lines.
+        @param order_lines: the new product lines of that order.
+        @return: None.
+        """
+        order_sudo = order.sudo()
+        purchase = order_sudo.x_intercompany_purchase_id
+        if not purchase:
+            return
+        purchase = purchase.sudo()
+        if purchase.state not in PO_EDITABLE_STATES:
+            names = ", ".join(order_lines.mapped("display_name"))
+            self._post_intercompany_reminder(
+                order,
+                self.env._(
+                    "You added the manual line %(line)s to this intercompany "
+                    "sale order; remember to update the counterpart purchase "
+                    "order %(po)s accordingly.",
+                    line=names,
+                    po=purchase._get_html_link(),
+                ),
+            )
+            return
+        if purchase.currency_id != order_sudo.currency_id:
+            _logger.warning(
+                "Intercompany new lines not synced for %s: SO currency %s vs "
+                "PO currency %s; purchase lines kept.",
+                order_sudo.name,
+                order_sudo.currency_id.name,
+                purchase.currency_id.name,
+            )
+            return
+        purchase_line = self.env["purchase.order.line"].sudo().with_company(
+            purchase.company_id.id
+        )
+        for line in order_lines:
+            purchase_line.create(
+                {
+                    "order_id": purchase.id,
+                    "product_id": line.product_id.id,
+                    "product_qty": line.product_uom_qty,
+                    "product_uom_id": line.product_uom_id.id,
+                    "price_unit": line.price_unit,
+                    "discount": line.discount,
+                    "name": line.name,
+                    "date_planned": order_sudo.commitment_date or order_sudo.date_order,
+                    "x_intercompany_sale_line_id": line.id,
+                }
+            )
 
     def _post_intercompany_reminder(self, order, body):
         """Post a reminder on the sale order without ever breaking the write.

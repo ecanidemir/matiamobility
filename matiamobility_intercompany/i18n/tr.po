@@ -208,3 +208,9 @@ msgstr "Şirketler arası satış satırında %(fields)s değişti; karşı sat�
 #: code:addons/matiamobility_intercompany/models/sale_order_line.py:0
 msgid "You added the manual line %(line)s to this intercompany sale order; remember to update the counterpart purchase order %(po)s accordingly."
 msgstr "Bu şirketler arası satış siparişine elle satır eklendi (%(line)s); karşı satın alma siparişini %(po)s buna göre güncellemeyi unutmayın."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/sale_order_line.py:0
+msgid "You removed the line %(line)s from this intercompany sale order; remember to update the counterpart purchase order %(po)s accordingly."
+msgstr "Bu şirketler arası satış siparişinden satır çıkarıldı (%(line)s); karşı satın alma siparişini %(po)s buna göre güncellemeyi unutmayın."

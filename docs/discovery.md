@@ -1056,3 +1056,10 @@ reassigns by hand.
 - Duzeltme (`matiamobility_intercompany` 19.0.1.3.3 -> 19.0.1.3.4, schema YOK): acik IN yoksa ve PO henuz `purchase` degilse sessiz don (log info), yalniz onayli PO'da fis yoksa uyar. Test `test_out_first_then_po_confirm_fills_receipt` taslak sessizligi de denetler.
 - Kapi: `lint_i18n --strict` 0/0 (yeni kullanici metni YOK), py_compile OK, `check_manifest_bump` temiz. Stok hareketi test-disi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push -> staging otomatik `-u` sonrasi OUT-once akisinda PO chatter'inda uyari cikmadigi + IN'in doldugu teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).
+
+## Satir ekleme/silme/miktar da aynalaniyor (2026-11-26, kodlandi - CI/push bekliyor)
+
+- Is (kullanici, onayli): onay sonrasi SO'ya eklenen urun PO'ya yansimiyordu; fiyat gibi satir ekleme/cikarma ve miktar degisikligi de aynen yansimali.
+- Duzeltme (`matiamobility_intercompany` 19.0.1.3.4 -> 19.0.1.3.5, schema YOK): (1) `create` sonrasi yeni satir taslak/RFQ PO'ya eklenir (urun/miktar/fiyat/indirim + satir bagi; onayli PO'da hatirlatma); (2) `unlink` taslak PO satirini dusurur (onaylida hatirlatma; yeni msgid EN+TR); (3) `write` senkronu miktar (`product_uom_qty` -> `product_qty`) ve urun (`product_id` + ad) kapsar. Hepsi savepoint'li, satis yazim/silmesini asla bozmaz; dongu yok (PO yazimi SKIP flag'li).
+- Test: 6 yeni (draft'a ekleme/silme/miktar/urun + onayliya ekleme/silme korumasi). Kapi: `lint_i18n --strict` 0/0, py_compile OK, `check_manifest_bump` temiz. Stok hareketi test-disi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> staging otomatik `-u` sonrasi SO'ya satir ekleme/silme/miktar degisiminin taslak PO'ya dustugu + onayli PO'nun korunup hatirlatma dustugu teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).

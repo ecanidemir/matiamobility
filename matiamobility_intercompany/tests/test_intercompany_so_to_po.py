@@ -200,3 +200,101 @@ class TestIntercompanySoToPo(TransactionCase):
         self.assertTrue(filled, "Receipt lines were not filled from the delivery.")
         self.assertEqual(filled[0].lot_id.name, "TEST-LOT-1")
         self.assertEqual(receipt.intercompany_picking_id, delivery)
+
+    def test_new_line_added_to_draft_purchase(self):
+        """A line added after confirm lands on the draft purchase."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id, price=10.0)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        sale.write(
+            {
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 5.0,
+                            "price_unit": 7.0,
+                        },
+                    )
+                ]
+            }
+        )
+        new_sale_line = sale.order_line.filtered(
+            lambda line: line.product_uom_qty == 5.0
+        )[:1]
+        self.assertTrue(new_sale_line, "New sale line was not created.")
+        new_po_line = purchase.order_line.filtered(
+            lambda line: line.x_intercompany_sale_line_id.id == new_sale_line.id
+        )[:1]
+        self.assertTrue(new_po_line, "New sale line did not reach the purchase.")
+        self.assertEqual(new_po_line.product_qty, 5.0)
+        self.assertEqual(new_po_line.price_unit, 7.0)
+
+    def test_new_line_after_confirm_reminds_only(self):
+        """A line added after PO confirm leaves the purchase untouched."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id, price=10.0)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        purchase.button_confirm()
+        sale.write(
+            {
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 5.0,
+                            "price_unit": 7.0,
+                        },
+                    )
+                ]
+            }
+        )
+        self.assertEqual(len(purchase.order_line), 1)
+
+    def test_quantity_sync_updates_draft_purchase(self):
+        """A sale quantity edit reaches the draft purchase automatically."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id, price=10.0)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        sale.order_line[:1].write({"product_uom_qty": 9.0})
+        po_line = purchase.order_line.filtered(
+            lambda line: line.x_intercompany_sale_line_id.id == sale.order_line[:1].id
+        )[:1]
+        self.assertTrue(po_line, "No purchase line is linked to the sale line.")
+        self.assertEqual(po_line.product_qty, 9.0)
+
+    def test_line_removed_from_draft_purchase(self):
+        """Deleting a sale line drops its purchase line while editable."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id, price=10.0)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        sale.order_line[:1].unlink()
+        self.assertFalse(
+            purchase.order_line,
+            "Removed sale line still has a purchase line.",
+        )
+
+    def test_line_removed_after_confirm_keeps_purchase(self):
+        """Deleting a sale line after PO confirm keeps the purchase line."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id, price=10.0)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        purchase.button_confirm()
+        sale.order_line[:1].unlink()
+        self.assertEqual(len(purchase.order_line), 1)
+
+    def test_product_change_updates_draft_purchase(self):
+        """Swapping the product on a sale line updates the draft purchase."""
+        other = self.env["product.product"].create(
+            {"name": "Other Widget", "type": "consu", "is_storable": True}
+        )
+        sale = self._make_sale(self.seller, self.buyer.partner_id, price=10.0)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        sale.order_line[:1].write({"product_id": other.id})
+        po_line = purchase.order_line[:1]
+        self.assertEqual(po_line.product_id, other)
