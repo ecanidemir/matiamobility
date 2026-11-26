@@ -1156,3 +1156,13 @@ reassigns by hand.
 - Sinir (kayitli): fason-negatif-stok akisinda fişten once tuketim (id kucuk) yuruyuse girmez; planin "kesim mal kabul tarihidir" kuraliyla tutarli.
 - Kapi: py_compile OK, math green (helper kaldirildi, kalanlar intact), `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz yuruyus mantigi + test, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging kaniti + muhakeme; yesil staging kosusunda teyit edilecek.
 - Push edilmedi: orchestrator karari bekler.
+
+## pp-05 9. tur: acik-MO gorunurlugu (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Ariza (staging, 89 testte tek kirmizi): fonksiyon dogru (acik MO'ya LC yok) ama chatter acik-MO adlarini icermiyordu.
+- Kok neden: acik MO'nun hamleleri `done` degil; fetch `state == done` oldugu icin yuruyus onlari hic gormuyordu (siniflandirma-once-qty deseni yetmezdi).
+- Fix (`_pp05_fetch_moves` domaini `not in (draft, cancel)`): done hamleler miktar matematigini surdurur (done qty tasiyan tek kaynak); acik hamleler qty=0 ile yalniz siniflandirmaya girer (acik/unbuild listesi). Davranis degisikligi YOK: atif/katman matematigi ayni, cancel/draft MO'lar listeye girmez.
+- Mesaj: mevcut "Open MOs" bolumu genisletildi — "kapanista guncel maliyeti otomatik alir" anlami eklendi (plan §7: acik MO'lar kapanista guncel degeri otomatik alir). Yeni msgid + TR + occurrence (eski msgid dustu, stale yok).
+- Tutarlilik mikro-duzeltmesi: eski-stok yeme siniflandirmadan ONCE (A + B yuruyusu); kismi-tuketimli acik MO'nun done kismi reconstruction ile ayni kumeyi okur.
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz yuruyus + mesaj, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. test_06 formati karsilanir (isim chatter'da); yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.

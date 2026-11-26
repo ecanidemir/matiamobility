@@ -443,6 +443,11 @@ class PurchaseOrder(models.Model):
             mo = mo_by_id.get(
                 move["raw_material_production_id"][0]
                 if move["raw_material_production_id"] else 0)
+            qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
+            if stock_uom.compare(old_stock, 0.0) > 0:
+                eaten = min(old_stock, qty)
+                old_stock -= eaten
+                qty -= eaten
             if mo is not None:
                 if mo.unbuild_ids:
                     unbuild_mos |= mo
@@ -451,20 +456,9 @@ class PurchaseOrder(models.Model):
                     open_mos |= mo
                     continue
             if move["is_inventory"]:
-                qty = self._pp05_to_stock_uom(
-                    move, uom_by_id, stock_uom)
-                if stock_uom.compare(old_stock, 0.0) > 0:
-                    eaten = min(old_stock, qty)
-                    old_stock -= eaten
-                    qty -= eaten
                 if stock_uom.compare(qty, 0.0) > 0:
                     layer_left = max(0.0, layer_left - qty)
                 continue
-            qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
-            if stock_uom.compare(old_stock, 0.0) > 0:
-                eaten = min(old_stock, qty)
-                old_stock -= eaten
-                qty -= eaten
             if qty <= 0:
                 continue
             if mo is None:
@@ -503,13 +497,16 @@ class PurchaseOrder(models.Model):
             return 0.0
 
     def _pp05_fetch_moves(self, product, first_id):
-        """Done moves of one product at/after a cutoff id + batched caches.
+        """Moves of one product at/after a cutoff id + batched caches.
 
         Cutoff is creation order (``id``), NOT the scheduled ``date``:
         ``stock.move.date`` is the demand/plan date and can predate the
-        actual execution by days, so a datetime cutoff misfires in both
-        directions (old layers admitted, new layers dropped). In these
-        flows creation order equals physical order.
+        actual execution, so a datetime cutoff misfires in both
+        directions. In these flows creation order equals physical order.
+
+        Done moves drive quantity math; open ones carry zero done
+        quantity and only feed the open/unbuild lists (draft/cancelled
+        moves are excluded).
 
         @param product: ``product.product``.
         @param first_id: include moves with this id or newer.
@@ -518,7 +515,7 @@ class PurchaseOrder(models.Model):
         moves = self.env["stock.move"].search_read(
             [
                 ("product_id", "=", product.id),
-                ("state", "=", "done"),
+                ("state", "not in", ("draft", "cancel")),
                 ("company_id", "=", self.company_id.id),
                 ("id", ">=", first_id),
             ],
@@ -780,6 +777,11 @@ class PurchaseOrder(models.Model):
             mo = mo_by_id.get(
                 move["raw_material_production_id"][0]
                 if move["raw_material_production_id"] else 0)
+            qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
+            if stock_uom.compare(old_stock, 0.0) > 0:
+                eaten = min(old_stock, qty)
+                old_stock -= eaten
+                qty -= eaten
             if mo is not None:
                 if mo.unbuild_ids:
                     unbuild_mos |= mo
@@ -788,14 +790,7 @@ class PurchaseOrder(models.Model):
                     open_mos |= mo
                     continue
             if move["is_inventory"]:
-                qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
-                old_stock = max(0.0, old_stock - qty)
                 continue
-            qty = self._pp05_to_stock_uom(move, uom_by_id, stock_uom)
-            if stock_uom.compare(old_stock, 0.0) > 0:
-                eaten = min(old_stock, qty)
-                old_stock -= eaten
-                qty -= eaten
             if stock_uom.compare(qty, 0.0) <= 0:
                 continue
             if mo is None:
@@ -1063,7 +1058,8 @@ class PurchaseOrder(models.Model):
             ]
         if plan["open_mos"]:
             parts.append(
-                _("Open MOs (listed, not processed): %s.")
+                _("Open MOs (listed, not processed; they pick up the "
+                  "current cost automatically at closing): %s.")
                 % ", ".join(plan["open_mos"].mapped("name")))
         if plan["unbuild_mos"]:
             parts.append(
