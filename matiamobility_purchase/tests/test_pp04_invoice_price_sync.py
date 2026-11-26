@@ -46,6 +46,10 @@ class TestPp04InvoicePriceSync(TransactionCase):
         cls.vendor = cls.env["res.partner"].create(
             {"name": "TEST PP04 Vendor", "supplier_rank": 1}
         )
+        cls.payable_account = cls._ensure_payable_account(cls.company)
+        cls.vendor.write(
+            {"property_account_payable_id": cls.payable_account.id}
+        )
         cls.expense_account = cls._ensure_expense_account(cls.company, "600000")
         cls.ppv_account = cls._ensure_expense_account(
             cls.company, "712000", name="TEST PP04 Price Variance"
@@ -105,6 +109,27 @@ class TestPp04InvoicePriceSync(TransactionCase):
                 }
             )
         return journal
+
+    @classmethod
+    def _ensure_payable_account(cls, company):
+        """Find or create the shared payable account for vendor bills."""
+        account = cls.env["account.account"].search(
+            [
+                ("company_ids", "in", [company.id]),
+                ("account_type", "=", "liability_payable"),
+            ],
+            limit=1,
+        )
+        if not account:
+            account = cls.env["account.account"].create(
+                {
+                    "code": "411000",
+                    "name": "TEST PP04 Payable",
+                    "account_type": "liability_payable",
+                    "company_ids": [(6, 0, [company.id])],
+                }
+            )
+        return account
 
     @classmethod
     def _ensure_purchase_journal(cls, company):
