@@ -62,9 +62,14 @@ class TestPp04InvoicePriceSync(TransactionCase):
 
     @classmethod
     def _ensure_expense_account(cls, company, code, name=None):
-        """Find or create an expense account with the given code."""
+        """Find or create an expense account with the given code.
+
+        Odoo 19 has no ``account.account.company_id`` (multi-company
+        ``company_ids`` M2M instead); both search and create honor that.
+        """
         account = cls.env["account.account"].search(
-            [("company_id", "=", company.id), ("code", "=", code)], limit=1
+            [("company_ids", "in", [company.id]), ("code", "=", code)],
+            limit=1,
         )
         if not account:
             account = cls.env["account.account"].create(
@@ -72,7 +77,7 @@ class TestPp04InvoicePriceSync(TransactionCase):
                     "code": code,
                     "name": name or ("TEST PP04 Expense %s" % code),
                     "account_type": "expense_direct_cost",
-                    "company_id": company.id,
+                    "company_ids": [(6, 0, [company.id])],
                 }
             )
         return account
