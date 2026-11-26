@@ -496,7 +496,12 @@ class TestPp05DeepCost(TransactionCase):
         self.assertIn(mo_open.name, bodies)
 
     def test_07_unbuild_mo_out_of_scope(self):
-        """An unbuild-touched MO is excluded with a warning."""
+        """An unbuild-touched MO is excluded with a warning.
+
+        The unbuild links back to its MO (``mo_id``, as the MO-form
+        Unbuild button does): that link is the only MO↔unbuild relation,
+        so an orphan disassembly cannot — and must not — exclude anyone.
+        """
         po = self._make_po(self.prod_a, 2.0, 100.0)
         po.button_confirm()
         self._validate_receipt(po)
@@ -508,6 +513,7 @@ class TestPp05DeepCost(TransactionCase):
                 "product_id": self.prod_b.id,
                 "product_qty": 1.0,
                 "bom_id": bom_b.id,
+                "mo_id": mo_b.id,
                 "location_id": mo_b.location_dest_id.id,
                 "location_dest_id": mo_b.location_src_id.id,
                 "company_id": self.company.id,
