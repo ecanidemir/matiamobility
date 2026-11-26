@@ -29,7 +29,7 @@ writes, and reminding the user to update it would point the wrong way.
 
 import logging
 
-from odoo import api, models
+from odoo import api, fields, models
 
 from .sale_order_line import SKIP_SO_REMINDER
 
@@ -42,9 +42,22 @@ class PurchaseOrderLine(models.Model):
     Product sync is out of scope on purpose: OCA 19.0 supports adding new
     lines (via ``create``) but not changing the product of an existing line,
     and this module does not change that.
+
+    The reverse direction (SO -> PO) stores its own line link in
+    ``x_intercompany_sale_line_id`` so a sale price edit can find its exact
+    purchase counterpart even when a product appears on several lines.
     """
 
     _inherit = "purchase.order.line"
+
+    x_intercompany_sale_line_id = fields.Many2one(
+        comodel_name="sale.order.line",
+        string="Intercompany Sale Line",
+        readonly=True,
+        copy=False,
+        index=True,
+        help="Sale order line of the other company this purchase line was created from.",
+    )
 
     @api.model
     def _get_purchase_sale_line_sync_fields(self):

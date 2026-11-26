@@ -63,6 +63,16 @@ msgid "Whether this sale order is part of a company transfer."
 msgstr "Bu satış siparişinin şirket transferinin parçası olup olmadığı."
 
 #. module: matiamobility_intercompany
+#: model:ir.model.fields,field_description:matiamobility_intercompany.field_purchase_order_line__x_intercompany_sale_line_id
+msgid "Intercompany Sale Line"
+msgstr "Şirketler Arası Satış Satırı"
+
+#. module: matiamobility_intercompany
+#: model:ir.model.fields,help:matiamobility_intercompany.field_purchase_order_line__x_intercompany_sale_line_id
+msgid "Sale order line of the other company this purchase line was created from."
+msgstr "Bu satın alma satırının oluşturulduğu diğer şirketin satış siparişi satırı."
+
+#. module: matiamobility_intercompany
 #: model:ir.model.fields,help:matiamobility_intercompany.field_purchase_order__x_intercompany_sale_id
 msgid "Sale order of the other company this purchase order was created from."
 msgstr "Bu satın alma siparişinin oluşturulduğu diğer şirketin satış siparişi."

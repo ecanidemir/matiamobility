@@ -1028,3 +1028,10 @@ reassigns by hand.
 - OCA notu (19.0 kati): `purchase_sale_inter_company` 19.0 yalniz PO->SO bilir; SO->PO OCA modulu 19.0'da YOK (18.0 PR merge'suz). Bu yuzden SO->PO bu modulde yazildi; OCA bagimliligi `auto_*` alanlari icin durur. Kurulum: iki sirkette de `so_from_po = False` (kod yedegi var, config asil).
 - Kapi: `lint_i18n --strict` 0/0, py_compile OK, XML 3/3 OK, `check_manifest_bump` temiz. Stored alan 2 YENI (pencere kurali: push+upgrade pes pese). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi TR SO->US taslak PO + OUT lot->IN lot + OUT-oncesiz IN blok teyidi (TR/EN), sonra prod Apps > matiamobility_intercompany > Upgrade (manuel, ayri onayli).
+
+## Sirketler arasi fiyatta SO->PO otomatik takip (2026-11-26, kodlandi - CI/push bekliyor)
+
+- Is (kullanici, onayli): SO'da fiyat guncellenince taslak PO'daki fiyat da otomatik guncellensin.
+- Kapsam (`matiamobility_intercompany` 19.0.1.3.0 -> 19.0.1.3.1, schema var): YENI `purchase.order.line.x_intercompany_sale_line_id` (stored, satir 1:1 eslesme; ayni urun birkac satirda olsa dogru satir bulunur); SO `write` sonrasi `price_unit`/`discount` taslak/RFQ PO'ya aynen yazilir (sudo, para birimi esitse); onayli PO fiyatini korur + saticiya hatirlatma duser; senkron savepoint'li, satis yazimini asla bozmaz; PO->SO OCA senkronu bizim PO'larda zaten devre disi oldugu icin dongu yok. Yeni kullanici metni YOK (mevcut msgid'ler yeniden kullanildi). YENI 2 test (taslakta guncellenir / onaylida korunur).
+- Kapi: `lint_i18n --strict` 0/0, py_compile OK, `check_manifest_bump` temiz. Stored alan 1 YENI (pencere kurali: push+upgrade pes pese). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi SO fiyat degisikliginde taslak PO'nun guncellendigi + onayli PO'nun korunup hatirlatma dustugu teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).

@@ -108,3 +108,30 @@ class TestIntercompanySoToPo(TransactionCase):
         with self.assertRaises(UserError):
             receipt._action_done()
         self.assertNotEqual(receipt.state, "done")
+
+    def test_price_sync_updates_draft_purchase(self):
+        """A sale price edit reaches the draft purchase automatically."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id, price=10.0)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        self.assertEqual(purchase.state, "draft")
+        sale.order_line[:1].write({"price_unit": 25.0, "discount": 5.0})
+        po_line = purchase.order_line.filtered(
+            lambda line: line.x_intercompany_sale_line_id.id == sale.order_line[:1].id
+        )[:1]
+        self.assertTrue(po_line, "No purchase line is linked to the sale line.")
+        self.assertEqual(po_line.price_unit, 25.0)
+        self.assertEqual(po_line.discount, 5.0)
+
+    def test_price_sync_skipped_after_purchase_confirm(self):
+        """A confirmed purchase keeps its price; the seller is reminded."""
+        sale = self._make_sale(self.seller, self.buyer.partner_id, price=10.0)
+        sale.action_confirm()
+        purchase = sale.x_intercompany_purchase_id
+        purchase.button_confirm()
+        sale.order_line[:1].write({"price_unit": 99.0})
+        po_line = purchase.order_line.filtered(
+            lambda line: line.x_intercompany_sale_line_id.id == sale.order_line[:1].id
+        )[:1]
+        self.assertTrue(po_line, "No purchase line is linked to the sale line.")
+        self.assertEqual(po_line.price_unit, 10.0)

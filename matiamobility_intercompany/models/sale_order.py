@@ -117,6 +117,7 @@ class SaleOrder(models.Model):
                             "price_unit": line.price_unit,
                             "discount": line.discount,
                             "name": line.name,
+                            "x_intercompany_sale_line_id": line.id,
                             "date_planned": self.commitment_date or self.date_order,
                         },
                     )

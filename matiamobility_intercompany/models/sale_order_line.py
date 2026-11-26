@@ -22,6 +22,12 @@ _logger = logging.getLogger(__name__)
 #: Sale line fields watched for manual edits on linked lines.
 SO_REMINDER_FIELDS = ("product_uom_qty", "price_unit", "discount", "product_id")
 
+#: Sale line fields carried to the draft counterpart purchase order.
+PO_PRICE_SYNC_FIELDS = ("price_unit", "discount")
+
+#: Purchase states that still accept a synced price.
+PO_EDITABLE_STATES = ("draft", "sent")
+
 #: Context flag suppressing the reminder for purchase-side sync writes.
 SKIP_SO_REMINDER = "skip_intercompany_so_reminder"
 
@@ -114,6 +120,11 @@ class SaleOrderLine(models.Model):
         ``vals``; lines without a purchase counterpart stay silent, and
         purchase-side sync writes (``SKIP_SO_REMINDER`` context) never
         remind.
+
+        Price edits on an SO -> PO sale order are carried to the counterpart
+        purchase order while it is still editable (draft/RFQ); once confirmed
+        the purchase keeps its price and the reminder below is the only trace.
+        The sync never breaks the sale write: failures are logged.
         """
         changed = [field for field in SO_REMINDER_FIELDS if field in vals]
         linked = (
@@ -122,36 +133,120 @@ class SaleOrderLine(models.Model):
             else self.browse()
         )
         result = super().write(vals)
-        if not linked:
-            return result
-        labels = {
-            "product_uom_qty": self.env._("Quantity"),
-            "price_unit": self.env._("Unit Price"),
-            "discount": self.env._("Discount"),
-            "product_id": self.env._("Product"),
-        }
+        if linked:
+            labels = {
+                "product_uom_qty": self.env._("Quantity"),
+                "price_unit": self.env._("Unit Price"),
+                "discount": self.env._("Discount"),
+                "product_id": self.env._("Product"),
+            }
+            try:
+                orders = linked.order_id
+            except Exception:
+                _logger.warning(
+                    "Intercompany reminder order lookup failed", exc_info=True
+                )
+                return result
+            for order in orders:
+                purchase = order.sudo().auto_purchase_order_id
+                if not purchase:
+                    continue
+                self._post_intercompany_reminder(
+                    order,
+                    self.env._(
+                        "You changed %(fields)s on an intercompany sale line; "
+                        "remember to update the counterpart purchase order "
+                        "%(po)s accordingly.",
+                        fields=", ".join(labels[field] for field in changed),
+                        po=purchase._get_html_link(),
+                    ),
+                )
+        self._sync_intercompany_po_price(vals)
+        return result
+
+    def _sync_intercompany_po_price(self, vals):
+        """Carry a sale price edit to the editable counterpart purchase.
+
+        @param vals: the values just written on the sale lines.
+        @return: None. Failures are logged and never break the sale write.
+
+        Only ``price_unit``/``discount`` travel, and only while the purchase
+        order is still editable (draft/RFQ): a confirmed purchase keeps its
+        price and gets the manual reminder instead. The purchase write runs
+        with ``SKIP_SO_REMINDER`` so it never loops back onto the sale order
+        (our purchases skip the OCA price sync by design).
+        """
+        if self.env.context.get(SKIP_SO_REMINDER):
+            return
+        price_changed = [field for field in PO_PRICE_SYNC_FIELDS if field in vals]
+        if not price_changed:
+            return
         try:
-            orders = linked.order_id
-        except Exception:
-            _logger.warning(
-                "Intercompany reminder order lookup failed", exc_info=True
+            lines = self.filtered(
+                lambda line: not line.display_type and line.product_id
             )
-            return result
-        for order in orders:
-            purchase = order.sudo().auto_purchase_order_id
-            if not purchase:
-                continue
+        except Exception:
+            _logger.warning("Intercompany price sync pre-check failed", exc_info=True)
+            return
+        for line in lines:
+            try:
+                with self.env.cr.savepoint():
+                    line._sync_single_po_price(price_changed)
+            except Exception:  # noqa: BLE001 - logged, never raised
+                _logger.warning(
+                    "Intercompany price sync failed for %s", line.display_name,
+                    exc_info=True,
+                )
+
+    def _sync_single_po_price(self, price_changed):
+        """Sync one sale line's price to its purchase counterpart.
+
+        @param price_changed: subset of ``PO_PRICE_SYNC_FIELDS`` just written.
+        @return: None.
+        """
+        self.ensure_one()
+        order = self.order_id.sudo()
+        purchase = order.x_intercompany_purchase_id
+        if not purchase:
+            return
+        purchase = purchase.sudo()
+        if purchase.state not in PO_EDITABLE_STATES:
             self._post_intercompany_reminder(
-                order,
+                self.order_id,
                 self.env._(
                     "You changed %(fields)s on an intercompany sale line; "
                     "remember to update the counterpart purchase order "
                     "%(po)s accordingly.",
-                    fields=", ".join(labels[field] for field in changed),
+                    fields=", ".join(
+                        {"price_unit": self.env._("Unit Price"),
+                         "discount": self.env._("Discount")}[field]
+                        for field in price_changed
+                    ),
                     po=purchase._get_html_link(),
                 ),
             )
-        return result
+            return
+        if purchase.currency_id != order.currency_id:
+            _logger.warning(
+                "Intercompany price not synced for %s: SO currency %s vs "
+                "PO currency %s; purchase price kept.",
+                self.display_name,
+                order.currency_id.name,
+                purchase.currency_id.name,
+            )
+            return
+        counterpart = purchase.order_line.filtered(
+            lambda po_line: po_line.x_intercompany_sale_line_id.id == self.id
+        )[:1]
+        if not counterpart:
+            _logger.warning(
+                "Intercompany price sync skips %s: no purchase line is "
+                "linked to this sale line.",
+                self.display_name,
+            )
+            return
+        sync_vals = {field: self[field] for field in price_changed}
+        counterpart.with_context(**{SKIP_SO_REMINDER: True}).write(sync_vals)
 
     def _post_intercompany_reminder(self, order, body):
         """Post a reminder on the sale order without ever breaking the write.

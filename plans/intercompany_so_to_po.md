@@ -25,6 +25,10 @@ US PO, US SO with TR customer -> TR PO). No wizard, no Operations menu.
   intercompany company (`partner.commercial_partner_id.ref_company_ids`).
   Skip when sale already has a link or is OCA-generated
   (`auto_purchase_order_id` set).
+- Price follow-up: SO `price_unit`/`discount` edits sync to the counterpart
+  PO while it is draft/RFQ (line link `purchase.order.line.x_intercompany_sale_line_id`);
+  a confirmed PO keeps its price and the seller gets the manual reminder instead.
+  Never breaks the sale write (savepoint + log).
 - `purchase.order._inter_company_create_sale_order` returns existing sale
   when PO already has `x_intercompany_sale_id` (no duplicate SO on PO confirm).
 - `stock.picking`: delivery detection accepts both links; new receipt gate
