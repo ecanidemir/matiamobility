@@ -246,6 +246,17 @@ class TestPp03EstimatedPrice(TransactionCase):
 
     def test_10_oversupply_amount_delta_uses_po_price(self):
         """RES over-supply prices its delta from the PO line estimate."""
+        # Pin the conversion-gate inputs like test_09 does: a US-country
+        # company (or a Finished Goods product) would make
+        # _collect_oversupply block the RES line instead of growing it
+        # (common.conversion_block_reason; stock_picking.py:48 raises
+        # the collected blocks).
+        tr = self.env["res.country"].search([("code", "=", "TR")], limit=1)
+        self.assertTrue(tr, "TR country missing in test database")
+        self.env.company.country_id = tr
+        self.finished_sub.product_tmpl_id.categ_id = self.env[
+            "product.category"
+        ].create({"name": "TEST PP03 Sub Components"})
         # One finished unit needs exactly one component (per_unit=1.0),
         # so a one-finished-unit extra closes the delta math exactly:
         # delta = floor(1.0/1.0) = 1, delta_finished = 1*1.0 = 1.0,
