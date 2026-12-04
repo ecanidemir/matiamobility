@@ -328,7 +328,8 @@ def _planning_fx_rate(env_sudo, cur_id, to_id, company, day, cache):
     @param company: res.company record (rate context).
     @param day: date for the historical rate.
     @param cache: dict reused across the loop.
-    @return: float rate (fail-safe 0.0).
+    @return: float rate, or False when no usable rate exists (never a
+        silent 0.0: callers carry False like an unpriced line).
     """
     _co_id = getattr(company, 'id', company) or False
     key = (cur_id, to_id, _co_id, str(day))
@@ -340,9 +341,38 @@ def _planning_fx_rate(env_sudo, cur_id, to_id, company, day, cache):
             rate = float(cur_rec._convert(
                 1.0, to_rec, company, day, round=False))
         except Exception:
-            rate = 0.0
+            rate = False
         cache[key] = rate
     return rate
+
+
+def _planning_fx_unverified(line, usd_id):
+    """True when a non-USD last price has no verified USD value.
+
+    Read-time detector for the never-silent-0 policy: a positive last
+    price in a foreign currency with a zero USD snapshot means the
+    historical conversion failed (a genuine conversion can never
+    yield exactly 0.0 from a positive amount).
+
+    @param line: planning plan line record.
+    @param usd_id: USD res.currency id (or False when USD is missing).
+    @return: bool.
+    """
+    try:
+        price = float(line.last_price or 0.0)
+    except (TypeError, ValueError):
+        return False
+    if price <= 0:
+        return False
+    cur = line.last_currency_id
+    if not cur:
+        return False
+    if usd_id and cur.id == usd_id:
+        return False
+    try:
+        return not float(line.last_price_usd or 0.0) > 0
+    except (TypeError, ValueError):
+        return True
 
 
 def _planning_norm_bom_qty(bl):

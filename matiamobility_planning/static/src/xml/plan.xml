@@ -171,7 +171,10 @@
                                             <t t-foreach="sp.lines || []" t-as="ln" t-key="ln.line_id">
                                                 <tr>
                                                     <td><t t-esc="ln.code"/></td>
-                                                    <td><t t-esc="ln.name"/></td>
+                                                    <td><t t-esc="ln.name"/>
+                                                        <span t-if="ln.no_route" class="badge badge-warning ml-1">No route - excluded from total</span>
+                                                        <span t-if="ln.fx_unverified" class="badge badge-warning ml-1">Rate unverified</span>
+                                                    </td>
                                                     <td><t t-esc="ln.order_qty"/></td>
                                                     <td>$<t t-esc="this.fmtNum(ln.total_usd, 2)"/></td>
                                                     <td><t t-esc="ln.remaining_qty"/></td>

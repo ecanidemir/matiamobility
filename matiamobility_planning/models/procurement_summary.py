@@ -84,8 +84,11 @@ class MatiamobilityPlanningSummary(models.Model):
     def _planning_last_buys(self, env_sudo, pids, company_by_pid=None):
         """Latest purchase per product, optionally scoped to one company.
 
-        Our own companies (TR/US) are never valid sellers: inter-company
-        PO lines are skipped. Cancelled orders are ignored.
+        Only confirmed purchase history counts (purchase/done states):
+        draft RFQs, sent RFQs and approval requests are never valid
+        sellers' prices. Our own companies (TR/US) are never valid
+        sellers: inter-company PO lines are skipped. Cancelled orders
+        are ignored.
 
         @param env_sudo: sudo environment.
         @param pids: product IDs.
@@ -114,7 +117,7 @@ class MatiamobilityPlanningSummary(models.Model):
                 continue
             for c in POLine.search_read([
                     ('product_id', 'in', _gpids),
-                    ('order_id.state', '!=', 'cancel'),
+                    ('order_id.state', 'in', ['purchase', 'done']),
             ] + list(_extra),
                     ['product_id', 'partner_id', 'date_planned',
                      'price_unit', 'currency_id', 'product_uom_id',
@@ -226,14 +229,21 @@ class MatiamobilityPlanningSummary(models.Model):
         return False
 
     @api.model
-    def _last_buy_vals(self, env_sudo, plan, usd, lb, order_dates):
+    def _last_buy_vals(self, env_sudo, plan, usd, lb, order_dates,
+                       line=False):
         """Last-purchase snapshot vals for one plan line.
+
+        FX policy (never silent-0): when the historical conversion
+        fails, last_price_usd is False (stored as 0.0, carried
+        downstream like an unpriced line) and the line note carries an
+        '[FX]' marker so the row and the supplier summary can flag it.
 
         @param env_sudo: sudo environment.
         @param plan: planning plan record.
         @param usd: USD res.currency record.
         @param lb: last-buy dict from _planning_last_buys.
         @param order_dates: {purchase.order id: buy datetime} fallback.
+        @param line: planning plan line (for FX note merge/strip).
         @return: vals dict for the plan line last-* fields.
         """
         vals = {'last_price': 0.0, 'last_currency_id': False,
@@ -262,6 +272,7 @@ class MatiamobilityPlanningSummary(models.Model):
                 dp, str) else dp
         buy_date = buy_dt.date() if buy_dt else fields.Date.today()
         usd_price = price
+        _fx_failed = False
         if cur_id and usd:
             if not usd.exists():
                 raise UserError(_(
@@ -275,9 +286,23 @@ class MatiamobilityPlanningSummary(models.Model):
                 except Exception as exc:
                     _logger.warning(
                         'Planning last-buy: USD conversion failed for '
-                        'product %s on %s: %s; using 0.0',
+                        'product %s on %s: %s; flagged, not silent.',
                         lb.get('product_id'), buy_date, exc)
-                    usd_price = 0.0
+                    usd_price = False
+                    _fx_failed = True
+        if _fx_failed:
+            _fx_msg = '[FX] %s' % _(
+                'Rate unavailable - price could not be verified.')
+            _cur_note = (line.note or '') if line else ''
+            if '[FX]' not in _cur_note:
+                vals['note'] = (
+                    (_cur_note + '\n' if _cur_note else '') + _fx_msg)
+        elif line and line.note and '[FX]' in line.note:
+            _kept = '\n'.join(
+                _l for _l in (line.note or '').splitlines()
+                if '[FX]' not in _l).strip()
+            if _kept != (line.note or '').strip():
+                vals['note'] = _kept or False
         vals.update({
             'last_price': price,
             'last_currency_id': cur_id,

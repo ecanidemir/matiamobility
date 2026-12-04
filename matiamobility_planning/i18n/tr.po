@@ -1283,6 +1283,12 @@ msgstr "Planda hedef miktar yok."
 
 #. module: matiamobility_planning
 #. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "No route - excluded from total"
+msgstr "Rota yok - toplama dahil değil"
+
+#. module: matiamobility_planning
+#. odoo-javascript
 #: code:addons/matiamobility_planning/static/src/js/plan.js:0
 msgid "Not allowed"
 msgstr "İzin yok"
@@ -1653,6 +1659,18 @@ msgstr "RFQ oluşturuldu"
 #: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
 msgid "RFQs ·"
 msgstr "RFQ ·"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_summary.py:0
+msgid "Rate unavailable - price could not be verified."
+msgstr "Kur yok - fiyat doğrulanamadı."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Rate unverified"
+msgstr "Kur doğrulanamadı"
 
 #. module: matiamobility_planning
 #. odoo-javascript
@@ -2360,6 +2378,12 @@ msgstr "Birimler"
 #: code:addons/matiamobility_planning/static/src/js/plan.js:0
 msgid "Unknown"
 msgstr "Bilinmiyor"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
+msgid "UoM could not be resolved, check manually."
+msgstr "Birim çözümlenemedi, elle kontrol edin."
 
 #. module: matiamobility_planning
 #. odoo-javascript

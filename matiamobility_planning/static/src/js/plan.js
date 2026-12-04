@@ -746,6 +746,7 @@ export class PlanDashboard extends Component {
             grand_rolled_usd: (sup && sup.grand_rolled_usd) || 0,
             unpriced_count: (sup && sup.unpriced_count) || 0,
             unsourced_count: (sup && sup.unsourced_count) || 0,
+            fx_unverified_count: (sup && sup.fx_unverified_count) || 0,
             unknown_total_usd: (sup && sup.unknown_total_usd) || 0,
             unknown_count: (sup && sup.unknown_count) || 0,
             kits: (this.state.summary && this.state.summary.kits) || [],

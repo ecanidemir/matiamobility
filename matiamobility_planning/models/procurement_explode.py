@@ -643,7 +643,7 @@ class MatiamobilityPlanningExplode(models.Model):
             pr = tmpl_map.get(pid, {})
             lb = last_buy.get(pid, {})
             vals = self._last_buy_vals(
-                env_sudo, plan, usd, lb, order_dates)
+                env_sudo, plan, usd, lb, order_dates, line)
             if line.route_type not in ('buy', 'subcontract'):
                 self._planning_write_if_changed(line, vals)
                 continue
@@ -984,7 +984,8 @@ class MatiamobilityPlanningExplode(models.Model):
             """Own TRY per line UoM (override wins, else last-buy).
 
             @param pid: product id.
-            @return: float.
+            @return: float, or False when the FX conversion failed
+                (never a silent 0.0; callers carry it unpriced).
             """
             _ov = _roll_ovr.get(pid, {})
             line = line_by_pid.get(pid)
@@ -1009,11 +1010,11 @@ class MatiamobilityPlanningExplode(models.Model):
             except Exception as exc:
                 _logger.warning(
                     'Planning rollup: TRY conversion failed for '
-                    'product %s (%s -> %s): %s; using 0.0',
+                    'product %s (%s -> %s): %s; flagged, not silent.',
                     pid, cur.name,
                     plan.currency_id.name if plan.currency_id else '?',
                     exc)
-                return 0.0
+                return False
 
         def _unit_usd(pid):
             """Scratch USD unit (own + children), memoized.

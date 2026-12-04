@@ -221,6 +221,7 @@ def _supsummary_v2(sup):
         'grand_rolled_usd': sup.get('grand_rolled_usd', 0) or 0,
         'unpriced_count': sup.get('unpriced_count', 0) or 0,
         'unsourced_count': sup.get('unsourced_count', 0) or 0,
+        'fx_unverified_count': sup.get('fx_unverified_count', 0) or 0,
         'unknown_total_usd': sup.get('unknown_total_usd', 0) or 0,
         'unknown_count': sup.get('unknown_count', 0) or 0,
         'kits': sup.get('kits', []) or [],
@@ -345,6 +346,9 @@ def _supplier_csv_lines_v2(sup):
                      % sup.get('unsourced_count'))
     if sup.get('unpriced_count'):
         lines.append('Unpriced lines: %d' % sup.get('unpriced_count'))
+    if sup.get('fx_unverified_count'):
+        lines.append('Rate-unverified lines: %d (counted as 0 USD)'
+                     % sup.get('fx_unverified_count'))
     if sup.get('unknown_count'):
         lines.append('Unknown-route lines: %d (not in total)'
                      % sup.get('unknown_count'))
@@ -368,10 +372,13 @@ def _supplier_csv_lines_v2(sup):
             badges = ''
             if itm.get('no_seller'):
                 badges += ' [No supplier]'
-            if (itm.get('route') or '') == 'unknown':
+            if (itm.get('route') or '') == 'unknown' \
+                    or itm.get('no_route'):
                 badges += ' [Unknown route]'
             if itm.get('no_price'):
                 badges += ' [No price]'
+            if itm.get('fx_unverified'):
+                badges += ' [Rate unverified]'
             lines.append(';'.join([
                 str(grp.get('title', '')),
                 str(grp.get('company', '')),
@@ -1120,6 +1127,11 @@ class MatiamobilityPlanExportController(http.Controller):
                      '(counted as 0 USD).' % sup.get('unpriced_count'),
                      info_fmt)
             row += 1
+        if sup.get('fx_unverified_count'):
+            ws.write(row, 0, '%d line(s) have an unverified rate '
+                     '(counted as 0 USD).'
+                     % sup.get('fx_unverified_count'), info_fmt)
+            row += 1
         if sup.get('unknown_count'):
             ws.write(row, 0, '%d unknown-route line(s) listed below '
                      'but not in the total.' % sup.get('unknown_count'),
@@ -1162,10 +1174,13 @@ class MatiamobilityPlanExportController(http.Controller):
                 badges = ''
                 if itm.get('no_seller'):
                     badges += ' [No supplier]'
-                if (itm.get('route') or '') == 'unknown':
+                if (itm.get('route') or '') == 'unknown' \
+                        or itm.get('no_route'):
                     badges += ' [Unknown route]'
                 if itm.get('no_price'):
                     badges += ' [No price]'
+                if itm.get('fx_unverified'):
+                    badges += ' [Rate unverified]'
                 name = '%s%s' % (itm.get('name', '') or '', badges)
                 try:
                     qty = float(itm.get('order_qty') or 0)

@@ -19,6 +19,7 @@ from .procurement_helpers import (
     _planning_can_create_docs,
     _planning_env_sudo,
     _planning_find_kit_boms,
+    _planning_fx_unverified,
     _planning_last_buy_scope,
     _planning_line_own_usd,
     _planning_load_pools,
@@ -38,24 +39,26 @@ _logger = logging.getLogger(__name__)
 def _mo_covers_line(mo, line):
     """True when an existing MO covers the plan line's need.
 
-    Fail-safe True (legacy relink behavior) when UoMs are missing
-    or the conversion fails.
+    Fail-safe False (safe direction = never auto-close the need):
+    when UoMs are missing or the conversion fails, the comparison
+    itself is unverifiable, so the caller must NOT relink.
 
     @param mo: mrp.production record.
     @param line: planning plan line record.
-    @return: bool.
+    @return: (covers, unresolvable) tuple; unresolvable is True when
+        the UoM comparison itself failed and a human should check.
     """
     try:
         need = float(line.order_qty or 0.0)
         if not need:
-            return True
+            return (True, False)
         if line.uom_id and mo.product_uom_id \
                 and line.uom_id.id != mo.product_uom_id.id:
             need = line.uom_id._compute_quantity(
                 need, mo.product_uom_id)
-        return float(mo.product_qty or 0.0) >= need - 1e-9
+        return (float(mo.product_qty or 0.0) >= need - 1e-9, False)
     except Exception:
-        return True
+        return (False, True)
 
 
 class MatiamobilityPlanningFulfill(models.Model):
@@ -610,6 +613,10 @@ class MatiamobilityPlanningFulfill(models.Model):
         unpriced = 0
         unknown_total = 0.0
         unknown_count = 0
+        fx_unverified = 0
+        _fx_usd = env_sudo['res.currency'].search(
+            [('name', '=', 'USD')], limit=1)
+        _fx_usd_id = _fx_usd.id if _fx_usd else False
         _sup_ovr = _planning_price_overrides(env_sudo)
         for line in plan.line_ids.filtered(
                 lambda l: (l.order_qty or 0) > 0
@@ -633,6 +640,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                 'company': self._planning_company_code(env_sudo, cid),
                 'line_count': 0, 'total_usd': 0.0,
                 'rolled_total_usd': 0.0, 'unpriced_count': 0,
+                'fx_unverified_count': 0,
                 'route_types': set(), 'currency_names': set(),
                 'lines': [],
             })
@@ -642,6 +650,8 @@ class MatiamobilityPlanningFulfill(models.Model):
             _ptotal = _planning_po_cents(_own, _qty) / 100.0
             _rolled = float(line.rolled_usd or 0.0)
             _is_unk = (line.route_type or 'unknown') == 'unknown'
+            _fx_bad = bool(_planning_fx_unverified(line, _fx_usd_id))
+            _line_total = 0.0 if _is_unk else _ptotal
             if _is_unk:
                 unknown_total += _ptotal
                 unknown_count += 1
@@ -652,6 +662,9 @@ class MatiamobilityPlanningFulfill(models.Model):
             if _no_price:
                 s['unpriced_count'] += 1
                 unpriced += 1
+            if _fx_bad:
+                s['fx_unverified_count'] += 1
+                fx_unverified += 1
             if not sid:
                 unsourced += 1
             s['route_types'].add(line.route_type or 'unknown')
@@ -687,9 +700,11 @@ class MatiamobilityPlanningFulfill(models.Model):
                 'last_date': self._planning_month_year(line.last_date),
                 'rolled_usd': line.rolled_usd,
                 'rolled_total_usd': round(_rolled * _qty, 2),
-                'total_usd': _ptotal,
+                'total_usd': _line_total,
                 'no_seller': not bool(sid),
                 'no_price': _no_price,
+                'no_route': _is_unk,
+                'fx_unverified': _fx_bad,
                 'note': line.note or '',
             })
         po_by_seller = {}
@@ -726,6 +741,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                 'total_usd': round(s['total_usd'], 2),
                 'rolled_total_usd': round(s['rolled_total_usd'], 2),
                 'unpriced_count': s['unpriced_count'],
+                'fx_unverified_count': s['fx_unverified_count'],
                 'routes': sorted(s['route_types']),
                 'currencies': sorted(s['currency_names']),
                 'lines': sorted(
@@ -805,6 +821,7 @@ class MatiamobilityPlanningFulfill(models.Model):
             'grand_rolled_usd': round(grand_rolled, 2),
             'unsourced_count': unsourced,
             'unpriced_count': unpriced,
+            'fx_unverified_count': fx_unverified,
             'unknown_total_usd': round(unknown_total, 2),
             'unknown_count': unknown_count,
             'production': production,
@@ -923,26 +940,37 @@ class MatiamobilityPlanningFulfill(models.Model):
                 ('company_id', '=', plan.company_id.id),
                 ('state', '!=', 'cancel'),
             ], order='id desc', limit=1)
-            if existing_mo and _mo_covers_line(existing_mo, line):
-                try:
-                    line.write({'mo_id': existing_mo.id})
-                except Exception as exc:
-                    _logger.warning(
-                        'Planning MO: relink write failed for line %s '
-                        '(MO %s): %s', line.id, existing_mo.name, exc)
+            if existing_mo:
+                _covers, _uom_broken = _mo_covers_line(
+                    existing_mo, line)
+                if _uom_broken:
                     skipped.append({
                         'line_id': line.id,
                         'code': line.product_id.default_code or '',
-                        'reason': _('MO found but could not be linked.'),
+                        'reason': _('UoM could not be resolved, '
+                                    'check manually.'),
                     })
                     continue
-                relinked.append({
-                    'id': existing_mo.id, 'name': existing_mo.name,
-                    'product': line.product_id.display_name,
-                    'qty': float(line.order_qty),
-                    'mo_qty': float(existing_mo.product_qty),
-                })
-                continue
+                if _covers:
+                    try:
+                        line.write({'mo_id': existing_mo.id})
+                    except Exception as exc:
+                        _logger.warning(
+                            'Planning MO: relink write failed for line %s '
+                            '(MO %s): %s', line.id, existing_mo.name, exc)
+                        skipped.append({
+                            'line_id': line.id,
+                            'code': line.product_id.default_code or '',
+                            'reason': _('MO found but could not be linked.'),
+                        })
+                        continue
+                    relinked.append({
+                        'id': existing_mo.id, 'name': existing_mo.name,
+                        'product': line.product_id.display_name,
+                        'qty': float(line.order_qty),
+                        'mo_qty': float(existing_mo.product_qty),
+                    })
+                    continue
             bom = _normal_bom(line.product_id.id)
             if not bom:
                 skipped.append({

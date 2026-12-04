@@ -247,9 +247,12 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                         _buy_co_id) if _buy_co_id else fx_fallback
                     if not _fx_company.exists():
                         _fx_company = fx_fallback
-                    last_usd = price * _planning_fx_rate(
+                    last_usd = 0.0
+                    _rate = _planning_fx_rate(
                         env_sudo, cur_id, usd.id, _fx_company, buy_date,
                         _fx_cache)
+                    if _rate is not False:
+                        last_usd = price * _rate
                 else:
                     last_usd = price
             stock_uid = stock_uoms.get(pid)

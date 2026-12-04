@@ -324,7 +324,8 @@ class MatiamobilityPlanningTree(models.Model):
         @param env_sudo: sudo environment.
         @param plan: planning plan record (or False).
         @param price_usd: manual USD unit price.
-        @return: price in the plan currency (or raw USD, fail-safe).
+        @return: price in the plan currency, or False when the rate is
+            unavailable (never a silent 0.0).
         """
         if not price_usd:
             return 0.0
@@ -341,9 +342,9 @@ class MatiamobilityPlanningTree(models.Model):
         except Exception as exc:
             _logger.warning(
                 'Planning override TRY: USD conversion failed '
-                'for manual price %s: %s; using 0.0',
+                'for manual price %s: %s; flagged, not silent.',
                 price_usd, exc)
-            return 0.0
+            return False
 
     @api.model
     def _planning_line_try(self, env_sudo, plan, line, overrides=None):
@@ -355,7 +356,8 @@ class MatiamobilityPlanningTree(models.Model):
         @param plan: planning plan record.
         @param line: planning plan line (or False).
         @param overrides: optional price-overrides map.
-        @return: float TRY price.
+        @return: float TRY price, or False when the FX conversion
+            failed (never a silent 0.0; JSON/JS carry it unpriced).
         """
         if not line:
             return 0.0
@@ -379,11 +381,11 @@ class MatiamobilityPlanningTree(models.Model):
         except Exception as exc:
             _logger.warning(
                 'Planning line TRY: conversion failed for line %s '
-                '(product %s): %s; using 0.0',
+                '(product %s): %s; flagged, not silent.',
                 line.id if line else '?',
                 line.product_id.display_name if line else '?',
                 exc)
-            return 0.0
+            return False
 
     @api.model
     def _planning_need_per_top(self, env_sudo, plan):
