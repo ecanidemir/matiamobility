@@ -2,14 +2,14 @@
 <templates xml:space="preserve">
 
     <t t-name="matiamobility_planning.PromptDialog" owl="1">
-        <div class="modal-body">
+        <Dialog title="props.title" size="'md'">
             <p><t t-esc="props.message"/></p>
             <input type="text" class="form-control" t-att-placeholder="props.placeholder" t-model="state.value"/>
-        </div>
-        <div class="modal-footer">
-            <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
-            <button class="btn btn-primary" t-on-click="confirm"><t t-esc="props.okLabel"/></button>
-        </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
+                <button class="btn btn-primary" t-on-click="confirm"><t t-esc="props.okLabel"/></button>
+            </t>
+        </Dialog>
     </t>
 
     <t t-name="matiamobility_planning.Plan" owl="1">

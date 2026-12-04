@@ -709,6 +709,12 @@ msgstr "Plan ağacını Excel'e aktar"
 
 #. module: matiamobility_planning
 #. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/js/export_dialog.js:0
+msgid "Export to Excel"
+msgstr "Excel'e Aktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
 #: code:addons/matiamobility_planning/static/src/xml/capacity.xml:0
 msgid "Failed to load capacity data:"
 msgstr "Kapasite verisi yüklenemedi:"

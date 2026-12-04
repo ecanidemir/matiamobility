@@ -309,7 +309,11 @@ def collect_xml(module_dir):
             if stripped.startswith("<!--") or stripped.startswith("#"):
                 continue
             for match in RE_STR_ATTR.finditer(raw):
-                found.append((rel, idx, unescape_xml(match.group(1))))
+                value = unescape_xml(match.group(1))
+                if (re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", value)
+                        and ("." in value or "(" in value or "=" in value)):
+                    continue  # Owl ifadesi (`<Dialog title="props.title">` prop'u), literal degil
+                found.append((rel, idx, value))
             if "<menuitem" in raw:
                 for match in RE_MENUITEM.finditer(raw):
                     found.append((rel, idx, unescape_xml(match.group(1))))

@@ -6,6 +6,7 @@
  * edits, bulk actions, CSV roundtrip. English-only, no translations.
  */
 import { Component, useState, onWillStart, onWillUnmount } from "@odoo/owl";
+import { Dialog } from "@web/core/dialog/dialog";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
@@ -17,6 +18,7 @@ const MAX_DEPTH = 6;
 
 export class ConfirmDialog extends Component {
     static template = "matiamobility_planning.ConfirmDialog";
+    static components = { Dialog };
     static props = ["title", "message", "okLabel", "onOk", "close"];
 
     confirm() {

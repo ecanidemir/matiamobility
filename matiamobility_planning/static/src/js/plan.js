@@ -6,6 +6,7 @@
  * Tab 3 Release: single-button release + frozen tracking.
  */
 import { Component, useState, onWillStart, onWillUnmount } from "@odoo/owl";
+import { Dialog } from "@web/core/dialog/dialog";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
@@ -17,6 +18,7 @@ const MAX_DEPTH = 10;
 
 export class PromptDialog extends Component {
     static template = "matiamobility_planning.PromptDialog";
+    static components = { Dialog };
     static props = ["title", "message", "okLabel", "placeholder", "onOk", "close"];
 
     setup() {

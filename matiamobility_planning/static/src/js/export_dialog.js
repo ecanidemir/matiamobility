@@ -6,10 +6,14 @@
  * onExport(sel, withSup, withCost, withCap).
  */
 import { Component, useState } from "@odoo/owl";
+import { Dialog } from "@web/core/dialog/dialog";
+import { _t } from "@web/core/l10n/translation";
 
 export class ExportDialog extends Component {
     static template = "matiamobility_planning.ExportDialog";
-    static props = ["slots", "activeSlot", "dirtyMsg", "preselectCapacity", "canExportAdmin", "supplierNeedsSlot", "onExport", "close"];
+    static components = { Dialog };
+    static props = ["slots", "activeSlot", "dirtyMsg", "preselectCapacity", "canExportAdmin", "supplierNeedsSlot", "onExport", "close", "title?"];
+    static defaultProps = { title: _t("Export to Excel") };
 
     setup() {
         const admin = this.props.canExportAdmin !== false;
