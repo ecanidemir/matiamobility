@@ -36,10 +36,11 @@ class TestPlanningCritical4(TransactionCase):
         """Only purchase/done POs feed the last-buy snapshot.
 
         A confirmed PO at 10 USD (older) must win over newer draft
-        RFQs at 7 USD and 5 USD: drafts never count. Sent and
-        to-approve states are excluded by the same domain (state
-        vocabulary verified in release_common.py: draft/sent/
-        to approve/purchase/done/cancel).
+        RFQs at 7 USD and 5 USD plus a newest sent RFQ at 4.50 USD:
+        unconfirmed states never count. Sent/to-approve share the
+        same exclusion (state vocabulary verified in
+        release_common.py: draft/sent/to approve/purchase/done/
+        cancel).
         """
         product, supplier = self._product_supplier("LASTBUY")
         po_old = self.env["purchase.order"].create(
@@ -97,6 +98,26 @@ class TestPlanningCritical4(TransactionCase):
                 ],
             }
         )
+        po_sent = self.env["purchase.order"].create(
+            {
+                "partner_id": supplier.id,
+                "date_order": "2024-12-05 10:00:00",
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": product.id,
+                            "product_qty": 1.0,
+                            "price_unit": 4.50,
+                            "date_planned": "2024-12-05 10:00:00",
+                        },
+                    )
+                ],
+            }
+        )
+        po_sent.write({"state": "sent"})
+        self.assertEqual(po_sent.state, "sent")
         self.assertEqual(po_old.state, "purchase")
         buys = self.env["matiamobility.planning.plan"]\
             ._planning_last_buys(self.env, [product.id])
@@ -242,18 +263,24 @@ class TestPlanningCritical4(TransactionCase):
         self.assertEqual(row["total_usd"], 0.0)
         self.assertTrue(row["no_route"])
 
+    def _eur(self):
+        """Active EUR for FX-failure paths (base ships it archived)."""
+        eur = self.env["res.currency"].with_context(
+            active_test=False).search([("name", "=", "EUR")], limit=1)
+        if not eur:
+            return self.env["res.currency"].create(
+                {"name": "EUR", "symbol": "EUR"}
+            )
+        if not eur.active:
+            eur.write({"active": True})
+        return eur
+
     def test_04a_fx_rate_failure_returns_false(self):
         """A missing rate is False, never a silent 0.0."""
         usd = self.env["res.currency"].search(
             [("name", "=", "USD")], limit=1
         )
-        eur = self.env["res.currency"].search(
-            [("name", "=", "EUR")], limit=1
-        )
-        if not eur:
-            eur = self.env["res.currency"].create(
-                {"name": "EUR", "symbol": "EUR"}
-            )
+        eur = self._eur()
         self.assertTrue(usd and usd.exists())
         rate = _planning_fx_rate(
             self.env,
@@ -266,17 +293,16 @@ class TestPlanningCritical4(TransactionCase):
         self.assertIs(rate, False)
 
     def test_04b_last_buy_fx_failure_marks_note(self):
-        """FX failure stores no fake price and leaves a row note."""
+        """FX failure stores no fake price and leaves a row note.
+
+        The internal value is False, but the stored/JSON boundary
+        normalizes it to 0.0 (a Float column must never receive
+        False); the [FX] note is what survives for the reader.
+        """
         usd = self.env["res.currency"].search(
             [("name", "=", "USD")], limit=1
         )
-        eur = self.env["res.currency"].search(
-            [("name", "=", "EUR")], limit=1
-        )
-        if not eur:
-            eur = self.env["res.currency"].create(
-                {"name": "EUR", "symbol": "EUR"}
-            )
+        eur = self._eur()
         plan = self.env["matiamobility.planning.plan"].create(
             {
                 "name": "TEST-MPP-FX",
@@ -298,8 +324,25 @@ class TestPlanningCritical4(TransactionCase):
         vals = self.env[
             "matiamobility.planning.plan"
         ]._last_buy_vals(self.env, plan, usd, lb, {})
-        self.assertIs(vals["last_price_usd"], False)
+        self.assertEqual(vals["last_price_usd"], 0.0)
+        self.assertNotIsInstance(vals["last_price_usd"], bool)
         self.assertIn("[FX]", vals.get("note") or "")
+        product = self.env["product.product"].create(
+            {"name": "TEST FXWRITE", "is_storable": True}
+        )
+        line = self.env["matiamobility.planning.line"].create(
+            {
+                "plan_id": plan.id,
+                "product_id": product.id,
+                "uom_id": product.uom_id.id,
+            }
+        )
+        self.env[
+            "matiamobility.planning.plan"
+        ]._planning_write_if_changed(line, vals)
+        line.invalidate_recordset()
+        self.assertEqual(line.last_price_usd, 0.0)
+        self.assertIn("[FX]", line.note or "")
 
     def test_04c_fx_unverified_counted_separately(self):
         """Priced-but-unconverted lines get their own counter.
@@ -308,13 +351,7 @@ class TestPlanningCritical4(TransactionCase):
         consumer crashes and no total changes silently.
         """
         product, supplier = self._product_supplier("FXCOUNT")
-        eur = self.env["res.currency"].search(
-            [("name", "=", "EUR")], limit=1
-        )
-        if not eur:
-            eur = self.env["res.currency"].create(
-                {"name": "EUR", "symbol": "EUR"}
-            )
+        eur = self._eur()
         plan = self.env["matiamobility.planning.plan"].create(
             {
                 "name": "TEST-MPP-FXC",
@@ -347,6 +384,81 @@ class TestPlanningCritical4(TransactionCase):
         self.assertTrue(row["fx_unverified"])
         self.assertEqual(row["total_usd"], 0.0)
         self.assertEqual(summary["grand_total_usd"], 0.0)
+
+    def test_04e_tree_lazy_fx_failure_resets_cost(self):
+        """Lazy tree rows never show a foreign price as USD/TRY.
+
+        When the historical conversion fails, the row carries 0.0
+        with the fx_unverified flag (existing badge vocabulary);
+        a convertible currency keeps its price unflagged.
+        """
+        usd = self.env["res.currency"].search(
+            [("name", "=", "USD")], limit=1
+        )
+        eur = self._eur()
+        parent = self.env["product.product"].create(
+            {"name": "TEST TREELAZY-P", "is_storable": True}
+        )
+        child = self.env["product.product"].create(
+            {"name": "TEST TREELAZY-C", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": parent.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": child.id, "product_qty": 2.0})
+                ],
+            }
+        )
+        plan = self.env["matiamobility.planning.plan"].create(
+            {
+                "name": "TEST-TREELAZY",
+                "company_id": self.env.company.id,
+                "target_json": "{}",
+                "currency_id": usd.id,
+            }
+        )
+
+        def _row_for(cur_id, cur_name):
+            """One lazy row for the child under the given currency."""
+            last_buy = {
+                child.id: {
+                    "price_unit": 100.0,
+                    "currency_id": (cur_id, cur_name),
+                    "product_uom": False,
+                    "partner_id": False,
+                    "buy_dt": fields.Datetime.from_string(
+                        "2000-01-02 10:00:00"
+                    ),
+                    "company_id": False,
+                }
+            }
+            rows = self.env[
+                "matiamobility.planning.plan"
+            ]._planning_sub_items(
+                self.env,
+                plan,
+                parent.id,
+                3.0,
+                bom,
+                {},
+                {},
+                last_buy,
+                set(),
+                usd,
+                ({}, {}, {}),
+                overrides={},
+            )
+            self.assertEqual(len(rows), 1)
+            return rows[0]
+
+        bad = _row_for(eur.id, "EUR")
+        self.assertEqual(bad["last_usd"], 0.0)
+        self.assertTrue(bad["fx_unverified"])
+        good = _row_for(usd.id, "USD")
+        self.assertEqual(good["last_usd"], 100.0)
+        self.assertFalse(good["fx_unverified"])
 
     def test_04d_fx_helper_truth_table(self):
         """_planning_fx_unverified flags only real FX failures."""

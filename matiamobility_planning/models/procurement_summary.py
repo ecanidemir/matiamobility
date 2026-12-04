@@ -234,9 +234,9 @@ class MatiamobilityPlanningSummary(models.Model):
         """Last-purchase snapshot vals for one plan line.
 
         FX policy (never silent-0): when the historical conversion
-        fails, last_price_usd is False (stored as 0.0, carried
-        downstream like an unpriced line) and the line note carries an
-        '[FX]' marker so the row and the supplier summary can flag it.
+        fails, the stored snapshot is 0.0 (a Float column must never
+        receive False) and the line note carries an '[FX]' marker so
+        the row and the supplier summary can flag it.
 
         @param env_sudo: sudo environment.
         @param plan: planning plan record.
@@ -307,7 +307,8 @@ class MatiamobilityPlanningSummary(models.Model):
             'last_price': price,
             'last_currency_id': cur_id,
             'last_uom_id': pou_id,
-            'last_price_usd': usd_price,
+            'last_price_usd':
+                0.0 if usd_price is False else usd_price,
             'last_date': buy_date,
             'last_company_id': lb.get('company_id') or False,
         })

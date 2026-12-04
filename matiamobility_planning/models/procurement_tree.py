@@ -19,6 +19,7 @@ from .procurement_helpers import (
     _planning_company_ids,
     _planning_env_sudo,
     _planning_find_kit_boms,
+    _planning_fx_unverified,
     _planning_last_buy_scope,
     _planning_load_pools,
     _planning_norm_bom_qty,
@@ -561,6 +562,8 @@ class MatiamobilityPlanningTree(models.Model):
                     line.last_company_id.id
                     if line.last_company_id else False,
                     pid, _ov_map)
+                _fx_bad = bool(_planning_fx_unverified(
+                    line, usd.id if usd else False))
             else:
                 lb = last_buy.get(pid, {})
                 lp = float(lb.get('price_unit') or 0.0)
@@ -571,6 +574,7 @@ class MatiamobilityPlanningTree(models.Model):
                 buy_dt = lb.get('buy_dt')
                 buy_date = buy_dt.date() if buy_dt else False
                 lusd, ltry = lp, lp
+                _fx_bad = False
                 if cur and buy_date:
                     cur_rec = env_sudo['res.currency'].browse(cur[0])
                     if plan and plan.exists():
@@ -590,6 +594,8 @@ class MatiamobilityPlanningTree(models.Model):
                             'Planning tree cost: historical FX failed for '
                             'product id %s on %s, cost shown as 0.0: %s',
                             pid, buy_date, exc)
+                        lusd, ltry = 0.0, False
+                        _fx_bad = True
                 ldate = self._planning_month_year(buy_date) \
                     if buy_date else ''
                 _factor = 1.0
@@ -656,6 +662,7 @@ class MatiamobilityPlanningTree(models.Model):
                 'last_usd': lusd,
                 'last_try': ltry,
                 'last_date': ldate,
+                'fx_unverified': _fx_bad,
                 'rolled_try': rtry,
                 'rolled_usd': rusd,
                 'scratch_usd': line.scratch_unit_usd if line else rusd,

@@ -1064,9 +1064,11 @@ class MatiamobilityPlanningExplode(models.Model):
                 'scratch_unit_usd': unit_u,
                 'scratch_total_usd':
                     unit_u * float(line.gross_qty or 0.0),
-                'scratch_unit_try': unit_t,
+                'scratch_unit_try':
+                    0.0 if unit_t is False else unit_t,
                 'scratch_total_try':
-                    unit_t * float(line.gross_qty or 0.0),
+                    (0.0 if unit_t is False else unit_t)
+                    * float(line.gross_qty or 0.0),
                 'rolled_usd': (ncu / nqty) if nqty > 0 else 0.0,
                 'rolled_total_usd': ncu,
                 'rolled_try': (nct / nqty) if nqty > 0 else 0.0,
