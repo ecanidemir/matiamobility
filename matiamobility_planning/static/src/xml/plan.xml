@@ -321,7 +321,7 @@
 
     <t t-name="matiamobility_planning.PlanRows" owl="1">
         <t t-foreach="rows" t-as="r" t-key="r._nodeId + '_' + r_index">
-            <tr t-if="!r._hidden" class="item-row">
+            <tr t-if="!r._hidden" t-attf-class="item-row #{r._level > 0 ? 'sub-bom-row sub-level-' + (r._level > 8 ? 8 : r._level) : ''}">
                 <td class="td-product">
                     <t t-if="r._isCycle">
                         <span class="msp-bom-spacer mr-1" title="Cycle: already in this branch"><i class="fa fa-refresh msp-cycle-icon"></i></span>

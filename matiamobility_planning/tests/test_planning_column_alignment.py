@@ -42,7 +42,9 @@ def _plan_rows_td_count(root):
     for elem in root.iter("t"):
         if elem.get("t-name") == "matiamobility_planning.PlanRows":
             for tr in elem.iter("tr"):
-                if "item-row" in (tr.get("class") or ""):
+                if "item-row" in (tr.get("class") or "") or (
+                    "item-row" in (tr.get("t-attf-class") or "")
+                ):
                     return len(tr.findall("td")), tr
     raise AssertionError("PlanRows item-row <tr> not found")
 
