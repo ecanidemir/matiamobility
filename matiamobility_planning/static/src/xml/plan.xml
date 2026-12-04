@@ -255,7 +255,7 @@
                             <h3 class="mpp-rel-h">Release preview (rev <t t-esc="(state.releaseData.released_rev || 0) + 1"/>)</h3>
                             <p><t t-esc="state.releaseData.summary"/></p>
                             <table class="msp-table">
-                                <thead><tr><th>Group</th><th>Lines</th><th>Total USD</th><th>Action</th></tr></thead>
+                                <thead><tr><th>Group</th><th>Lines</th><th>Total USD <span style="font-size:0.65rem;font-weight:400;opacity:0.7;">buy-day rate</span></th><th>Action</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="state.releaseData.groups || []" t-as="g" t-key="g.name + '_' + g_index">
                                         <tr><td><t t-esc="g.name"/></td><td><t t-esc="g.line_count"/></td><td><t t-if="g.total_usd === false">—</t><t t-else="">$<t t-esc="this.fmtNum(g.total_usd, 2)"/></t></td><td><t t-esc="g.action"/></td></tr>

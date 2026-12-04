@@ -373,6 +373,7 @@ def _supplier_csv_lines(plan_name, groups, total, kits, scratch_total):
     lines = ['\ufeff' + 'Supplier Preview - %s' % plan_name]
     lines.append('Total: %s' % (total or 0))
     lines.append('Scratch total (USD): %s' % scratch_total)
+    lines.extend(_money_basis_legend())
     for kit in kits or []:
         lines.append('Kit: %s | %s | %s' % (
             kit.get('name', ''), kit.get('count', 0),

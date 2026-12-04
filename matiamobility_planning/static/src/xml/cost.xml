@@ -124,7 +124,7 @@
                                             <i t-attf-class="fa ml-1 #{state.costSort.key == 'cost' ? (state.costSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
                                         </th>
                                         <th class="msp-th-sortable" style="cursor:pointer;" title="Sort by unit cost" t-on-click="() => this.onCostSort('unit')">
-                                            Unit Cost
+                                            Unit Cost <span style="font-size:0.65rem;font-weight:400;opacity:0.7;">buy-day rate</span>
                                             <i t-attf-class="fa ml-1 #{state.costSort.key == 'unit' ? (state.costSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'} msp-sort-icon"></i>
                                         </th>
                                     </tr>

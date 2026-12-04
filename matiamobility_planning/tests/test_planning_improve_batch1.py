@@ -11,6 +11,7 @@
 """
 
 import json
+import pathlib
 
 from odoo.tests import TransactionCase, tagged
 
@@ -204,3 +205,12 @@ class TestRateLabels(TransactionCase):
         self.assertIn("retained", text)
         for _line in legend:
             self.assertTrue(_line.endswith("."))
+
+    def test_06_rate_tags_present_in_arch(self):
+        """Rate-basis tags survive in the rendered arch (regression)."""
+        xml_dir = (pathlib.Path(__file__).resolve().parents[1]
+                   / "static" / "src" / "xml")
+        plan = (xml_dir / "plan.xml").read_text(encoding="utf-8")
+        cost = (xml_dir / "cost.xml").read_text(encoding="utf-8")
+        self.assertGreaterEqual(plan.count("buy-day rate"), 2)
+        self.assertGreaterEqual(cost.count("buy-day rate"), 2)
