@@ -214,7 +214,7 @@ class MatiamobilityPlanningRelease(models.Model):
             'mos': len([mo for mo in plan.mo_ids
                         if mo.state != 'cancel']),
         }
-        return lines, summary, counts, groups
+        return lines, summary, counts, groups, min_below
 
     @api.model
     def get_release_preview(self, plan_id):
