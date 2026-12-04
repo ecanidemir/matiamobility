@@ -818,7 +818,7 @@ export class CapacityDashboard extends Component {
                 onExport: (sel, withSup, withCost, withCap) => {
                     if (!sel.length && !withSup && !withCost && !withCap) return;
                     if (!sel.length && withCap && !withSup && !withCost) {
-                        this.postExcel({ mode: "capacity_only", capacity_payload: payload });
+                        this.postExcel(payload);
                         return;
                     }
                     if (withSup && !sel.length) {
