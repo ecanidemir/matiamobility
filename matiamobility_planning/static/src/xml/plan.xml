@@ -338,7 +338,8 @@
                     <span class="prod-name" t-att-title="r.top_breakdown or r.share_note or ''" t-on-click="() => this.toggleSubBom(r, group_key)"><t t-esc="r.name"/></span>
                     <span t-if="r._level > 0" t-attf-class="msp-level-badge msp-lvl-#{r._level > 8 ? 8 : r._level}">L<t t-esc="r._level"/></span>
                 </td>
-                <td><t t-esc="r.avail_tr"/> / <t t-esc="r.avail_us"/></td>
+                <td><t t-esc="r.avail_tr"/></td>
+                <td><t t-esc="r.avail_us"/></td>
                 <td>
                     <t t-if="r._level == 0">
                         <input type="number" class="form-control form-control-sm mpp-need" style="width:90px;" min="0" t-att-value="this.needOf(r)" t-on-input="(ev) => this.onNeedInput(r, ev)" t-att-disabled="state.planLocked"/>
