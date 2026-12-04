@@ -32,6 +32,30 @@ class TestReworkLotClose(TransactionCase):
             cls.warehouse = cls.env["stock.warehouse"].create(
                 {"name": "Rework Lot Warehouse", "code": "RWLOT"}
             )
+        internal_type = cls.env["stock.picking.type"].search(
+            [
+                ("code", "=", "internal"),
+                ("warehouse_id", "=", cls.warehouse.id),
+            ],
+            limit=1,
+        )
+        if not internal_type:
+            # Synthetic CI warehouses can lack an internal operation
+            # type; a real configured warehouse always has one, and
+            # return decisions open a transfer through it (same pattern
+            # as the TestNcrLifecycle ensure blocks).
+            stock = cls.warehouse.lot_stock_id
+            internal_type = cls.env["stock.picking.type"].create(
+                {
+                    "name": "Rework Lot Internal",
+                    "code": "internal",
+                    "sequence_code": "RWLOT-INT",
+                    "warehouse_id": cls.warehouse.id,
+                    "default_location_src_id": stock.id,
+                    "default_location_dest_id": stock.id,
+                }
+            )
+        cls.internal_type = internal_type
         cls.product = cls.env["product.product"].create(
             {"name": "Rework Lot Part", "is_storable": True, "tracking": "lot"}
         )

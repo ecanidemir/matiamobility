@@ -34,6 +34,12 @@ class TestNcrQuarantineSubmit(TransactionCase):
         cls.product = cls.env["product.product"].create(
             {"name": "Quarantine Part", "is_storable": True}
         )
+        # The line create guard checks real availability at the origin
+        # location, so the draft can only be built when the source shelf
+        # covers it (same pattern as TestNcrLifecycle/TestReworkAutoSource).
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
         cls.category = cls.env[
             "matiamobility.ncr.requirement.category"
         ].create({"name": "Quarantine Category", "code": "quarantine"})
@@ -90,6 +96,11 @@ class TestNcrQuarantineSubmit(TransactionCase):
     def test_uncovered_line_still_blocked(self):
         """No NCR stock and no source stock still raises the source error."""
         ncr = self._draft_ncr(2.0)
+        # The fixture holds source stock so the draft can be created;
+        # clear it to simulate the truly uncovered batch.
+        self.env["stock.quant"]._update_available_quantity(
+            self.product, self.warehouse.lot_stock_id, 0.0
+        )
         with self.assertRaises(UserError):
             ncr.action_submit()
         self.assertEqual(ncr.state, "draft")

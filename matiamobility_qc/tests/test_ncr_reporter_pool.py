@@ -41,18 +41,23 @@ class TestNcrReporterPool(TransactionCase):
             "matiamobility.ncr.requirement.category"
         ].create({"name": "Pool Category", "code": "pool"})
         reporter_group = cls.env.ref("matiamobility_qc.group_ncr_user")
+        # Submit segregates stock in the caller's environment, so the
+        # reporters need inventory rights too (CI names Inventory/User
+        # as sufficient for stock.move create). Production guards stay
+        # untouched: only the test callers are authorized.
+        stock_group = cls.env.ref("stock.group_stock_user")
         cls.reporter_a = cls.env["res.users"].create(
             {
                 "name": "Pool Reporter A",
                 "login": "qc_pool_reporter_a",
-                "group_ids": [(4, reporter_group.id)],
+                "group_ids": [(4, reporter_group.id), (4, stock_group.id)],
             }
         )
         cls.reporter_b = cls.env["res.users"].create(
             {
                 "name": "Pool Reporter B",
                 "login": "qc_pool_reporter_b",
-                "group_ids": [(4, reporter_group.id)],
+                "group_ids": [(4, reporter_group.id), (4, stock_group.id)],
             }
         )
 
