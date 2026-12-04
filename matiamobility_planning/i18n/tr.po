@@ -2244,8 +2244,8 @@ msgstr "Plan hâlâ yükleniyor."
 #. module: matiamobility_planning
 #. odoo-python
 #: code:addons/matiamobility_planning/models/procurement_rfq.py:0
-msgid "This plan already has %d RFQ(s). Update the existing draft RFQ(s) with the open quantities, or create new RFQs; existing records are kept."
-msgstr "Bu planda zaten %d RFQ var. Açık miktarlarla mevcut taslak RFQ'ları güncelleyin ya da yeni RFQ açın; mevcut kayıtlar korunur."
+msgid "This plan already has %d RFQ(s). Open new RFQs for the open quantities, or update the existing draft RFQ(s) instead; existing records are kept."
+msgstr "Bu planda zaten %d RFQ var. Açık miktarlar için yeni RFQ açın ya da mevcut taslak RFQ'ları güncelleyin; mevcut kayıtlar korunur."
 
 #. module: matiamobility_planning
 #. odoo-javascript
@@ -2256,8 +2256,8 @@ msgstr "Bu çalışma zaten veri içeriyor. Üzerine yazılsın mı?"
 #. module: matiamobility_planning
 #. odoo-python
 #: code:addons/matiamobility_planning/models/procurement_rfq.py:0
-msgid "This supplier already has %d draft RFQ(s) from this plan in %s. Update the existing draft(s) with the open quantities, or create new RFQs; existing records are kept."
-msgstr "Bu tedarikçinin bu plandan %s içinde %d taslak RFQ'su zaten var. Açık miktarlarla mevcut taslakları güncelleyin ya da yeni RFQ açın; mevcut kayıtlar korunur."
+msgid "This supplier already has %d draft RFQ(s) from this plan in %s. Open new RFQs for the open quantities, or update the existing draft(s) instead; existing records are kept."
+msgstr "Bu tedarikçinin bu plandan %s içinde %d taslak RFQ'su zaten var. Açık miktarlar için yeni RFQ açın ya da mevcut taslakları güncelleyin; mevcut kayıtlar korunur."
 
 #. module: matiamobility_planning
 #. odoo-python

@@ -9,3 +9,4 @@ from . import test_planning_improve_batch1
 from . import test_planning_improve_batch2
 from . import test_planning_column_alignment
 from . import test_planning_level_colors
+from . import test_planning_po_confirm_text

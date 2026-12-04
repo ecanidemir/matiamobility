@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Matia Planning (19)',
-    'version': '19.0.1.2.12',
+    'version': '19.0.1.2.13',
     'category': 'Inventory/Inventory',
     'summary': 'Device capacity, procurement preview and product cost (Odoo 19 rewrite)',
     'description': """Odoo 19 CE rewrite of matia_stock_planning.

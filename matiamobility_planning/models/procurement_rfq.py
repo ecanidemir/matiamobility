@@ -743,8 +743,8 @@ class MatiamobilityPlanningRfq(models.Model):
                 } for po in existing if po.state == 'draft'],
                 'message': _(
                     'This plan already has %d RFQ(s). '
-                    'Update the existing draft RFQ(s) with the open '
-                    'quantities, or create new RFQs; existing '
+                    'Open new RFQs for the open quantities, or update '
+                    'the existing draft RFQ(s) instead; existing '
                     'records are kept.') % len(existing),
             }
         if _groups is None:
@@ -933,9 +933,9 @@ class MatiamobilityPlanningRfq(models.Model):
                 } for po in existing],
                 'message': _(
                     'This supplier already has %d draft RFQ(s) from '
-                    'this plan in %s. Update the existing draft(s) '
-                    'with the open quantities, or create new RFQs; '
-                    'existing records are kept.') % (
+                    'this plan in %s. Open new RFQs for the open '
+                    'quantities, or update the existing draft(s) '
+                    'instead; existing records are kept.') % (
                         len(existing), groups[0]['company']),
             }
         company = env_sudo['res.company'].browse(company_id)
