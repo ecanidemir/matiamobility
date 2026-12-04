@@ -211,10 +211,19 @@ class TestPlanningCritical4(TransactionCase):
                 )
                 .id,
                 "company_id": plan.company_id.id,
+                "picking_type_id": self.env["stock.picking.type"].search(
+                    [
+                        ("code", "=", "mrp_operation"),
+                        ("company_id", "=", plan.company_id.id),
+                    ],
+                    limit=1,
+                ).id,
                 "origin": plan.name,
             }
         )
         mo.write({"product_uom_id": kg.id})
+        # Narrowed relink only sees plan.mo_ids (the plan's own MOs).
+        plan.write({"mo_ids": [(4, mo.id)]})
         res = self.env["matiamobility.planning.plan"].action_create_mos(
             plan.id, [line.id]
         )

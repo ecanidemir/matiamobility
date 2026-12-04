@@ -987,12 +987,23 @@ class MatiamobilityPlanningFulfill(models.Model):
                     % line.mo_id.name,
                 })
                 continue
-            existing_mo = env_sudo['mrp.production'].search([
-                ('origin', '=', plan.name),
-                ('product_id', '=', line.product_id.id),
-                ('company_id', '=', plan.company_id.id),
-                ('state', '!=', 'cancel'),
-            ], order='id desc', limit=1)
+            # NOTE: relink is narrowed to the plan's own MOs
+            # (plan.mo_ids). A foreign/manual MO with a coincidental
+            # matching origin must never be picked up, and a done MO
+            # is never a candidate. The revive cycle (unrelease ->
+            # rebuild clears the line link -> release) re-binds the
+            # plan's own old MO through mo_ids. No date filter: plan
+            # membership is the identity, an older plan MO stays
+            # valid for revive.
+            existing_mo = False
+            if plan.mo_ids:
+                existing_mo = env_sudo['mrp.production'].search([
+                    ('id', 'in', plan.mo_ids.ids),
+                    ('product_id', '=', line.product_id.id),
+                    ('company_id', '=', plan.company_id.id),
+                    ('picking_type_id', '=', picking.id),
+                    ('state', 'not in', ('cancel', 'done')),
+                ], order='id desc', limit=1)
             if existing_mo:
                 _covers, _uom_broken = _mo_covers_line(
                     existing_mo, line)
