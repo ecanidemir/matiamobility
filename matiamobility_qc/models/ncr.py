@@ -2951,6 +2951,17 @@ class Ncr(models.Model):
             )
         if is_trusted_migration(self.env):
             return super().write(vals)
+        if (
+            self.env.su
+            and self.env.context.get("ncr_segregate")
+            and set(vals) == {"segregated"}
+        ):
+            # System segregate stamp: _segregate_stock already built
+            # and verified the moves, so only the proof flag is
+            # elevated. Sudo alone does not imply manager rights
+            # (superuser carries no groups), hence this narrow
+            # bypass; user input still uses the normal guards.
+            return super().write(vals)
         if set(vals) & {"plan_id", "plan_version"} and not self.env.context.get(
             "ncr_sync_plan"
         ):
@@ -4130,6 +4141,23 @@ class Ncr(models.Model):
         """
         self.ensure_one()
         self._sync_plan()
+        if self.track_stock:
+            try:
+                for line in self.line_ids:
+                    if line.segregate_move_id.exists():
+                        # A pre-stamped link is proof only when verified:
+                        # without this, an all-linked draft skips
+                        # _segregate_stock entirely and a forged foreign
+                        # move would submit unsegregated.
+                        self._check_segregate_link(line)
+            except AccessError:
+                raise UserError(
+                    _(
+                        "Inventory access is required to segregate %(ncr)s. "
+                        "Ask your administrator for stock rights.",
+                        ncr=self.name,
+                    )
+                )
         if self.track_stock and any(
             not line.segregate_move_id.exists() for line in self.line_ids
         ):
