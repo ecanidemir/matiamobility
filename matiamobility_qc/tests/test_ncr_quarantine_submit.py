@@ -97,10 +97,15 @@ class TestNcrQuarantineSubmit(TransactionCase):
         """No NCR stock and no source stock still raises the source error."""
         ncr = self._draft_ncr(2.0)
         # The fixture holds source stock so the draft can be created;
-        # clear it to simulate the truly uncovered batch.
-        self.env["stock.quant"]._update_available_quantity(
-            self.product, self.warehouse.lot_stock_id, 0.0
-        )
+        # remove the quants to simulate the truly uncovered batch
+        # (zeroing is rejected by core: quantity and reserved cannot
+        # both be empty).
+        self.env["stock.quant"].search(
+            [
+                ("product_id", "=", self.product.id),
+                ("location_id", "=", self.warehouse.lot_stock_id.id),
+            ]
+        ).unlink()
         with self.assertRaises(UserError):
             ncr.action_submit()
         self.assertEqual(ncr.state, "draft")

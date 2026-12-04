@@ -33,7 +33,8 @@ class TestClearQuantitiesUnpick(TransactionCase):
         )
         cls.move = cls.env["stock.move"].create(
             {
-                "name": cls.product.display_name,
+                # Odoo 19 stock.move carries no name field; the product
+                # and picking already identify the move.
                 "product_id": cls.product.id,
                 "product_uom_qty": 10.0,
                 "product_uom": cls.product.uom_id.id,

@@ -237,6 +237,12 @@ class TestReworkLotClose(TransactionCase):
         )
         repaired_a = first.rework_job_ids[:1].repaired_lot_id
         self.assertTrue(repaired_a)
+        # The first NCR's confirmed return transfer reserves its repaired
+        # lot in the shared NCR location, so top the shelf up: the second
+        # NCR's return rotation needs free stock, not just stock on hand.
+        self.env["stock.quant"]._update_available_quantity(
+            self.product, first.ncr_location_id, 1.0, lot_id=repaired_a
+        )
         self.env["stock.quant"]._update_available_quantity(
             self.product, self.warehouse.lot_stock_id, 1.0, lot_id=repaired_a
         )
