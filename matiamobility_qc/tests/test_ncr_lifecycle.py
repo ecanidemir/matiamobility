@@ -3220,6 +3220,53 @@ class TestQcDeep09Harden(TransactionCase):
             )
         )
 
+    def test_submit_cannot_skip_segregation_with_forged_link(self):
+        """A hand-stamped foreign segregate move never skips the move.
+
+        The stamped link is verified, not trusted: a done move of the
+        same product from the same source to another shelf fails the
+        destination match, so submit is rejected and the draft stays.
+        """
+        stock = self.warehouse.lot_stock_id
+        other_shelf = self.env["stock.location"].create(
+            {
+                "name": "H09 Forged Shelf",
+                "usage": "internal",
+                "location_id": stock.id,
+            }
+        )
+        foreign = self.env["stock.move"].create(
+            {
+                "product_id": self.product.id,
+                "product_uom_qty": 2.0,
+                "quantity": 2.0,
+                "product_uom": self.product.uom_id.id,
+                "location_id": stock.id,
+                "location_dest_id": other_shelf.id,
+                "move_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_id": self.product.uom_id.id,
+                            "quantity": 2.0,
+                            "location_id": stock.id,
+                            "location_dest_id": other_shelf.id,
+                        },
+                    )
+                ],
+            }
+        )
+        foreign._action_done()
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values(qty=2.0)
+        )
+        ncr.line_ids[:1].write({"segregate_move_id": foreign.id})
+        with self.assertRaisesRegex(UserError, "automatically on submit"):
+            ncr.action_submit()
+        self.assertEqual(ncr.state, "draft")
+
     def test_gate_lineage_total_short_blocks_and_complete_bridges(self):
         """The gate bridges only when the closed lineage covers the check.
 

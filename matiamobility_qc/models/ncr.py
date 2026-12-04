@@ -4296,6 +4296,33 @@ class Ncr(models.Model):
             "domain": [("return_id", "=", receipt.id)],
         }
 
+    def _check_segregate_link(self, line):
+        """Verify a stamped segregation move really segregated this batch.
+
+        A pre-stamped link is proof only when it is this batch's own
+        segregation: a done move carrying this product from this source
+        to this NCR location. A hand-stamped foreign move never skips
+        the segregation, the same rule as the forged-flag guard.
+
+        :param line: batch line carrying the stamped move.
+        :raises UserError: when the stamped move does not match.
+        """
+        move = line.segregate_move_id
+        if (
+            not move.exists()
+            or move.state != "done"
+            or move.product_id.id != line.product_id.id
+            or move.location_id.id != line.origin_location_id.id
+            or move.location_dest_id.id != self.ncr_location_id.id
+        ):
+            raise UserError(
+                _(
+                    "Segregation of %(ncr)s happens automatically "
+                    "on submit; it cannot be changed by hand.",
+                    ncr=self.name,
+                )
+            )
+
     def _segregate_stock(self):
         """Move the batch quantities to the NCR location (submit step).
 
@@ -4311,8 +4338,18 @@ class Ncr(models.Model):
         Everything runs in the submit transaction: a later
         requirements failure rolls the moves back.
 
-        :raises UserError: when a batch is short on source stock, or when
-            inventory rights are missing.
+        The ``segregated`` flag and the ``segregate_move_id`` stamps are
+        the system's own proof, so they are written with elevated
+        rights (cf. :meth:`_record_decision_history`): a stranger's
+        submit claim would otherwise die on the draft-edit guard before
+        reaching its allowed claiming write. User input still flows
+        through the normal guards — the submit write itself stays
+        unprivileged — and a stamped link is verified, never trusted
+        (see :meth:`_check_segregate_link`).
+
+        :raises UserError: when a batch is short on source stock, when
+            inventory rights are missing, or when a stamped link is
+            forged.
         """
         self.ensure_one()
         if not self.line_ids:
@@ -4328,7 +4365,10 @@ class Ncr(models.Model):
             for line in self.line_ids:
                 if line.segregate_move_id.exists():
                     # Already segregated (migration history or a retried
-                    # submit): never move the same batch twice.
+                    # submit): never move the same batch twice. The link
+                    # is verified, not trusted: a hand-stamped foreign
+                    # move is rejected instead of skipping segregation.
+                    self._check_segregate_link(line)
                     continue
                 needed = line.uom_id._compute_quantity(
                     line.product_uom_qty, line.product_id.uom_id
@@ -4399,8 +4439,13 @@ class Ncr(models.Model):
                     self.ncr_location_id,
                     self.name,
                 )
-                line.write({"segregate_move_id": move.id})
-            self.write({"segregated": True})
+                # System stamps: the move above was just built from this
+                # line (product, source, destination), so only the
+                # system's own proof is elevated. User input keeps
+                # flowing through the normal guards: the submit write
+                # below stays unprivileged.
+                line.sudo().write({"segregate_move_id": move.id})
+            self.sudo().write({"segregated": True})
             body = _(
                 "Segregated %(count)d batch(es) to %(loc)s.",
                 count=len(self.line_ids),
