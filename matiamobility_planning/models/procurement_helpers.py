@@ -855,6 +855,96 @@ def _planning_parse_targets(raw, cast=int):
     return out
 
 
+def _planning_edge_add(edges, parent_pid, child_pid, qty):
+    """First-wins edge insert with a conflict log.
+
+    The explosion can reach the same (parent, child) pair through
+    several paths; every path resolves the same parent BOM, so the
+    quantity is identical and the first insert wins. When it is not
+    (two BOM revisions resolving differently), the conflict is logged
+    and the first value is kept: quantities never change silently.
+
+    @param edges: {parent pid: {child pid: qty per parent unit}}.
+    @param parent_pid: parent product id.
+    @param child_pid: child product id.
+    @param qty: BOM quantity per parent unit.
+    @return: True when the edge was (first) inserted, False when an
+        identical edge already existed or a conflict kept the old one.
+    """
+    try:
+        _q = float(qty or 0.0)
+    except (TypeError, ValueError):
+        return False
+    _kids = edges.setdefault(parent_pid, {})
+    if child_pid in _kids:
+        try:
+            _old = float(_kids[child_pid] or 0.0)
+        except (TypeError, ValueError):
+            _old = 0.0
+        if abs(_old - _q) > 1e-9:
+            _logger.warning(
+                'Planning explode: conflicting BOM qty for %s -> %s '
+                '(%s vs %s); keeping the first.',
+                parent_pid, child_pid, _old, _q)
+        return False
+    _kids[child_pid] = _q
+    return True
+
+
+def _planning_clean_int_targets(raw, env_sudo):
+    """Needed quantities with whole-number enforcement (no truncation).
+
+    Entry screens count devices, so fractions are rejected at entry
+    with a message instead of being silently floored (int(float())
+    used to turn 2.9 into 2 without telling anyone).
+
+    @param raw: {product_id: qty} client payload (str or int keys).
+    @param env_sudo: sudo environment (for the product code in the
+        error message).
+    @return: {str(pid): int qty} clean map.
+    @raise UserError: names the first fractional product.
+    """
+    from odoo import _
+    from odoo.exceptions import UserError
+
+    if not isinstance(raw, dict):
+        return {}
+    pairs = []
+    for _k, _v in raw.items():
+        try:
+            _pid = int(_k)
+        except (TypeError, ValueError):
+            continue
+        try:
+            _f = float(_v)
+        except (TypeError, ValueError):
+            continue
+        if _pid > 0 and _f > 0:
+            pairs.append((_pid, _f))
+    bad = [(p, f) for p, f in pairs
+           if abs(f - round(f)) > 1e-9]
+    if bad:
+        bad.sort()
+        _codes = {}
+        try:
+            for _pr in env_sudo['product.product'].browse(
+                    [p for p, _f in bad]).read(
+                        ['default_code', 'name']):
+                _codes[_pr['id']] = (
+                    _pr.get('default_code') or _pr.get('name')
+                    or str(_pr['id']))
+        except Exception:
+            _codes = {}
+        _pid, _f = bad[0]
+        raise UserError(_(
+            'Quantity for %(code)s must be a whole number '
+            '(got %(qty)s). Fractions are not rounded silently.') % {
+                'code': _codes.get(_pid, str(_pid)),
+                'qty': ('%g' % _f),
+            })
+    return {str(p): int(round(f)) for p, f in pairs}
+
+
 def _planning_price_overrides(env_sudo, pids=None):
     """Manual price/location overrides, keyed by product ID.
 

@@ -75,6 +75,7 @@ export class PlanDashboard extends Component {
             relMode: "update",
             relAttentionOnly: false,
             relChecked: {},
+            relMinChoice: {},
             exporting: false,
             expanding: false,
             loading: true,
@@ -1066,6 +1067,7 @@ export class PlanDashboard extends Component {
                 this.state.releaseData = await this.orm.call(PLAN_MODEL, "get_release_preview", [pid]);
                 this.state.releaseData.mode = "preview";
                 this.state.relChecked = {};
+                this.state.relMinChoice = {};
                 for (const m of this.state.releaseData.mo_eligible || []) this.state.relChecked[m.line_id] = true;
             }
         } catch (e) {
@@ -1083,6 +1085,11 @@ export class PlanDashboard extends Component {
         else delete this.state.relChecked[lineId];
     }
 
+    setMinChoice(lineId, choice) {
+        if (choice === "as_is") delete this.state.relMinChoice[lineId];
+        else this.state.relMinChoice[lineId] = choice;
+    }
+
     onAttentionInput(ev) {
         this.state.relAttentionOnly = ev.target.checked;
         this.refreshRelease();
@@ -1093,13 +1100,14 @@ export class PlanDashboard extends Component {
         if (!pid) return;
         const moLines = Object.keys(this.state.relChecked).map((k) => parseInt(k, 10)).filter((v) => v);
         const mode = this.state.relMode || "update";
+        const minChoices = Object.assign({}, this.state.relMinChoice || {});
         this.dialog.add(ConfirmDialog, {
             title: _t("Release plan?"),
             message: _t("Create RFQs and MOs for the open lines and lock the plan?"),
             okLabel: _t("Release"),
             onOk: async () => {
                 try {
-                    const res = await this.orm.call(PLAN_MODEL, "action_release_confirm", [pid, mode, moLines]);
+                    const res = await this.orm.call(PLAN_MODEL, "action_release_confirm", [pid, mode, moLines, minChoices]);
                     this.state.releaseData = null;
                     await this.fetchStartup();
                     await this.openRelease();

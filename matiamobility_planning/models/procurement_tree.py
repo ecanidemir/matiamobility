@@ -16,6 +16,7 @@ from odoo.exceptions import UserError
 from .procurement_helpers import (
     _PLANNING_MAX_LEVEL,
     _planning_browse_plan,
+    _planning_clean_int_targets,
     _planning_company_ids,
     _planning_env_sudo,
     _planning_find_kit_boms,
@@ -55,17 +56,8 @@ class MatiamobilityPlanningTree(models.Model):
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
             raise UserError(_('Plan not found.'))
-        clean = {}
-        if not isinstance(targets, dict):
-            targets = {}
-        for _k, _v in targets.items():
-            try:
-                _pid = int(_k)
-                _qty = int(float(_v))
-            except (TypeError, ValueError):
-                continue
-            if _pid > 0 and _qty > 0:
-                clean[str(_pid)] = _qty
+        # Whole devices only: fractions raise instead of truncating.
+        clean = _planning_clean_int_targets(targets, env_sudo)
         if getattr(plan, 'release_state', 'draft') in (
                 'released', 'closed'):
             raise UserError(_(

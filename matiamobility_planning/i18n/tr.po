@@ -3259,3 +3259,111 @@ msgstr "bugünkü kur"
 #: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
 msgid "Planned = demand minus free stock (phantom kits net their own stock too)"
 msgstr "Planlanan = ihtiyaç eksi serbest stok (fantom kitler kendi stoklarını da netler)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_helpers.py:0
+msgid "Quantity for %(code)s must be a whole number (got %(qty)s). Fractions are not rounded silently."
+msgstr "%(code)s için miktar tam sayı olmalı (girilen: %(qty)s). Kesirli değer sessizce yuvarlanmaz."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_explode.py:0
+msgid "Tree depth limit: %(n)s branch(es) deeper than %(levels)s levels were skipped. Refine the tree or the quantities may be incomplete."
+msgstr "Ağaç derinlik sınırı: %(levels)s seviyeden derin %(n)s dal atlandı. Ağacı sadeleştirin, yoksa miktarlar eksik olabilir."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_summary.py:0
+msgid "Incoming %(inc)s + open MO %(mo)s cover part of net %(net)s; consider reducing the order."
+msgstr "Gelen %(inc)s + açık üretim %(mo)s, net %(net)s miktarının bir kısmını karşılıyor; siparişi azaltmayı düşünün."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_plan.py:0
+msgid "Plan %s is released and locked. Open it for revision first, then edit its lines."
+msgstr "Plan %s yayında ve kilitli. Önce revizyona açın, sonra satırları düzenleyin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Child rows show per-parent gross; the order net is on the top row."
+msgstr "Alt satırlar ebeveyn başına brütü gösterir; sipariş neti üst satırdadır."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Coverage counts the plan's own RFQs/POs plus same-product purchase lines ordered after this plan was created. Manual documents are tagged — check the links."
+msgstr "Kapsama, planın kendi RFQ/PO'larının yanında bu plandan sonra sipariş edilen aynı ürünün satınalma satırlarını da sayar. Manuel belgeler etiketlidir — linkleri kontrol edin."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Incoming covers part of net"
+msgstr "Gelen, netin bir kısmını karşılıyor"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Manual document"
+msgstr "Manuel belge"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Ordered after this plan, not from it."
+msgstr "Bu plandan sonra sipariş edildi, plandan değil."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Below minimum order"
+msgstr "Minimum siparişin altında"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "No automatic change: choose per line — round up to the minimum, split into its own RFQ, or send as-is."
+msgstr "Otomatik değişiklik yok: satır bazında seçin — minimuma yuvarla, ayrı RFQ'ya böl ya da olduğu gibi gönder."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Send as-is"
+msgstr "Olduğu gibi gönder"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Round up"
+msgstr "Yukarı yuvarla"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Split to own RFQ"
+msgstr "Ayrı RFQ'ya böl"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Open qty"
+msgstr "Açık miktar"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Min."
+msgstr "Min."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Choice"
+msgstr "Seçim"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "Screws are included in Base (same 1-device set as Excel)."
+msgstr "Vidalar Base'e dahildir (Excel ile aynı 1'li set)."

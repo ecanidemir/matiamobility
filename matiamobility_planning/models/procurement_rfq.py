@@ -156,15 +156,30 @@ class MatiamobilityPlanningRfq(models.Model):
                 'price': price,
             }
 
-    def _rfq_groups(self, plan):
+    def _rfq_groups(self, plan, min_choices=None):
         """Bucket RFQ-eligible lines by (seller, currency, company).
 
         Only the OPEN part of each line is grouped (coverage via
-        _rfq_coverage_map).
+        _rfq_coverage_map). Below-minimum lines follow the user's
+        release choice: 'round' sends the seller minimum, 'split'
+        isolates the line into its own RFQ group, anything else sends
+        the remainder as-is. The default (no choices) is exactly the
+        old behavior.
 
         @param plan: planning plan record (sudo env).
+        @param min_choices: optional {plan_line_id: 'round'/'split'/
+            'as_is'} from the release preview. Keys may be str.
         @return: (groups, skipped) tuple.
         """
+        _choices = {}
+        if isinstance(min_choices, dict):
+            for _k, _v in min_choices.items():
+                try:
+                    _i = int(_k)
+                except (TypeError, ValueError):
+                    continue
+                if _v in ('round', 'split', 'as_is') and _i > 0:
+                    _choices[_i] = _v
         groups = {}
         skipped = {
             'make': 0, 'unknown': 0, 'zero_qty': 0,
@@ -175,6 +190,10 @@ class MatiamobilityPlanningRfq(models.Model):
             [('name', '=', 'USD')], limit=1)
         overrides = _planning_price_overrides(env_sudo)
         cov = self._rfq_coverage_map(env_sudo, plan)
+        try:
+            _min_map = self._planning_min_choice_map(env_sudo, plan)
+        except Exception:
+            _min_map = {}
         for line in plan.line_ids:
             route = line.route_type or 'unknown'
             if route not in ('buy', 'subcontract'):
@@ -195,7 +214,19 @@ class MatiamobilityPlanningRfq(models.Model):
                 env_sudo, usd, plan, line, overrides)
             cur_id = eff['currency_id']
             comp_id = eff['company_id']
-            key = (line.seller_id.id, cur_id, comp_id)
+            _choice = _choices.get(line.id, 'as_is')
+            if _choice == 'round':
+                try:
+                    _mq = float((_min_map.get(line.id) or {}).get(
+                        'min_qty', 0.0) or 0.0)
+                except (TypeError, ValueError):
+                    _mq = 0.0
+                if _mq > 0:
+                    _rem = max(_rem, _mq)
+            if _choice == 'split':
+                key = (line.seller_id.id, cur_id, comp_id, line.id)
+            else:
+                key = (line.seller_id.id, cur_id, comp_id)
             bucket = groups.setdefault(key, {
                 'seller_id': line.seller_id.id,
                 'seller_name': line.seller_id.display_name,

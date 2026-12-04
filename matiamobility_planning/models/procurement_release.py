@@ -19,6 +19,7 @@ from .procurement_helpers import (
     _planning_browse_plan,
     _planning_can_create_docs,
     _planning_env_sudo,
+    _planning_uom_en,
 )
 from .release_common import (
     build_snapshot_payload,
@@ -129,20 +130,35 @@ class MatiamobilityPlanningRelease(models.Model):
     def _release_preview_data(self, plan):
         """Shared preview computation (open lines + RFQ groups).
 
+        Below-minimum lines are listed separately in 'min_below' with
+        the seller minimum and the open remainder; the choice of what
+        to do with them (round / split / as-is) belongs to the user
+        on the release screen and defaults to as-is (no change).
+
         @param plan: planning plan record (sudo env).
-        @return: (lines, summary_text, counts, groups) tuple.
+        @return: (lines, summary, counts, groups, min_below) tuple.
         """
         env_sudo = _planning_env_sudo(self)
         mpp = self.env['matiamobility.planning.plan']
         groups, skipped = mpp._rfq_groups(plan)
         cov = mpp._rfq_coverage_map(env_sudo, plan)
+        try:
+            _min_map = mpp._planning_min_choice_map(env_sudo, plan)
+        except Exception:
+            _min_map = {}
         lines = []
+        min_below = []
         for line in plan.line_ids:
             route = line.route_type or 'unknown'
             if route in ('buy', 'subcontract'):
                 rem = float((cov.get(line.id) or {}).get(
                     'remaining', line.order_qty) or 0.0)
                 if rem > 1e-9:
+                    try:
+                        _mq = float((_min_map.get(line.id) or {}).get(
+                            'min_qty', 0.0) or 0.0)
+                    except (TypeError, ValueError):
+                        _mq = 0.0
                     lines.append({
                         'plan_line_id': line.id,
                         'product_name':
@@ -153,7 +169,24 @@ class MatiamobilityPlanningRelease(models.Model):
                         'detail': line.seller_id.display_name or _(
                             'No supplier'),
                         'include': True,
+                        'min_qty': _mq,
+                        'below_min': bool(_mq > 0 and rem < _mq),
                     })
+                    if _mq > 0 and rem < _mq:
+                        min_below.append({
+                            'line_id': line.id,
+                            'code':
+                                line.product_id.default_code or '',
+                            'product_name':
+                                line.product_id.display_name or '',
+                            'rem': rem,
+                            'min_qty': _mq,
+                            'uom': _planning_uom_en(
+                                line.uom_id.name
+                                if line.uom_id else ''),
+                            'seller': line.seller_id.display_name
+                            if line.seller_id else '',
+                        })
             elif route == 'make' and (line.order_qty or 0.0) > 0 \
                     and not line.mo_id:
                 lines.append({
@@ -195,7 +228,8 @@ class MatiamobilityPlanningRelease(models.Model):
         if not plan.exists():
             raise UserError(_('Plan not found.'))
         mpp = env_sudo['matiamobility.planning.plan']
-        lines, summary, counts, groups = self._release_preview_data(plan)
+        lines, summary, counts, groups, min_below = \
+            self._release_preview_data(plan)
         usd = env_sudo['res.currency'].search(
             [('name', '=', 'USD')], limit=1)
         groups_out = []
@@ -245,16 +279,25 @@ class MatiamobilityPlanningRelease(models.Model):
             'groups': groups_out,
             'mo_eligible': mo_eligible,
             'lines': lines,
+            'min_below': min_below,
         }
 
     @api.model
     def action_release_confirm(self, plan_id, mode='update',
-                               include_mo_line_ids=None):
+                               include_mo_line_ids=None,
+                               min_choices=None):
         """Confirm a release from the dashboard (no wizard record).
+
+        Below-minimum lines follow min_choices ('round' sends the
+        seller minimum, 'split' isolates the line in its own RFQ,
+        anything else sends the remainder as-is). Untouched lines
+        default to as-is: no automatic quantity change.
 
         @param plan_id: plan id.
         @param mode: 'update' (reuse matching draft RFQs) or 'create'.
         @param include_mo_line_ids: plan line ids to manufacture.
+        @param min_choices: optional {plan_line_id: choice} from the
+            release preview (keys may be str).
         @return: dict with rev + created/updated/relinked name lists.
         """
         if not _planning_can_create_docs(self):
@@ -279,7 +322,8 @@ class MatiamobilityPlanningRelease(models.Model):
             raise UserError(_(
                 'Plan is already released. Open it for revision first '
                 'to release again.'))
-        groups, skipped = mpp._rfq_groups(plan)
+        groups, skipped = mpp._rfq_groups(
+            plan, min_choices=min_choices)
         if groups:
             rfq_res = mpp.action_create_draft_rfqs(
                 plan.id, confirm=True, mode=mode or 'update',

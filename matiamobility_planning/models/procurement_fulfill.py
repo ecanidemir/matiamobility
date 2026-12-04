@@ -466,20 +466,35 @@ class MatiamobilityPlanningFulfill(models.Model):
 
         PRODUCT-based across every live (non-cancelled) incoming
         document holding the product. The same product on several
-        lines shares one pool, allocated in line-id order.
+        lines shares one pool, allocated in line-id order: the
+        lowest line id consumes first. That order is stable and
+        documented here, and the per-line source split below shows
+        exactly which part came from where.
+
+        Two sources feed the pool, kept separate per line:
+        - 'plan': the plan's own linked POs (purchase_order_ids);
+        - 'manual': any other same-product purchase line ordered on
+          or after the plan was created (e.g. a hand-made PO for
+          another purpose). Manual documents are tagged in the UI;
+          their quantities are unchanged, only their attribution is
+          now visible. Totals ('covered'/'remaining') are identical
+          to the untagged computation.
 
         @param env_sudo: sudo environment.
         @param plan: planning plan record.
-        @return: {line_id: {'covered', 'remaining', 'covered_docs',
+        @return: {line_id: {'covered', 'remaining', 'covered_plan',
+            'covered_manual', 'covered_docs', 'manual_docs',
             'covered_total'}} in the plan line's UoM.
         """
-        entries = {}
+        plan_entries = {}
+        manual_entries = {}
         po_docs = {}
         linked_ids = set()
 
-        def _add(_pid, _qty, _uom, _poid, _poname):
-            """Add one PO-line qty to the product pool.
+        def _add(_store, _pid, _qty, _uom, _poid, _poname):
+            """Add one PO-line qty to one product pool.
 
+            @param _store: plan_entries or manual_entries.
             @param _pid: product id.
             @param _qty: quantity.
             @param _uom: uom record.
@@ -495,12 +510,13 @@ class MatiamobilityPlanningFulfill(models.Model):
                 return
             if _q <= 0.0:
                 return
-            entries.setdefault(_pid, []).append([_q, _uom])
+            _store.setdefault(_pid, []).append([_q, _uom])
             if _poid:
                 _pd = po_docs.setdefault(_pid, {'docs': [],
                                                 'total': 0})
                 if _poid not in [_d[0] for _d in _pd['docs']]:
-                    _pd['docs'].append((_poid, _poname or ''))
+                    _pd['docs'].append((_poid, _poname or '',
+                                        _store is manual_entries))
                     _pd['total'] += 1
 
         for po in plan.purchase_order_ids:
@@ -512,7 +528,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                     continue
                 if not _pl.product_id:
                     continue
-                _add(_pl.product_id.id, _pl.product_qty,
+                _add(plan_entries, _pl.product_id.id, _pl.product_qty,
                      _pl.product_uom_id, po.id, po.name)
         # (comment preserved from port: manual POs found by date).
         # Scoped to the plan's products so the read stays small.
@@ -544,49 +560,77 @@ class MatiamobilityPlanningFulfill(models.Model):
                 _uom = None
                 if _r.get('product_uom_id'):
                     _uom = _uoms.get(_r['product_uom_id'][0])
-                _add(_pid, _r.get('product_qty'), _uom, _oid,
+                _add(manual_entries, _pid, _r.get('product_qty'),
+                     _uom, _oid,
                      (_r.get('order_id') or [False, ''])[1])
         res = {}
         by_product = {}
         for _line in plan.line_ids:
             by_product.setdefault(_line.product_id.id, []).append(
                 _line)
-        for _pid, _lines in by_product.items():
-            _lines = sorted(_lines, key=lambda l: l.id)
-            _pool_uom = (_lines[0].uom_id
-                         or _lines[0].product_id.uom_id)
+
+        def _pool_total(_store, _pid, _pool_uom):
+            """Pool sum in the pool UoM (conversion-proof)."""
             _pool = 0.0
             if _pool_uom:
-                for _qty, _uom in entries.get(_pid, []):
+                for _qty, _uom in _store.get(_pid, []):
                     try:
                         _pool += _uom._compute_quantity(
                             _qty, _pool_uom) if _uom else 0.0
                     except Exception:
                         continue
+            return _pool
+
+        for _pid, _lines in by_product.items():
+            _lines = sorted(_lines, key=lambda l: l.id)
+            _pool_uom = (_lines[0].uom_id
+                         or _lines[0].product_id.uom_id)
+            _plan_pool = _pool_total(plan_entries, _pid, _pool_uom)
+            _manual_pool = _pool_total(manual_entries, _pid,
+                                       _pool_uom)
             for _line in _lines:
                 _order = float(_line.order_qty or 0.0)
-                _take = 0.0
-                if _order > 1e-9 and _pool > 1e-9 \
-                        and _line.uom_id and _pool_uom:
+                _take_plan = 0.0
+                _take_manual = 0.0
+                if _order > 1e-9 and _line.uom_id and _pool_uom:
                     try:
-                        _avail = _pool_uom._compute_quantity(
-                            _pool, _line.uom_id)
+                        _avail_plan = _pool_uom._compute_quantity(
+                            _plan_pool, _line.uom_id)
+                        _avail_manual = _pool_uom._compute_quantity(
+                            _manual_pool, _line.uom_id)
                     except Exception:
-                        _avail = 0.0
-                    _take = min(_order, max(_avail, 0.0))
+                        _avail_plan, _avail_manual = 0.0, 0.0
+                    _take_plan = min(_order, max(_avail_plan, 0.0))
                     try:
-                        _pool -= _line.uom_id._compute_quantity(
-                            _take, _pool_uom)
+                        _plan_pool -= _line.uom_id._compute_quantity(
+                            _take_plan, _pool_uom)
                     except Exception:
-                        _pool = 0.0
-                    _pool = max(_pool, 0.0)
-                _take = max(_take, 0.0)
+                        _plan_pool = 0.0
+                    _plan_pool = max(_plan_pool, 0.0)
+                    _take_manual = min(_order - _take_plan,
+                                       max(_avail_manual, 0.0))
+                    try:
+                        _manual_pool -= \
+                            _line.uom_id._compute_quantity(
+                                _take_manual, _pool_uom)
+                    except Exception:
+                        _manual_pool = 0.0
+                    _manual_pool = max(_manual_pool, 0.0)
+                _take_plan = max(_take_plan, 0.0)
+                _take_manual = max(_take_manual, 0.0)
+                _docs = [
+                    {'id': _d[0], 'name': _d[1],
+                     'manual': bool(_d[2])}
+                    for _d in po_docs.get(_pid, {}).get('docs', [])[:5]]
                 res[_line.id] = {
-                    'covered': _take,
-                    'remaining': max(_order - _take, 0.0),
-                    'covered_docs': [
-                        {'id': _d[0], 'name': _d[1]} for _d in
-                        po_docs.get(_pid, {}).get('docs', [])[:5]],
+                    'covered': _take_plan + _take_manual,
+                    'remaining': max(
+                        _order - _take_plan - _take_manual, 0.0),
+                    'covered_plan': _take_plan,
+                    'covered_manual': _take_manual,
+                    'covered_docs': _docs,
+                    'manual_docs': [d['name'] for d in _docs
+                                    if d['manual']],
                     'covered_total': po_docs.get(_pid, {}).get(
                         'total', 0),
                 }
@@ -682,8 +726,14 @@ class MatiamobilityPlanningFulfill(models.Model):
                     'covered', 0.0),
                 'remaining_qty': (cov.get(line.id) or {}).get(
                     'remaining', _qty),
+                'covered_plan_qty': (cov.get(line.id) or {}).get(
+                    'covered_plan', 0.0),
+                'covered_manual_qty': (cov.get(line.id) or {}).get(
+                    'covered_manual', 0.0),
                 'covered_docs': (cov.get(line.id) or {}).get(
                     'covered_docs', []),
+                'manual_docs': (cov.get(line.id) or {}).get(
+                    'manual_docs', []),
                 'covered_total': (cov.get(line.id) or {}).get(
                     'covered_total', 0),
                 'uom': _planning_uom_en(
@@ -706,6 +756,9 @@ class MatiamobilityPlanningFulfill(models.Model):
                 'no_route': _is_unk,
                 'fx_unverified': _fx_bad,
                 'note': line.note or '',
+                'supply_warn': self._planning_supply_warn(
+                    line.incoming_info, line.open_mo_info,
+                    line.net_qty),
             })
         po_by_seller = {}
         for po in plan.purchase_order_ids:

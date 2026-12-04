@@ -99,6 +99,10 @@
                             </div>
                         </div>
                         <div class="table-responsive">
+                            <div class="text-muted px-2 pt-1" style="font-size:0.75rem;">Child rows show per-parent gross; the order net is on the top row.</div>
+                            <div t-if="state.summary and state.summary.level_cut and state.summary.level_cut.branches" class="alert alert-warning mx-2 mt-1">
+                                <t t-esc="state.summary.level_cut.message"/>
+                            </div>
                             <table class="msp-table">
                                 <thead>
                                     <tr>
@@ -154,6 +158,7 @@
                     </div>
                     <div class="card mt-2"><div class="card-body mpp-sup-body">
                         <div class="text-muted" style="font-size:0.75rem;">Subtotal is the flat PO value at today's rate, rolled the stock-netted gap and retained the stock-covered part.</div>
+                        <div class="text-muted" style="font-size:0.75rem;">Coverage counts the plan's own RFQs/POs plus same-product purchase lines ordered after this plan was created. Manual documents are tagged — check the links.</div>
                         <t t-foreach="(state.supSummary and state.supSummary.suppliers) || []" t-as="sp" t-key="(sp.seller_id || 'ns') + ':' + sp.company_id + ':' + sp_index">
                             <div class="mpp-sup-group">
                                 <div class="mpp-sup-head" t-on-click="() => this.toggleSup(sp.seller_id, sp.company_id)" style="cursor:pointer;">
@@ -175,13 +180,14 @@
                                                     <td><t t-esc="ln.name"/>
                                                         <span t-if="ln.no_route" class="badge badge-warning ml-1">No route - excluded from total</span>
                                                         <span t-if="ln.fx_unverified" class="badge badge-warning ml-1">Rate unverified</span>
+                                                        <span t-if="ln.supply_warn" class="badge badge-warning ml-1" t-att-title="ln.supply_warn">Incoming covers part of net</span>
                                                     </td>
                                                     <td><t t-esc="ln.order_qty"/></td>
                                                     <td>$<t t-esc="this.fmtNum(ln.total_usd, 2)"/></td>
                                                     <td><t t-esc="ln.remaining_qty"/></td>
                                                     <td>
                                                         <t t-foreach="ln.covered_docs || []" t-as="d" t-key="d.id">
-                                                            <a href="#" t-on-click.prevent="() => this.openPo(d.id)"><t t-esc="d.name"/></a><span> </span>
+                                                            <a href="#" t-on-click.prevent="() => this.openPo(d.id)"><t t-esc="d.name"/></a><span t-if="d.manual" class="badge badge-warning ml-1" title="Ordered after this plan, not from it.">Manual document</span><span> </span>
                                                         </t>
                                                     </td>
                                                 </tr>
@@ -262,7 +268,28 @@
                                     </t>
                                 </tbody>
                             </table>
-                            <div t-if="!state.canCreateDocs" class="alert alert-secondary mt-2">Admin only: releasing requires the administrators group.</div>
+                            <div t-if="(state.releaseData.min_below || []).length" class="mt-2">
+                                <h5>Below minimum order</h5>
+                                <p class="text-muted" style="font-size:0.8rem;">No automatic change: choose per line — round up to the minimum, split into its own RFQ, or send as-is.</p>
+                                <table class="msp-table">
+                                    <thead><tr><th>Code</th><th>Product</th><th>Open qty</th><th>Min.</th><th>Choice</th></tr></thead>
+                                    <tbody>
+                                        <t t-foreach="state.releaseData.min_below" t-as="mb" t-key="mb.line_id">
+                                            <tr>
+                                                <td><t t-esc="mb.code"/></td>
+                                                <td><t t-esc="mb.product_name"/></td>
+                                                <td><t t-esc="mb.rem"/></td>
+                                                <td><t t-esc="mb.min_qty"/></td>
+                                                <td>
+                                                    <label class="mr-2"><input type="radio" t-att-name="'mpp-min-' + mb.line_id" t-att-checked="(state.relMinChoice[mb.line_id] || 'as_is') === 'as_is'" t-on-change="() => this.setMinChoice(mb.line_id, 'as_is')"/> Send as-is</label>
+                                                    <label class="mr-2"><input type="radio" t-att-name="'mpp-min-' + mb.line_id" t-att-checked="(state.relMinChoice[mb.line_id] || 'as_is') === 'round'" t-on-change="() => this.setMinChoice(mb.line_id, 'round')"/> Round up</label>
+                                                    <label><input type="radio" t-att-name="'mpp-min-' + mb.line_id" t-att-checked="(state.relMinChoice[mb.line_id] || 'as_is') === 'split'" t-on-change="() => this.setMinChoice(mb.line_id, 'split')"/> Split to own RFQ</label>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
                             <t t-if="state.canCreateDocs">
                             <h5 class="mt-2">Make lines</h5>
                             <t t-foreach="state.releaseData.mo_eligible || []" t-as="m" t-key="m.line_id">

@@ -24,6 +24,7 @@ from .procurement_helpers import (
     _planning_browse_plan,
     _planning_classify_route,
     _planning_company_ids,
+    _planning_edge_add,
     _planning_env_sudo,
     _planning_find_kit_boms,
     _planning_last_buy_scope,
@@ -122,6 +123,13 @@ class MatiamobilityPlanningExplode(models.Model):
         only), open PO/MO info columns. Preview is repeatable: old
         lines are unlinked first.
 
+        Guards: ancestor paths are int tuples, so the cycle check
+        compares ints to ints and really fires (a string path never
+        matched). Phantom children keep their parent's level on
+        purpose (a phantom kit is transparent, like the tree and cost
+        pages show it). Branches deeper than _PLANNING_MAX_LEVEL are
+        skipped and counted into the summary warning.
+
         @param plan_id: plan id.
         @return: plan summary dict (with cost_check).
         """
@@ -156,7 +164,7 @@ class MatiamobilityPlanningExplode(models.Model):
         meta = {}
         edges = {}
         btype = {}
-        stack = [(pid, float(qty), 0, 'root')
+        stack = [(pid, float(qty), 0, ())
                  for pid, qty in targets.items()]
 
         tmpl_ids_to_load = set(tmpl_of.values())
@@ -184,6 +192,7 @@ class MatiamobilityPlanningExplode(models.Model):
 
         _load_boms(tmpl_ids_to_load)
         iter_guard = 0
+        _cut_branches = 0
         while stack:
             iter_guard += 1
             if iter_guard > 60000:
@@ -191,6 +200,7 @@ class MatiamobilityPlanningExplode(models.Model):
                     _('Tree too deep/wide, explosion limited.'))
             pid, mult, level, path = stack.pop()
             if level > _PLANNING_MAX_LEVEL:
+                _cut_branches += 1
                 continue
             tmpl_id = tmpl_of.get(pid)
             if tmpl_id is None:
@@ -226,10 +236,15 @@ class MatiamobilityPlanningExplode(models.Model):
                                               'paths': set()})
                     m['level'] = min(m['level'], level)
                     m['paths'].add(path)
-                edge = edges.setdefault(pid, {})
+                # Phantom kits are transparent: components inherit the
+                # parent level (the tree and cost pages show the same),
+                # but ancestors still guard against reference cycles.
                 for bl in bom.bom_line_ids:
+                    if bl.product_id.id in path + (pid,):
+                        continue
                     _eqty = _planning_norm_bom_qty(bl)
-                    edge.setdefault(bl.product_id.id, _eqty)
+                    _planning_edge_add(edges, pid,
+                                       bl.product_id.id, _eqty)
                     stack.append((bl.product_id.id,
                                   mult * _eqty,
                                   level, path))
@@ -239,13 +254,13 @@ class MatiamobilityPlanningExplode(models.Model):
             m = meta.setdefault(pid, {'level': level, 'paths': set()})
             m['level'] = min(m['level'], level)
             m['paths'].add(path)
+            child_path = path + (pid,)
             for bl in bom.bom_line_ids:
-                child_path = '%s>%s' % (path, pid)
-                if bl.product_id.id in child_path.split('>'):
+                if bl.product_id.id in child_path:
                     continue
                 _eqty = _planning_norm_bom_qty(bl)
-                edges.setdefault(pid, {}).setdefault(
-                    bl.product_id.id, _eqty)
+                _planning_edge_add(edges, pid,
+                                   bl.product_id.id, _eqty)
                 stack.append((bl.product_id.id,
                               mult * _eqty,
                               level + 1, child_path))
@@ -461,6 +476,25 @@ class MatiamobilityPlanningExplode(models.Model):
         for _pid in edges:
             _codes[_pid] = (prod_info.get(_pid, {}) or {}).get(
                 'default_code') or ('id%s' % _pid)
+        # UoM rounding per line unit: divisible units (kg/m) keep
+        # decimals, unit-like units keep the ceil below.
+        _uom_rounding = {}
+        _uom_ids = list({
+            (pr.get('uom_id') or [False])[0]
+            for pr in prod_info.values()
+            if (pr.get('uom_id') or [False])[0]
+        })
+        if _uom_ids:
+            try:
+                for _ur in env_sudo['uom.uom'].browse(
+                        _uom_ids).read(['rounding']):
+                    try:
+                        _uom_rounding[_ur['id']] = float(
+                            _ur.get('rounding') or 0.0)
+                    except (TypeError, ValueError):
+                        continue
+            except Exception:
+                _uom_rounding = {}
         _par_notes = _planning_par_notes(_par_count, contrib, edges,
                                          _codes)
         route_names = {}
@@ -496,15 +530,26 @@ class MatiamobilityPlanningExplode(models.Model):
             avail, _other = _planning_scoped_avail(
                 pid, _loc_ovr, oh, rs, oh_u, rs_u)
             netf = net_map.get(pid, max(0.0, gross - avail))
-            net_qty = int(math.ceil(netf - _PLANNING_FLOAT_EPS)) \
-                if netf > 0 else 0
+            uom = info.get('uom_id') or False
+            _rd = _uom_rounding.get(uom[0]) if uom else 0.0
+            if netf <= 0:
+                net_qty = 0
+            elif _rd and _rd < 1.0:
+                # Divisible unit (kg/m): round the net UP to the UoM
+                # precision instead of whole units. Rounding up never
+                # orders less than the net need.
+                net_qty = round(
+                    int(math.ceil(
+                        (netf - _PLANNING_FLOAT_EPS) / _rd)) * _rd,
+                    9)
+            else:
+                net_qty = int(math.ceil(netf - _PLANNING_FLOAT_EPS))
             rnames = [route_names.get(rid, '')
                       for rid in (info.get('route_ids') or [])]
             _tmpl = info.get('product_tmpl_id')
             route = _planning_classify_route(
                 rnames, info.get('purchase_ok'),
                 bool(_tmpl and _tmpl[0] in _sub_tmpls))
-            uom = info.get('uom_id') or False
             lines.append({
                 'plan_id': plan.id,
                 'product_id': pid,
@@ -551,6 +596,20 @@ class MatiamobilityPlanningExplode(models.Model):
         summary = self._plan_summary(env_sudo, plan)
         summary['cost_check'] = self._planning_crosscheck_vs_cost(
             env_sudo, plan)
+        # Depth-cut branches are silent in the tree; surface the count
+        # and a ready sentence so a deep BOM cannot lose quantities
+        # unnoticed.
+        summary['level_cut'] = {
+            'branches': int(_cut_branches),
+            'max_level': int(_PLANNING_MAX_LEVEL),
+            'message': _('Tree depth limit: %(n)s branch(es) deeper '
+                         'than %(levels)s levels were skipped. Refine '
+                         'the tree or the quantities may be '
+                         'incomplete.') % {
+                             'n': int(_cut_branches),
+                             'levels': int(_PLANNING_MAX_LEVEL),
+                         } if _cut_branches else '',
+        }
         return summary
 
     @api.model
@@ -586,6 +645,182 @@ class MatiamobilityPlanningExplode(models.Model):
                     label, cur_rec.name, plan.currency_id.name))
 
     @api.model
+    def _planning_supplier_inputs(self, env_sudo, buy_pids):
+        """Bulk seller/last-buy lookups for supplier picking.
+
+        Shared by supplier assignment and the release preview so both
+        see the same seller and the same minimum quantity.
+
+        @param env_sudo: sudo environment.
+        @param buy_pids: product IDs to load.
+        @return: dict with tmpl_map, seller_map, last_buy,
+            order_dates, usd, own_partners.
+        """
+        Supplier = env_sudo['product.supplierinfo']
+        _prev_ovr = _planning_price_overrides(env_sudo, buy_pids)
+        last_buy = self._planning_last_buys(
+            env_sudo, buy_pids,
+            _planning_last_buy_scope(env_sudo, _prev_ovr))
+        order_dates = {}
+        for _lb in last_buy.values():
+            if _lb.get('order_id') and _lb.get('buy_dt') is not None:
+                order_dates[_lb['order_id']] = _lb['buy_dt']
+        usd = env_sudo['res.currency'].search(
+            [('name', '=', 'USD')], limit=1)
+        tmpl_map = {}
+        if buy_pids:
+            for pr in env_sudo['product.product'].browse(
+                    list(buy_pids)).read(
+                    ['product_tmpl_id', 'seller_ids', 'uom_id']):
+                tmpl_map[pr['id']] = pr
+        tmpl_ids = list({
+            t[0] for t in (
+                pr.get('product_tmpl_id')
+                for pr in tmpl_map.values()) if t})
+        seller_map = {}
+        own_partners = _planning_own_partner_ids(env_sudo)
+        if tmpl_ids:
+            for s in Supplier.search_read([
+                    ('product_tmpl_id', 'in', tmpl_ids),
+            ], ['product_tmpl_id', 'partner_id', 'price', 'min_qty',
+                'currency_id', 'product_uom_id', 'sequence']):
+                _sn = s.get('partner_id')
+                _sid = _sn[0] if _sn else False
+                if _sid and _sid in own_partners:
+                    continue
+                _st = s.get('product_tmpl_id')
+                seller_map.setdefault(
+                    _st[0] if _st else 0, []).append(s)
+        return {
+            'tmpl_map': tmpl_map,
+            'seller_map': seller_map,
+            'last_buy': last_buy,
+            'order_dates': order_dates,
+            'usd': usd,
+            'own_partners': own_partners,
+        }
+
+    @api.model
+    def _planning_pick_seller(self, env_sudo, plan, line, data):
+        """Seller pick for one plan line (price in plan currency).
+
+        Real purchase history wins (own-company vendors excluded);
+        otherwise the cheapest pricelist seller. The minimum quantity
+        comes from the picked seller record. Buying UoM vs line UoM
+        and currency conversions match the preview math.
+
+        @param env_sudo: sudo environment.
+        @param plan: planning plan record.
+        @param line: planning plan line record.
+        @param data: _planning_supplier_inputs() dict.
+        @return: {'seller_pid', 'price', 'min_qty'} (min_qty 0/False
+            when the seller sets none).
+        """
+        tmpl_map = data.get('tmpl_map', {})
+        seller_map = data.get('seller_map', {})
+        last_buy = data.get('last_buy', {})
+        usd = data.get('usd')
+        own_partners = data.get('own_partners', set())
+        pid = line.product_id.id
+        pr = tmpl_map.get(pid, {})
+        lb = dict(last_buy.get(pid, {}) or {})
+        lp = lb.get('partner_id')
+        _tmpl = pr.get('product_tmpl_id')
+        sellers = seller_map.get(_tmpl[0] if _tmpl else 0, [])
+        if lp and lp[0] in own_partners:
+            lb = {}
+            lp = False
+        if lp:
+            seller_pid = lp[0]
+            price = float(lb.get('price_unit') or 0.0)
+            pou = lb.get('product_uom')
+            if pou and line.uom_id and pou[0] != line.uom_id.id:
+                try:
+                    pou_rec = env_sudo['uom.uom'].browse(pou[0])
+                    price = line.uom_id._compute_quantity(
+                        1.0, pou_rec, round=False) * price \
+                        if price else 0.0
+                except Exception as exc:
+                    _logger.warning(
+                        'Planning supplier preview: UoM conversion '
+                        'failed for %s, using PO-line price as-is: %s',
+                        line.product_id.display_name, exc)
+                    price = float(lb.get('price_unit') or 0.0)
+            cur = lb.get('currency_id')
+            price = self._planning_price_in_plan_currency(
+                env_sudo, plan, price,
+                cur[0] if cur else False,
+                line.product_id.display_name)
+            cand = [s for s in sellers
+                    if (s.get('partner_id') or [0])[0] == lp[0]]
+            min_qty = cand[0].get('min_qty') if cand else False
+            return {'seller_pid': seller_pid, 'price': price,
+                    'min_qty': min_qty}
+        if sellers:
+            seller = sorted(
+                sellers,
+                key=lambda s: (s.get('sequence') or 99,
+                               s['price']))[0]
+            price = float(seller['price'] or 0.0)
+            s_uom = seller.get('product_uom_id')
+            if s_uom and line.uom_id and s_uom[0] != line.uom_id.id:
+                s_uom_rec = env_sudo['uom.uom'].browse(s_uom[0])
+                price = line.uom_id._compute_quantity(
+                    1.0, s_uom_rec, round=False) * price \
+                    if price else 0.0
+            seller_cur = seller.get('currency_id')
+            price = self._planning_price_in_plan_currency(
+                env_sudo, plan, price,
+                seller_cur[0] if seller_cur else False,
+                line.product_id.display_name)
+            seller_pid = (seller.get('partner_id') or [False])[0]
+            return {'seller_pid': seller_pid, 'price': price,
+                    'min_qty': seller.get('min_qty')}
+        return {'seller_pid': False, 'price': 0.0, 'min_qty': False}
+
+    @api.model
+    def _planning_min_choice_map(self, env_sudo, plan):
+        """Minimum-quantity outlook per buy/subcontract line.
+
+        Same seller pick as supplier assignment, compared against the
+        coverage remainder (not the gross order): a line is below-min
+        when 0 < remainder < seller minimum. Used by the release
+        preview grouping and by RFQ grouping for round/split choices.
+
+        @param env_sudo: sudo environment.
+        @param plan: planning plan record.
+        @return: {plan_line_id: {'min_qty', 'rem'}} (min_qty 0/False
+            when the seller sets none).
+        """
+        cov = self._rfq_coverage_map(env_sudo, plan)
+        eligible = plan.line_ids.filtered(
+            lambda l: (l.route_type or 'unknown') in (
+                'buy', 'subcontract')
+            and (l.order_qty or 0.0) > 0)
+        if not eligible:
+            return {}
+        try:
+            data = self._planning_supplier_inputs(
+                env_sudo, eligible.mapped('product_id').ids)
+        except Exception:
+            return {}
+        out = {}
+        for line in eligible:
+            try:
+                pick = self._planning_pick_seller(
+                    env_sudo, plan, line, data)
+            except Exception:
+                continue
+            try:
+                _mq = float(pick.get('min_qty') or 0.0)
+            except (TypeError, ValueError):
+                _mq = 0.0
+            _rem = float((cov.get(line.id) or {}).get(
+                'remaining', line.order_qty) or 0.0)
+            out[line.id] = {'min_qty': _mq, 'rem': _rem}
+        return out
+
+    @api.model
     def action_assign_suppliers(self, plan_id):
         """Assign sellers + snapshot last-buy prices on buy lines.
 
@@ -606,113 +841,32 @@ class MatiamobilityPlanningExplode(models.Model):
                 'Plan is released and locked. Open it for revision '
                 'first, then recalculate suppliers.'))
 
-        Supplier = env_sudo['product.supplierinfo']
         cost_lines = plan.line_ids.filtered(
             lambda l: l.route_type in ('buy', 'subcontract')
             and (l.gross_qty or 0) > 0)
         buy_pids = cost_lines.mapped('product_id').ids
-        _prev_ovr = _planning_price_overrides(env_sudo, buy_pids)
-        last_buy = self._planning_last_buys(
-            env_sudo, buy_pids,
-            _planning_last_buy_scope(env_sudo, _prev_ovr))
-        order_dates = {}
-        for _lb in last_buy.values():
-            if _lb.get('order_id') and _lb.get('buy_dt') is not None:
-                order_dates[_lb['order_id']] = _lb['buy_dt']
-
-        usd = env_sudo['res.currency'].search(
-            [('name', '=', 'USD')], limit=1)
-
-        tmpl_map = {}
-        for pr in env_sudo['product.product'].browse(buy_pids).read(
-                ['product_tmpl_id', 'seller_ids', 'uom_id']):
-            tmpl_map[pr['id']] = pr
-        tmpl_ids = list({
-            t[0] for t in (
-                pr.get('product_tmpl_id')
-                for pr in tmpl_map.values()) if t})
-        seller_map = {}
-        own_partners = _planning_own_partner_ids(env_sudo)
-        if tmpl_ids:
-            for s in Supplier.search_read([
-                    ('product_tmpl_id', 'in', tmpl_ids),
-            ], ['product_tmpl_id', 'partner_id', 'price', 'min_qty',
-                'currency_id', 'product_uom_id', 'sequence']):
-                _sn = s.get('partner_id')
-                _sid = _sn[0] if _sn else False
-                if _sid and _sid in own_partners:
-                    continue
-                _st = s.get('product_tmpl_id')
-                seller_map.setdefault(
-                    _st[0] if _st else 0, []).append(s)
+        data = self._planning_supplier_inputs(env_sudo, buy_pids)
+        last_buy = data['last_buy']
+        order_dates = data['order_dates']
+        usd = data['usd']
 
         for line in cost_lines:
             pid = line.product_id.id
-            pr = tmpl_map.get(pid, {})
             lb = last_buy.get(pid, {})
             vals = self._last_buy_vals(
                 env_sudo, plan, usd, lb, order_dates, line)
             if line.route_type not in ('buy', 'subcontract'):
                 self._planning_write_if_changed(line, vals)
                 continue
-            seller_pid = False
-            price = 0.0
+            pick = self._planning_pick_seller(
+                env_sudo, plan, line, data)
+            seller_pid = pick['seller_pid']
+            price = pick['price']
             warn = ''
-            lp = lb.get('partner_id')
-            _tmpl = pr.get('product_tmpl_id')
-            sellers = seller_map.get(_tmpl[0] if _tmpl else 0, [])
-            if lp and lp[0] in own_partners:
-                lb = {}
-                lp = False
-            if lp:
-                seller_pid = lp[0]
-                price = float(lb.get('price_unit') or 0.0)
-                pou = lb.get('product_uom')
-                if pou and line.uom_id and pou[0] != line.uom_id.id:
-                    try:
-                        pou_rec = env_sudo['uom.uom'].browse(pou[0])
-                        price = line.uom_id._compute_quantity(
-                            1.0, pou_rec, round=False) * price \
-                            if price else 0.0
-                    except Exception as exc:
-                        _logger.warning(
-                            'Planning supplier preview: UoM conversion '
-                            'failed for %s, using PO-line price as-is: %s',
-                            line.product_id.display_name, exc)
-                        price = float(lb.get('price_unit') or 0.0)
-                cur = lb.get('currency_id')
-                price = self._planning_price_in_plan_currency(
-                    env_sudo, plan, price,
-                    cur[0] if cur else False,
-                    line.product_id.display_name)
-                cand = [s for s in sellers
-                        if (s.get('partner_id') or [0])[0] == lp[0]]
-                if cand and cand[0].get('min_qty') \
-                        and (line.order_qty or 0) > 0 \
-                        and line.order_qty < cand[0]['min_qty']:
-                    warn = _('Min. order %s') % cand[0]['min_qty']
-            elif sellers:
-                seller = sorted(
-                    sellers,
-                    key=lambda s: (s.get('sequence') or 99,
-                                   s['price']))[0]
-                price = float(seller['price'] or 0.0)
-                s_uom = seller.get('product_uom_id')
-                if s_uom and line.uom_id and s_uom[0] != line.uom_id.id:
-                    s_uom_rec = env_sudo['uom.uom'].browse(s_uom[0])
-                    price = line.uom_id._compute_quantity(
-                        1.0, s_uom_rec, round=False) * price \
-                        if price else 0.0
-                if seller.get('min_qty') \
-                        and (line.order_qty or 0) > 0 \
-                        and line.order_qty < seller['min_qty']:
-                    warn = _('Min. order %s') % seller['min_qty']
-                seller_cur = seller.get('currency_id')
-                price = self._planning_price_in_plan_currency(
-                    env_sudo, plan, price,
-                    seller_cur[0] if seller_cur else False,
-                    line.product_id.display_name)
-                seller_pid = (seller.get('partner_id') or [False])[0]
+            if seller_pid and pick.get('min_qty') \
+                    and (line.order_qty or 0) > 0 \
+                    and line.order_qty < pick['min_qty']:
+                warn = _('Min. order %s') % pick['min_qty']
             if not seller_pid:
                 vals['note'] = _('No supplier (no seller defined).')
                 self._planning_write_if_changed(line, vals)

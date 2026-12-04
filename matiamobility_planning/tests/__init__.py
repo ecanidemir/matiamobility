@@ -5,5 +5,6 @@
 from . import test_planning_critical_4
 from . import test_planning_company_netting
 from . import test_planning_improve_batch1
+from . import test_planning_improve_batch2
 from . import test_planning_column_alignment
 from . import test_planning_level_colors

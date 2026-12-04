@@ -330,6 +330,35 @@ class MatiamobilityPlanningSummary(models.Model):
         return ''
 
     @api.model
+    def _planning_supply_warn(self, incoming, open_mo, net):
+        """Open-supply warning for one plan line (info only).
+
+        Incoming POs and open MOs are deliberately NOT netted (design
+        decision), but when they already cover part of the net the
+        buyer should consider reducing the order instead of ordering
+        the full net blindly.
+
+        @param incoming: incoming_info qty (open POs, remaining).
+        @param open_mo: open_mo_info qty (MOs, to-produce minus made).
+        @param net: net need qty.
+        @return: warning string, or '' when nothing covers the net.
+        """
+        try:
+            _cover = float(incoming or 0.0) + float(open_mo or 0.0)
+            _net = float(net or 0.0)
+        except (TypeError, ValueError):
+            return ''
+        if _net > 0 and _cover > 0:
+            return _(
+                'Incoming %(inc)s + open MO %(mo)s cover part of net '
+                '%(net)s; consider reducing the order.') % {
+                    'inc': '%g' % float(incoming or 0.0),
+                    'mo': '%g' % float(open_mo or 0.0),
+                    'net': '%g' % _net,
+                }
+        return ''
+
+    @api.model
     def _plan_summary(self, env_sudo, plan, ovr_map=None):
         """Full JSON-serializable summary of the plan state.
 
@@ -367,6 +396,9 @@ class MatiamobilityPlanningSummary(models.Model):
                 'avail_us': line.avail_us,
                 'incoming_info': line.incoming_info,
                 'open_mo_info': line.open_mo_info,
+                'supply_warn': self._planning_supply_warn(
+                    line.incoming_info, line.open_mo_info,
+                    line.net_qty),
                 'net': line.net_qty,
                 'order_qty': line.order_qty,
                 'uom': _planning_uom_en(

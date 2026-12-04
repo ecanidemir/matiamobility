@@ -18,6 +18,7 @@ from odoo.exceptions import UserError
 from .procurement_helpers import (
     _PLANNING_SLOT_COUNT,
     _planning_can_create_docs,
+    _planning_clean_int_targets,
     _planning_env_sudo,
 )
 
@@ -143,22 +144,25 @@ class MatiamobilityPlanningPlan(models.Model):
     def create_plan(self, items):
         """Screen 1 confirm: opens a plan header with {product_id: qty}.
 
+        Needed numbers count devices, so fractions are rejected at
+        entry (no silent truncation to whole numbers).
+
         @param items: [{'product_id', 'qty_input'}] rows.
         @return: {'plan_id', 'name'}.
         """
-        targets = {}
         if not isinstance(items, (list, tuple)):
             raise UserError(_('Invalid rows.'))
+        rows = {}
         for row in items:
             if not isinstance(row, dict):
                 continue
             try:
                 pid = int(row.get('product_id') or 0)
-                qty = int(float(row.get('qty_input') or 0))
             except (TypeError, ValueError):
                 continue
-            if pid > 0 and qty > 0:
-                targets[str(pid)] = qty
+            if pid > 0:
+                rows[pid] = row.get('qty_input')
+        targets = _planning_clean_int_targets(rows, self.env)
         if not targets:
             raise UserError(_('Enter a quantity for at least one product.'))
         company = self.env.company
@@ -315,17 +319,8 @@ class MatiamobilityPlanningPlan(models.Model):
         plan = self._planning_slot_plan(env_sudo, _s)
         if not plan:
             plan = self._planning_create_slot_plan(env_sudo, _s)
-        clean = {}
-        if not isinstance(targets, dict):
-            targets = {}
-        for _k, _v in targets.items():
-            try:
-                _pid = int(_k)
-                _qty = int(float(_v))
-            except (TypeError, ValueError):
-                continue
-            if _pid > 0 and _qty > 0:
-                clean[str(_pid)] = _qty
+        # Whole devices only: fractions raise instead of truncating.
+        clean = _planning_clean_int_targets(targets, env_sudo)
         _vals = {'target_json': json.dumps(clean)}
         if note is not False and note is not None:
             _vals['note'] = str(note)
@@ -439,3 +434,25 @@ class MatiamobilityPlanningLine(models.Model):
     mo_id = fields.Many2one(
         'mrp.production', readonly=True,
         help='Draft MO created from this make line (if any).')
+
+    def write(self, vals):
+        """Block direct line edits on released/closed plans.
+
+        The plan-level lock only guards plan fields; a direct line
+        write used to slip through. The release machinery runs while
+        the plan is still a draft, so it never needs the bypass; the
+        context flag exists for tested maintenance writes only.
+
+        @param vals: write values.
+        @return: super result.
+        """
+        if not self.env.context.get('planning_bypass_lock'):
+            locked = self.filtered(
+                lambda l: (l.plan_id.release_state or 'draft')
+                in ('released', 'closed'))
+            if locked:
+                raise UserError(_(
+                    'Plan %s is released and locked. Open it for '
+                    'revision first, then edit its lines.')
+                    % ', '.join(locked.mapped('plan_id.name')))
+        return super(MatiamobilityPlanningLine, self).write(vals)
