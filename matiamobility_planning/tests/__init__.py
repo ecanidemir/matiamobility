@@ -3,3 +3,4 @@
 """Tests."""
 
 from . import test_planning_critical_4
+from . import test_planning_company_netting

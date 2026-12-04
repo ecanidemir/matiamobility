@@ -28,6 +28,7 @@ from .procurement_helpers import (
     _planning_po_cents,
     _planning_price_overrides,
     _planning_resolve_bom,
+    _planning_scoped_avail,
     _planning_stock_split,
     _planning_uom_en,
 )
@@ -248,10 +249,9 @@ class MatiamobilityPlanningFulfill(models.Model):
                         _v = 0.0
                 else:
                     _t = split.get(nd['pid'], (0.0, 0.0, 0.0, 0.0))
-                    _av = max(0.0, max(0.0, _t[0] or 0.0)
-                              - max(0.0, _t[1] or 0.0)) + \
-                        max(0.0, max(0.0, _t[2] or 0.0)
-                            - max(0.0, _t[3] or 0.0))
+                    _av, _other = _planning_scoped_avail(
+                        nd['pid'], _full_ovr, _t[0], _t[1],
+                        _t[2], _t[3])
                     _v = max(0.0, float(targets.get(nd['pid'], 0)
                                         or 0) - _av)
             net_by_uid[nd['uid']] = _v

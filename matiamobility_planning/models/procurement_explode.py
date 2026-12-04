@@ -37,6 +37,7 @@ from .procurement_helpers import (
     _planning_price_overrides,
     _planning_resolve_bom,
     _planning_retain_push_cents,
+    _planning_scoped_avail,
     _planning_split_cents,
     _planning_stock_split,
     _planning_subcontract_tmpl_ids,
@@ -266,10 +267,11 @@ class MatiamobilityPlanningExplode(models.Model):
 
         avail_map = {}
         for _ap in all_net_pids:
-            _a_tr = max(0.0, onhand.get(_ap, 0.0) - reserv.get(_ap, 0.0))
-            _a_us = max(0.0, onhand_us.get(_ap, 0.0)
-                        - reserv_us.get(_ap, 0.0))
-            avail_map[_ap] = _a_tr + _a_us
+            _scoped, _other = _planning_scoped_avail(
+                _ap, _loc_ovr, onhand.get(_ap, 0.0),
+                reserv.get(_ap, 0.0), onhand_us.get(_ap, 0.0),
+                reserv_us.get(_ap, 0.0))
+            avail_map[_ap] = _scoped
         demand = {pid: 0.0 for pid in all_net_pids}
         for pid, qty in targets.items():
             if pid in demand:
@@ -486,7 +488,8 @@ class MatiamobilityPlanningExplode(models.Model):
             rs = max(0.0, reserv.get(pid, 0.0))
             oh_u = max(0.0, onhand_us.get(pid, 0.0))
             rs_u = max(0.0, reserv_us.get(pid, 0.0))
-            avail = max(0.0, oh - rs) + max(0.0, oh_u - rs_u)
+            avail, _other = _planning_scoped_avail(
+                pid, _loc_ovr, oh, rs, oh_u, rs_u)
             netf = net_map.get(pid, max(0.0, gross - avail))
             net_qty = int(math.ceil(netf - _PLANNING_FLOAT_EPS)) \
                 if netf > 0 else 0
@@ -792,10 +795,14 @@ class MatiamobilityPlanningExplode(models.Model):
         want = {}
         for pid, qty in targets.items():
             want[pid] = want.get(pid, 0.0) + qty
+        _cost_ovr = _planning_price_overrides(
+            env_sudo, list(line_by_pid))
         avail_map = {}
         for pid, line in line_by_pid.items():
-            avail_map[pid] = float(line.avail_tr or 0.0) + float(
-                line.avail_us or 0.0)
+            _scoped, _other = _planning_scoped_avail(
+                pid, _cost_ovr, line.avail_tr, 0.0,
+                line.avail_us, 0.0)
+            avail_map[pid] = _scoped
         all_pids = set(line_by_pid) | set(children)
         for ch in children.values():
             all_pids.update(ch)

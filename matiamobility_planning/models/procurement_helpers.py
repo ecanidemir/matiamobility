@@ -498,6 +498,38 @@ def _planning_stock_split(env_sudo, pids):
     return {pid: tuple(v) for pid, v in res.items()}
 
 
+def _planning_scoped_avail(pid, ovr_map, oh_tr, rs_tr, oh_us, rs_us):
+    """Company-scoped free stock for netting (pool or single side).
+
+    The manual Prices location doubles as the netting scope: a TR
+    located product nets only TR free stock (US stays visible as
+    info), a US located product nets only US free stock, and a
+    location-less product keeps the pooled behaviour.
+
+    @param pid: product.product ID.
+    @param ovr_map: _planning_price_overrides() map (or {}).
+    @param oh_tr: TR on-hand qty.
+    @param rs_tr: TR reserved qty.
+    @param oh_us: US on-hand qty.
+    @param rs_us: US reserved qty.
+    @return: (scoped, other) free qtys; other is info-only, never netted.
+    """
+    try:
+        _free_tr = max(0.0, float(oh_tr or 0.0) - float(rs_tr or 0.0))
+    except (TypeError, ValueError):
+        _free_tr = 0.0
+    try:
+        _free_us = max(0.0, float(oh_us or 0.0) - float(rs_us or 0.0))
+    except (TypeError, ValueError):
+        _free_us = 0.0
+    _loc = (ovr_map or {}).get(pid, {}).get('location')
+    if _loc == 'tr':
+        return _free_tr, _free_us
+    if _loc == 'us':
+        return _free_us, _free_tr
+    return _free_tr + _free_us, 0.0
+
+
 def _planning_allocate_score(items, counts):
     """Score one count vector against the ideal millimetres.
 

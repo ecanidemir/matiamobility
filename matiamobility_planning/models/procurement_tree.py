@@ -26,6 +26,7 @@ from .procurement_helpers import (
     _planning_parse_targets,
     _planning_price_overrides,
     _planning_resolve_bom,
+    _planning_scoped_avail,
     _planning_stock_split,
     _planning_uom_en,
 )
@@ -196,7 +197,8 @@ class MatiamobilityPlanningTree(models.Model):
                     r_us = max(0.0, _rsu)
                     a_tr = max(0.0, s_tr - r_tr)
                     a_us = max(0.0, s_us - r_us)
-                avail = a_tr + a_us
+                avail, _other = _planning_scoped_avail(
+                    pid, _tree_ovr, s_tr, r_tr, s_us, r_us)
                 need = float(targets.get(pid, 0) or 0)
                 _pool = pool_map.get(pid, avail)
                 _pn = par_n.get(pid, 1)
@@ -540,7 +542,8 @@ class MatiamobilityPlanningTree(models.Model):
             rs = max(0.0, _t[1] or 0.0)
             oh_u = max(0.0, _t[2] or 0.0)
             rs_u = max(0.0, _t[3] or 0.0)
-            avail = max(0.0, oh - rs) + max(0.0, oh_u - rs_u)
+            avail, _other = _planning_scoped_avail(
+                pid, _ov_map, oh, rs, oh_u, rs_u)
             bqty = _planning_norm_bom_qty(bl)
             line = snap_by_pid.get(pid)
             if line:
