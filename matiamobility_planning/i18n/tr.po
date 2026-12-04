@@ -3161,3 +3161,101 @@ msgstr "kod/product_id sütunu bulunamadı."
 #: code:addons/matiamobility_planning/models/procurement_fulfill.py:0
 msgid "Invalid plan reference."
 msgstr "Geçersiz plan referansı."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Last Price (as purchased)"
+msgstr "Son Fiyat (alındığı gibi)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "USD (buy-day rate)"
+msgstr "USD (alış-günü kuru)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Net USD (buy-day rate)"
+msgstr "Net USD (alış-günü kuru)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Scratch USD (buy-day rate)"
+msgstr "Scratch USD (alış-günü kuru)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Est. USD (buy-day rate)"
+msgstr "Est. USD (alış-günü kuru)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Net Unit USD (buy-day rate)"
+msgstr "Net Unit USD (alış-günü kuru)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Net Total USD (buy-day rate)"
+msgstr "Net Total USD (alış-günü kuru)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "PO Total USD (buy-day rate)"
+msgstr "PO Total USD (alış-günü kuru)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Money columns use the buy-day rate (last purchase date); manual override prices use today's rate."
+msgstr "Para sütunları alış-günü kurunu kullanır (son satın alma tarihi); manuel düzeltme fiyatları bugünkü kuru kullanır."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Subtotal is the flat PO value at today's rate, rolled the stock-netted gap and retained the stock-covered part."
+msgstr "Ara toplam bugünkü kurla düz PO değeridir, netleşmiş tutar stoktan düşülmüş açık, elde tutulan ise stokun karşıladığı kısımdır."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/controllers/plan_export.py:0
+msgid "Subtotal (today's rate)"
+msgstr "Subtotal (bugünkü kur)"
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "(was %s, now %s%s; price not updated: was %s, now %s %s)"
+msgstr "(önce %s, şimdi %s%s; fiyat güncellenmedi: eski %s, güncel %s %s)"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "as purchased"
+msgstr "alındığı gibi"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "buy-day rate"
+msgstr "alış-günü kuru"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
+msgid "today's rate"
+msgstr "bugünkü kur"
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Planned = demand minus free stock (phantom kits net their own stock too)"
+msgstr "Planlanan = ihtiyaç eksi serbest stok (fantom kitler kendi stoklarını da netler)"

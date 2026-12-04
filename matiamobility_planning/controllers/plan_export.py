@@ -57,17 +57,75 @@ def _safe_level(r):
 
 
 def _plan_headers(rows):
-    """Plan table headers; Level appears only when a row is nested."""
+    """Plan table headers; Level appears only when a row is nested.
+
+    Money columns name the rate behind them: buy-day rate (last
+    purchase date), except manual override prices (today's rate).
+    """
     detail = [r for r in rows if isinstance(r, dict)
               and not r.get('is_header')]
     has_level = any(_safe_level(r) > 0 for r in detail)
     headers = ['Group', 'Part Code', 'Part Name', 'Usage', 'TR', 'US',
                'Producible', 'Needed', 'Planned', 'Seller',
-               'Source', 'Last Price', 'USD', 'Last Buy', 'Net USD',
-               'Scratch USD', 'Est. USD']
+               'Source', _('Last Price (as purchased)'),
+               _('USD (buy-day rate)'), 'Last Buy',
+               _('Net USD (buy-day rate)'),
+               _('Scratch USD (buy-day rate)'),
+               _('Est. USD (buy-day rate)')]
     if has_level:
         headers.insert(2, 'Level')
     return headers, has_level
+
+
+def _canon_headers(has_level):
+    """Canonical (untranslated) plan column keys, header order.
+
+    The displayed headers are translated (rate basis included); the
+    writer maps columns by these stable keys instead.
+
+    @param has_level: True when a Level column is present.
+    @return: list of canonical column names.
+    """
+    cols = ['Group', 'Part Code', 'Part Name', 'Usage', 'TR', 'US',
+            'Producible', 'Needed', 'Planned', 'Seller', 'Source',
+            'Last Price', 'USD', 'Last Buy', 'Net USD', 'Scratch USD',
+            'Est. USD']
+    if has_level:
+        cols.insert(2, 'Level')
+    return cols
+
+
+def _supplier_v2_headers():
+    """Translated v2 supplier sheet headers (rate basis in each).
+
+    Only the money columns are translated (new rate labels); the
+    other headers keep their long-standing plain form.
+    """
+    return ['Supplier', 'Buy From', 'Code', 'Product', 'Order',
+            _('Last Price (as purchased)'),
+            _('USD (buy-day rate)'), 'Last Buy',
+            _('Net Unit USD (buy-day rate)'),
+            _('Net Total USD (buy-day rate)'),
+            _('PO Total USD (buy-day rate)')]
+
+
+#: v2 column keys in header order (stable for the writer mapping).
+_SUPPLIER_V2_KEYS = ['supplier', 'buy_from', 'code', 'product', 'order',
+                     'last', 'usd', 'date', 'net_unit', 'net_total',
+                     'po_total']
+
+
+def _money_basis_legend():
+    """One-liners behind every money column (screen + Excel share them).
+
+    @return: [rate-basis sentence, subtotal/rolled/retained sentence].
+    """
+    return [
+        _("Money columns use the buy-day rate (last purchase date); "
+          "manual override prices use today's rate."),
+        _("Subtotal is the flat PO value at today's rate, rolled the "
+          "stock-netted gap and retained the stock-covered part."),
+    ]
 
 
 def _usd0(val):
@@ -341,6 +399,7 @@ def _supplier_csv_lines_v2(sup):
     lines = ['\ufeff' + 'Supplier Preview - %s (USD, PO-value)'
              % (sup.get('plan_name', '') or 'Plan')]
     lines.append('Total PO value: %s' % _usd_text(sup.get('total')))
+    lines.extend(_money_basis_legend())
     if sup.get('unsourced_count'):
         lines.append('No supplier lines: %d'
                      % sup.get('unsourced_count'))
@@ -356,10 +415,7 @@ def _supplier_csv_lines_v2(sup):
         lines.append('Kit: %s | %s | %s' % (
             kit.get('name', ''), kit.get('count', 0),
             kit.get('cost', 0)))
-    lines.append(';'.join(
-        ['Supplier', 'Buy From', 'Code', 'Product', 'Order',
-         'Last Price', 'USD', 'Last Buy', 'Net Unit USD',
-         'Net Total USD', 'PO Total USD']))
+    lines.append(';'.join(_supplier_v2_headers()))
     for grp in sup.get('groups', []) or []:
         if not isinstance(grp, dict):
             continue
@@ -403,6 +459,7 @@ def _plan_csv_lines(plan_name, scratch_total, rows, combo=None):
     headers, has_level = _plan_headers(rows)
     lines = ['\ufeff' + 'Plan - %s' % plan_name]
     lines.append(_combo_line(combo, scratch_total))
+    lines.extend(_money_basis_legend())
     lines.append(';'.join(headers))
     tot_est = 0.0
     for r in rows or []:
@@ -1038,6 +1095,8 @@ class MatiamobilityPlanExportController(http.Controller):
         header_fmt = workbook.add_format(
             {'bold': True, 'bg_color': '#7c2d12', 'font_color': '#ffffff',
              'border': 1})
+        info_fmt = workbook.add_format(
+            {'font_size': 9, 'italic': True, 'font_color': '#64748b'})
         num_fmt = workbook.add_format({'border': 1, 'align': 'center'})
         text_fmt = workbook.add_format({'border': 1})
         row = 0
@@ -1047,6 +1106,9 @@ class MatiamobilityPlanExportController(http.Controller):
         row += 1
         ws.write(row, 0, 'Scratch total (USD): %s' % scratch_total)
         row += 1
+        for _ln in _money_basis_legend():
+            ws.write(row, 0, _ln, info_fmt)
+            row += 1
         for kit in kits or []:
             ws.write(row, 0, 'Kit: %s (%s) - %s' % (
                 kit.get('name', ''), kit.get('count', 0),
@@ -1057,9 +1119,12 @@ class MatiamobilityPlanExportController(http.Controller):
             ws.write(row, 0, '%s (%.2f)' % (
                 grp.get('title', ''), grp.get('cost', 0)), header_fmt)
             row += 1
-            ws.write_row(row, 0, ['Code', 'Product', 'Order', 'Last Price',
-                                   'USD', 'Last Buy', 'Net Unit USD',
-                                   'Net Total USD', 'Subtotal'],
+            ws.write_row(row, 0, ['Code', 'Product', 'Order',
+                                   _('Last Price (as purchased)'),
+                                   _('USD (buy-day rate)'), 'Last Buy',
+                                   _('Net Unit USD (buy-day rate)'),
+                                   _('Net Total USD (buy-day rate)'),
+                                   _("Subtotal (today's rate)")],
                           header_fmt)
             row += 1
             for itm in grp.get('items', []) or []:
@@ -1105,10 +1170,8 @@ class MatiamobilityPlanExportController(http.Controller):
         total_small_fmt = workbook.add_format(
             {'bold': True, 'border': 1,
              'num_format': '"$"#,##0.0000'})
-        headers = ['Supplier', 'Buy From', 'Code', 'Product', 'Order',
-                   'Last Price', 'USD', 'Last Buy', 'Net Unit USD',
-                   'Net Total USD', 'PO Total USD']
-        _C = {name: idx for idx, name in enumerate(headers)}
+        headers = _supplier_v2_headers()
+        _C = dict(zip(_SUPPLIER_V2_KEYS, range(len(headers))))
 
         row = 0
         ws.write(row, 0, 'Supplier Preview - %s (USD, PO-value)'
@@ -1117,6 +1180,9 @@ class MatiamobilityPlanExportController(http.Controller):
         ws.write(row, 0, 'Total PO value: %s'
                  % _usd_text(sup.get('total')), info_fmt)
         row += 1
+        for _ln in _money_basis_legend():
+            ws.write(row, 0, _ln, info_fmt)
+            row += 1
         if sup.get('unsourced_count'):
             ws.write(row, 0, '%d ordered line(s) have no supplier '
                      '(assign a seller first).'
@@ -1160,13 +1226,13 @@ class MatiamobilityPlanExportController(http.Controller):
         for grp in sup.get('groups', []) or []:
             title = grp.get('title', '') or ''
             company = grp.get('company', '') or ''
-            ws.write(row, _C['Supplier'],
+            ws.write(row, _C['supplier'],
                      '%s (%s)' % (title, _usd_text(grp.get('cost'))),
                      group_fmt)
-            ws.write(row, _C['Buy From'], company, group_fmt)
+            ws.write(row, _C['buy_from'], company, group_fmt)
             for c in range(2, len(headers)):
                 ws.write(row, c, '', group_fmt)
-            _bump(_C['Supplier'], title)
+            _bump(_C['supplier'], title)
             row += 1
             for itm in grp.get('items', []) or []:
                 if not isinstance(itm, dict):
@@ -1186,43 +1252,43 @@ class MatiamobilityPlanExportController(http.Controller):
                     qty = float(itm.get('order_qty') or 0)
                 except (TypeError, ValueError):
                     qty = 0
-                ws.write(row, _C['Supplier'], '', text_fmt)
-                ws.write(row, _C['Buy From'], company, text_fmt)
-                ws.write(row, _C['Code'], itm.get('code', ''), text_fmt)
-                ws.write(row, _C['Product'], name, text_fmt)
-                ws.write_number(row, _C['Order'], qty, num_fmt)
-                ws.write(row, _C['Last Price'],
+                ws.write(row, _C['supplier'], '', text_fmt)
+                ws.write(row, _C['buy_from'], company, text_fmt)
+                ws.write(row, _C['code'], itm.get('code', ''), text_fmt)
+                ws.write(row, _C['product'], name, text_fmt)
+                ws.write_number(row, _C['order'], qty, num_fmt)
+                ws.write(row, _C['last'],
                          _fmt_last2(itm.get('last_price'),
                                     itm.get('last_currency')), text_fmt)
-                _write_usd(ws, row, _C['USD'], itm.get('last_usd'),
+                _write_usd(ws, row, _C['usd'], itm.get('last_usd'),
                            money_fmt, money_small_fmt, text_fmt,
                            small_under=0.005)
-                ws.write(row, _C['Last Buy'], itm.get('last_date', ''),
+                ws.write(row, _C['date'], itm.get('last_date', ''),
                          text_fmt)
-                _write_usd(ws, row, _C['Net Unit USD'],
+                _write_usd(ws, row, _C['net_unit'],
                            itm.get('rolled_usd'),
                            money_fmt, money_small_fmt, text_fmt,
                            small_under=0.005)
-                _write_usd(ws, row, _C['Net Total USD'],
+                _write_usd(ws, row, _C['net_total'],
                            itm.get('rolled_total_usd'),
                            money_fmt, money_small_fmt, text_fmt,
                            small_under=0.005)
-                _write_usd(ws, row, _C['PO Total USD'],
+                _write_usd(ws, row, _C['po_total'],
                            itm.get('total_usd'),
                            money_fmt, money_small_fmt, text_fmt,
                            small_under=0.005)
-                _bump(_C['Buy From'], company)
-                _bump(_C['Code'], itm.get('code', ''))
-                _bump(_C['Product'], name)
-                _bump(_C['Last Price'], _fmt_last2(itm.get('last_price'), itm.get('last_currency')))
-                _bump(_C['Last Buy'], itm.get('last_date', ''))
+                _bump(_C['buy_from'], company)
+                _bump(_C['code'], itm.get('code', ''))
+                _bump(_C['product'], name)
+                _bump(_C['last'], _fmt_last2(itm.get('last_price'), itm.get('last_currency')))
+                _bump(_C['date'], itm.get('last_date', ''))
                 row += 1
         last_row = row - 1
-        ws.write(row, _C['Supplier'], 'TOTAL', total_fmt)
-        ws.write(row, _C['Buy From'], '', total_fmt)
-        for c in range(2, _C['PO Total USD']):
+        ws.write(row, _C['supplier'], 'TOTAL', total_fmt)
+        ws.write(row, _C['buy_from'], '', total_fmt)
+        for c in range(2, _C['po_total']):
             ws.write(row, c, '', total_fmt)
-        _write_usd(ws, row, _C['PO Total USD'], sup.get('total'),
+        _write_usd(ws, row, _C['po_total'], sup.get('total'),
                    total_money_fmt, total_small_fmt, total_fmt)
         caps = [40, 12, 16, 60, 12, 16, 14, 14, 16, 16, 16]
         for idx, (w, cap) in enumerate(zip(widths, caps)):
@@ -1445,14 +1511,22 @@ class MatiamobilityPlanExportController(http.Controller):
         total_small_fmt = workbook.add_format(
             {'bold': True, 'border': 1,
              'num_format': '"$"#,##0.0000'})
+        legend_fmt = workbook.add_format(
+            {'font_size': 9, 'italic': True,
+             'font_color': '#64748b'})
 
         row = 0
         ws.write(row, 0, 'Plan - %s' % plan_name, title_fmt)
         row += 1
         # Single-cell bold combo summary (rounded, no cents).
         ws.write(row, 0, _combo_line(combo, scratch_total), combo_fmt)
-        row += 2
-        _C = {name: idx for idx, name in enumerate(headers)}
+        row += 1
+        for _ln in _money_basis_legend():
+            ws.write(row, 0, _ln, legend_fmt)
+            row += 1
+        row += 1
+        _C = {name: idx for idx, name in enumerate(_canon_headers(
+            has_level))}
         qty_keys = {'TR': 'tr', 'US': 'us', 'Producible': 'producible',
                     'Needed': 'need', 'Planned': 'planned'}
         money_keys = {'USD': 'usd', 'Net USD': 'rolled_usd',
@@ -1541,7 +1615,8 @@ class MatiamobilityPlanExportController(http.Controller):
         last_row = row - 1
         # Auto widths (measured, capped), filter, freeze, print.
         for idx, h in enumerate(headers):
-            ws.set_column(idx, idx, min(widths[idx] + 2, caps[h]))
+            ws.set_column(idx, idx, min(widths[idx] + 2, caps[
+                _canon_headers(has_level)[idx]]))
         if last_row > header_row:
             ws.autofilter(header_row, 0, last_row, len(headers) - 1)
         ws.freeze_panes(header_row + 1, 0)

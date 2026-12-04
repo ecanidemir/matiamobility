@@ -256,11 +256,35 @@ class MatiamobilityPlanningRfq(models.Model):
         return False
 
     @api.model
+    def _rfq_fmt_price(self, val):
+        """Format a unit price compactly (up to 4 decimals).
+
+        @param val: float price.
+        @return: str without trailing decimal noise.
+        """
+        try:
+            _v = float(val or 0.0)
+        except (TypeError, ValueError):
+            return '0'
+        if abs(_v - round(_v)) < 1e-9:
+            return str(int(round(_v)))
+        return ('%.4f' % _v).rstrip('0').rstrip('.')
+
+    @api.model
     def _rfq_add_lines(self, env_sudo, plan, po, grp, usd, overrides):
         """Add a group's remaining quantities to an existing draft RFQ.
 
         Existing PO line prices are NEVER overwritten; only brand-new
-        lines take the snapshot price.
+        lines take the snapshot price. When the snapshot price moved
+        since the PO line was priced, the bump keeps the old price and
+        the BOM chatter notes the kept vs current price.
+
+        A second PO line for the drift was considered and rejected:
+        one plan line links to exactly one PO line (purchase_line_id),
+        and coverage (_rfq_groups) plus release tracking assume a
+        single line per product per PO (po_by_product takes the
+        first); a second line would orphan the link accounting. The
+        chatter note is the safe minimum.
 
         @param env_sudo: sudo environment.
         @param plan: planning plan record (sudo env).
@@ -280,6 +304,7 @@ class MatiamobilityPlanningRfq(models.Model):
         _amount = 0.0
         _delta = {}
         _qty_info = {}
+        _price_info = {}
         for line in grp['lines']:
             _rem = float(grp['qty_map'].get(line.id, line.order_qty)
                          or 0.0)
@@ -301,6 +326,22 @@ class MatiamobilityPlanningRfq(models.Model):
                         line.product_id.id, _rem)
                     _add = _rem
                 _old_po = float(_target.product_qty or 0.0)
+                _eff_now = self._rfq_line_eff(
+                    env_sudo, usd, plan, line, overrides)
+                _now_vals = self._rfq_po_line_vals(
+                    line, _rem, _eff_now['price'])
+                _now_price = float(_now_vals['price'] or 0.0)
+                _old_price = float(_target.price_unit or 0.0)
+                _eff_ccy = _eff_now.get('currency_id') or False
+                _po_ccy = po.currency_id.id or False
+                _now_uom = _now_vals['uom_id'] or False
+                _tgt_uom = _target.product_uom_id.id or False
+                if _eff_ccy == _po_ccy and _now_uom == _tgt_uom \
+                        and round(_old_price, 4) != round(
+                            _now_price, 4):
+                    _price_info[line.id] = (
+                        _old_price, _now_price,
+                        po.currency_id.name or '')
                 _target.write({
                     'product_qty': _old_po + _add,
                 })
@@ -350,7 +391,8 @@ class MatiamobilityPlanningRfq(models.Model):
                 self._rfq_bom_chatter(
                     env_sudo, plan, po,
                     [ln for ln in grp['lines'] if ln.id in _delta],
-                    _delta, qty_info=_qty_info)
+                    _delta, qty_info=_qty_info,
+                    price_info=_price_info)
             except Exception:
                 _logger.warning(
                     'Planning BOM chatter failed for PO %s.', po.id)
@@ -528,7 +570,7 @@ class MatiamobilityPlanningRfq(models.Model):
         return res
 
     def _rfq_bom_chatter(self, env_sudo, plan, po, lines,
-                        qty_map=None, qty_info=None):
+                        qty_map=None, qty_info=None, price_info=None):
         """Post a BOM-detail note on a freshly created RFQ.
 
         Posted as an internal note so the vendor is not emailed.
@@ -539,6 +581,8 @@ class MatiamobilityPlanningRfq(models.Model):
         @param lines: plan line recordset ordered on this RFQ.
         @param qty_map: optional {plan_line_id: ordered qty}.
         @param qty_info: optional {plan_line_id: (old, new, uom)}.
+        @param price_info: optional {plan_line_id:
+            (kept_price, now_price, ccy)} for update-mode drifts.
         @return: None.
         """
         items = []
@@ -569,6 +613,18 @@ class MatiamobilityPlanningRfq(models.Model):
                         self._rfq_fmt_qty(_old_q),
                         self._rfq_fmt_qty(_new_q),
                         ' %s' % _po_uom if _po_uom else '')
+                _pi = (price_info or {}).get(line.id)
+                if _pi is not None and _old_q is not None:
+                    _kept, _now, _ccy = _pi
+                    _tail = _(
+                        '(was %s, now %s%s; price not updated: '
+                        'was %s, now %s %s)') % (
+                        self._rfq_fmt_qty(_old_q),
+                        self._rfq_fmt_qty(_new_q),
+                        ' %s' % _po_uom if _po_uom else '',
+                        self._rfq_fmt_price(_kept),
+                        self._rfq_fmt_price(_now),
+                        _ccy or '')
                 head += ' ' + _tail
             bom = self._rfq_find_bom(
                 env_sudo, prod, po.company_id.id,

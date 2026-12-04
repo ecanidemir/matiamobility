@@ -106,8 +106,8 @@
                                         <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('tr')">TR <i t-attf-class="fa ml-1 #{state.treeSort.key == 'tr' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
                                         <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('us')">US <i t-attf-class="fa ml-1 #{state.treeSort.key == 'us' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
                                         <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('need')">Needed <i t-attf-class="fa ml-1 #{state.treeSort.key == 'need' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
-                                        <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('planned')">Planned <i t-attf-class="fa ml-1 #{state.treeSort.key == 'planned' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
-                                        <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('est')">Est. USD <i t-attf-class="fa ml-1 #{state.treeSort.key == 'est' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" title="Planned = demand minus free stock (phantom kits net their own stock too)" t-on-click="() => this.onSort('planned')">Planned <i t-attf-class="fa ml-1 #{state.treeSort.key == 'planned' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
+                                        <th class="msp-th-sortable" style="cursor:pointer;" t-on-click="() => this.onSort('est')">Est. USD <div style="font-size:0.65rem;font-weight:400;opacity:0.7;">buy-day rate</div><i t-attf-class="fa ml-1 #{state.treeSort.key == 'est' ? (state.treeSort.dir == 1 ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort'}"/></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -153,6 +153,7 @@
                         </div>
                     </div>
                     <div class="card mt-2"><div class="card-body mpp-sup-body">
+                        <div class="text-muted" style="font-size:0.75rem;">Subtotal is the flat PO value at today's rate, rolled the stock-netted gap and retained the stock-covered part.</div>
                         <t t-foreach="(state.supSummary and state.supSummary.suppliers) || []" t-as="sp" t-key="(sp.seller_id || 'ns') + ':' + sp.company_id + ':' + sp_index">
                             <div class="mpp-sup-group">
                                 <div class="mpp-sup-head" t-on-click="() => this.toggleSup(sp.seller_id, sp.company_id)" style="cursor:pointer;">
@@ -166,7 +167,7 @@
                                 </div>
                                 <div class="mpp-sup-sub" t-if="state.expandedSup[sp.seller_id + ':' + sp.company_id]">
                                     <table class="msp-table">
-                                        <thead><tr><th>Code</th><th>Product</th><th>Order</th><th>Total USD</th><th>Remaining</th><th></th></tr></thead>
+                                        <thead><tr><th>Code</th><th>Product</th><th>Order</th><th>Total USD <span style="font-size:0.65rem;font-weight:400;opacity:0.7;">buy-day rate</span></th><th>Remaining</th><th></th></tr></thead>
                                         <tbody>
                                             <t t-foreach="sp.lines || []" t-as="ln" t-key="ln.line_id">
                                                 <tr>

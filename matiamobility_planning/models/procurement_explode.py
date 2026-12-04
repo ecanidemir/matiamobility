@@ -117,9 +117,10 @@ class MatiamobilityPlanningExplode(models.Model):
     def action_explode_and_net(self, plan_id):
         """Explode kit BOMs, net TR+US stock, write plan lines.
 
-        Kahn topological cascade (parents first), phantom pass-through,
-        bottom-up producible pools (display only), open PO/MO info
-        columns. Preview is repeatable: old lines are unlinked first.
+        Kahn topological cascade (parents first), phantom pass-through
+        with own-stock netting, bottom-up producible pools (display
+        only), open PO/MO info columns. Preview is repeatable: old
+        lines are unlinked first.
 
         @param plan_id: plan id.
         @return: plan summary dict (with cost_check).
@@ -302,7 +303,11 @@ class MatiamobilityPlanningExplode(models.Model):
         for _p in topo:
             _d = demand.get(_p, 0.0)
             if btype.get(_p) == 'phantom':
-                _n = _d
+                # A phantom kit is never stocked as a pool unit
+                # (pool_map _own stays 0 below), but its own on-hand
+                # is real stock: net it like any other product so its
+                # components are not over-ordered.
+                _n = max(0.0, _d - avail_map.get(_p, 0.0))
             else:
                 _n = _d - avail_map.get(_p, 0.0)
                 if _n < 0:
@@ -866,7 +871,9 @@ class MatiamobilityPlanningExplode(models.Model):
         for p in topo:
             d = demand.get(p, 0.0)
             if btype.get(p) == 'phantom':
-                n = d
+                # Same rule as the explode cascade: own on-hand is
+                # real stock, net it; the pool share stays 0.
+                n = max(0.0, d - avail_map.get(p, 0.0))
             else:
                 n = d - avail_map.get(p, 0.0)
                 if n < 0:
