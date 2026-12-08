@@ -67,12 +67,16 @@ class StockPicking(models.Model):
         core auto-pick is skipped and nothing is validated (no line
         done, no backorder, only ``date_done`` written).
 
-        Only cancelled moves are touched; picked open lines keep the
-        user's selection.
+        Only cancelled moves of open pickings are touched; picked open
+        lines keep the user's selection and closed documents are never
+        rewritten.
 
         @return: moves whose flag was cleared.
         """
-        stale = self.move_ids.filtered(
+        open_pickings = self.filtered(
+            lambda picking: picking.state not in ("done", "cancel")
+        )
+        stale = open_pickings.move_ids.filtered(
             lambda move: move.state == "cancel" and move.picked
         )
         if stale:
