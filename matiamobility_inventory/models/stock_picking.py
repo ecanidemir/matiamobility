@@ -9,6 +9,12 @@ zeroing creates the standard backorder for the rest. Picked flags
 are cleared as well so Check Availability comes back (core hides
 it while every open line stays picked).
 
+Validation also heals stale Picked flags: core re-flags every move
+when it validates without a picked open line, cancelled moves keep
+that flag (their compute skips the cancel state) and the stale flag
+then suppresses the core auto-pick on the next validation, which
+silently moves nothing.
+
 The compact Picking Operations print (MO Compact style) is driven by
 the helpers below: single Depot column for IN/OUT/RES/MO, From+To for
 INT, shortened internal location names, conditional Lot column, no
@@ -49,6 +55,37 @@ class StockPicking(models.Model):
             if move.picked:
                 move.picked = False
         return True
+
+    def _matia_clear_cancelled_picks(self):
+        """Clear Picked flags left on cancelled moves.
+
+        Core flags every move when it validates a picking that has no
+        picked open line (``picking.move_ids.picked = True``), which
+        writes the cancelled moves as well. Their flag never recomputes
+        (``_compute_picked`` skips the ``cancel`` state), so it survives
+        and the next validation believes a line is already picked: the
+        core auto-pick is skipped and nothing is validated (no line
+        done, no backorder, only ``date_done`` written).
+
+        Only cancelled moves are touched; picked open lines keep the
+        user's selection.
+
+        @return: moves whose flag was cleared.
+        """
+        stale = self.move_ids.filtered(
+            lambda move: move.state == "cancel" and move.picked
+        )
+        if stale:
+            stale.picked = False
+        return stale
+
+    def button_validate(self):
+        """Validate transfers after healing cancelled Picked flags.
+
+        @return: the standard validation result (wizard action or True).
+        """
+        self._matia_clear_cancelled_picks()
+        return super().button_validate()
 
     def _matia_compact_is_single_depot(self):
         """Whether this picking prints with a single Depot column.

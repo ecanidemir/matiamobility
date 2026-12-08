@@ -1,6 +1,6 @@
 {
     "name": "Matia Inventory",
-    "version": "19.0.1.2.16",
+    "version": "19.0.1.2.17",
     "category": "Matia",
     "summary": "Matia inventory extensions (negative stock block, clear quantities, putaway check).",
     "description": """
@@ -19,6 +19,9 @@ validation stops with ``ValidationError``.
   linked MO completion supplies the receipt in the same transaction).
 * Error messages report product, location, and exact shortage.
 * Header button on transfers to clear done quantities on open lines.
+* Validation clears Picked flags left on cancelled lines: core flags every
+  move when it validates without a picked open line, cancelled moves keep
+  that flag and the next validation would otherwise move nothing.
 """,
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",
