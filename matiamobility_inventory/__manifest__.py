@@ -1,6 +1,6 @@
 {
     "name": "Matia Inventory",
-    "version": "19.0.1.2.17",
+    "version": "19.0.1.2.18",
     "category": "Matia",
     "summary": "Matia inventory extensions (negative stock block, clear quantities, putaway check).",
     "description": """

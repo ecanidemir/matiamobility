@@ -122,4 +122,18 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_purchase_order_form_lines_limit" model="ir.ui.view">
+        <field name="name">purchase.order.form.lines.limit</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Embedded x2many lists fall back to 40 rows when the <list>
+                 carries no limit, which hid most lines of big orders. 200
+                 matches the MO components list and the transfer list. -->
+            <xpath expr="//field[@name='order_line']/list" position="attributes">
+                <attribute name="limit">200</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

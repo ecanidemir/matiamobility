@@ -1072,3 +1072,11 @@ reassigns by hand.
 - Test: YENI `tests/test_picked_cancel_guard.py` (3 test: yalniz-iptal temizligi, zehirli pickingde uctan uca 5 done + 5 backorder, duz akista davranis ayni).
 - Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK (pencere riski yok) ama kod degisikligi icin bump verildi (staging otomatik `-u`). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi 26-00429'da miktar + On Teslimat'in 5 adedi Subcontracting'e gecirip kalan 30'u backorder'a dusurdugu teyidi (TR/EN), sonra prod Apps > matiamobility_inventory > Upgrade (manuel, ayri onayli).
+
+## Form ici liste limiti 40 -> 200 (2026-12-08, kodlandi - CI bekliyor)
+
+- Is (kullanici, onayli): transfer emirlerindeki satir listesi 40'ta kesiliyordu (orn. WHTR/RES/26-00445 62 satir); MO bilesen listesindeki limit (200) transferlere ve PO satirlarina da uygulanacak.
+- Kok neden (cekirdek-kanitli, prod web kaynagi): gomulu x2many listelerinde <list> etiketinde limit yoksa web katmani 40'a dusuruyor (web/static/src/views/fields/field.js: limit: archInfo.limit || 40). stock.view_picking_form icindeki move_ids listesi ve purchase.purchase_order_form icindeki order_line listesi limitsizdi. "Sinirsiz" desteklenmiyor (limit=0 da 40'a duser).
+- Duzeltme (matiamobility_inventory 19.0.1.2.17 -> 2.18 + matiamobility_purchase 19.0.1.9.9 -> 9.10, SADECE 4 dosya): iki yeni inherit view - stock.view_picking_form -> //field[@name='move_ids']/list limit=200, purchase.purchase_order_form -> //field[@name='order_line']/list limit=200 (MO move_raw_ids ile ayni deger). Yeni kullanici metni YOK -> i18n/tr.po degismedi. Stored alan YOK.
+- Kapi: XML parse OK, lint_i18n --strict 0/0, check_manifest_bump temiz, lint_error_log temiz. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik -u sonrasi 62 satirlik transferde listenin tam gorunumu + PO formunda 40 ustu satir teyidi (TR/EN), sonra prod Apps Upgrade (manuel, ayri onayli).
