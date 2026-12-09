@@ -513,6 +513,36 @@ def _collect_receipt_shortfalls(env, picking):
     if picking.state in ("done", "cancel"):
         return shortfalls
     sent_cache = {}
+    vendor_cache = {}
+
+    def _vendor_stock(order, comp):
+        """On-hand components at the company's subcontracting location.
+
+        Pool stock sent under other chains counts as coverage (fail-open
+        only): it never creates a block, it only excuses one. Quantities
+        follow the same convention as the inventory negative block
+        (quantities read in the product UoM).
+
+        @param order: ``purchase.order`` record (single).
+        @param comp: ``product.product`` component (single).
+        @return: on-hand quantity (float, never negative).
+        """
+        key = (order.company_id.id, comp.id)
+        if key in vendor_cache:
+            return vendor_cache[key]
+        qty = 0.0
+        if "subcontracting_location_id" in env["res.company"]._fields:
+            sub_loc = order.company_id.subcontracting_location_id
+            if sub_loc:
+                for quant in env["stock.quant"].sudo().search(
+                    [
+                        ("product_id", "=", comp.id),
+                        ("location_id", "child_of", sub_loc.id),
+                    ]
+                ):
+                    qty += quant.quantity or 0.0
+        vendor_cache[key] = max(qty, 0.0)
+        return vendor_cache[key]
 
     def _line_chain(move, finished):
         """Resolve (order, po_line) for a receipt move, if unambiguous.
@@ -688,19 +718,21 @@ def _collect_receipt_shortfalls(env, picking):
             except Exception:
                 need = bline.product_qty * total_finished
             sent = sent_net.get(comp.id, 0.0)
-            if comp.uom_id.compare(need - sent, 0.0) > 0:
+            vendor = _vendor_stock(order, comp)
+            if comp.uom_id.compare(need - sent - vendor, 0.0) > 0:
                 shortfalls.append(
                     _(
-                        "%(picking)s receipt of %(finished)s exceeds sent "
-                        "components: %(comp)s sent %(sent)g of %(need)g "
-                        "%(uom)s required; send the missing components "
-                        "(RES) first."
+                        "%(picking)s receipt of %(finished)s exceeds available "
+                        "components: %(comp)s sent %(sent)g + %(vendor)g at "
+                        "subcontractor of %(need)g %(uom)s required; send the "
+                        "missing components (RES) first."
                     )
                     % {
                         "picking": picking.name,
                         "finished": finished.display_name,
                         "comp": comp.display_name,
                         "sent": sent,
+                        "vendor": vendor,
                         "need": need,
                         "uom": comp.uom_id.name,
                     }
