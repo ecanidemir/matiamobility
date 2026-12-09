@@ -364,16 +364,24 @@ class PurchaseOrder(models.Model):
         for entry in plan["deltas"]:
             po_line = entry["line"]
             product = entry["product"]
-            layer = self._pp05_layer_auto(
-                po_line, product, skip_auto=entry["has_refund"])
-            auto = layer["auto"]
-            booked = self._pp05_receipt_booked(po_line, entry["pickings"])
-            if not company_currency.is_zero(booked):
-                out["covered"] = True
             consumed = self._pp05_receipt_consumption(po_line, entry)
             embedded = company_currency.round(sum(
                 emb for _mo_id, _share, _unit, _lot, emb in consumed["done"]
             ))
+            if company_currency.is_zero(embedded):
+                weight = 1.0
+            else:
+                net = entry["net_received"] or 0.0
+                rem = entry["remaining"] or 0.0
+                weight = (rem / net) if net else 1.0
+                weight = max(0.0, min(1.0, weight))
+            layer = self._pp05_layer_auto(
+                po_line, product, skip_auto=entry["has_refund"],
+                weight=weight)
+            auto = layer["auto"]
+            booked = self._pp05_receipt_booked(po_line, entry["pickings"])
+            if not company_currency.is_zero(booked):
+                out["covered"] = True
             delta = company_currency.round(
                 entry["pool"] - auto - embedded - booked)
             if delta < 0.0 and not company_currency.is_zero(booked):
@@ -450,18 +458,23 @@ class PurchaseOrder(models.Model):
             and not m.origin_returned_move_id
         )
 
-    def _pp05_layer_auto(self, po_line, product, skip_auto):
-        """Auto-realized variance on this line's receipt layer.
+    def _pp05_layer_auto(self, po_line, product, skip_auto, weight=1.0):
+        """Auto-realized variance on this line's remaining receipt layer.
 
         The bill posting revalues done receipt moves on its own, so part
         of the pool may already sit in stock before pp-05 runs. Only the
-        UPWARD drift is netted (a drop keeps the full frozen pool, pp-04
-        parity); refund-linked lines skip netting entirely (refund
-        interplay is unmapped, conservative frozen pool).
+        REMAINING stock is measured here (consumed shares travel embedded
+        instead): live/frozen/done-adjustments are weighted by the
+        remaining share, so the auto leg never double-counts what the
+        embedded leg already carries. Upward drift only (a drop keeps
+        the full frozen pool, pp-04 parity); refund-linked lines skip
+        netting entirely (refund interplay is unmapped, conservative
+        frozen pool).
 
         @param po_line: ``purchase.order.line`` (single).
         @param product: ``product.product`` (line product).
         @param skip_auto: True to force zero (refunds).
+        @param weight: remaining share (0.0-1.0, 1.0 keeps full layer).
         @return: {"auto", "frozen", "live", "done_adj"} (company ccy).
         """
         stock_uom = product.uom_id
@@ -498,6 +511,14 @@ class PurchaseOrder(models.Model):
             for adj in adjustments:
                 if adj["cost_id"] and adj["cost_id"][0] in done_ids:
                     done_adj += adj["additional_landed_cost"] or 0.0
+        try:
+            weight = float(weight)
+        except Exception:
+            weight = 1.0
+        weight = max(0.0, min(1.0, weight))
+        live *= weight
+        frozen *= weight
+        done_adj *= weight
         auto = live - frozen - done_adj
         company_currency = self.company_id.currency_id
         if company_currency.is_zero(auto) or auto < 0.0:
