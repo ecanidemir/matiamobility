@@ -579,6 +579,12 @@ msgid "Over-supply growth needs Purchase or Manufacturing rights; ask a responsi
 msgstr "Fazla gönderim büyütme Satın Alma veya Üretim yetkisi ister; ilgili kullanıcıya sorun."
 
 #. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%(picking)s receipt of %(finished)s exceeds sent components: %(comp)s sent %(sent)g of %(need)g %(uom)s required; send the missing components (RES) first."
+msgstr "%(picking)s fason girişi (%(finished)s) gönderilen bileşeni aşıyor: %(comp)s gönderilen %(sent)g, gerekli %(need)g %(uom)s; önce eksik bileşenleri (RES) gönderin."
+
+#. module: matiamobility_purchase
 #: model:ir.model,name:matiamobility_purchase.model_matiamobility_purchase_move_wizard
 msgid "PO Line Move Destination"
 msgstr "SA Satırı Taşıma Hedefi"

@@ -1,6 +1,6 @@
 {
     "name": "Matia Purchase",
-    "version": "19.0.1.9.12",
+    "version": "19.0.1.9.13",
     "category": "Matia",
     "summary": "Matia purchase and subcontracting extensions.",
     "description": """
@@ -21,6 +21,9 @@ It also adds two-way conversion: "Produce In-House" on a PO line
 (subcontract -> draft MO) and "Convert to Subcontract" on an MO form
 (normal MO -> draft subcontract PO). Only untouched chains are converted;
 if a delivery or production is done, the button is blocked.
+
+A subcontract receipt cannot be validated before its components were sent
+(RES): the received quantity must stay covered by the sent net.
 """,
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",

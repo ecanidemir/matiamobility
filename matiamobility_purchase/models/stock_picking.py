@@ -1,18 +1,23 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Warn on RES over-supply before validation.
+"""Warn on over-supply (RES) and on component-free receipts (IN).
 
 When a resupply transfer (internal Stock -> Subcontracting) carries more
 than demanded, the transfer opens the over-supply wizard. Units extras
 grow the PO + subcontract MO after confirmation; non-unit extras (e.g.
 mm cutting allowance) are only noted and validation continues unchanged.
+
+When an incoming subcontract receipt arrives with fewer components sent
+than its bill of materials needs, validation is blocked until the
+missing components are sent (RES): finished goods cannot be received
+before their raw materials reached the subcontractor.
 """
 
 from odoo import _, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from .res_oversupply_wizard import _collect_oversupply
+from .res_oversupply_wizard import _collect_oversupply, _collect_receipt_shortfalls
 
 
 class StockPicking(models.Model):
@@ -21,15 +26,22 @@ class StockPicking(models.Model):
     _inherit = "stock.picking"
 
     def button_validate(self):
-        """Open the over-supply wizard when a RES sends too much.
+        """Block component-free subcontract receipts, then handle over-supply.
 
-        Batch validation with over-supply involved is refused so no
-        picking is silently skipped: validate such transfers one by one.
+        Incoming subcontract receipts are checked first: receiving finished
+        goods without sending their components (RES) is refused with the
+        missing quantities. Batch validation with over-supply involved is
+        refused so no picking is silently skipped: validate such transfers
+        one by one.
 
         @return: wizard window action on over-supply, else standard result.
         """
         if self.env.context.get("skip_oversupply_check"):
             return super().button_validate()
+        for picking in self:
+            shortfalls = _collect_receipt_shortfalls(self.env, picking)
+            if shortfalls:
+                raise UserError("\n".join(shortfalls))
         if len(self) > 1:
             for picking in self:
                 candidates, blocks = _collect_oversupply(self.env, picking)
