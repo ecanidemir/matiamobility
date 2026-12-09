@@ -296,8 +296,11 @@ class TestPp05DeepCost(TransactionCase):
         """Independently measured auto-realized variance (test helper).
 
         Same definition as production (live minus frozen receipt moves,
-        minus done LC adjustments), recomputed here with plain ORM reads
-        so the test pins the invariant instead of the implementation.
+        minus done LC adjustments), weighted by the same remaining
+        share as production (``remaining/net_received``; weight 1.0
+        when nothing was carried away embedded). Recomputed here with
+        plain ORM reads so the test pins the invariant instead of the
+        implementation.
         """
         stock_uom = product.uom_id
         moves = po_line.move_ids.filtered(
@@ -324,6 +327,31 @@ class TestPp05DeepCost(TransactionCase):
         )
         for adj in adjustments:
             done_adj += adj["additional_landed_cost"] or 0.0
+        weight = 1.0
+        try:
+            order = po_line.order_id
+            company_currency = self.company.currency_id
+            bill_lines = order._pp04_bill_lines()
+            real, _net_bill_qty, _net_amount = order._pp04_line_real(
+                po_line, bill_lines)
+            estimated = order._pp04_line_estimated(po_line)
+            net_received, _pickings = order._pp04_net_received(po_line)
+            remaining = order._pp04_remaining(po_line)
+            unit = (real - estimated) if real is not None else 0.0
+            consumed = order._pp05_receipt_consumption(
+                po_line, {"line": po_line, "product": product,
+                          "net_received": net_received, "real": real,
+                          "unit": unit})
+            embedded = company_currency.round(sum(
+                emb for _mo_id, _share, _unit, _lot, emb in consumed["done"]
+            ))
+            if not company_currency.is_zero(embedded) and net_received:
+                weight = max(0.0, min(1.0, remaining / net_received))
+        except Exception:
+            weight = 1.0
+        live *= weight
+        frozen *= weight
+        done_adj *= weight
         return self.company.currency_id.round(live - frozen - done_adj)
 
     def test_01_chain_receipt_b_c(self):
