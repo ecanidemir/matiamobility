@@ -139,3 +139,90 @@ class TestClearQuantitiesUnpick(TransactionCase):
             by_lot[lot.id].location_dest_id.id,
             picking_type.default_location_dest_id.id,
         )
+
+    def test_clear_quantities_collapses_junk_to_single_entry(self):
+        """Lot-less duplicates collapse to one entry row on clear."""
+        product = self.env["product.product"].create(
+            {"name": "TEST CLEAR JUNK", "is_storable": True, "tracking": "lot"}
+        )
+        picking_type = self.env["stock.picking.type"].search(
+            [("code", "=", "incoming")], limit=1
+        )
+        assert picking_type, "incoming picking type not found"
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": picking_type.id,
+                "location_id": picking_type.default_location_src_id.id,
+                "location_dest_id": picking_type.default_location_dest_id.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": 10.0,
+                "product_uom": product.uom_id.id,
+                "picking_id": picking.id,
+                "location_id": picking_type.default_location_src_id.id,
+                "location_dest_id": picking_type.default_location_dest_id.id,
+            }
+        )
+        for _i in range(3):
+            self.env["stock.move.line"].create(
+                {
+                    "move_id": move.id,
+                    "picking_id": picking.id,
+                    "product_id": product.id,
+                    "product_uom_id": product.uom_id.id,
+                    "location_id": picking_type.default_location_src_id.id,
+                    "location_dest_id": picking_type.default_location_dest_id.id,
+                    "quantity": 0.0,
+                }
+            )
+        move.picked = True
+        picking.action_clear_done_quantities()
+        self.assertEqual(move.quantity, 0.0)
+        self.assertFalse(move.picked)
+        kept = move.move_line_ids.filtered(lambda ml: ml.state not in ("done", "cancel"))
+        self.assertEqual(len(kept), 1)
+        self.assertFalse(kept.lot_id)
+        self.assertFalse(kept.lot_name)
+        self.assertEqual(
+            kept.location_dest_id.id, picking_type.default_location_dest_id.id
+        )
+
+    def test_clear_quantities_creates_entry_row_when_empty(self):
+        """A lineless tracked receipt gets one entry row on clear."""
+        product = self.env["product.product"].create(
+            {"name": "TEST CLEAR EMPTY", "is_storable": True, "tracking": "lot"}
+        )
+        picking_type = self.env["stock.picking.type"].search(
+            [("code", "=", "incoming")], limit=1
+        )
+        assert picking_type, "incoming picking type not found"
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": picking_type.id,
+                "location_id": picking_type.default_location_src_id.id,
+                "location_dest_id": picking_type.default_location_dest_id.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": 10.0,
+                "product_uom": product.uom_id.id,
+                "picking_id": picking.id,
+                "location_id": picking_type.default_location_src_id.id,
+                "location_dest_id": picking_type.default_location_dest_id.id,
+            }
+        )
+        move.picked = True
+        picking.action_clear_done_quantities()
+        self.assertEqual(move.quantity, 0.0)
+        self.assertFalse(move.picked)
+        kept = move.move_line_ids.filtered(lambda ml: ml.state not in ("done", "cancel"))
+        self.assertEqual(len(kept), 1)
+        self.assertFalse(kept.lot_id)
+        self.assertEqual(
+            kept.location_dest_id.id, picking_type.default_location_dest_id.id
+        )

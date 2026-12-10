@@ -42,14 +42,17 @@ class StockPicking(models.Model):
         of through ``move.quantity``, whose inverse would unlink
         fully-consumed lines and force location re-picking in Details.
         Subcontract MO sync is suppressed during the zeroing (nothing
-        was received, open MOs stay untouched). Zero-quantity lines
-        without a lot on a tracked move are assign leftovers, not
-        skeleton: they are unlinked so Details stays clean (the unlink
-        hook is neutralised by the zero-quantity sync guard). Reserved
-        moves keep the legacy path: the ``move.quantity`` write unlinks
-        their lines and releases reservations. Clearing ``picked`` (via
-        its inverse, which only flips line flags) brings back Check
-        Availability; ``done``/``cancel`` moves and lines are untouched.
+        was received, open MOs stay untouched). On tracked moves every
+        Details row keeps exactly one entry point: lot/lot_name rows
+        stay as skeletons; lot-less zero rows beyond the first are
+        assign leftovers and are unlinked, and a lot-less entry row is
+        created when none exists, so Details is never empty (the unlink
+        and create hooks are neutralised by the zero-quantity sync
+        guard). Reserved moves keep the legacy path: the
+        ``move.quantity`` write unlinks their lines and releases
+        reservations. Clearing ``picked`` (via its inverse, which only
+        flips line flags) brings back Check Availability; ``done``/``
+        cancel`` moves and lines are untouched.
 
         @return: True.
         """
@@ -67,11 +70,26 @@ class StockPicking(models.Model):
                     {"quantity": 0.0}
                 )
                 if move.has_tracking != "none":
-                    open_lines.filtered(
-                        lambda ml: not ml.lot_id
-                        and not ml.lot_name
-                        and ml.product_uom_id.compare(ml.quantity, 0.0) == 0
-                    ).unlink()
+                    bare = open_lines.filtered(
+                        lambda ml: not ml.lot_id and not ml.lot_name
+                    )
+                    if open_lines.filtered(lambda ml: ml.lot_id or ml.lot_name):
+                        bare.unlink()
+                    else:
+                        bare[1:].unlink()
+                        if not bare:
+                            self.env["stock.move.line"].create(
+                                {
+                                    "move_id": move.id,
+                                    "picking_id": move.picking_id.id,
+                                    "product_id": move.product_id.id,
+                                    "product_uom_id": move.product_uom.id,
+                                    "location_id": move.location_id.id,
+                                    "location_dest_id": move.location_dest_id.id,
+                                    "company_id": move.company_id.id,
+                                    "quantity": 0.0,
+                                }
+                            )
             else:
                 move.quantity = 0
                 move.move_line_ids.filtered(
