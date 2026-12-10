@@ -218,14 +218,13 @@ class StockMove(models.Model):
                 # 2. Create new MOs where needed, by splitting them from an existing subcontracting MO
                 if mos_to_create:
                     production_to_split = move._get_subcontract_production()[0]
-                    if production_to_split.product_uom_id.compare(production_to_split.product_qty, 0.0) == 0:
-                        continue
-                    new_mos = production_to_split.sudo().with_context(allow_more=True, mrp_subcontracting=False)._split_productions({
-                        production_to_split: [production_to_split.product_qty] + list(mos_to_create.values())
-                    }, cancel_remaining_qty=True)[1:]
-                    mos_to_assign |= new_mos
-                    for mo, lot_id in zip(new_mos, mos_to_create.keys()):
-                        mo.lot_producing_ids = lot_id
+                    if production_to_split.product_uom_id.compare(production_to_split.product_qty, 0.0) != 0:
+                        new_mos = production_to_split.sudo().with_context(allow_more=True, mrp_subcontracting=False)._split_productions({
+                            production_to_split: [production_to_split.product_qty] + list(mos_to_create.values())
+                        }, cancel_remaining_qty=True)[1:]
+                        mos_to_assign |= new_mos
+                        for mo, lot_id in zip(new_mos, mos_to_create.keys()):
+                            mo.lot_producing_ids = lot_id
 
                 # 3. Delete 'orphan' MOs with lot not linked to any move line
                 productions = move._get_subcontract_production()
