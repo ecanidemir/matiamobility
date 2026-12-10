@@ -42,10 +42,13 @@ class StockPicking(models.Model):
         of through ``move.quantity``, whose inverse would unlink
         fully-consumed lines and force location re-picking in Details.
         Subcontract MO sync is suppressed during the zeroing (nothing
-        was received, open MOs stay untouched). Reserved moves keep
-        the legacy path: the ``move.quantity`` write unlinks their
-        lines and releases reservations. Clearing ``picked`` (via its
-        inverse, which only flips line flags) brings back Check
+        was received, open MOs stay untouched). Zero-quantity lines
+        without a lot on a tracked move are assign leftovers, not
+        skeleton: they are unlinked so Details stays clean (the unlink
+        hook is neutralised by the zero-quantity sync guard). Reserved
+        moves keep the legacy path: the ``move.quantity`` write unlinks
+        their lines and releases reservations. Clearing ``picked`` (via
+        its inverse, which only flips line flags) brings back Check
         Availability; ``done``/``cancel`` moves and lines are untouched.
 
         @return: True.
@@ -57,9 +60,17 @@ class StockPicking(models.Model):
             raise UserError(_("There are no open lines to clear."))
         for move in open_moves:
             if move._should_bypass_reservation():
-                move.move_line_ids.filtered(
+                open_lines = move.move_line_ids.filtered(
                     lambda ml: ml.state not in ("done", "cancel")
-                ).with_context(mrp_subcontracting=True).write({"quantity": 0.0})
+                )
+                open_lines.with_context(mrp_subcontracting=True).write(
+                    {"quantity": 0.0}
+                )
+                if move.has_tracking != "none":
+                    open_lines.filtered(
+                        lambda ml: not ml.lot_id
+                        and ml.product_uom_id.compare(ml.quantity, 0.0) == 0
+                    ).unlink()
             else:
                 move.quantity = 0
                 move.move_line_ids.filtered(

@@ -101,6 +101,17 @@ class TestClearQuantitiesUnpick(TransactionCase):
                 "quantity": 4.0,
             }
         )
+        self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "picking_id": picking.id,
+                "product_id": product.id,
+                "product_uom_id": product.uom_id.id,
+                "location_id": picking_type.default_location_src_id.id,
+                "location_dest_id": picking_type.default_location_dest_id.id,
+                "quantity": 0.0,
+            }
+        )
         move.picked = True
         picking.action_clear_done_quantities()
         self.assertEqual(move.quantity, 0.0)
