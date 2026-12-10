@@ -1,4 +1,5 @@
 from . import common
+from . import in_overreceipt_wizard
 from . import mrp_production
 from . import purchase_convert_wizard
 from . import purchase_deep_cost

@@ -9,3 +9,9 @@ access_matiamobility_res_oversupply_wizard_stock,RES Over-Supply Approval (Inven
 access_matiamobility_res_oversupply_wizard_line_purchase,RES Over-Supply Line (Purchase),model_matiamobility_res_oversupply_wizard_line,purchase.group_purchase_user,1,1,1,1
 access_matiamobility_res_oversupply_wizard_line_mrp,RES Over-Supply Line (Manufacturing),model_matiamobility_res_oversupply_wizard_line,mrp.group_mrp_user,1,1,1,1
 access_matiamobility_res_oversupply_wizard_line_stock,RES Over-Supply Line (Inventory),model_matiamobility_res_oversupply_wizard_line,stock.group_stock_user,1,1,1,1
+access_matiamobility_in_overreceipt_wizard_purchase,IN Over-Receipt Approval (Purchase),model_matiamobility_in_overreceipt_wizard,purchase.group_purchase_user,1,1,1,1
+access_matiamobility_in_overreceipt_wizard_mrp,IN Over-Receipt Approval (Manufacturing),model_matiamobility_in_overreceipt_wizard,mrp.group_mrp_user,1,1,1,1
+access_matiamobility_in_overreceipt_wizard_stock,IN Over-Receipt Approval (Inventory),model_matiamobility_in_overreceipt_wizard,stock.group_stock_user,1,1,1,1
+access_matiamobility_in_overreceipt_wizard_line_purchase,IN Over-Receipt Line (Purchase),model_matiamobility_in_overreceipt_wizard_line,purchase.group_purchase_user,1,1,1,1
+access_matiamobility_in_overreceipt_wizard_line_mrp,IN Over-Receipt Line (Manufacturing),model_matiamobility_in_overreceipt_wizard_line,mrp.group_mrp_user,1,1,1,1
+access_matiamobility_in_overreceipt_wizard_line_stock,IN Over-Receipt Line (Inventory),model_matiamobility_in_overreceipt_wizard_line,stock.group_stock_user,1,1,1,1

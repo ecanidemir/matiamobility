@@ -491,6 +491,43 @@ def _collect_oversupply(env, picking):
     return candidates, blocks
 
 
+def _resolve_receipt_line(env, move, picking, finished):
+    """Resolve (order, po_line) for a receipt move, if unambiguous.
+
+    Preferred path is the purchase line stamped on the move; otherwise
+    the picking origin names a single purchase order whose only line for
+    the product wins. Anything ambiguous resolves empty (fail open).
+
+    @param env: Odoo environment.
+    @param move: ``stock.move`` receipt move (single).
+    @param picking: ``stock.picking`` record (single).
+    @param finished: ``product.product`` received (single).
+    @return: tuple (order, line) or (empty, empty).
+    """
+    line = False
+    if "purchase_line_id" in move._fields:
+        line = move.purchase_line_id
+    order = line.order_id if line else False
+    if line and order:
+        return (order, line)
+    if picking.origin and "," not in picking.origin:
+        order = env["purchase.order"].search(
+            [
+                ("name", "=", picking.origin),
+                ("company_id", "=", picking.company_id.id),
+            ],
+            limit=1,
+        )
+        if order:
+            cands = order.order_line.filtered(
+                lambda l: not l.display_type
+                and l.product_id.id == finished.id
+            )
+            if len(cands) == 1:
+                return (order, cands[0])
+    return (env["purchase.order"].browse(), env["purchase.order.line"].browse())
+
+
 def _collect_receipt_shortfalls(env, picking):
     """Find subcontract receipt lines blocked by unsent components.
 
@@ -543,36 +580,6 @@ def _collect_receipt_shortfalls(env, picking):
                     qty += quant.quantity or 0.0
         vendor_cache[key] = max(qty, 0.0)
         return vendor_cache[key]
-
-    def _line_chain(move, finished):
-        """Resolve (order, po_line) for a receipt move, if unambiguous.
-
-        @param move: ``stock.move`` receipt move (single).
-        @param finished: ``product.product`` received (single).
-        @return: tuple (order, line) or (empty, empty).
-        """
-        line = False
-        if "purchase_line_id" in move._fields:
-            line = move.purchase_line_id
-        order = line.order_id if line else False
-        if line and order:
-            return (order, line)
-        if picking.origin and "," not in picking.origin:
-            order = env["purchase.order"].search(
-                [
-                    ("name", "=", picking.origin),
-                    ("company_id", "=", picking.company_id.id),
-                ],
-                limit=1,
-            )
-            if order:
-                cands = order.order_line.filtered(
-                    lambda l: not l.display_type
-                    and l.product_id.id == finished.id
-                )
-                if len(cands) == 1:
-                    return (order, cands[0])
-        return (env["purchase.order"].browse(), env["purchase.order.line"].browse())
 
     def _sent_net(order, line, group, comp_ids):
         """RES done net of returns for components, cached per chain.
@@ -648,7 +655,7 @@ def _collect_receipt_shortfalls(env, picking):
             continue
         if "is_storable" in move._fields and not move.is_storable:
             continue
-        order, line = _line_chain(move, finished)
+        order, line = _resolve_receipt_line(env, move, picking, finished)
         if not line or not order:
             continue
         bom = find_bom(env, line.product_id, "subcontract", order.company_id)

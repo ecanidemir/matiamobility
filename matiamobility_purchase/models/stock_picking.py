@@ -18,6 +18,7 @@ from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
 from .res_oversupply_wizard import _collect_oversupply, _collect_receipt_shortfalls
+from .in_overreceipt_wizard import _collect_in_overreceipt
 
 
 class StockPicking(models.Model):
@@ -26,23 +27,36 @@ class StockPicking(models.Model):
     _inherit = "stock.picking"
 
     def button_validate(self):
-        """Block component-free subcontract receipts, then handle over-supply.
+        """Grow over-receipts, block component-free receipts, handle over-supply.
 
-        Incoming subcontract receipts are checked first: receiving finished
-        goods without sending their components (RES) is refused with the
-        missing quantities. Batch validation with over-supply involved is
-        refused so no picking is silently skipped: validate such transfers
-        one by one.
+        Incoming subcontract receipts validated beyond demand open the
+        over-receipt wizard first (PO + subcontract MO grow together, the
+        receipt stays open until the scaled RES is sent). Remaining
+        incoming receipts are checked next: receiving finished goods
+        without sending their components (RES) is refused with the
+        missing quantities. Batch validation with growth or over-supply
+        involved is refused so no picking is silently skipped: validate
+        such transfers one by one.
 
-        @return: wizard window action on over-supply, else standard result.
+        @return: wizard window action on growth/over-supply, else standard result.
         """
         if self.env.context.get("skip_oversupply_check"):
             return super().button_validate()
-        for picking in self:
-            shortfalls = _collect_receipt_shortfalls(self.env, picking)
-            if shortfalls:
-                raise UserError("\n".join(shortfalls))
         if len(self) > 1:
+            for picking in self:
+                over = _collect_in_overreceipt(self.env, picking)
+                if over:
+                    raise UserError(
+                        _(
+                            "Validate transfers one by one when over-receipt "
+                            "is involved (%s)."
+                        )
+                        % picking.name
+                    )
+            for picking in self:
+                shortfalls = _collect_receipt_shortfalls(self.env, picking)
+                if shortfalls:
+                    raise UserError("\n".join(shortfalls))
             for picking in self:
                 candidates, blocks = _collect_oversupply(self.env, picking)
                 if candidates or blocks:
@@ -54,6 +68,59 @@ class StockPicking(models.Model):
                         % picking.name
                     )
             return super().button_validate()
+        for picking in self:
+            over = _collect_in_overreceipt(self.env, picking)
+            if over:
+                if not (
+                    self.env.user.has_group("purchase.group_purchase_user")
+                    or self.env.user.has_group("mrp.group_mrp_user")
+                ):
+                    raise UserError(
+                        _(
+                            "Over-receipt growth needs Purchase or Manufacturing "
+                            "rights; ask a responsible user."
+                        )
+                    )
+                wizard = self.env["matiamobility.in.overreceipt.wizard"].create(
+                    {"picking_id": picking.id}
+                )
+                for cand in over:
+                    line = cand["po_line"]
+                    order = cand["order"]
+                    mo = cand["mo"]
+                    self.env["matiamobility.in.overreceipt.wizard.line"].create(
+                        {
+                            "wizard_id": wizard.id,
+                            "finished_id": line.product_id.id,
+                            "po_line_id": line.id,
+                            "order_id": order.id,
+                            "mo_id": mo.id,
+                            "demand_qty": cand["demand_f"],
+                            "demand_uom": line.product_id.uom_id.display_name,
+                            "sending_qty": cand["done_f"],
+                            "extra_qty": cand["excess_f"],
+                            "delta_qty": line.product_id.uom_id._compute_quantity(
+                                cand["excess_f"],
+                                line.product_uom_id,
+                                rounding_method="HALF-UP",
+                            ),
+                            "new_po_qty": cand["new_po_qty"],
+                            "new_mo_qty": cand["new_mo_qty"],
+                            "amount_delta": cand["excess_line"] * line.price_unit,
+                        }
+                    )
+                return {
+                    "type": "ir.actions.act_window",
+                    "name": _("Confirm Over-Receipt"),
+                    "res_model": "matiamobility.in.overreceipt.wizard",
+                    "res_id": wizard.id,
+                    "view_mode": "form",
+                    "target": "new",
+                }
+        for picking in self:
+            shortfalls = _collect_receipt_shortfalls(self.env, picking)
+            if shortfalls:
+                raise UserError("\n".join(shortfalls))
         for picking in self:
             candidates, blocks = _collect_oversupply(self.env, picking)
             if blocks:

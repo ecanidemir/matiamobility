@@ -1,6 +1,6 @@
 {
     "name": "Matia Purchase",
-    "version": "19.0.1.9.14",
+    "version": "19.0.1.9.15",
     "category": "Matia",
     "summary": "Matia purchase and subcontracting extensions.",
     "description": """
@@ -24,6 +24,10 @@ if a delivery or production is done, the button is blocked.
 
 A subcontract receipt cannot be validated before its components were sent
 (RES): the received quantity must stay covered by the sent net.
+
+An over-receipt (done beyond demand) opens a confirmation wizard instead:
+it grows the PO line and the subcontract MO together, then waits for the
+scaled RES to be validated before the receipt.
 """,
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",
@@ -43,6 +47,7 @@ A subcontract receipt cannot be validated before its components were sent
         "views/purchase_convert_wizard_views.xml",
         "views/purchase_move_wizard_views.xml",
         "views/res_oversupply_wizard_views.xml",
+        "views/in_overreceipt_wizard_views.xml",
         "views/stock_picking_docs_views.xml",
         "data/purchase_ppv_data.xml",
     ],
