@@ -72,7 +72,7 @@ class StockPicking(models.Model):
                 if move.has_tracking != "none":
                     bare = open_lines.filtered(
                         lambda ml: not ml.lot_id and not ml.lot_name
-                    )
+                    ).sorted("id")
                     if open_lines.filtered(lambda ml: ml.lot_id or ml.lot_name):
                         bare.unlink()
                     else:
@@ -88,6 +88,7 @@ class StockPicking(models.Model):
                                     "location_dest_id": move.location_dest_id.id,
                                     "company_id": move.company_id.id,
                                     "quantity": 0.0,
+                                    "picked": False,
                                 }
                             )
             else:
