@@ -168,13 +168,15 @@ class InOverreceiptWizard(models.TransientModel):
         """Grow PO lines + subcontract MOs, point at RES, halt receipt.
 
         Guards are re-checked here so a stale wizard cannot apply a
-        half-valid plan. Only confirmed POs reach this point; the line
-        grows (receipt moves sync through the standard write) and the MO
-        grows (standard quantity-change flow scales the RES demand). The
-        receipt validation that opened this wizard never resumes in this
-        call: the grown component need must be sent (RES) and the
-        component gate re-evaluates the grown quantities on the next
-        validation.
+        half-valid plan. Only confirmed POs reach this point: first the
+        over-received moves of this picking grow their demand to their
+        done quantity (so the standard PO write finds no missing
+        receipt and opens no second move), then the line grows and the
+        MO grows (standard quantity-change flow scales the RES
+        demand). The receipt validation that opened this wizard never
+        resumes in this call: the grown component need must be sent
+        (RES) and the component gate re-evaluates the grown quantities
+        on the next validation.
 
         @return: window action reopening the receipt transfer.
         """
@@ -234,6 +236,17 @@ class InOverreceiptWizard(models.TransientModel):
                 )
             old_po = line.product_qty
             old_mo = mo.product_qty
+            # Align this picking's over-receipt moves with their done
+            # quantities BEFORE growing the PO line: the standard receipt
+            # sync counts open moves by demand, so without this it would
+            # open a second receipt move for the extra quantity. After
+            # the alignment the grown need is already covered here.
+            for move in line.move_ids.filtered(
+                lambda m: m.picking_id.id == picking.id
+                and m.state not in ("done", "cancel")
+                and m.product_uom.compare(m.quantity, m.product_uom_qty) > 0
+            ):
+                move.write({"product_uom_qty": move.quantity})
             line.write({"product_qty": new_po})
             grown[line.id] = new_po
             order.message_post(
