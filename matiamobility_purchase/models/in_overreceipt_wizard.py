@@ -30,7 +30,7 @@ def _collect_in_overreceipt(env, picking):
     """Find subcontract receipt moves validated beyond demand.
 
     Only incoming pickings are considered. Each open receipt move of a
-    Units finished product with a subcontract BOM and exactly one linked
+    Units finished product with a subcontract BOM and exactly one open linked
     subcontract MO contributes its done-minus-demand excess. Moves that
     cannot be attributed (no purchase line, no subcontract BOM,
     ambiguous or missing subcontract MO, non-purchase order,
@@ -72,7 +72,7 @@ def _collect_in_overreceipt(env, picking):
         sub_mos = (
             line.move_ids.filtered(lambda m: m.is_subcontract)
             .move_orig_ids.production_id
-        )
+        ).filtered(lambda m: m.state in ("confirmed", "progress"))
         if len(sub_mos) != 1:
             continue
         mo = sub_mos[0]
@@ -195,18 +195,13 @@ class InOverreceiptWizard(models.TransientModel):
             mos = (
                 line.move_ids.filtered(lambda m: m.is_subcontract)
                 .move_orig_ids.production_id
-            )
+            ).filtered(lambda m: m.state in ("confirmed", "progress"))
             if len(mos) != 1:
                 raise UserError(
                     _("Subcontract MO for %s was not found; close it manually.")
                     % line.product_id.display_name
                 )
             mo = mos[0]
-            if mo.state not in ("confirmed", "progress"):
-                raise UserError(
-                    _("Subcontract MO %s is no longer open (state: %s).")
-                    % (mo.name, mo.state)
-                )
             if (
                 float_compare(
                     mo.qty_produced, 0.0, precision_rounding=mo.product_uom_id.rounding
