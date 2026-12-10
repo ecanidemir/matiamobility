@@ -1061,3 +1061,9 @@ msgstr "Fiyatı İşle"
 #: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
 msgid "Cannot convert %(uom)s to %(stock)s for %(move)s; fix the UoM first."
 msgstr "%(move)s için %(uom)s birimi %(stock)s birimine çevrilemiyor; önce birimi düzeltin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Cannot convert %(uom)s to %(stock)s for %(line)s; fix the UoM first."
+msgstr "%(line)s için %(uom)s birimi %(stock)s birimine çevrilemiyor; önce birimi düzeltin."

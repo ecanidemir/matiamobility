@@ -223,7 +223,17 @@ class PurchaseOrder(models.Model):
                     po_line.price_unit, product.uom_id
                 )
             except Exception:
-                return 0.0
+                raise UserError(
+                    _(
+                        "Cannot convert %(uom)s to %(stock)s for %(line)s; "
+                        "fix the UoM first."
+                    )
+                    % {
+                        "uom": po_line.product_uom_id.display_name,
+                        "stock": product.uom_id.display_name,
+                        "line": po_line.display_name,
+                    }
+                )
         total_qty = 0.0
         total_value = 0.0
         for move in moves:
@@ -235,7 +245,17 @@ class PurchaseOrder(models.Model):
                     move.price_unit, product.uom_id
                 )
             except Exception:
-                continue
+                raise UserError(
+                    _(
+                        "Cannot convert %(uom)s to %(stock)s for %(move)s; "
+                        "fix the UoM first."
+                    )
+                    % {
+                        "uom": move.product_uom.display_name,
+                        "stock": product.uom_id.display_name,
+                        "move": move.display_name,
+                    }
+                )
             total_qty += qty
             total_value += unit_price * qty
         if product.uom_id.compare(total_qty, 0.0) == 0:
@@ -277,7 +297,17 @@ class PurchaseOrder(models.Model):
                     move.quantity, product.uom_id, rounding_method="HALF-UP"
                 )
             except Exception:
-                continue
+                raise UserError(
+                    _(
+                        "Cannot convert %(uom)s to %(stock)s for %(move)s; "
+                        "fix the UoM first."
+                    )
+                    % {
+                        "uom": move.product_uom.display_name,
+                        "stock": product.uom_id.display_name,
+                        "move": move.display_name,
+                    }
+                )
             net_qty += qty if move in gross else -qty
         pickings = gross.mapped("picking_id").filtered(
             lambda p: p.state == "done"
@@ -490,7 +520,17 @@ class PurchaseOrder(models.Model):
                     move.quantity, product.uom_id, rounding_method="HALF-UP"
                 )
             except Exception:
-                continue
+                raise UserError(
+                    _(
+                        "Cannot convert %(uom)s to %(stock)s for %(move)s; "
+                        "fix the UoM first."
+                    )
+                    % {
+                        "uom": move.product_uom.display_name,
+                        "stock": product.uom_id.display_name,
+                        "move": move.display_name,
+                    }
+                )
             delta += rec.value - estimated * move_qty
         return delta
 

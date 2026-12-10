@@ -33,7 +33,10 @@ Every test documents one acceptance clause:
 22: fully consumed lines return the PO form (no landed cost).
 23: two lines book separate LCs; a later bill tops up one line only.
 24: a physical return on an outgoing picking shrinks the pool.
+25: a broken move UoM raises instead of silently skipping.
 """
+
+from unittest import mock
 
 from odoo import fields
 from odoo.exceptions import UserError
@@ -905,3 +908,39 @@ class TestPp04InvoicePriceSync(TransactionCase):
         lc = self.env["stock.landed.cost"].browse(result["res_id"])
         self.assertEqual(lc.cost_lines[:1].price_unit, 120.0)
         self.assertEqual(line.price_unit, 120.0)
+
+    def test_25_broken_uom_raises_instead_of_silent_skip(self):
+        """A broken UoM conversion raises instead of silently skipping."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        move = line.move_ids.filtered(lambda m: m.state == "done")[:1]
+        self.assertTrue(move, "no done receipt move")
+        self.env["product.value"].create(
+            {"move_id": move.id, "value": 1000.0}
+        )
+        Uom = type(line.product_id.uom_id)
+        # Odoo 19 converts purely by factor (no category check), so a
+        # real UoM cannot break the conversion: simulate the failure.
+        with mock.patch.object(
+            Uom, "_compute_quantity", side_effect=ValueError("boom")
+        ):
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                po._pp04_line_estimated(line)
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                po._pp04_net_received(line)
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                po._pp04_manual_delta(line, 100.0)
+        with mock.patch.object(
+            Uom, "_compute_price", side_effect=ValueError("boom")
+        ):
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                po._pp04_line_estimated(line)
+        fresh = self._make_po(self.prod_plain, 10.0, 100.0)
+        fresh_line = fresh.order_line[:1]
+        with mock.patch.object(
+            Uom, "_compute_price", side_effect=ValueError("boom")
+        ):
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                fresh._pp04_line_estimated(fresh_line)
