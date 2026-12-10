@@ -99,11 +99,7 @@ class StockPicking(models.Model):
                             "demand_uom": line.product_id.uom_id.display_name,
                             "sending_qty": cand["done_f"],
                             "extra_qty": cand["excess_f"],
-                            "delta_qty": line.product_id.uom_id._compute_quantity(
-                                cand["excess_f"],
-                                line.product_uom_id,
-                                rounding_method="HALF-UP",
-                            ),
+                            "delta_qty": cand["excess_line"],
                             "new_po_qty": cand["new_po_qty"],
                             "new_mo_qty": cand["new_mo_qty"],
                             "amount_delta": cand["excess_line"] * line.price_unit,

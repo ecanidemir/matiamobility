@@ -16,6 +16,7 @@
                         <list>
                             <field name="finished_id"/>
                             <field name="order_id"/>
+                            <field name="mo_id"/>
                             <field name="demand_qty"/>
                             <field name="sending_qty"/>
                             <field name="extra_qty"/>

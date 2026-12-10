@@ -140,7 +140,7 @@ class InOverreceiptWizardLine(models.TransientModel):
     mo_id = fields.Many2one("mrp.production", string="Subcontract MO", readonly=True)
     demand_qty = fields.Float(string="Demanded", readonly=True)
     demand_uom = fields.Char(string="Demand UoM", readonly=True)
-    sending_qty = fields.Float(string="Received", readonly=True)
+    sending_qty = fields.Float(string="Received Qty", readonly=True)
     extra_qty = fields.Float(string="Extra", readonly=True)
     delta_qty = fields.Float(string="Extra Finished", readonly=True)
     new_po_qty = fields.Float(string="New PO Qty", readonly=True)
@@ -167,13 +167,13 @@ class InOverreceiptWizard(models.TransientModel):
         """Grow PO lines + subcontract MOs, point at RES, halt receipt.
 
         Guards are re-checked here so a stale wizard cannot apply a
-        half-valid plan. The receipt validation that opened this wizard
-        never resumes in this call: the grown component need must be sent
-        (RES) and the component gate re-evaluates the grown quantities on
-        the next validation. Draft POs grow the line only (the MO is
-        created at confirm); confirmed POs grow the line (receipt moves
-        sync through the standard write) and the MO (standard
-        quantity-change flow scales the RES demand).
+        half-valid plan. Only confirmed POs reach this point; the line
+        grows (receipt moves sync through the standard write) and the MO
+        grows (standard quantity-change flow scales the RES demand). The
+        receipt validation that opened this wizard never resumes in this
+        call: the grown component need must be sent (RES) and the
+        component gate re-evaluates the grown quantities on the next
+        validation.
 
         @return: window action reopening the receipt transfer.
         """

@@ -1125,7 +1125,7 @@ msgstr "Talep Birimi"
 
 #. module: matiamobility_purchase
 #: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__sending_qty
-msgid "Received"
+msgid "Received Qty"
 msgstr "Teslim Alınan"
 
 #. module: matiamobility_purchase
