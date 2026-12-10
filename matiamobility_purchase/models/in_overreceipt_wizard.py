@@ -57,7 +57,7 @@ def _collect_in_overreceipt(env, picking):
         if (
             not unit_uom
             or finished.uom_id.id != unit_uom.id
-            or move.product_uom_id.id != unit_uom.id
+            or move.product_uom.id != unit_uom.id
         ):
             continue
         order, line = _resolve_receipt_line(env, move, picking, finished)
