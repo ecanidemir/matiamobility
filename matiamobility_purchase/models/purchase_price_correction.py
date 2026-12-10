@@ -621,6 +621,7 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         self._pp04_check_scope()
         company_currency = self.company_id.currency_id
+        order_currency = self.currency_id
         bill_lines = self._pp04_bill_lines()
         bills = bill_lines.mapped("move_id")
         latest_overall = bills.sorted(
@@ -677,7 +678,7 @@ class PurchaseOrder(models.Model):
             if po_line.product_uom_id.compare(
                 new_price, po_line.price_unit
             ) != 0:
-                syncs.append((po_line, new_price))
+                syncs.append((po_line, new_price, real))
             if company_currency.is_zero(real - estimated):
                 continue
             net_received, pickings = self._pp04_net_received(po_line)
@@ -759,8 +760,15 @@ class PurchaseOrder(models.Model):
                     "another one."
                 )
             )
-        for po_line, new_price in syncs:
-            po_line.write({"price_unit": new_price})
+        # Single PO-write face (shared helper, also used by pp-05):
+        # the bridge prices were pre-computed above (fail-fast, no
+        # half-applied order); the helper re-applies the same conversion
+        # and writes the lines.
+        if syncs:
+            self._pp04_write_line_prices(
+                [{"line": ln, "real": real} for ln, _np, real in syncs],
+                bills,
+            )
         # Post-write estimate check: an external sync (OCA) reprices
         # done moves on the PO write, floating the frozen estimate.
         # Such lines already carry the price in their moves; booking
@@ -852,7 +860,7 @@ class PurchaseOrder(models.Model):
                 "no landed cost needed (values already correct)."
             )
             pool_total = sum(d["pool"] for d in needs)
-        touched = {line.id for line, _price in syncs}
+        touched = {line.id for line, _np, _real in syncs}
         touched.update(d["line"].id for d in needs)
         self.message_post(
             body=_(
