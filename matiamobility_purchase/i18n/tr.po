@@ -1159,6 +1159,11 @@ msgid "Receipt Line"
 msgstr "Giriş Satırı"
 
 #. module: matiamobility_purchase
+#: model:ir.model.fields,help:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__move_id
+msgid "The over-received receipt move this plan grows; its demand is aligned with its done quantity before the PO line grows."
+msgstr "Bu planın büyüttüğü fazla teslim hamlesi; talebi, SA satırı büyümeden önce yapılan miktarına eşitlenir."
+
+#. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/stock_picking.py:0
 msgid "Validate transfers one by one when over-receipt is involved (%s)."
