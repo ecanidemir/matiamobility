@@ -181,32 +181,42 @@ def grow_subcontract_in_place(env, line, delta_line, mo=False, move=False):
     delta_product = line.product_uom_id._compute_quantity(
         delta_line, product.uom_id, rounding_method="HALF-UP"
     )
+    # Mirror core _get_qty_procurement: incoming open moves count as demand,
+    # purchase returns count as outgoing (subtracted), done/cancel are out
+    # of the open pool.
     open_moves = line.move_ids.filtered(
         lambda m: m.picking_id and m.state not in ("done", "cancel")
     )
-    if move:
-        open_moves = move | (open_moves - move)
-    if open_moves:
-        target_open = line.product_uom_id._compute_quantity(
-            line.product_qty + delta_line - line.qty_received,
-            product.uom_id,
-            rounding_method="HALF-UP",
-        )
+    returns = open_moves.filtered(
+        lambda m: getattr(m, "_is_purchase_return", lambda: False)()
+        or m.location_dest_id.usage == "supplier"
+    )
+    incoming = open_moves - returns
+    if move and move not in returns and move.state not in ("done", "cancel"):
+        incoming = move | (incoming - move)
+    if incoming:
+        target_open = line.product_qty + delta_line - line.qty_received
         total_open = sum(
             m.product_uom._compute_quantity(
-                m.product_uom_qty, product.uom_id, rounding_method="HALF-UP"
+                m.product_uom_qty, line.product_uom_id, rounding_method="HALF-UP"
             )
-            for m in open_moves
+            for m in incoming
+        ) - sum(
+            m.product_uom._compute_quantity(
+                m.product_uom_qty, line.product_uom_id, rounding_method="HALF-UP"
+            )
+            for m in returns
         )
-        adjust = target_open - total_open
-        first = open_moves[0]
-        adjust_move = first.product_uom._compute_quantity(
-            adjust, first.product_uom, rounding_method="HALF-UP"
-        ) if product.uom_id.compare(adjust, 0.0) > 0 else 0.0
-        if adjust_move and first.product_uom.compare(adjust_move, 0.0) > 0:
-            first.with_context(do_not_unreserve=True).write(
-                {"product_uom_qty": first.product_uom_qty + adjust_move}
+        adjust_line = target_open - total_open
+        first = incoming[0]
+        if line.product_uom_id.compare(adjust_line, 0.0) > 0:
+            adjust_move = line.product_uom_id._compute_quantity(
+                adjust_line, first.product_uom, rounding_method="HALF-UP"
             )
+            if first.product_uom.compare(adjust_move, 0.0) > 0:
+                first.with_context(do_not_unreserve=True).write(
+                    {"product_uom_qty": first.product_uom_qty + adjust_move}
+                )
     delta_mo = product.uom_id._compute_quantity(
         delta_product, mo.product_uom_id, rounding_method="HALF-UP"
     )

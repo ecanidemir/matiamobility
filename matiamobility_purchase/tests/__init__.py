@@ -3,6 +3,7 @@
 """Purchase tests."""
 
 from . import test_po_receipt_status
+from . import test_grow_unify
 from . import test_pp03_estimated_price
 from . import test_pp04_invoice_price_sync
 from . import test_pp05_deep_cost
