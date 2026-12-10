@@ -59,3 +59,56 @@ class TestClearQuantitiesUnpick(TransactionCase):
         self.picking.action_clear_done_quantities()
         self.assertEqual(self.move.quantity, 0.0)
         self.assertFalse(self.move.picked)
+
+    def test_clear_quantities_keeps_skeleton_on_bypassed_move(self):
+        """Incoming lines keep lot/location skeleton after clear."""
+        product = self.env["product.product"].create(
+            {"name": "TEST CLEAR SKELETON", "is_storable": True, "tracking": "lot"}
+        )
+        picking_type = self.env["stock.picking.type"].search(
+            [("code", "=", "incoming")], limit=1
+        )
+        assert picking_type, "incoming picking type not found"
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": picking_type.id,
+                "location_id": picking_type.default_location_src_id.id,
+                "location_dest_id": picking_type.default_location_dest_id.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": 10.0,
+                "product_uom": product.uom_id.id,
+                "picking_id": picking.id,
+                "location_id": picking_type.default_location_src_id.id,
+                "location_dest_id": picking_type.default_location_dest_id.id,
+            }
+        )
+        lot = self.env["stock.lot"].create(
+            {"name": "TEST-CLEAR-LOT", "product_id": product.id}
+        )
+        line = self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "picking_id": picking.id,
+                "product_id": product.id,
+                "product_uom_id": product.uom_id.id,
+                "location_id": picking_type.default_location_src_id.id,
+                "location_dest_id": picking_type.default_location_dest_id.id,
+                "lot_id": lot.id,
+                "quantity": 4.0,
+            }
+        )
+        move.picked = True
+        picking.action_clear_done_quantities()
+        self.assertEqual(move.quantity, 0.0)
+        self.assertFalse(move.picked)
+        self.assertEqual(len(move.move_line_ids), 1)
+        self.assertEqual(move.move_line_ids.quantity, 0.0)
+        self.assertEqual(move.move_line_ids.lot_id.id, lot.id)
+        self.assertEqual(
+            move.move_line_ids.location_dest_id.id,
+            picking_type.default_location_dest_id.id,
+        )

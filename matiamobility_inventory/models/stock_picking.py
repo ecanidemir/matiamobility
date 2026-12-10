@@ -4,8 +4,11 @@
 
 Adds a header button that zeroes the done quantities of every open
 line, so single-product processing no longer needs manual zeroing
-of the other lines. Reservations are untouched; validating after
-zeroing creates the standard backorder for the rest. Picked flags
+of the other lines. Receipt-like moves (source bypasses reservation)
+keep their line skeleton (lot/location) so Details stays prefilled;
+reserved moves keep the unlinking path that also releases
+reservations. Validating after zeroing creates the standard backorder
+for the rest. Picked flags
 are cleared as well so Check Availability comes back (core hides
 it while every open line stays picked).
 
@@ -34,11 +37,17 @@ class StockPicking(models.Model):
     def action_clear_done_quantities(self):
         """Set done quantity to zero and unpick all open moves.
 
-        Only moves outside ``done``/``cancel`` are touched. Reserved
-        availability is preserved, so availability checks stay valid.
-        Clearing ``picked`` (via its inverse, which also clears the
-        move lines) brings back Check Availability: core hides that
-        button while every open line stays picked.
+        Moves whose source location bypasses reservation (incoming
+        receipts and the like) keep their move-line skeleton: the zero
+        writes go straight to the lines (lot/location preserved) instead
+        of through ``move.quantity``, whose inverse would unlink
+        fully-consumed lines and force location re-picking in Details.
+        Subcontract MO sync is suppressed during the zeroing (nothing
+        was received, open MOs stay untouched). Reserved moves keep
+        the legacy path: the ``move.quantity`` write unlinks their
+        lines and releases reservations. Clearing ``picked`` (via its
+        inverse, which only flips line flags) brings back Check
+        Availability; ``done``/``cancel`` moves and lines are untouched.
 
         @return: True.
         """
@@ -48,10 +57,15 @@ class StockPicking(models.Model):
         if not open_moves:
             raise UserError(_("There are no open lines to clear."))
         for move in open_moves:
-            move.quantity = 0
-            move.move_line_ids.filtered(
-                lambda ml: ml.state not in ("done", "cancel")
-            ).quantity = 0
+            if move._should_bypass_reservation():
+                move.move_line_ids.filtered(
+                    lambda ml: ml.state not in ("done", "cancel")
+                ).with_context(mrp_subcontracting=True).write({"quantity": 0.0})
+            else:
+                move.quantity = 0
+                move.move_line_ids.filtered(
+                    lambda ml: ml.state not in ("done", "cancel")
+                ).quantity = 0
             if move.picked:
                 move.picked = False
         return True
