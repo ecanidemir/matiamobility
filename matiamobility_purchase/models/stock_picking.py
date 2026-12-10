@@ -95,6 +95,7 @@ class StockPicking(models.Model):
                             "po_line_id": line.id,
                             "order_id": order.id,
                             "mo_id": mo.id,
+                            "move_id": cand["move"].id,
                             "demand_qty": cand["demand_f"],
                             "demand_uom": line.product_id.uom_id.display_name,
                             "sending_qty": cand["done_f"],

@@ -139,6 +139,13 @@ class InOverreceiptWizardLine(models.TransientModel):
         "purchase.order", string="Purchase Order", readonly=True
     )
     mo_id = fields.Many2one("mrp.production", string="Subcontract MO", readonly=True)
+    move_id = fields.Many2one(
+        "stock.move",
+        string="Receipt Line",
+        readonly=True,
+        help="The over-received receipt move this plan grows; its demand "
+        "is aligned with its done quantity before the PO line grows.",
+    )
     demand_qty = fields.Float(string="Demanded", readonly=True)
     demand_uom = fields.Char(string="Demand UoM", readonly=True)
     sending_qty = fields.Float(string="Received Qty", readonly=True)
@@ -236,17 +243,23 @@ class InOverreceiptWizard(models.TransientModel):
                 )
             old_po = line.product_qty
             old_mo = mo.product_qty
-            # Align this picking's over-receipt moves with their done
-            # quantities BEFORE growing the PO line: the standard receipt
-            # sync counts open moves by demand, so without this it would
-            # open a second receipt move for the extra quantity. After
-            # the alignment the grown need is already covered here.
-            for move in line.move_ids.filtered(
-                lambda m: m.picking_id.id == picking.id
-                and m.state not in ("done", "cancel")
-                and m.product_uom.compare(m.quantity, m.product_uom_qty) > 0
+            # Align the over-received move with its done quantity BEFORE
+            # growing the PO line: the standard receipt sync counts open
+            # moves by demand, so without this it would open a second
+            # receipt move for the extra quantity. do_not_unreserve keeps
+            # the picked reservation untouched. After the alignment the
+            # grown need is already covered here.
+            move = wiz_line.move_id
+            if (
+                move
+                and move.picking_id.id == picking.id
+                and move.state not in ("done", "cancel")
+                and move.product_uom.compare(move.quantity, move.product_uom_qty)
+                > 0
             ):
-                move.write({"product_uom_qty": move.quantity})
+                move.with_context(do_not_unreserve=True).write(
+                    {"product_uom_qty": move.quantity}
+                )
             line.write({"product_qty": new_po})
             grown[line.id] = new_po
             order.message_post(
