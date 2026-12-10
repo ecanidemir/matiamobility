@@ -89,7 +89,7 @@ class TestClearQuantitiesUnpick(TransactionCase):
         lot = self.env["stock.lot"].create(
             {"name": "TEST-CLEAR-LOT", "product_id": product.id}
         )
-        line = self.env["stock.move.line"].create(
+        self.env["stock.move.line"].create(
             {
                 "move_id": move.id,
                 "picking_id": picking.id,

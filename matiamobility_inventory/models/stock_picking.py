@@ -8,9 +8,8 @@ of the other lines. Receipt-like moves (source bypasses reservation)
 keep their line skeleton (lot/location) so Details stays prefilled;
 reserved moves keep the unlinking path that also releases
 reservations. Validating after zeroing creates the standard backorder
-for the rest. Picked flags
-are cleared as well so Check Availability comes back (core hides
-it while every open line stays picked).
+for the rest. Picked flags are cleared as well so Check Availability
+comes back (core hides it while every open line stays picked).
 
 Validation also heals stale Picked flags: core re-flags every move
 when it validates without a picked open line, cancelled moves keep
