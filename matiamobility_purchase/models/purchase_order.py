@@ -23,6 +23,7 @@ from .common import (
     copy_bom_for_type,
     find_bom,
     find_supplierinfo,
+    grow_subcontract_in_place,
 )
 
 
@@ -390,6 +391,57 @@ class PurchaseOrderLine(models.Model):
                 and not line.display_type
                 and line.order_id.state in ("draft", "sent", "purchase")
             )
+
+    def write(self, vals):
+        """Grow the open subcontract chain in place on quantity increases.
+
+        When a confirmed subcontract line still has exactly one open
+        subcontract MO with untouched raw moves, the extra quantity is
+        applied to the existing chain (receipt demand aligned, MO grown,
+        RES demand scaled) instead of letting the standard flow open a
+        parallel receipt, MO and RES. Every other case (decrease, draft
+        PO, no or several open MOs, produced MO, done raw moves, no open
+        receipt) keeps the standard behavior untouched.
+
+        @param vals: write values.
+        @return: super result.
+        """
+        if "product_qty" not in vals or self.env.context.get("matia_skip_grow"):
+            return super().write(vals)
+        new_qty = vals["product_qty"] or 0.0
+        plans = {}
+        for line in self.filtered(lambda l: not l.display_type and l.product_id):
+            order = line.order_id
+            if order.state != "purchase":
+                continue
+            if line.product_uom_id.compare(new_qty, line.product_qty) <= 0:
+                continue
+            if not find_bom(self.env, line.product_id, "subcontract", order.company_id):
+                continue
+            mos = (
+                line.move_ids.filtered(lambda m: m.is_subcontract)
+                .move_orig_ids.production_id
+            ).filtered(lambda m: m.state in ("confirmed", "progress"))
+            if len(mos) != 1:
+                continue
+            mo = mos[0]
+            if (
+                float_compare(
+                    mo.qty_produced, 0.0, precision_rounding=mo.product_uom_id.rounding
+                )
+                > 0
+            ):
+                continue
+            if any(m.state == "done" for m in mo.move_raw_ids):
+                continue
+            if not line.move_ids.filtered(
+                lambda m: m.picking_id and m.state not in ("done", "cancel")
+            ):
+                continue
+            plans[line.id] = (line, mo, new_qty - line.product_qty)
+        for line, mo, delta in plans.values():
+            grow_subcontract_in_place(self.env, line, delta, mo=mo)
+        return super().write(vals)
 
     def action_convert_to_mo(self):
         """Move this subcontract line to a draft manufacturing order.

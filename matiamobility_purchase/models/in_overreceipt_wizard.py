@@ -22,7 +22,7 @@ from odoo import _, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from .common import find_bom
+from .common import find_bom, grow_subcontract_in_place
 from .res_oversupply_wizard import _resolve_receipt_line
 
 
@@ -243,24 +243,14 @@ class InOverreceiptWizard(models.TransientModel):
                 )
             old_po = line.product_qty
             old_mo = mo.product_qty
-            # Align the over-received move with its done quantity BEFORE
-            # growing the PO line: the standard receipt sync counts open
-            # moves by demand, so without this it would open a second
-            # receipt move for the extra quantity. do_not_unreserve keeps
-            # the picked reservation untouched. After the alignment the
-            # grown need is already covered here.
-            move = wiz_line.move_id
-            if (
-                move
-                and move.picking_id.id == picking.id
-                and move.state not in ("done", "cancel")
-                and move.product_uom.compare(move.quantity, move.product_uom_qty)
-                > 0
-            ):
-                move.with_context(do_not_unreserve=True).write(
-                    {"product_uom_qty": move.quantity}
-                )
-            line.write({"product_qty": new_po})
+            # Same chain growth as a manual PO quantity increase (shared
+            # helper): receipt demand aligned so no second receipt move is
+            # created, MO grown so the RES demand scales. The PO write is
+            # then skipped by the grow override to avoid growing twice.
+            grow_subcontract_in_place(
+                self.env, line, wiz_line.delta_qty, mo=mo, move=wiz_line.move_id
+            )
+            line.with_context(matia_skip_grow=True).write({"product_qty": new_po})
             grown[line.id] = new_po
             order.message_post(
                 body=_(
@@ -283,10 +273,6 @@ class InOverreceiptWizard(models.TransientModel):
                     "curr": order.currency_id.display_name,
                 },
             )
-            if mo.product_uom_id.compare(wiz_line.new_mo_qty, mo.product_qty) > 0:
-                self.env["change.production.qty"].create(
-                    {"mo_id": mo.id, "product_qty": wiz_line.new_mo_qty}
-                ).change_prod_qty()
             mo.message_post(
                 body=_(
                     "Quantity grown %(old)g -> %(new)g (+%(delta)g) from "

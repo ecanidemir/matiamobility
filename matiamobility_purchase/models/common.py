@@ -153,6 +153,70 @@ def copy_bom_for_type(env, source, target_type, subcontractor=False):
     return env["mrp.bom"].create(vals)
 
 
+def grow_subcontract_in_place(env, line, delta_line, mo=False, move=False):
+    """Grow an open subcontract chain instead of opening a parallel one.
+
+    The receipt move's demand is raised so the standard PO write finds no
+    missing receipt (it counts open moves by demand), then the single
+    open subcontract MO grows; its raw moves scale, so the RES demand
+    follows. Shared by the PO quantity increase and the IN over-receipt
+    wizard so both flows use one formula.
+
+    @param env: Odoo environment.
+    @param line: ``purchase.order.line`` to grow (single).
+    @param delta_line: quantity to add, in the line UoM.
+    @param mo: optional open ``mrp.production`` already resolved.
+    @param move: optional receipt ``stock.move`` to align first.
+    @return: the grown ``mrp.production`` (empty when no open MO).
+    """
+    line.ensure_one()
+    if not mo:
+        mo = (
+            line.move_ids.filtered(lambda m: m.is_subcontract)
+            .move_orig_ids.production_id
+        ).filtered(lambda m: m.state in ("confirmed", "progress"))[:1]
+    if not mo:
+        return env["mrp.production"].browse()
+    product = line.product_id
+    delta_product = line.product_uom_id._compute_quantity(
+        delta_line, product.uom_id, rounding_method="HALF-UP"
+    )
+    open_moves = line.move_ids.filtered(
+        lambda m: m.picking_id and m.state not in ("done", "cancel")
+    )
+    if move:
+        open_moves = move | (open_moves - move)
+    if open_moves:
+        target_open = line.product_uom_id._compute_quantity(
+            line.product_qty + delta_line - line.qty_received,
+            product.uom_id,
+            rounding_method="HALF-UP",
+        )
+        total_open = sum(
+            m.product_uom._compute_quantity(
+                m.product_uom_qty, product.uom_id, rounding_method="HALF-UP"
+            )
+            for m in open_moves
+        )
+        adjust = target_open - total_open
+        first = open_moves[0]
+        adjust_move = first.product_uom._compute_quantity(
+            adjust, first.product_uom, rounding_method="HALF-UP"
+        ) if product.uom_id.compare(adjust, 0.0) > 0 else 0.0
+        if adjust_move and first.product_uom.compare(adjust_move, 0.0) > 0:
+            first.with_context(do_not_unreserve=True).write(
+                {"product_uom_qty": first.product_uom_qty + adjust_move}
+            )
+    delta_mo = product.uom_id._compute_quantity(
+        delta_product, mo.product_uom_id, rounding_method="HALF-UP"
+    )
+    if mo.product_uom_id.compare(delta_mo, 0.0) > 0:
+        env["change.production.qty"].create(
+            {"mo_id": mo.id, "product_qty": mo.product_qty + delta_mo}
+        ).change_prod_qty()
+    return mo
+
+
 def find_supplierinfo(env, partner, product):
     """Find the best supplier price line for a product variant.
 
