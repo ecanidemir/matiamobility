@@ -112,14 +112,30 @@ class TestClearQuantitiesUnpick(TransactionCase):
                 "quantity": 0.0,
             }
         )
+        self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "picking_id": picking.id,
+                "product_id": product.id,
+                "product_uom_id": product.uom_id.id,
+                "location_id": picking_type.default_location_src_id.id,
+                "location_dest_id": picking_type.default_location_dest_id.id,
+                "lot_name": "TEST-CLEAR-NEWLOT",
+                "quantity": 0.0,
+            }
+        )
         move.picked = True
         picking.action_clear_done_quantities()
         self.assertEqual(move.quantity, 0.0)
         self.assertFalse(move.picked)
-        self.assertEqual(len(move.move_line_ids), 1)
-        self.assertEqual(move.move_line_ids.quantity, 0.0)
-        self.assertEqual(move.move_line_ids.lot_id.id, lot.id)
+        kept = move.move_line_ids.sorted("id")
+        self.assertEqual(len(kept), 2)
+        by_lot = {ml.lot_id.id or ml.lot_name or False: ml for ml in kept}
+        self.assertIn(lot.id, by_lot)
+        self.assertIn("TEST-CLEAR-NEWLOT", by_lot)
+        self.assertEqual(by_lot[lot.id].quantity, 0.0)
+        self.assertEqual(by_lot["TEST-CLEAR-NEWLOT"].quantity, 0.0)
         self.assertEqual(
-            move.move_line_ids.location_dest_id.id,
+            by_lot[lot.id].location_dest_id.id,
             picking_type.default_location_dest_id.id,
         )

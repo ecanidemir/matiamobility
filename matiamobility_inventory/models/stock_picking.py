@@ -69,6 +69,7 @@ class StockPicking(models.Model):
                 if move.has_tracking != "none":
                     open_lines.filtered(
                         lambda ml: not ml.lot_id
+                        and not ml.lot_name
                         and ml.product_uom_id.compare(ml.quantity, 0.0) == 0
                     ).unlink()
             else:
