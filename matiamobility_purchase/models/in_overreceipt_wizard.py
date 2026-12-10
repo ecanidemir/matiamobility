@@ -20,6 +20,7 @@ guessing.
 
 from odoo import _, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import float_compare
 
 from .common import find_bom
 from .res_oversupply_wizard import _resolve_receipt_line
@@ -207,7 +208,7 @@ class InOverreceiptWizard(models.TransientModel):
                     % (mo.name, mo.state)
                 )
             if (
-                mo.product_uom_id.compare(
+                float_compare(
                     mo.qty_produced, 0.0, precision_rounding=mo.product_uom_id.rounding
                 )
                 > 0
