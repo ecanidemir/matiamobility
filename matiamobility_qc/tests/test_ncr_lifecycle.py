@@ -3399,6 +3399,120 @@ class TestQcDeep09Harden(TransactionCase):
         self.assertEqual(scrap_child.state, "closed")
         self.assertFalse(picking._qc_gate_blockers())
 
+    def _split_parent_with_two_children(self):
+        """Decide a 10-unit NCR as split: 2.0 return_stock + 8.0 scrap."""
+        ncr = self._submitted_ncr(qty=10.0)
+        ncr.write(
+            {
+                "risk_assessment": "Split across decisions.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
+            }
+        )
+        self.env["matiamobility.ncr.decide.wizard"].with_context(
+            default_ncr_id=ncr.id
+        ).create(
+            {
+                "ncr_id": ncr.id,
+                "decision": "split",
+                "decision_note": "Split across decisions.",
+            }
+        ).action_submit_decision()
+        split_wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id})
+        )
+        split_wizard.line_ids.qty_return_stock = 2.0
+        split_wizard.line_ids.qty_scrap = 8.0
+        split_wizard.action_confirm_split()
+        stock_child = ncr.child_ids.filtered(
+            lambda child: child.decision == "return_stock"
+        )
+        scrap_child = ncr.child_ids.filtered(
+            lambda child: child.decision == "scrap"
+        )
+        self.assertEqual(len(stock_child), 1)
+        self.assertEqual(len(scrap_child), 1)
+        stock_child.write({"decision_note": "Usable as is."})
+        stock_child.action_decide()
+        scrap_child.write(
+            {
+                "decision_note": "Beyond repair.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        scrap_child.action_decide()
+        return ncr, stock_child, scrap_child
+
+    def _close_return_stock_child(self, stock_child):
+        """Validate the decision transfer, then close the child."""
+        transfer = stock_child.return_picking_id
+        self.assertTrue(transfer.exists())
+        for move in transfer.move_ids:
+            move.quantity = move.product_uom_qty
+        transfer.button_validate()
+        stock_child.action_close()
+        self.assertEqual(stock_child.state, "closed")
+
+    def test_split_parent_manual_close_is_blocked(self):
+        """A split parent never closes by hand."""
+        ncr, _stock_child, _scrap_child = (
+            self._split_parent_with_two_children()
+        )
+        with self.assertRaisesRegex(UserError, "closes automatically"):
+            ncr.action_close()
+        self.assertEqual(ncr.state, "decided")
+
+    def test_open_child_keeps_split_parent_open(self):
+        """A split parent stays open while any child is open."""
+        ncr, stock_child, _scrap_child = (
+            self._split_parent_with_two_children()
+        )
+        self._close_return_stock_child(stock_child)
+        self.assertEqual(ncr.state, "decided")
+
+    def test_last_child_close_autocloses_split_parent(self):
+        """Closing the last split child closes the parent automatically."""
+        ncr, stock_child, scrap_child = (
+            self._split_parent_with_two_children()
+        )
+        self._close_return_stock_child(stock_child)
+        self.assertEqual(ncr.state, "decided")
+        for scrap in scrap_child.line_ids.mapped("scrap_id"):
+            scrap.action_validate()
+        scrap_child.action_close()
+        self.assertEqual(scrap_child.state, "closed")
+        self.assertEqual(ncr.state, "closed")
+
+    def test_quantity_drift_keeps_parent_open_with_note(self):
+        """A quantity drift blocks the auto-close, not the child close."""
+        ncr, stock_child, scrap_child = (
+            self._split_parent_with_two_children()
+        )
+        self._close_return_stock_child(stock_child)
+        for scrap in scrap_child.line_ids.mapped("scrap_id"):
+            scrap.action_validate()
+        with mock.patch.object(
+            type(ncr),
+            "_check_close_split",
+            side_effect=UserError("Split of TEST does not add up."),
+        ):
+            scrap_child.action_close()
+        self.assertEqual(scrap_child.state, "closed")
+        self.assertEqual(ncr.state, "decided")
+        self.assertTrue(
+            [
+                message
+                for message in ncr.message_ids
+                if "Automatic close of" in (message.body or "")
+            ],
+            "The parent must carry the skipped auto-close note.",
+        )
+
     def test_concession_write_needs_pass_first_and_closed_jobs(self):
         """A forged concession write needs closed jobs and a pass.
 

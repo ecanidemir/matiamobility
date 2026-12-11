@@ -3100,6 +3100,24 @@ msgstr "Önce tüm alt NCR'leri kapatın: %(children)s."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "%(ncr)s is a split parent; it closes automatically when its last child closes. Close the child NCRs instead."
+msgstr "%(ncr)s bölünmüş bir ebeveyndir; son çocuğu kapanınca otomatik kapanır. Alt NCR'leri kapatın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Automatic close of %(ncr)s skipped: %(error)s."
+msgstr "%(ncr)s otomatik kapatması atlandı: %(error)s."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Closed automatically: the last child NCR closed and the split quantities match."
+msgstr "Otomatik kapatıldı: son alt NCR kapandı, bölünme miktarları tutuyor."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Finish or cancel the open repair jobs first: %(jobs)s."
 msgstr "Önce açık tamir işlerini bitirin veya iptal edin: %(jobs)s."
 

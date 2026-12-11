@@ -5000,6 +5000,25 @@ class Ncr(models.Model):
         :raises UserError: when a document is missing or still open.
         """
         self.ensure_one()
+        if (
+            not self.env.context.get("ncr_autoclose")
+            and self.decision == "split"
+            and self.child_ids
+        ):
+            # Split parents never close by hand: the last child's
+            # closing triggers the parent automatically (see
+            # `_autoclose_split_parent`). The ``ncr_autoclose`` flag is
+            # reserved for an explicit auto-close invocation; the
+            # internal path below bypasses ``action_close``
+            # structurally (direct write), so it never meets this lock.
+            raise UserError(
+                _(
+                    "%(ncr)s is a split parent; it closes automatically "
+                    "when its last child closes. Close the child NCRs "
+                    "instead.",
+                    ncr=self.name,
+                )
+            )
         closable = self.with_context(ncr_execution=True)
         try:
             created = closable._prepare_missing_execution_documents()
@@ -5067,7 +5086,64 @@ class Ncr(models.Model):
             }
         )
         self._notify_stage("close")
+        self._autoclose_split_parent()
         return True
+
+    def _autoclose_split_parent(self):
+        """Close the split parent when its last child just closed.
+
+        Runs at the end of a child's :meth:`action_close`. The parent
+        closes only when every sibling is closed and
+        :meth:`_check_close_split` (children cover the parent lines
+        exactly) passes; a mismatch leaves the parent open with a
+        chatter note naming the blocker. The parent path writes
+        directly instead of calling :meth:`action_close`, so the
+        manual split-parent lock above cannot trigger and no
+        recursion is possible. State writes mirror :meth:`action_close`
+        (same ``ncr_button="close"`` gate).
+
+        Split parents never have parents of their own (enforced at
+        creation), so this closes at most one level up.
+
+        :return: None.
+        """
+        self.ensure_one()
+        parent = self.parent_id
+        if (
+            not parent
+            or parent.decision != "split"
+            or parent.state != "decided"
+        ):
+            return
+        if any(child.state != "closed" for child in parent.child_ids):
+            return
+        try:
+            parent._check_close_split()
+        except UserError as exc:
+            parent.message_post(
+                body=_(
+                    "Automatic close of %(ncr)s skipped: %(error)s.",
+                    ncr=parent.name,
+                    error=str(exc),
+                ),
+                subtype_xmlid="mail.mt_note",
+            )
+            return
+        parent.with_context(ncr_button="close").write(
+            {
+                "state": "closed",
+                "close_date": fields.Date.context_today(parent),
+                "closed_by": self.env.user.id,
+            }
+        )
+        parent._notify_stage("close")
+        parent.message_post(
+            body=_(
+                "Closed automatically: the last child NCR closed and "
+                "the split quantities match."
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
 
     def action_cancel(self):
         """Cancel a draft or submitted NCR and move the quantity back.
