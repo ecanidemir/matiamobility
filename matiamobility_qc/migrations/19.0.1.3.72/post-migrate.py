@@ -16,6 +16,9 @@ Scope (production read-only probe, 227 records):
   by hand; a table cannot become plain text without losing structure).
 - ``<br/>`` separators found in 0 records, but the ``<br>`` -> newline
   rule stays (idempotent, covers any missed variant).
+- Scope covers active records only: ``search`` honors the default
+  ``active_test``, so archived NCRs are excluded from the run (the probe
+  count above was taken on the same default).
 
 Idempotent: records without tags, or whose converted value equals the
 stored value, are never written. Runs with the ``ncr_migration``

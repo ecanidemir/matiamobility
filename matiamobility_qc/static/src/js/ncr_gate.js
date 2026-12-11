@@ -144,10 +144,16 @@ function x2manyRecords(value) {
     return [];
 }
 
+// Plain-text emptiness: trims only. Use for Text/char fields that never
+// carry markup (decision_note, rework_*). Do NOT use for defect_description.
 function isBlank(value) {
     return !value || !String(value).trim();
 }
 
+// Markup-tolerant emptiness: strips tags plus nbsp variants, mirroring the
+// server-side post-migration plain-text assumption
+// (migrations 19.0.1.3.72 post-migrate to_plain). Use for
+// defect_description, whose legacy Html values may linger in old DBs.
 function isTextBlank(value) {
     if (!value) {
         return true;

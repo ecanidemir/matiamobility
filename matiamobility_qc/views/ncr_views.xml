@@ -149,6 +149,10 @@
                             <!-- Single opening tab: products on top, description
                                  below, evidence at the bottom. The draft is
                                  finished in this tab. -->
+                            <!-- Section "Affected Products" groups batch rows:
+                                 each row is one product x lot batch, hence the
+                                 list header "Batches" and the x_batch_count
+                                 "Batches" counter are intentionally kept. -->
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list string="Batches" editable="bottom">
                                     <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
