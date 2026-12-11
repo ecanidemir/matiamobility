@@ -1,18 +1,24 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Warn on RES over-supply before validation.
+"""Warn on over-supply (RES) and on component-free receipts (IN).
 
 When a resupply transfer (internal Stock -> Subcontracting) carries more
 than demanded, the transfer opens the over-supply wizard. Units extras
 grow the PO + subcontract MO after confirmation; non-unit extras (e.g.
 mm cutting allowance) are only noted and validation continues unchanged.
+
+When an incoming subcontract receipt arrives with fewer components sent
+than its bill of materials needs, validation is blocked until the
+missing components are sent (RES): finished goods cannot be received
+before their raw materials reached the subcontractor.
 """
 
 from odoo import _, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from .res_oversupply_wizard import _collect_oversupply
+from .res_oversupply_wizard import _collect_oversupply, _collect_receipt_shortfalls
+from .in_overreceipt_wizard import _collect_in_overreceipt
 
 
 class StockPicking(models.Model):
@@ -21,16 +27,36 @@ class StockPicking(models.Model):
     _inherit = "stock.picking"
 
     def button_validate(self):
-        """Open the over-supply wizard when a RES sends too much.
+        """Grow over-receipts, block component-free receipts, handle over-supply.
 
-        Batch validation with over-supply involved is refused so no
-        picking is silently skipped: validate such transfers one by one.
+        Incoming subcontract receipts validated beyond demand open the
+        over-receipt wizard first (PO + subcontract MO grow together, the
+        receipt stays open until the scaled RES is sent). Remaining
+        incoming receipts are checked next: receiving finished goods
+        without sending their components (RES) is refused with the
+        missing quantities. Batch validation with growth or over-supply
+        involved is refused so no picking is silently skipped: validate
+        such transfers one by one.
 
-        @return: wizard window action on over-supply, else standard result.
+        @return: wizard window action on growth/over-supply, else standard result.
         """
         if self.env.context.get("skip_oversupply_check"):
             return super().button_validate()
         if len(self) > 1:
+            for picking in self:
+                over = _collect_in_overreceipt(self.env, picking)
+                if over:
+                    raise UserError(
+                        _(
+                            "Validate transfers one by one when over-receipt "
+                            "is involved (%s)."
+                        )
+                        % picking.name
+                    )
+            for picking in self:
+                shortfalls = _collect_receipt_shortfalls(self.env, picking)
+                if shortfalls:
+                    raise UserError("\n".join(shortfalls))
             for picking in self:
                 candidates, blocks = _collect_oversupply(self.env, picking)
                 if candidates or blocks:
@@ -42,6 +68,56 @@ class StockPicking(models.Model):
                         % picking.name
                     )
             return super().button_validate()
+        for picking in self:
+            over = _collect_in_overreceipt(self.env, picking)
+            if over:
+                if not (
+                    self.env.user.has_group("purchase.group_purchase_user")
+                    or self.env.user.has_group("mrp.group_mrp_user")
+                ):
+                    raise UserError(
+                        _(
+                            "Over-receipt growth needs Purchase or Manufacturing "
+                            "rights; ask a responsible user."
+                        )
+                    )
+                wizard = self.env["matiamobility.in.overreceipt.wizard"].create(
+                    {"picking_id": picking.id}
+                )
+                for cand in over:
+                    line = cand["po_line"]
+                    order = cand["order"]
+                    mo = cand["mo"]
+                    self.env["matiamobility.in.overreceipt.wizard.line"].create(
+                        {
+                            "wizard_id": wizard.id,
+                            "finished_id": line.product_id.id,
+                            "po_line_id": line.id,
+                            "order_id": order.id,
+                            "mo_id": mo.id,
+                            "move_id": cand["move"].id,
+                            "demand_qty": cand["demand_f"],
+                            "demand_uom": line.product_id.uom_id.display_name,
+                            "sending_qty": cand["done_f"],
+                            "extra_qty": cand["excess_f"],
+                            "delta_qty": cand["excess_line"],
+                            "new_po_qty": cand["new_po_qty"],
+                            "new_mo_qty": cand["new_mo_qty"],
+                            "amount_delta": cand["excess_line"] * line.price_unit,
+                        }
+                    )
+                return {
+                    "type": "ir.actions.act_window",
+                    "name": _("Confirm Over-Receipt"),
+                    "res_model": "matiamobility.in.overreceipt.wizard",
+                    "res_id": wizard.id,
+                    "view_mode": "form",
+                    "target": "new",
+                }
+        for picking in self:
+            shortfalls = _collect_receipt_shortfalls(self.env, picking)
+            if shortfalls:
+                raise UserError("\n".join(shortfalls))
         for picking in self:
             candidates, blocks = _collect_oversupply(self.env, picking)
             if blocks:

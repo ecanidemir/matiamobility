@@ -4,10 +4,18 @@
 
 Adds a header button that zeroes the done quantities of every open
 line, so single-product processing no longer needs manual zeroing
-of the other lines. Reservations are untouched; validating after
-zeroing creates the standard backorder for the rest. Picked flags
-are cleared as well so Check Availability comes back (core hides
-it while every open line stays picked).
+of the other lines. Receipt-like moves (source bypasses reservation)
+keep their line skeleton (lot/location) so Details stays prefilled;
+reserved moves keep the unlinking path that also releases
+reservations. Validating after zeroing creates the standard backorder
+for the rest. Picked flags are cleared as well so Check Availability
+comes back (core hides it while every open line stays picked).
+
+Validation also heals stale Picked flags: core re-flags every move
+when it validates without a picked open line, cancelled moves keep
+that flag (their compute skips the cancel state) and the stale flag
+then suppresses the core auto-pick on the next validation, which
+silently moves nothing.
 
 The compact Picking Operations print (MO Compact style) is driven by
 the helpers below: single Depot column for IN/OUT/RES/MO, From+To for
@@ -28,11 +36,23 @@ class StockPicking(models.Model):
     def action_clear_done_quantities(self):
         """Set done quantity to zero and unpick all open moves.
 
-        Only moves outside ``done``/``cancel`` are touched. Reserved
-        availability is preserved, so availability checks stay valid.
-        Clearing ``picked`` (via its inverse, which also clears the
-        move lines) brings back Check Availability: core hides that
-        button while every open line stays picked.
+        Moves whose source location bypasses reservation (incoming
+        receipts and the like) keep their move-line skeleton: the zero
+        writes go straight to the lines (lot/location preserved) instead
+        of through ``move.quantity``, whose inverse would unlink
+        fully-consumed lines and force location re-picking in Details.
+        Subcontract MO sync is suppressed during the zeroing (nothing
+        was received, open MOs stay untouched). On tracked moves every
+        Details row keeps exactly one entry point: lot/lot_name rows
+        stay as skeletons; lot-less zero rows beyond the first are
+        assign leftovers and are unlinked, and a lot-less entry row is
+        created when none exists, so Details is never empty (the unlink
+        and create hooks are neutralised by the zero-quantity sync
+        guard). Reserved moves keep the legacy path: the
+        ``move.quantity`` write unlinks their lines and releases
+        reservations. Clearing ``picked`` (via its inverse, which only
+        flips line flags) brings back Check Availability; ``done``/``
+        cancel`` moves and lines are untouched.
 
         @return: True.
         """
@@ -42,13 +62,78 @@ class StockPicking(models.Model):
         if not open_moves:
             raise UserError(_("There are no open lines to clear."))
         for move in open_moves:
-            move.quantity = 0
-            move.move_line_ids.filtered(
-                lambda ml: ml.state not in ("done", "cancel")
-            ).quantity = 0
+            if move._should_bypass_reservation():
+                open_lines = move.move_line_ids.filtered(
+                    lambda ml: ml.state not in ("done", "cancel")
+                )
+                open_lines.with_context(mrp_subcontracting=True).write(
+                    {"quantity": 0.0}
+                )
+                if move.has_tracking != "none":
+                    bare = open_lines.filtered(
+                        lambda ml: not ml.lot_id and not ml.lot_name
+                    ).sorted("id")
+                    if open_lines.filtered(lambda ml: ml.lot_id or ml.lot_name):
+                        bare.unlink()
+                    else:
+                        bare[1:].unlink()
+                        if not bare:
+                            self.env["stock.move.line"].create(
+                                {
+                                    "move_id": move.id,
+                                    "picking_id": move.picking_id.id,
+                                    "product_id": move.product_id.id,
+                                    "product_uom_id": move.product_uom.id,
+                                    "location_id": move.location_id.id,
+                                    "location_dest_id": move.location_dest_id.id,
+                                    "company_id": move.company_id.id,
+                                    "quantity": 0.0,
+                                    "picked": False,
+                                }
+                            )
+            else:
+                move.quantity = 0
+                move.move_line_ids.filtered(
+                    lambda ml: ml.state not in ("done", "cancel")
+                ).quantity = 0
             if move.picked:
                 move.picked = False
         return True
+
+    def _matia_clear_cancelled_picks(self):
+        """Clear Picked flags left on cancelled moves.
+
+        Core flags every move when it validates a picking that has no
+        picked open line (``picking.move_ids.picked = True``), which
+        writes the cancelled moves as well. Their flag never recomputes
+        (``_compute_picked`` skips the ``cancel`` state), so it survives
+        and the next validation believes a line is already picked: the
+        core auto-pick is skipped and nothing is validated (no line
+        done, no backorder, only ``date_done`` written).
+
+        Only cancelled moves of open pickings are touched; picked open
+        lines keep the user's selection and closed documents are never
+        rewritten.
+
+        @return: moves whose flag was cleared.
+        """
+        open_pickings = self.filtered(
+            lambda picking: picking.state not in ("done", "cancel")
+        )
+        stale = open_pickings.move_ids.filtered(
+            lambda move: move.state == "cancel" and move.picked
+        )
+        if stale:
+            stale.picked = False
+        return stale
+
+    def button_validate(self):
+        """Validate transfers after healing cancelled Picked flags.
+
+        @return: the standard validation result (wizard action or True).
+        """
+        self._matia_clear_cancelled_picks()
+        return super().button_validate()
 
     def _matia_compact_is_single_depot(self):
         """Whether this picking prints with a single Depot column.

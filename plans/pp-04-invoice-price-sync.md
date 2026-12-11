@@ -75,3 +75,39 @@ prod/staging write YOK.
   hedefteki TÜM done harekete dağıtır (`_get_targeted_move_ids` +
   `get_valuation_lines` filtrelerinde iade istisnası yok), iade dahil
   edilse havuz seyrelirdi; iade zaten havuzda netlenir.
+- OCA-etkisi düzeltmesi (FINAL staging, OCA-bağlı E2E): LC havuzu
+  yazım SONRASI re-read ile `est x kalan + eligible brüt - güncel
+  değerler - bekleyen taslaklar` olarak hesaplanır; senkron/validate
+  ile değere girmiş kısım tekrar book edilmez (test_19).
+- Kısır-döngü düzeltmesi (OCA-bağlı first-run): PO gerçekten yazıldıysa
+  ve kalan ihtiyaç sıfırsa hata yerine success dönülür (rollback yok,
+  PO senkronu korunur); est_post re-read sayesinde OCA'lı kısmi
+  faturada hayalet LC çıkmaz (test_20/test_21).
+- FINAL-2 düzeltmesi (staging, 13 test): `current` artık
+  `remaining_value` DEĞİL, kalana oranlı stored `move.value` okur —
+  cünkü fatura-post `standard_price`'i (dolayısıyla
+  `remaining_value`'yi) otomatik günceller ve eski okuma faturalanan
+  farkı sıfırlıyordu. Dönüş tipi kararlı: LC→LC dict, LC'siz→PO dict
+  (bool dönüş KALDIRILDI; test_20 dict bekler).
+- FINAL-3/4 doğrulaması (canlı çekirdek + staging log çaprazı):
+  FINAL-4'teki 13 fail, pre-round-13 kodun (`remaining_value`-bazlı
+  `current`) birebir imzasıdır (test_07'de −80, test_21'de −400,
+  test_05/08/12/15-19'da LC'siz bool/dict); mevcut ağaçtaki
+  value-bazlı `current` + dict-only dönüş ile 22 testin tamamı
+  el-iziyle kapanıyor (CI koşusu orchestrator'da).
+- TUR-19 kök-nedeni (çekirdek-kanıtlı, FINAL-7/8 imzası): value-bazlı
+  `current` OCA'sız ortamda da SIFIRLANIR. Bill-post
+  (`stock_account/.../account_move.py:42` → `_set_value`) ve PO-write
+  (`purchase_stock/.../purchase_order_line.py:122` valuation_trigger)
+  done hareketleri faturadan yeniden değerler; post-write okuma her
+  zaman gerçeği bulur, `need` tam-faturalıda 0'a, kısmi-faturalıda
+  negatife düşer (0.0 / eksik-LC / −80 / −400 — FINAL-7/8 ile birebir).
+  TUR-15/18 pinleri de bu yüzden tabloyu kıpırdatmadı (bill-post
+  pin'i ezer). Çözüm: havuz DONMUŞ bazdan hesaplanır (FINAL-5
+  semantiği: `(real−est) x min(alınan,faturalı) − booked(non-cancel)
+  − manual`), değerler HİÇ okunmaz; izlenen manuel düzeltme
+  (`product.value` kaydı, `value_manual`/Adjust Valuation) uygulanan
+  havuz sayılır (test_19/20/21 kurulumları izlenen kayda çevrildi;
+  çıplak `value` yazımı çekirdekçe silinir, teste yaramaz). PO-write
+  sonrası `est` re-read SADECE OCA-korumasıdır (CI'da no-op): estimate
+  yüzdüyse satır atlanır (çift-sayım yok).

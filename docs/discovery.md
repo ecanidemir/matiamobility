@@ -1063,3 +1063,123 @@ reassigns by hand.
 - Duzeltme (`matiamobility_intercompany` 19.0.1.3.4 -> 19.0.1.3.5, schema YOK): (1) `create` sonrasi yeni satir taslak/RFQ PO'ya eklenir (urun/miktar/fiyat/indirim + satir bagi; onayli PO'da hatirlatma); (2) `unlink` taslak PO satirini dusurur (onaylida hatirlatma; yeni msgid EN+TR); (3) `write` senkronu miktar (`product_uom_qty` -> `product_qty`) ve urun (`product_id` + ad) kapsar. Hepsi savepoint'li, satis yazim/silmesini asla bozmaz; dongu yok (PO yazimi SKIP flag'li).
 - Test: 6 yeni (draft'a ekleme/silme/miktar/urun + onayliya ekleme/silme korumasi). Kapi: `lint_i18n --strict` 0/0, py_compile OK, `check_manifest_bump` temiz. Stok hareketi test-disi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push -> staging otomatik `-u` sonrasi SO'ya satir ekleme/silme/miktar degisiminin taslak PO'ya dustugu + onayli PO'nun korunup hatirlatma dustugu teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).
+
+## Iptal satirlarinda kalan `picked` dogrulamayi sessizce no-op yapiyordu (2026-12-08, kodlandi - CI bekleniyor)
+
+- Ariza (kullanici, prod): `WHTR/RES/26-00429` uzerinde miktar girilip "On Teslimat Olustur" onaylaninca hicbir sey olmuyordu: durum `assigned` kaliyor, backorder olusmuyor, sadece picking'e `date_done` yaziliyordu (HTTP 200, ~0.01 sn, sifir yazma).
+- Kok neden (cekirdek-kanitli, prod log + DB): Odoo 19 yalniz `picked` satirlari dogrular; `_pre_action_done_hook` acik satir isaretli degilse `picking.move_ids.picked = True` yazar ve bu yazim `cancel` durumundaki hareketlere de dokunur. `_compute_picked` cancel'i atladigi icin bayrak kalici kalir (`_action_cancel` temizler, sonraki validate yeniden yazar). Sonraki dogrulamada `has_pick` true gorunur, cekirdek auto-pick atlanir, kullanicinin girdigi satir `picked=false` kalir -> `moves_todo` bos -> satir done olmaz, backorder olusmaz. Kanit: picking 199'da 12 iptal satiri `picked=true` (2 Aralik fazla gonderim duzeltmesi); ayni gun 06:48'de sorunsuz bolunen 238'de 0 iptal satiri.
+- Duzeltme (`matiamobility_inventory` 19.0.1.2.16 -> 2.17, SADECE 4 dosya + plan): YENI `_matia_clear_cancelled_picks` (yalniz `state == 'cancel' and picked`) + `button_validate` override'i dogrulama basinda cagirir; zehirlenmis pickingler ek veri yazimi olmadan kendini onarir, acik satirlarin secimi korunur. Yeni kullanici metni YOK -> `tr.po` degismedi.
+- Test: YENI `tests/test_picked_cancel_guard.py` (3 test: yalniz-iptal temizligi, zehirli pickingde uctan uca 5 done + 5 backorder, duz akista davranis ayni).
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Stored alan YOK (pencere riski yok) ama kod degisikligi icin bump verildi (staging otomatik `-u`). Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` sonrasi 26-00429'da miktar + On Teslimat'in 5 adedi Subcontracting'e gecirip kalan 30'u backorder'a dusurdugu teyidi (TR/EN), sonra prod Apps > matiamobility_inventory > Upgrade (manuel, ayri onayli).
+
+## Form ici liste limiti 40 -> 200 (2026-12-08, kodlandi - CI bekliyor)
+
+- Is (kullanici, onayli): transfer emirlerindeki satir listesi 40'ta kesiliyordu (orn. WHTR/RES/26-00445 62 satir); MO bilesen listesindeki limit (200) transferlere ve PO satirlarina da uygulanacak.
+- Kok neden (cekirdek-kanitli, prod web kaynagi): gomulu x2many listelerinde <list> etiketinde limit yoksa web katmani 40'a dusuruyor (web/static/src/views/fields/field.js: limit: archInfo.limit || 40). stock.view_picking_form icindeki move_ids listesi ve purchase.purchase_order_form icindeki order_line listesi limitsizdi. "Sinirsiz" desteklenmiyor (limit=0 da 40'a duser).
+- Duzeltme (matiamobility_inventory 19.0.1.2.17 -> 2.18 + matiamobility_purchase 19.0.1.9.9 -> 9.10, SADECE 4 dosya): iki yeni inherit view - stock.view_picking_form -> //field[@name='move_ids']/list limit=200, purchase.purchase_order_form -> //field[@name='order_line']/list limit=200 (MO move_raw_ids ile ayni deger). Yeni kullanici metni YOK -> i18n/tr.po degismedi. Stored alan YOK.
+- Kapi: XML parse OK, lint_i18n --strict 0/0, check_manifest_bump temiz, lint_error_log temiz. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik -u sonrasi 62 satirlik transferde listenin tam gorunumu + PO formunda 40 ustu satir teyidi (TR/EN), sonra prod Apps Upgrade (manuel, ayri onayli).
+
+## pp-05 derin maliyet duzeltme: plan + iskelet + ilk test dongusu (2026-11-26, kodlandi - CI/staging orchestrator'da)
+
+- Is (bilet `pp-05-derin-maliyet-duzeltme`, dali `feat/pp-05-derin-maliyet` @ `6dcb3b3` tabanli worktree): PO'da "Fiyati isle" (`Process Price`) butonu; fark havuzu (d x net alinan) pp-04 helper'larindan yeniden kullanilir (kopya YOK), receipt LC (TAM havuz, `by_quantity`) + MO LC'ler (B; `by_quantity`, yan-urun `by_current_cost_price` + `cost_share`) + C seviyesi (tuketilen B x birim ekstra); cap A>B>C + `visited_mo_ids`; tek Onayla receipt->B->C sirali validate (TEK transaction, commit YOK); idempotent (iki oneekli booked okuma).
+- Kapsam (`matiamobility_purchase` 19.0.1.9.9 -> 9.10, schema YOK): YENI `models/purchase_deep_cost.py` (`action_process_price` + on-kosullar + FIFO yuruyus + LC ureticiler + chatter) + YENI `models/purchase_deep_cost_math.py` (odoo'suz saf matematik: kurus-en-buyuk-paya, taban-sigdirma, etiket kur/coz, agirlikli ortalama) + `models/purchase_price_correction.py` (2 genelleme: `_pp04_booked_pool` iki onek sayar + PO-fiyat yazimi `_pp04_write_line_prices` helper'a cikti, pp-04+pp-05 ortak kullanir) + view'da `Process Price` butonu + `i18n/tr.po` 16 kayit EN+TR + YENI `tests/test_pp05_deep_cost.py` (11 test: zincir/kesim/Ton-Kg/iade-ters/sifir-alti/acik-MO/unbuild/idempotent/pp-04-once/TR-guard) + `plans/pp-05-derin-maliyet.md`.
+- On-kosul alan adlari odoo-reference 19.0 ile dogrulandi (`res.company`: `anglo_saxon_accounting`, kilit tarihleri, `_get_user_fiscal_lock_date`; `product.category`: `property_cost_method`/`property_valuation` (`periodic`/`real_time`); `stock.landed.cost`: `target_model`/`mrp_production_ids`/`description`; `stock.move`/`mrp.production` alanlari; `uom.product_uom_ton` xmlid mevcut).
+- Kapi (yerel, hepsi YESIL): matematik `python` ile red/green (tum assertler gecti); py_compile OK; XML parse OK; `lint_i18n --strict` 0/0 (2 uyari kapatildi: po'daki "Deep cascade"->"Deep price cascade" + uydurma tek-placeholder msgid kaldirildi); `check_manifest_bump` temiz; `lint_error_log` temiz; `git diff --check` temiz.
+- Odoo runtime DOGRULANAMADI (bu oturumda MCP/live-erisim yok): 11 test + kilit/LC/maliyet davranislari staging kosusunda orchestrator tarafindan deger-kanitlanacak. Aciklar `plans/pp-05-derin-maliyet.md` sonunda (O1-O3): `_get_user_fiscal_lock_date` imzasi + `target_model=mfg` + `by_current_cost_price` staging teyidi; pp-04 covered mesaji pp-05 sonrasi; fason SBC deseni.
+- Push edilmedi: orchestrator karari bekler (devam: CI/staging deger-kaniti + merge).
+
+## pp-05 review duzeltme turu: 4 BLOCKING + 2 polish kapandi (2026-11-26, kodlandi - CI/staging orchestrator'da)
+
+- Kapsam (dali `feat/pp-05-derin-maliyet`, HEAD `7fd42ac` uzerine, schema YOK, bump 9.10->9.11): B1 `_pp05_build_plan` toplulastirma — tuketim satir uretiminden ONCE `(mo_id, product_id[, lot_id])` anahtariyla toplanir (qty+pool; lot = en buyuk katki veya lot-takipte alt-satir); guard `(mo_id, product_id)` + stage-basi ayri set (visited yalniz stage'ler arasi, elmas zincirde MO hem B hem C olabilir). B2 `_pp04_booked_pool` cost-line adi `want_names` setiyle (EN literal + `_(...)` cevrilmis) — TR UI'da uretilen satirlar artik gorunur. B3 sayim-eksigi once `old_stock`, artan `layer_left`'ten duser (clamp ≥ 0). B4 `_pp05_b_consumption` A seviyesini aynalar: `since` oncesi B stoku reconstruct (`_pp05_stock_before` yeniden kullanilir) + FIFO ile ye, yalniz kalani ata; ortak `_pp05_fetch_moves` helper (iki yuruyus ayni deseni kullanir). P1 olu kod silindi (`split_largest_remainder` + `weighted_average` — kullanim yok; karar: SIL, LC-basina-tek-satir yuvarlamayi baypas eder, B-orani inline hesaplanir). P2 `models/__init__.py` 5. satir kaldirildi (submodule importu `purchase_deep_cost` icinden geliyor).
+- Test: 3 yeni (11 byproduct `by_current_cost_price` + 12 lot-takip B ureten-lot eslesmesi + 13 cok-satirli-tek-MO 200 = B1 regresyonu; eski kodda 100 cikardi). pp-04 regresyonu yerelde KOSULAMADI (Odoo runtime yok) — staging kosusunda orchestrator bakacak.
+- Kapi: py_compile OK, math `python` green, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (bump 9.11, staging otomatik `-u` tetikler), `lint_error_log` temiz, `git diff --check` temiz.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 3. tur: MO basina tek LC (2026-11-26, kodlandi - CI/staging orchestrator'da)
+
+- BLOCKING (takip-review): `_pp05_execute_plan` satir-basina LC uretiyordu; iki urunlu MO -> 2 LC (bilet "MO basina tek LC" ihlali; `test_13` kirmizi).
+- Fix (`matiamobility_purchase` 9.11 SABIT, schema YOK): execute'da B/C satirlari MO basina gruplanir (`groups_b/groups_c`, insertion-order'li dict); `_pp05_make_mo_lc(rows, ...)` tek LC acar, urun-basina ayri cost line (urun-pinli ad aynen; `_pp05_mo_booked` cost-line seviyesinde eslesir, idempotency bozulmaz); split MO basina tek (`_pp05_split_for_mo` aynen); sifir-taban cizgilerde sirayla uygulanir (toplam tabani delemez). `test_13` B assertion'i toplam-bazli guncellendi (tek LC + 2 satir: 100+100=200; `[:1]==200` tek-satir varsayimiydi, cok-urunlu LC'de aritmetik olarak mumkun degil — niyet korunur: pay kaybi yok). Receipt assertion `[1000.0, 1000.0]` aynen.
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0 (yeni msgid YOK), `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: schema/migration YOK, yalniz metot govdesi + test; 9.11 sabit), `lint_error_log` temiz, `git diff --check` temiz.
+- Staging notu: registry/data degisikligi YOK (saf Python) — kod pull + restart yeterli, `-u` gerekmez.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 4. tur: `_finish_mo` sihirbaz duvari (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Ariza (staging): 13 pp-05 testinden 11'i `button_mark_done` sonrasi MO `to_close`'da kaliyordu (`'to_close' != 'done'`). Uretim kodu MO tamamlamaya dokunmuyor (sadece okur).
+- Kok neden (kod-kanitli): `matiamobility_manufacturing.button_mark_done` override'i (`mrp_production.py:564`) tekil sirket-ici MO'da cekirdek kapatma yerine kontrollu uretim sihirbazini aciyor; test helper'i action dict alip MO'yu acik birakiyordu.
+- Fix (SADECE `tests/test_pp05_deep_cost.py`, uretim kodu YOK): `_finish_mo` + test_12 ouline `with_context(skip_produce_wizard=True).button_mark_done()` ile cekirdek tamamlamaya alindi (override'in kendi bypass'i, satir 588; modulun multi-select testi ayni standart akisin testte tamamlardigini kanitlar). Sihirbaz kullanici yolu aynen durur.
+- Faz etiketi karari: DEGISTIRILMEDI (`post_install + matiamobility_purchase` aynen). Gerekce: pp-04 birebir ayni etiketle FINAL-5'te cift-kosumsuz 18/18 yesil; kanitsiz `-at_install` repo konvansiyonunu bozar. test_04 faz-2 ERROR surerse orchestrator traceback'i getirsin — birincil supheli: negatif receipt LC'nin `button_validate`'i (pp-05 negatifleri aninda validate eder; uzman C2 "gecer" diyor, hakem staging).
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (SKIP'siz: tests/ degisikligi schema sayilmaz, 9.11 sabit), `lint_error_log` temiz, `git diff --check` temiz. TDD kirmizi staging loguyla kuruldu (11x wall); yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 5. tur: `mrp_landed_costs` depends eksikligi (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Ariza (staging, `KeyError`): `stock.landed.cost` uzerinde `mrp_production_ids` alani YOK; pp-05 MO-hedefli LC uretemiyor. Kok neden: alan cekirdek `stock_landed_costs`'ten DEGIL `mrp_landed_costs` modulunden geliyor (staging'de kurulu oldugu icin pp-01 olcumu gormus); ne modul depends'inde vardi ne test `-i` listesinde.
+- Fix (SADECE `__manifest__.py`): depends += `mrp_landed_costs` (`stock_landed_costs` yaninda) + bump 19.0.1.9.11 -> 19.0.1.9.12 (depends degisikligi registry'yi etkiler, staging otomatik `-u` tetiklesin; schema YOK, pencere riski yok).
+- CE-mevcudiyet kaniti (canli DB'ye bakilmadi, MCP yok): odoo19-core reference (19.0 CE kaynagindan) `mrp_landed_costs — Landed Costs On MO` modulunu listeler (depends: `stock_landed_costs, mrp`; `stock.landed.cost`'a `target_model` + `mrp_production_ids` ekler) + plan §9.1'de prod'da `installed` teyitli. Canli `ir.module.module` salt-okunur teyidi orchestrator'da.
+- Dogrulama beklentisi (kosulmadi): depends'e eklenince `-i` kurulumda `mrp_landed_costs` OTOMATIK kurulur -> `mrp_production_ids` alani gelir -> `_pp05_mo_booked` search'i calisir. Yerel kanit: manifest AST parse + depends sirasi (`mrp_landed_costs`/`stock_landed_costs` bitisik) OK.
+- Kapi: AST parse OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (SKIP'siz, bump var), `lint_error_log` temiz, `git diff --check` temiz.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 6. tur: staging 3 bulgu (2026-11-26, kodlandi - staging orchestrator'da)
+
+- (1) Anglo gate: fixture sirketinde `anglo_saxon_accounting` acik (scratch default) tum testleri blokluyordu. Fix: setUpClass'ta pinlendi (`anglo_saxon_accounting=False`; gercek TR sirkette kapali — pp-01 kanitli).
+- (2) test_03 `ValueError: Invalid field 'uom_po_id'`: Odoo 19 `product.product/template`'ten `uom_po_id`'yi KALDIRDI (repo error-log 2026-11-09 deseni + odoo-functional "no `uom_po_id`" hukmu); 19 mekanizmasi satir-seviyesi UoM (`product_uom_id`) + ceviri. Fix: write'tan `uom_po_id` dustu (`uom_id` -> kg aynen; taze fixture, islem yok).
+- (3) Idempotency raise KALSIN (karar, pp-04 ile tutarli): ikinci kosu `UserError("...already match...")` bilgi mesaji degil, sozlesme. Kilit: test_08 `assertRaisesRegex(..., "already match")`'e yukseltildi + test_09'a ikinci-kosu blogu eklendi (raise + LC sayisi sabit). Dosyadaki "test_09" test_08'in idempotency kilidiydi; simdi ikisi de kilitli.
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz (SKIP'siz: yalniz tests/, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging loguyla kurulu; yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 7. tur: kesim + listeleme + unbuild + guard (2026-11-26, kodlandi - staging orchestrator'da)
+
+- (1) Kesim: `po_line.move_ids` ayni urunun bagsiz fislerini de iceriyor (hata imzasi `[3,4]` yalniz boyle mumkun: `since` eski fisten aliniyordu) + ayni-saniye baglarinda id sirasi belirsizdi. Fix: receipt kumesine dogrudan `purchase_line_id` pini + (date, id) tie-break (`is_after_cutoff`, saf-math; reconstruction ve yuruyus AYNI kumeyi okur).
+- (2) Acik-MO listesi: sifir-tuketimli acik MO'lar `qty<=0` dalinda gorunmezdi (siniflandirma qty'den ONCE olmali). Fix: MO siniflandirmasi (`_pp05_prefetch_consumers` ile tek seferde isitilmis state/unbuild) qty kontrolunden once; ayni desen B-seviyesine de uygulandi.
+- (3) Unbuild: test baglantisiz (orphan) unbuild aciyordu; `mo_id` MO<->unbuild arasindaki TEK bag (19.0 reference: required degil, settable) ve gercek akis (MO-form Unbuild) onu kurar. Fix: test `mo_id` baglar (uretim guard'i aynen dogru calisiyordu). Urun/lot eslemeli fuzzy alternatif bilerek REDDEDILDI (asiri-dislamaya yol acar).
+- (4) pp-04/pp-05 etkilesimi: atan guard pp-05'in kendi bos-delta raise'iydi (pp-04 degil). Fix: receipt-booked artik MO bacaklarini bloklamaz (build_plan'da delta; covered bayragi); raise YALNIZ hicbir sey uretilmeyip her katman booked ise (idempotent re-run). Secenek (a)/(b) yerine mimari karsilik: guard receipt-kapsamina indi, MO bacaklari guard'siz ilerler. pp-04 dosyasina DOKUNULMADI (test_12/17 aynen).
+- Kapi: py_compile OK, math cutoff green (yerel), `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz metot govdesi + test, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging loglariyla kuruldu; yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 8. tur: `search_read` `date` eksigi (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Ariza (staging, 12/12 kirmizi): `_pp05_stock_before:615` (`move["date"]`) -> `KeyError: 'date'`. FIFO `search_read` cagrisi `date` alanini donmuyordu (fields listesinde yoktu; `order="date, id"` siralama okumayi getirmez).
+- Fix (SADECE `models/purchase_deep_cost.py`): iki `stock.move` `search_read` fields listesine `date` eklendi (`_pp05_fetch_moves` + `_pp05_stock_before`).
+- Tam tarama (AST ile, 3 cagri): fetch `[date, product_uom, quantity, raw_material_production_id, scrap_id, origin_returned_move_id, is_inventory, location_id, location_dest_id]` — yuruyusteki 9 erisim + prefetch + `_pp05_to_stock_uom` + `is_after_cutoff` tamam; stock_before `[date, product_uom, quantity, location_id, location_dest_id, is_inventory, origin_returned_move_id]` — 6 erisim tamam; move.line `[lot_id, quantity]` — tek erisim tamam. `id` search_read'de otomatik gelir. `scrap_id` fetch'te durur (hurda, `inventory`-usage konuma giden akista kayitsiz tuketim olarak islenir — davranis degisikligi yok).
+- Kapi: py_compile OK, AST fields-audit OK, `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz fields listesi, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging loguyla kuruldu (12x KeyError); yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 9. tur: kesim olcutu id-sirasi (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Kok neden (kanitli cikarim): `stock.move.date` PLANLANAN tarihtir, icra sirasi DEGIL. Datetime kesim iki turda zit yonde patladi (6. tur: eski MO dahil [3,4]; 7. tur: walk tam bos []): planlanan tarih fiiliyattan once de sonra da olabiliyor. Receipt `date_done` (gercek) ile move `date` (plan) kiyaslanamaz.
+- Fix: kesim olcutu olusturma sirasi (`id`) — bu akislarda id == fiziksel sira. `_pp05_fetch_moves(product, first_id)` + `_pp05_stock_before(product, uom, first_id)`: domain `id >= first_id`, sira `id`; reconstruction ve yuruyus AYNI kumeyi okur. A-seviyesi: first = min receipt move id; B-seviyesi: min uretim cikti move id (`out_ids`). `since`/datetime yuruyus yolundan tamamen cikti; `is_after_cutoff` silindi (olu kod).
+- test_07 sozlesme duzeltmesi: unbuild'li MO + bos remainder = kitaplanacak LN yok -> `True` + "nothing to book" chatter doner (eski `result["domain"]` beklentisi yanlisti).
+- Sinir (kayitli): fason-negatif-stok akisinda fişten once tuketim (id kucuk) yuruyuse girmez; planin "kesim mal kabul tarihidir" kuraliyla tutarli.
+- Kapi: py_compile OK, math green (helper kaldirildi, kalanlar intact), `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz yuruyus mantigi + test, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi staging kaniti + muhakeme; yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 9. tur: acik-MO gorunurlugu (2026-11-26, kodlandi - staging orchestrator'da)
+
+- Ariza (staging, 89 testte tek kirmizi): fonksiyon dogru (acik MO'ya LC yok) ama chatter acik-MO adlarini icermiyordu.
+- Kok neden: acik MO'nun hamleleri `done` degil; fetch `state == done` oldugu icin yuruyus onlari hic gormuyordu (siniflandirma-once-qty deseni yetmezdi).
+- Fix (`_pp05_fetch_moves` domaini `not in (draft, cancel)`): done hamleler miktar matematigini surdurur (done qty tasiyan tek kaynak); acik hamleler qty=0 ile yalniz siniflandirmaya girer (acik/unbuild listesi). Davranis degisikligi YOK: atif/katman matematigi ayni, cancel/draft MO'lar listeye girmez.
+- Mesaj: mevcut "Open MOs" bolumu genisletildi — "kapanista guncel maliyeti otomatik alir" anlami eklendi (plan §7: acik MO'lar kapanista guncel degeri otomatik alir). Yeni msgid + TR + occurrence (eski msgid dustu, stale yok).
+- Tutarlilik mikro-duzeltmesi: eski-stok yeme siniflandirmadan ONCE (A + B yuruyusu); kismi-tuketimli acik MO'nun done kismi reconstruction ile ayni kumeyi okur.
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0, `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz yuruyus + mesaj, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. test_06 formati karsilanir (isim chatter'da); yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 9. tur: bill-posting otomatik duzeltmesi (2026-11-26, staging kanitli - kodlandi, staging orchestrator'da)
+
+- Olcum (scratch DB `ci_manual_pp05g`, salt-okunur): fatura post'u receipt hareketlerini 1000 -> 2000'e cekiyor (cekirdek `_set_value`, bill post hook'unda; OCA degil — `purchase_stock_price_unit_sync` kurulu DEGIL). Zincir: receipt LC 1000 + B 200 + C 200 = booked 1400 != havuz 1000; A=300 (olculen 3 kayit tutarli: 8 kalan @300), B=544.44 (tuketilen 1 A'nin 244.44 degeri: 8@300+10@100 ortalamasi + LC10 100), C=600. COZUM: receipt bacagi donmus bazdan netler.
+- Fix (SADECE `purchase_deep_cost.py` + testler; pp-04'e DOKUNULMADI): (1) YENI `_pp05_layer_auto` (pinned receipt moves: live - frozen - done LC adjustments; upward-only; refund'da 0) + `receipt_delta = pool - auto - embedded - ppv_booked` (negatif + booked => skip, reversal yok); embedded = (gercek - tuketim Maliyeti) x qty (B/C payi degismedi, sadece C orani + receipt embedded kullanir); B-skip: ciktisi kalmayan MO'ya LC yok (phantom kayit yok; C orani sha-re'lerden bagimsiz calisir). (2) Invaryant kod+docstring'de: pool == auto + embedded + receipt + ppv_booked.
+- B=544.44 aciklamasi: fatura-sonrasi tuketim gercek fiyattan (@200) kaydedildigi icin B tabani zaten dogruydu (444.44 = 244.44 A + 200 A2); uzerine frozen +100 (LC10) eklendi. C ayni: taban 400 (dogru) + 200 = 600. Fazla kayit, eksik degil: B/C bacagi frozen payi aynen yazar (round-3/9 testleri korunur); receipt bacagi netler.
+- Testler (11 yeni/guncel kilit): test_01 bill-oncesi (True + 0 LC + A 200 + C 400 + auto 1000 + invaryant); test_03/06 True + deger + chatter (receipt yok); test_12 bill-sonrasi siraya alindi; test_13 receipt beklentisi kaldirildi (B 2-satir aynen); test_14 YENI (bill-sonrasi tasarim akisi: receipt 0 + B yok + C 200 + A/C degerleri + invaryant 1000=800+200+0). test_04-po2 upward-clamp ile guvende (drop tam iade eder); refund guard test_04-po1'i korur.
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0 (1 yeni msgid EN+TR + occurrence), `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz mantik + test, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi: staging log + zincir DB; yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.
+
+## pp-05 10. tur: B bacagi embedded paya gecti (2026-11-26, kodlandi - staging orchestrator'da)
+
+- BLOCKING (takip-review): B bacagi frozen pool yaziyordu; bill-sonrasi tuketim zaten gercek fiyatta oldugu icin uzerine +100/+200 cift-kayit (olcum B=544.44 vs ~444 taban; C tabaninda da ayni risk).
+- Fix (SADECE B satiri: `make_mo_lc` artik `row["embedded"]` yazar; C orani zaten embedded'liydi, receipt zaten netliyordu; kablolama + test iskeleti round-10'dan hazirdi): tuketim gercek fiyattaysa B 0 yazar (ve skip edilir), tahminiyse frozen payi aynen yazar. pp-04'e DOKUNULMADI.
+- Test siralamasi (tum assertion'lar AYNI): test_02/08/09/11/13'te `_post_bill` MO sonrasina alindi (test_12 emsali, docstring'li) — boylece tuketim tahmini fiyattan olur, embedded == frozen olur, B LC'leri + C orani + idempotency raise aynen calisir. test_01/03/04/05/06/07/10/12/14 degismedi (bill-oncesi veya tuketimsiz akislarda embedded sifir/None davranisi ayni).
+- Kapi: py_compile OK, `lint_i18n --strict` 0/0 (yeni metin YOK), `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz B satiri + test sirasi, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi: staging log + zincir DB; yesil staging kosusunda teyit edilecek.
+- Push edilmedi: orchestrator karari bekler.

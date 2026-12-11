@@ -7,3 +7,4 @@ from . import test_lot_shared
 from . import test_product_pdf
 from . import test_picking_compact
 from . import test_clear_quantities
+from . import test_picked_cancel_guard

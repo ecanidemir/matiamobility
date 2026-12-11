@@ -579,6 +579,12 @@ msgid "Over-supply growth needs Purchase or Manufacturing rights; ask a responsi
 msgstr "Fazla gönderim büyütme Satın Alma veya Üretim yetkisi ister; ilgili kullanıcıya sorun."
 
 #. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%(picking)s receipt of %(finished)s exceeds available components: %(comp)s sent %(sent)g + %(vendor)g at subcontractor of %(need)g %(uom)s required; send the missing components (RES) first."
+msgstr "%(picking)s fason girişi (%(finished)s) mevcut bileşeni aşıyor: %(comp)s gönderilen %(sent)g + fasoncuda %(vendor)g, gerekli %(need)g %(uom)s; önce eksik bileşenleri (RES) gönderin."
+
+#. module: matiamobility_purchase
 #: model:ir.model,name:matiamobility_purchase.model_matiamobility_purchase_move_wizard
 msgid "PO Line Move Destination"
 msgstr "SA Satırı Taşıma Hedefi"
@@ -919,6 +925,12 @@ msgstr "Kalan stok yok, ek maliyet açılmadı."
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Bill price applied to the purchase order; no landed cost needed (values already correct)."
+msgstr "Fatura fiyatı satınalma emrine uygulandı; ek maliyet gerekmedi (değerler zaten doğru)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
 msgid "The price-variance product is missing; update the module."
 msgstr "Fiyat farkı ürünü eksik; modülü güncelleyin."
 
@@ -942,3 +954,264 @@ msgstr "Satınalma Fiyat Farkı"
 #: model:product.template,description:matiamobility_purchase.product_template_ppv
 msgid "Difference between the estimated purchase price and the invoiced price (pp-04)."
 msgstr "Tahmini satınalma fiyatı ile faturalı fiyat arasındaki fark (pp-04)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Deep price cascade needs periodic valuation without anglo-saxon accounting; %s uses anglo-saxon."
+msgstr "Derin fiyat geçişi Anglo-Sakson dışı periyodik değerleme ister; %s Anglo-Sakson kullanıyor."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Landed cost date %(date)s is inside the %(lock)s (%(day)s); post the bill outside the locked period."
+msgstr "Ek maliyet tarihi %(date)s %(lock)s (%(day)s) içinde kalıyor; faturayı kilitli dönem dışına alın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "fiscal lock"
+msgstr "mali kilit"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "hard lock"
+msgstr "sıkı kilit"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "purchase lock"
+msgstr "satınalma kilidi"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "tax lock"
+msgstr "vergi kilidi"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Open MOs (listed, not processed; they pick up the current cost automatically at closing): %s."
+msgstr "Açık ÜE'ler (listelendi, işlenmedi; kapanışta güncel maliyeti otomatik alır): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "MOs with unbuild (out of scope): %s."
+msgstr "Sökümü olan ÜE'ler (kapsam dışı): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Lines skipped (non-AVCO/FIFO, non-periodic or non-storable): %s."
+msgstr "Atlanan satırlar (AVCO/FIFO dışı, periyodik-dışı ya da stoklanmayan): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Deep cascade applied: %(count)d landed cost(s), pool %(pool)s %(currency)s."
+msgstr "Derin dağıtım uygulandı: %(count)d ek maliyet, havuz %(pool)s %(currency)s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Deep cascade found nothing to book: the pool sits on sold or consumed stock, so it stays in P&L."
+msgstr "Derin dağıtım kaydedecek bir şey bulamadı: havuz satılmış ya da tüketilmiş stokta duruyor, gelir tablosunda kalıyor."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Validated landed costs %s"
+msgstr "Onaylanan ek maliyetler %s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Fitted to the zero floor (no hard block): %s."
+msgstr "Sıfır tabana sığdırıldı (katı blok yok): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Split fell back to by quantity (no former cost): %s."
+msgstr "Dağıtım miktara dayalıya döndü (önceki maliyet yok): %s."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "No remaining output on %s; landed cost skipped."
+msgstr "%s üzerinde kalan çıktı yok; ek maliyet atlandı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_deep_cost.py:0
+msgid "Price cascade %s %s"
+msgstr "Fiyat geçişi %s %s"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_purchase_order_form_price_cascade
+msgid "Process Price"
+msgstr "Fiyatı İşle"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Cannot convert %(uom)s to %(stock)s for %(move)s; fix the UoM first."
+msgstr "%(move)s için %(uom)s birimi %(stock)s birimine çevrilemiyor; önce birimi düzeltin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid "Cannot convert %(uom)s to %(stock)s for %(line)s; fix the UoM first."
+msgstr "%(line)s için %(uom)s birimi %(stock)s birimine çevrilemiyor; önce birimi düzeltin."
+
+#. module: matiamobility_purchase
+#: model:ir.model,name:matiamobility_purchase.model_matiamobility_in_overreceipt_wizard
+msgid "IN Over-Receipt Confirmation"
+msgstr "Giriş Fazla Teslim Onayı"
+
+#. module: matiamobility_purchase
+#: model:ir.model,name:matiamobility_purchase.model_matiamobility_in_overreceipt_wizard_line
+msgid "IN Over-Receipt Growth Line"
+msgstr "Giriş Fazla Büyüme Satırı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard__picking_id
+msgid "Transfer"
+msgstr "Transfer"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard__line_ids
+msgid "Over-Received Products"
+msgstr "Fazla Teslim Alınan Ürünler"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__wizard_id
+msgid "Wizard"
+msgstr "Sihirbaz"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__finished_id
+msgid "Finished Product"
+msgstr "Mamul"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__po_line_id
+msgid "PO Line"
+msgstr "Satınalma Satırı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__order_id
+msgid "Purchase Order"
+msgstr "Satınalma Emri"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__mo_id
+msgid "Subcontract MO"
+msgstr "Fason Üretim Emri"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__demand_qty
+msgid "Demanded"
+msgstr "Talep"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__demand_uom
+msgid "Demand UoM"
+msgstr "Talep Birimi"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__sending_qty
+msgid "Received Qty"
+msgstr "Teslim Alınan"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__extra_qty
+msgid "Extra"
+msgstr "Fazla"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__delta_qty
+msgid "Extra Finished"
+msgstr "Fazla Mamul"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__new_po_qty
+msgid "New PO Qty"
+msgstr "Yeni SA Miktarı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__new_mo_qty
+msgid "New MO Qty"
+msgstr "Yeni ÜE Miktarı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__amount_delta
+msgid "Cost Impact"
+msgstr "Maliyet Etkisi"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,field_description:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__move_id
+msgid "Receipt Line"
+msgstr "Giriş Satırı"
+
+#. module: matiamobility_purchase
+#: model:ir.model.fields,help:matiamobility_purchase.field_matiamobility_in_overreceipt_wizard_line__move_id
+msgid "The over-received receipt move this plan grows; its demand is aligned with its done quantity before the PO line grows."
+msgstr "Bu planın büyüttüğü fazla teslim hamlesi; talebi, SA satırı büyümeden önce yapılan miktarına eşitlenir."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+msgid "Validate transfers one by one when over-receipt is involved (%s)."
+msgstr "Fazla teslim söz konusuysa transferleri tek tek doğrulayın (%s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+msgid "Over-receipt growth needs Purchase or Manufacturing rights; ask a responsible user."
+msgstr "Fazla teslim büyütme Satın Alma veya Üretim yetkisi ister; ilgili kullanıcıya sorun."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_in_overreceipt_wizard_form
+msgid "Confirm Over-Receipt"
+msgstr "Fazla Teslimi Onayla"
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_in_overreceipt_wizard_form
+msgid "Received more than demanded. Confirming grows the PO line and the subcontract MO (the RES demand scales with it). This receipt stays open: validate the RES transfer(s) first, then re-validate this receipt."
+msgstr "Talepten fazla teslim alındı. Onaylamak SA satırını ve fason ÜE'yi büyütür (RES talebi onunla ölçeklenir). Bu giriş açık kalır: önce RES transfer(ler)ini doğrulayın, sonra bu girişi tekrar doğrulayın."
+
+#. module: matiamobility_purchase
+#: model_terms:ir.ui.view,arch_db:matiamobility_purchase.view_in_overreceipt_wizard_form
+msgid "Confirm and Grow"
+msgstr "Onayla ve Büyüt"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/in_overreceipt_wizard.py:0
+msgid "Over-receipt on %(picking)s approved by %(user)s: demand %(dem)g, received %(sent)g (+%(extra)g). %(finished)s PO line %(old)g -> %(new)g (+%(delta)g @ %(price)g %(curr)s)."
+msgstr "%(user)s %(picking)s fazla teslimini onayladı: talep %(dem)g, teslim %(sent)g (+%(extra)g). %(finished)s SA satırı %(old)g -> %(new)g (+%(delta)g @ %(price)g %(curr)s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/in_overreceipt_wizard.py:0
+msgid "Quantity grown %(old)g -> %(new)g (+%(delta)g) from IN %(picking)s over-receipt (demand %(dem)g, received %(sent)g). PO %(po)s updated. Approved by %(user)s."
+msgstr "Miktar %(old)g -> %(new)g büyütüldü (+%(delta)g), %(picking)s giriş fazla tesliminden (talep %(dem)g, teslim %(sent)g). %(po)s SA güncellendi. %(user)s onayı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/in_overreceipt_wizard.py:0
+msgid "Over-receipt approved by %(user)s: PO/MO grown for %(n)s product(s). Validate the RES transfer(s) first, then re-validate this receipt."
+msgstr "%(user)s fazla teslimi onayladı: %(n)s ürün için SA/ÜE büyütüldü. Önce RES transfer(ler)ini doğrulayın, sonra bu girişi tekrar doğrulayın."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/in_overreceipt_wizard.py:0
+msgid "Components for %s were already sent to the subcontractor (done RES); handle it manually."
+msgstr "%s bileşenleri fasoncuya zaten gönderilmiş (tamamlanmış RES); elle çözün."

@@ -26,7 +26,17 @@ Every test documents one acceptance clause:
 16: a second delivery only tops up the pool (subset pickings match).
 17: a credit note books a reverse top-up landed cost (no hard block).
 18: the 712 account and STJ journal resolve in a normal company.
+19: an already-applied value correction suppresses re-booking (the
+    OCA/validated-LC path is read, not re-booked).
+20: pre-corrected values still sync the PO without a landed cost.
+21: a second bill only tops up the applied gap (no double count).
+22: fully consumed lines return the PO form (no landed cost).
+23: two lines book separate LCs; a later bill tops up one line only.
+24: a physical return on an outgoing picking shrinks the pool.
+25: a broken move UoM raises instead of silently skipping.
 """
+
+from unittest import mock
 
 from odoo import fields
 from odoo.exceptions import UserError
@@ -225,6 +235,94 @@ class TestPp04InvoicePriceSync(TransactionCase):
                 "purchase_line_id": po_line.id,
                 "company_id": self.company.id,
                 "price_unit": price_unit,
+            }
+        )
+        move.quantity = qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        # Pin the value to the estimated price: a bill posted before a
+        # later receipt must not reprice this receipt through _get_value
+        # (frozen-base rule: the bridge prices the delta, not the receipt).
+        move.write({"value": qty * price_unit})
+        return picking
+
+    def _make_vendor_return(self, po_line, qty, receipt):
+        """Done vendor return on an OUTGOING picking, linked to the PO line.
+
+        The return leg carries ``origin_returned_move_id`` but travels
+        on an outgoing picking (the standard physical-return shape).
+        """
+        product = po_line.product_id
+        ptype = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "outgoing"),
+                ("company_id", "=", self.company.id),
+            ],
+            limit=1,
+        )
+        self.assertTrue(ptype, "no outgoing operation type")
+        origin = po_line.move_ids.filtered(
+            lambda m: m.state == "done" and m.picking_id.id == receipt.id
+        )[:1]
+        self.assertTrue(origin, "no done receipt move to return")
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": ptype.id,
+                "location_id": receipt.location_dest_id.id,
+                "location_dest_id": self.env.ref(
+                    "stock.stock_location_customers"
+                ).id,
+                "company_id": self.company.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": qty,
+                "product_uom": product.uom_id.id,
+                "location_id": picking.location_id.id,
+                "location_dest_id": picking.location_dest_id.id,
+                "picking_id": picking.id,
+                "purchase_line_id": po_line.id,
+                "origin_returned_move_id": origin.id,
+                "company_id": self.company.id,
+            }
+        )
+        move.quantity = qty
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        return picking
+
+    def _consume_all(self, po_line, qty, source_location):
+        """Consume qty fully through a done outgoing transfer."""
+        product = po_line.product_id
+        ptype = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "outgoing"),
+                ("company_id", "=", self.company.id),
+            ],
+            limit=1,
+        )
+        self.assertTrue(ptype, "no outgoing operation type")
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": ptype.id,
+                "location_id": source_location.id,
+                "location_dest_id": self.env.ref(
+                    "stock.stock_location_customers"
+                ).id,
+                "company_id": self.company.id,
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "product_id": product.id,
+                "product_uom_qty": qty,
+                "product_uom": product.uom_id.id,
+                "location_id": picking.location_id.id,
+                "location_dest_id": picking.location_dest_id.id,
+                "picking_id": picking.id,
+                "company_id": self.company.id,
             }
         )
         move.quantity = qty
@@ -631,3 +729,218 @@ class TestPp04InvoicePriceSync(TransactionCase):
         lc = self.env["stock.landed.cost"].browse(result["res_id"])
         self.assertEqual(lc.cost_lines[:1].account_id.id, self.ppv_account.id)
         self.assertEqual(lc.account_journal_id.id, self.journal.id)
+
+    def test_19_applied_value_suppresses_rebooking(self):
+        """A value correction already in the moves is not booked again."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        result1 = po.action_apply_bill_price()
+        lc1 = self.env["stock.landed.cost"].browse(result1["res_id"])
+        self.assertEqual(lc1.cost_lines[:1].price_unit, 200.0)
+        # Simulate an applied correction outside pending drafts (OCA
+        # sync or validated landed cost): a TRACKED manual correction
+        # (product.value record). A plain value write would be erased by
+        # the next bill-post revaluation and stay invisible (core
+        # _set_value hook re-prices moves from the posted bills).
+        for move in line.move_ids.filtered(lambda m: m.state == "done"):
+            self.env["product.value"].create(
+                {"move_id": move.id, "value": 1200.0}
+            )
+        self._post_bill([self._bill_line_vals(line, 10.0, 140.0)])
+        result2 = po.action_apply_bill_price()
+        lc2 = self.env["stock.landed.cost"].browse(result2["res_id"])
+        self.assertNotEqual(lc2.id, lc1.id)
+        self.assertEqual(lc2.cost_lines[:1].price_unit, -100.0)
+        self.assertEqual(line.price_unit, 130.0)
+        with self.assertRaises(UserError):
+            po.action_apply_bill_price()
+
+    def test_20_synced_values_sync_po_without_lc(self):
+        """Pre-corrected values: PO still syncs, no landed cost, no rollback."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        receipt = self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 10.0, 200.0)])
+        # Pre-corrected values as a TRACKED manual correction
+        # (product.value record), so the top-up math sees them.
+        for move in line.move_ids.filtered(lambda m: m.state == "done"):
+            self.env["product.value"].create(
+                {"move_id": move.id, "value": 2000.0}
+            )
+        result = po.action_apply_bill_price()
+        self.assertIsInstance(result, dict)
+        self.assertEqual(result.get("res_model"), "purchase.order")
+        self.assertEqual(result.get("res_id"), po.id)
+        self.assertEqual(line.price_unit, 200.0)
+        self.assertFalse(
+            self.env["stock.landed.cost"].search(
+                [("picking_ids", "in", receipt.ids)]
+            )
+        )
+
+    def test_21_second_bill_only_tops_up_applied_gap(self):
+        """A new bill books only what values + drafts do not cover yet."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._post_bill([self._bill_line_vals(line, 6.0, 200.0)])
+        result1 = po.action_apply_bill_price()
+        lc1 = self.env["stock.landed.cost"].browse(result1["res_id"])
+        self.assertEqual(lc1.cost_lines[:1].price_unit, 600.0)
+        # Simulate the draft's validation landing in the values with a
+        # TRACKED manual correction (product.value record).
+        for move in line.move_ids.filtered(lambda m: m.state == "done"):
+            self.env["product.value"].create(
+                {"move_id": move.id, "value": 1600.0}
+            )
+        self._post_bill([self._bill_line_vals(line, 4.0, 200.0)])
+        result2 = po.action_apply_bill_price()
+        lc2 = self.env["stock.landed.cost"].browse(result2["res_id"])
+        self.assertNotEqual(lc2.id, lc1.id)
+        self.assertEqual(lc2.cost_lines[:1].price_unit, -200.0)
+        self.assertEqual(line.price_unit, 200.0)
+
+    def test_22_consumed_stock_returns_po_form(self):
+        """Fully consumed lines return the PO form (no landed cost)."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        receipt = self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._consume_all(line, 10.0, receipt.location_dest_id)
+        remaining = sum(
+            m.remaining_qty for m in line.move_ids.filtered(lambda m: m.state == "done")
+        )
+        self.assertEqual(remaining, 0.0, "test setup did not fully consume")
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        result = po.action_apply_bill_price()
+        self.assertIsInstance(result, dict)
+        self.assertEqual(result.get("res_model"), "purchase.order")
+        self.assertEqual(result.get("res_id"), po.id)
+        self.assertEqual(line.price_unit, 120.0)
+        self.assertFalse(
+            self.env["stock.landed.cost"].search(
+                [("picking_ids", "in", receipt.ids)]
+            )
+        )
+
+    def test_23_two_lines_top_up_per_line(self):
+        """Two lines book separate LCs; a later bill tops up one line only."""
+        second = self.env["product.product"].create(
+            {"name": "TEST PP04 Second", "is_storable": True}
+        )
+        second.product_tmpl_id.categ_id = self.avco_categ
+        po = self.env["purchase.order"].create(
+            {
+                "partner_id": self.vendor.id,
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.prod_plain.id,
+                            "product_qty": 10.0,
+                            "price_unit": 100.0,
+                        },
+                    ),
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": second.id,
+                            "product_qty": 5.0,
+                            "price_unit": 50.0,
+                        },
+                    ),
+                ],
+            }
+        )
+        po.button_confirm()
+        receipt = self._validate_receipt(po)
+        line_a = po.order_line.filtered(
+            lambda l: l.product_id.id == self.prod_plain.id
+        )
+        line_b = po.order_line.filtered(lambda l: l.product_id.id == second.id)
+        bill_a1 = self._post_bill([self._bill_line_vals(line_a, 10.0, 120.0)])
+        bill_b1 = self._post_bill([self._bill_line_vals(line_b, 5.0, 60.0)])
+        result1 = po.action_apply_bill_price()
+        self.assertEqual(result1.get("res_model"), "stock.landed.cost")
+        run1 = self.env["stock.landed.cost"].search(
+            [("picking_ids", "in", receipt.ids)]
+        )
+        self.assertEqual(len(run1), 2, "one landed cost per line expected")
+        by_bill = {lc.vendor_bill_id.id: lc for lc in run1}
+        self.assertEqual(by_bill[bill_a1.id].cost_lines[:1].price_unit, 200.0)
+        self.assertEqual(len(by_bill[bill_a1.id].cost_lines), 1)
+        self.assertEqual(by_bill[bill_b1.id].cost_lines[:1].price_unit, 50.0)
+        self.assertEqual(len(by_bill[bill_b1.id].cost_lines), 1)
+        self.assertEqual(line_a.price_unit, 120.0)
+        self.assertEqual(line_b.price_unit, 60.0)
+        # A new bill for line A only tops up line A; line B stays covered.
+        bill_a2 = self._post_bill([self._bill_line_vals(line_a, 10.0, 140.0)])
+        result2 = po.action_apply_bill_price()
+        run2 = self.env["stock.landed.cost"].search(
+            [("picking_ids", "in", receipt.ids)]
+        )
+        self.assertEqual(len(run2), 3, "only line A may reopen")
+        lc_a2 = run2.filtered(lambda lc: lc.vendor_bill_id.id == bill_a2.id)
+        self.assertEqual(len(lc_a2), 1)
+        self.assertEqual(lc_a2.cost_lines[:1].price_unit, 100.0)
+        self.assertEqual(line_a.price_unit, 130.0)
+        self.assertEqual(line_b.price_unit, 60.0)
+        self.assertEqual(result2.get("res_model"), "stock.landed.cost")
+        with self.assertRaises(UserError):
+            po.action_apply_bill_price()
+
+    def test_24_physical_return_shrinks_pool(self):
+        """A done vendor return on an outgoing picking shrinks the pool."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        receipt = self._validate_receipt(po)
+        line = po.order_line[:1]
+        self._make_vendor_return(line, 4.0, receipt)
+        self._post_bill([self._bill_line_vals(line, 10.0, 120.0)])
+        result = po.action_apply_bill_price()
+        lc = self.env["stock.landed.cost"].browse(result["res_id"])
+        self.assertEqual(lc.cost_lines[:1].price_unit, 120.0)
+        self.assertEqual(line.price_unit, 120.0)
+
+    def test_25_broken_uom_raises_instead_of_silent_skip(self):
+        """A broken UoM conversion raises instead of silently skipping."""
+        po = self._make_po(self.prod_plain, 10.0, 100.0)
+        po.button_confirm()
+        self._validate_receipt(po)
+        line = po.order_line[:1]
+        move = line.move_ids.filtered(lambda m: m.state == "done")[:1]
+        self.assertTrue(move, "no done receipt move")
+        self.env["product.value"].create(
+            {"move_id": move.id, "value": 1000.0}
+        )
+        Uom = type(line.product_id.uom_id)
+        # Odoo 19 converts purely by factor (no category check), so a
+        # real UoM cannot break the conversion: simulate the failure.
+        with mock.patch.object(
+            Uom, "_compute_quantity", side_effect=ValueError("boom")
+        ):
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                po._pp04_line_estimated(line)
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                po._pp04_net_received(line)
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                po._pp04_manual_delta(line, 100.0)
+        with mock.patch.object(
+            Uom, "_compute_price", side_effect=ValueError("boom")
+        ):
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                po._pp04_line_estimated(line)
+        fresh = self._make_po(self.prod_plain, 10.0, 100.0)
+        fresh_line = fresh.order_line[:1]
+        with mock.patch.object(
+            Uom, "_compute_price", side_effect=ValueError("boom")
+        ):
+            with self.assertRaisesRegex(UserError, "Cannot convert"):
+                fresh._pp04_line_estimated(fresh_line)

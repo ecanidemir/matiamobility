@@ -23,6 +23,7 @@ validation continues.
 """
 
 import math
+from collections import defaultdict
 
 from odoo import _, fields, models
 from odoo.exceptions import UserError
@@ -488,6 +489,262 @@ def _collect_oversupply(env, picking):
                 }
             )
     return candidates, blocks
+
+
+def _resolve_receipt_line(env, move, picking, finished):
+    """Resolve (order, po_line) for a receipt move, if unambiguous.
+
+    Preferred path is the purchase line stamped on the move; otherwise
+    the picking origin names a single purchase order whose only line for
+    the product wins. Anything ambiguous resolves empty (fail open).
+
+    @param env: Odoo environment.
+    @param move: ``stock.move`` receipt move (single).
+    @param picking: ``stock.picking`` record (single).
+    @param finished: ``product.product`` received (single).
+    @return: tuple (order, line) or (empty, empty).
+    """
+    line = False
+    if "purchase_line_id" in move._fields:
+        line = move.purchase_line_id
+    order = line.order_id if line else False
+    if line and order:
+        return (order, line)
+    if picking.origin and "," not in picking.origin:
+        order = env["purchase.order"].search(
+            [
+                ("name", "=", picking.origin),
+                ("company_id", "=", picking.company_id.id),
+            ],
+            limit=1,
+        )
+        if order:
+            cands = order.order_line.filtered(
+                lambda l: not l.display_type
+                and l.product_id.id == finished.id
+            )
+            if len(cands) == 1:
+                return (order, cands[0])
+    return (env["purchase.order"].browse(), env["purchase.order.line"].browse())
+
+
+def _collect_receipt_shortfalls(env, picking):
+    """Find subcontract receipt lines blocked by unsent components.
+
+    Only incoming pickings are considered. Each open receipt move of a
+    finished product with a subcontract BOM needs its bill of materials
+    covered by components already sent to the subcontractor (RES done
+    net of returns, scoped to the same purchase line and production
+    group when known). Moves that cannot be attributed (no purchase
+    line, no subcontract BOM, no subcontract MO, subcontractor-owned
+    material, non-storable/service) are skipped, never blocked, so
+    unusual flows fail open instead of raising false blocks.
+
+    @param env: Odoo environment.
+    @param picking: ``stock.picking`` record (single).
+    @return: list of human reason strings (empty when receivable).
+    """
+    shortfalls = []
+    if picking.picking_type_id.code != "incoming":
+        return shortfalls
+    if picking.state in ("done", "cancel"):
+        return shortfalls
+    sent_cache = {}
+    vendor_cache = {}
+
+    def _vendor_stock(order, comp):
+        """On-hand components at the company's subcontracting location.
+
+        Pool stock sent under other chains counts as coverage (fail-open
+        only): it never creates a block, it only excuses one. Quantities
+        follow the same convention as the inventory negative block
+        (quantities read in the product UoM).
+
+        @param order: ``purchase.order`` record (single).
+        @param comp: ``product.product`` component (single).
+        @return: on-hand quantity (float, never negative).
+        """
+        key = (order.company_id.id, comp.id)
+        if key in vendor_cache:
+            return vendor_cache[key]
+        qty = 0.0
+        if "subcontracting_location_id" in env["res.company"]._fields:
+            sub_loc = order.company_id.subcontracting_location_id
+            if sub_loc:
+                for quant in env["stock.quant"].sudo().search(
+                    [
+                        ("product_id", "=", comp.id),
+                        ("location_id", "child_of", sub_loc.id),
+                    ]
+                ):
+                    qty += quant.quantity or 0.0
+        vendor_cache[key] = max(qty, 0.0)
+        return vendor_cache[key]
+
+    def _sent_net(order, line, group, comp_ids):
+        """RES done net of returns for components, cached per chain.
+
+        @param order: ``purchase.order`` record (single).
+        @param line: ``purchase.order.line`` record (single).
+        @param group: ``stock.production.group`` record (maybe empty).
+        @param comp_ids: component product ids to count.
+        @return: dict {product_id: net qty in product UoM}.
+        """
+        key = (order.id, line.id, group.id if group else 0)
+        if key in sent_cache:
+            return sent_cache[key]
+        # Origin matching covers Odoo's merged origins ("PO,MO" on shared
+        # pickings): the PO name may sit at the start, end, or middle.
+        # This is deliberately broader than the shortage computation in
+        # purchase_order.py so a shared RES is never missed here.
+        res_pickings = env["stock.picking"].search(
+            [
+                "|",
+                "|",
+                "|",
+                ("origin", "=", order.name),
+                ("origin", "=like", order.name + ",%"),
+                ("origin", "=like", "%," + order.name),
+                ("origin", "=like", "%," + order.name + ",%"),
+                ("company_id", "=", order.company_id.id),
+            ]
+        ).filtered(
+            lambda p: p.picking_type_id.code == "internal"
+            and p.location_id.usage == "internal"
+            and p.location_dest_id.usage == "internal"
+        )
+        res_moves = res_pickings.move_ids.filtered(
+            lambda m: m.state == "done" and m.product_id.id in comp_ids
+        )
+        if group:
+            res_moves = res_moves.filtered(
+                lambda m: m.production_group_id.id == group.id
+            )
+        net = defaultdict(float)
+        for move in res_moves:
+            try:
+                qty = move.product_uom._compute_quantity(
+                    move.quantity, move.product_id.uom_id, rounding_method="HALF-UP"
+                )
+            except Exception:
+                qty = move.quantity
+            net[move.product_id.id] += qty
+        ret_moves = (
+            env["stock.move"].search(
+                [("origin_returned_move_id", "in", res_moves.ids)]
+            )
+            if res_moves
+            else env["stock.move"].browse()
+        )
+        for move in ret_moves.filtered(lambda m: m.state == "done"):
+            try:
+                qty = move.product_uom._compute_quantity(
+                    move.quantity, move.product_id.uom_id, rounding_method="HALF-UP"
+                )
+            except Exception:
+                qty = move.quantity
+            net[move.product_id.id] -= qty
+        sent_cache[key] = net
+        return net
+
+    for move in picking.move_ids.filtered(
+        lambda m: m.state not in ("done", "cancel") and m.product_id
+    ):
+        finished = move.product_id
+        if finished.type in ("service", "combo"):
+            continue
+        if "is_storable" in move._fields and not move.is_storable:
+            continue
+        order, line = _resolve_receipt_line(env, move, picking, finished)
+        if not line or not order:
+            continue
+        bom = find_bom(env, line.product_id, "subcontract", order.company_id)
+        if not bom:
+            continue
+        sub_mos = (
+            line.move_ids.filtered(lambda m: m.is_subcontract)
+            .move_orig_ids.production_id
+        )
+        if not sub_mos:
+            continue
+        if not any(mo.move_raw_ids for mo in sub_mos):
+            continue
+        group = sub_mos[:1].production_group_id
+        done_qty = move.quantity or 0.0
+        if move.product_uom.compare(done_qty, 0.0) <= 0:
+            done_qty = move.product_uom_qty or 0.0
+        if move.product_uom.compare(done_qty, 0.0) <= 0:
+            continue
+        try:
+            current = move.product_uom._compute_quantity(
+                done_qty, finished.uom_id, rounding_method="HALF-UP"
+            )
+        except Exception:
+            current = done_qty
+        received = 0.0
+        in_done = line.move_ids.filtered(
+            lambda m: m.state == "done"
+            and m.location_dest_id.usage == "internal"
+        )
+        for in_move in in_done:
+            try:
+                received += in_move.product_uom._compute_quantity(
+                    in_move.quantity, finished.uom_id, rounding_method="HALF-UP"
+                )
+            except Exception:
+                received += in_move.quantity
+        in_returns = (
+            env["stock.move"].search(
+                [("origin_returned_move_id", "in", in_done.ids)]
+            )
+            if in_done
+            else env["stock.move"].browse()
+        )
+        for in_move in in_returns.filtered(lambda m: m.state == "done"):
+            try:
+                received -= in_move.product_uom._compute_quantity(
+                    in_move.quantity, finished.uom_id, rounding_method="HALF-UP"
+                )
+            except Exception:
+                received -= in_move.quantity
+        total_finished = received + current
+        if finished.uom_id.compare(total_finished, 0.0) <= 0:
+            continue
+        comp_ids = set(bom.bom_line_ids.product_id.ids)
+        sent_net = _sent_net(order, line, group, comp_ids)
+        for bline in bom.bom_line_ids:
+            comp = bline.product_id
+            if not comp:
+                continue
+            try:
+                need = bline.product_uom_id._compute_quantity(
+                    bline.product_qty * total_finished,
+                    comp.uom_id,
+                    rounding_method="HALF-UP",
+                )
+            except Exception:
+                need = bline.product_qty * total_finished
+            sent = sent_net.get(comp.id, 0.0)
+            vendor = _vendor_stock(order, comp)
+            if comp.uom_id.compare(need - sent - vendor, 0.0) > 0:
+                shortfalls.append(
+                    _(
+                        "%(picking)s receipt of %(finished)s exceeds available "
+                        "components: %(comp)s sent %(sent)g + %(vendor)g at "
+                        "subcontractor of %(need)g %(uom)s required; send the "
+                        "missing components (RES) first."
+                    )
+                    % {
+                        "picking": picking.name,
+                        "finished": finished.display_name,
+                        "comp": comp.display_name,
+                        "sent": sent,
+                        "vendor": vendor,
+                        "need": need,
+                        "uom": comp.uom_id.name,
+                    }
+                )
+    return shortfalls
 
 
 class ResOversupplyWizardLine(models.TransientModel):

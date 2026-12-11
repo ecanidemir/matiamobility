@@ -106,6 +106,22 @@
             </xpath>
         </field>
     </record>
+    <record id="view_purchase_order_form_price_cascade" model="ir.ui.view">
+        <field name="name">purchase.order.form.price.cascade</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_apply_bill_price']" position="after">
+                <button
+                    name="action_process_price"
+                    string="Process Price"
+                    type="object"
+                    groups="purchase.group_purchase_user"
+                    invisible="state not in ('purchase', 'done')"
+                />
+            </xpath>
+        </field>
+    </record>
     <record id="view_purchase_rfq_search_receipt_status" model="ir.ui.view">
         <field name="name">purchase.rfq.search.receipt.status</field>
         <field name="model">purchase.order</field>
@@ -119,6 +135,20 @@
             </xpath>
             <xpath expr="//group" position="inside">
                 <filter name="group_receipt_status" string="Receive Status" context="{'group_by': 'receipt_status'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_form_lines_limit" model="ir.ui.view">
+        <field name="name">purchase.order.form.lines.limit</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Embedded x2many lists fall back to 40 rows when the <list>
+                 carries no limit, which hid most lines of big orders. 200
+                 matches the MO components list and the transfer list. -->
+            <xpath expr="//field[@name='order_line']/list" position="attributes">
+                <attribute name="limit">200</attribute>
             </xpath>
         </field>
     </record>
