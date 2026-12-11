@@ -24,7 +24,7 @@ prosedür ve pin tablosu `docs/thirdparty.md`'de. Kaynak yoksa ihtiyaç
 Kullanici "yeni modul", "ozellik ekle", "modulumuze ekle", "alan/wizard ekle" gibi bir istek verdiginde
 komut adi bekleme; `modul-gelistirme` skill'ini yukle ve uygula:
 - **Yeni modul** -> `.opencode/commands/new-module.md` kurallariyla iskelet.
-- **Mevcut modul** -> plan + `odoo_19` MCP `fields_get` dogrulamasi + degisiklik.
+- **Mevcut modul** -> plan + `odoo_staging` (tercih) veya `odoo_19` MCP `fields_get` dogrulamasi + degisiklik.
 - Kapilar: `python scripts/lint_i18n.py --strict`, `python scripts/check_manifest_bump.py` (schema degisikliginde),
   ilgili testler. Deploy: `git push main` -> webhook staging+prod'a otomatik pull; staging auto-upgrade ACIK (bump'li moduller otomatik `-u`), prod auto-upgrade KAPALI (modul upgrade'i Apps'ten manuel).
 
@@ -48,10 +48,10 @@ Yasak: "panel Update now", `odoo-bin -u ...` komutu, uzun deploy anlatimi, adim 
   manifest `version` bump'ı olan modüller otomatik upgrade edilir. **Prod:** auto-upgrade KAPALI →
   kod gelir, modül upgrade'i manuel (Odoo UI → Apps → Upgrade veya `odoo-bin -u <modül>`).
   Bump yoksa staging `-u` çalışmaz: schema/data değişikliğinde version artırmak zorunlu.
-- **Memory ritüeli:** hata ayıklamadan önce `search_memories` + `.agents/memory/HOT.md`;
-  her düzeltilen hatayı `log_error` ile kaydet (secret asla).
-- **Discovery:** her seans `docs/discovery.md` oku; kalıcı bulguyu sona ekle.
-  Eski kayıtlar `docs/discovery/archive-<tarih aralığı>.md` altında (append-only); güncel dosya son 15 bölümü tutar.
+- **Memory ritüeli:** hata ayıklamadan önce `ctx_search` + `.agents/memory/HOT.md`;
+  her düzeltilen hatayı `log_error` ile kaydet (secret asla). Kalıcı hafıza Magic Context'te oturumlar arası taşınır.
+- **Discovery (tasarruf kuralı):** `docs/discovery.md` (197 KB) otomatik context'e YÜKLENMEZ. İşe başlarken son 15 bölümün başlıklarını `grep -n "^## " docs/discovery.md` ile listele, ilgili olanları `read` ile oku; tam dosyayı asla context'e sokma. Kalıcı bulguyu dosyanın SONUNA ekle (overwrite YOK). Eski kayıtlar `docs/discovery/archive-<tarih aralığı>.md` altında (append-only).
+- **Alt ajan ekonomisi:** child her seferinde kendi system prompt + tool şemalarını (~16k token) baştan öder. Küçük/doğrudan işleri PARENT'ta yap; geniş tarama, uzun test/log çıktısı, bağımsız review gibi işleri child'a ver ve child 3 satırlık özet döndürsün. İnce rapor geldiyse YENİ child açma — aynı `sessionID` ile follow-up at (okumaları orada durur). Karar/gate içeren işlerde güçlü model, mekanik taramada flash model.
 - **Yıkıcı işlem öncesi onay:** veri silme, toplu update, canlı write.
 - **Çift dil (EN + TR) — DEĞİŞMEZ KURAL:** kullanıcının ekranda gördüğü HER metin
   (buton, alan etiketi, `help`, wizard, hata/uyarı, chatter, bildirim, menü, rapor,
@@ -80,7 +80,7 @@ Yasak: "panel Update now", `odoo-bin -u ...` komutu, uzun deploy anlatimi, adim 
   (a) kaynak kodda Turkce metin (harf veya ASCII Turkce kelime), (b) `i18n/tr.po`'da eksik/bos `msgid`
   cevirisi, (c) `#. module:` / `#:` occurrence satiri eksik kayit arar. `matiamobility_*` modullerinin
   HER birinde `i18n/tr.po` bulunmak zorundadir.
-- **Memory ritüeli (ZORUNLU):** hata ayıklamadan once `search_memories` + `.agents/memory/HOT.md`'yi oku (argerobotik'ten taşınan 10 desen dahil); her düzeltilen hatayı `log_error` tool'u ile kaydet (dosya + Mem0 çift yazımı otomatik yapar; fallback: `.agents/memory/errors-log.md` + `add_memory`, scope `project`). TUI'da `/log-error <parmak-izi>` ayni kaydi yapar; oturum hataları `error-logger` plugin ile otomatik ham loglanır (`[auto]` satırları `/log-error` ile kürate edilir). Detay: `.agents/rules.md` §9 ve global `error-memory` skill. Secret asla loglama.
+- **Memory ritüeli (ZORUNLU):** hata ayıklamadan once `ctx_search` + `.agents/memory/HOT.md`'yi oku (argerobotik'ten taşınan 10 desen dahil); her düzeltilen hatayı `log_error` tool'u ile kaydet (`.agents/memory/errors-log.md`'ye tek satır; kalıcı ders ise `ctx_memory` ile Magic Context hafızasına). TUI'da `/log-error <parmak-izi>` ayni kaydi yapar; oturum hataları `error-logger` plugin ile otomatik ham loglanır (`[auto]` satırları `/log-error` ile kürate edilir). Detay: `.agents/rules.md` §9 ve global `error-memory` skill. Secret asla loglama.
 - **No-Update Records:** infra kayıtları `noupdate="0"` tutulur (infra-as-code). Farklı bir `noupdate="1"` kaydıyla karşılaşırsan değişiklik upgrade'te uygulanmaz — önce manifest/data stratejisini gözden geçir.
 - **Remote Audit:** `scripts/` altında XML-RPC audit scriptleri yaz; canlı doğrulamayı `odoo_19` MCP ile salt-okunur yap.
 - **Testing:** No automated test suite exists. Verify changes manually in Odoo or via scripts in `scratch/`.
@@ -91,7 +91,7 @@ Bu projede tanimli MCP serverlar vardir. Kullanici prompt'tan hangisinin
 gerekli olduguna SEN karar ver; "use X" yazmasini bekleme. Asagidaki karar
 matrisini takip et:
 
-- **Kod degisikligi / dosya okuma / yazma** (`matiamobility_*/`, `scripts/`) -> `fs_modules`
+- **Kod degisikligi / dosya okuma / yazma** (`matiamobility_*/`, `scripts/`) -> yerlesik `read`/`edit`/`write`/`glob`/`grep` araclari (`fs_modules` MCP'si kaldirildi)
 - **Repo / PR / issue / commit islemleri** (GitHub) -> `github` (global/user-seviye)
 - **Odoo / Python / framework dokumantasyonu, API ornegi** -> `context7` (global/user-seviye)
   - **CE/EE ayrimi:** Once `/odoo/odoo` (versions: `__branch__19.0`, Odoo 19 CE
@@ -102,9 +102,9 @@ matrisini takip et:
 - **CloudPepper sunucu yonetimi (HAM komut — sadece `cloudpepper`'in vermedigi isler)** -> `ssh_cloudpepper`
   - `systemctl restart/stop`, `ps`, dosya sistemi, manuel `odoo-bin -u`, `psql`. Log kuyrugu / `odoo.conf` / server stats icin ONCE `cloudpepper` dene (`tail_instance_log`, `read_odoo_config`, `get_server_stats`).
   - Service restart gibi yikici islemlerden ONCE kullaniciya sor (tercih: `cloudpepper` `restart_instance` — panel Restart ayni isi yapar; "Update now" DEME, GECERSIZ).
-- **Odoo DB sorgulama / veri okuma-yazma** (prod + staging, canli) -> `odoo_19`
+- **Odoo DB sorgulama / veri okuma-yazma** -> `odoo_staging` (test-matia, serbest) / `odoo_19` (prod, yazma onayli)
   - Odoo 19 CE. EE-only modullere sorgu atma, sonuc bos doner.
-  - Yazma izni kalici acik ama **her yazma oncesi ayri onay** (kullanici karari, F1'den tasinan).
+  - Prod yazma `ask` (kullanici onayi); staging yazma serbest. Veri silme/toplu update icin yine sor.
   - `aggregate_records` `__count` measures Fault verir — dagilim icin `search_read` kullan.
 - **CloudPepper platform isleri (ONCE bunu dene)** -> `cloudpepper` (remote, OAuth)
   - Durum: `list_instances`, `get_instance_status`, `get_server_stats`, `get_server_version`. Log: `tail_instance_log`, `find_log_errors`. Git modul: `list_managed_modules`, `list_git_branches`, `update_module_branch`, `set_module_auto_deploy`. Backup: `create/list/rename_backup` + schedule/provider. Postgres: `get_slow_queries`/`get_query_plan`, `get_index_health`. Diger: `read_odoo_config`, `get_audit_logs`, `check_domain`.
@@ -112,17 +112,17 @@ matrisini takip et:
 - **Public GitHub'da Odoo ornegi arama** -> `gh_grep` (global/user-seviye)
   - Arama sorgusuna **"odoo community edition"** qualifier'i ekle.
 - **Python tip kontrolu** -> `pyright` (global/user-seviye)
-- **Iki instance var (tek server):** prod `matia.cloudpepper.site` + staging `test-matia.cloudpepper.site` (parent: prod). `odoo_19` MCP prod'a bagli iken staging'i MCP ile dogrulama YAPMA (worktree scriptleri staging env kullanir); gerekiyorsa argerobotik modeli (`odoo_prod` esdegeri + write-deny) uygulanir.
+- **Iki instance var (tek server):** prod `matia.cloudpepper.site` (`odoo_19`, yazma `ask`) + staging `test-matia.cloudpepper.site` (`odoo_staging`, parent: prod, yazma serbest). Staging testleri icin `odoo_staging` kullan; prod'a yazma yalnizca kullanici onayi ile.
 
 ### Kullanim Kurallari
 
 1. **Birden fazla MCP ayni is icin uygunsa**, en dar kapsamli olani tercih et
-   (orn. dosya okuma icin `fs_modules`, raw SSH uzerinden `cat` degil; log/conf/stats/backup/modul-deploy icin ham SSH degil `cloudpepper`).
+   (orn. dosya okuma icin yerlesik `read`, raw SSH uzerinden `cat` degil; log/conf/stats/backup/modul-deploy icin ham SSH degil `cloudpepper`).
 2. **MCP baglanti hatasi teşhis prosedürü** (ASLA "sunucu kapali" diye
    varsayim yapma) — sirayla uygula:
    1. Hata mesajinin TAMAMINI oku. `WinError 10061` genelde MCP server'in
       localhost port'una baglanilamadigini gosterir, hedef Odoo'nun degil.
-   2. `odoo_19` bos donuyorsa config/env sorunudur: User env'de
+   2. `odoo_19`/`odoo_staging` bos donuyorsa config/env sorunudur: User env'de
       `MATIAMOBILITY_ODOO_*` var mi, degerler `.env` ile ayni mi?
    3. Hedef servisi dogrudan teyit et: `ssh_cloudpepper` ile
       `systemctl status odona-matia.cloudpepper.site.service` calistir.

@@ -2,11 +2,11 @@
 #
 # Yaptıkları:
 #   1. Gerekli araçları kontrol eder (opencode, node/npx, uvx, gh).
-#   2. MEM0_API_KEY + GITHUB_PAT + MATIAMOBILITY_ODOO_* + MATIA_ODOO_* kullanıcı
+#   2. GITHUB_PAT + MATIAMOBILITY_ODOO_* + MATIA_ODOO_* kullanıcı
 #      ortam değişkenlerini kontrol eder, yoksa ister ve kalıcı kaydeder.
 #   3. Proje opencode.json içindeki makineye-özel mutlak yolları (fs roots, SSH key)
 #      bu klasöre göre düzeltir.
-#   4. Global config'de Mem0 girdisini kontrol eder (V2: ~/.config/opencode/plugins/mem0.ts).
+#   4. Global config'de Magic Context plugin girdisini kontrol eder.
 #   5. Global error-memory skill'ini repo'daki kanonik kopyadan kurar (.agents/bootstrap/).
 #   6. Global AGENTS.md'ye memory ritüelini ekler (yoksa, marker ile).
 #   7. .env yoksa .env.example'dan oluşturur (içini doldurman gerekir).
@@ -71,19 +71,16 @@ foreach ($name in @("MEM0_API_KEY", "GITHUB_PAT", "MATIAMOBILITY_ODOO_URL", "MAT
   else { Ok "$name tanımlı (değeri gösterilmiyor)" }
 }
 
-# --- 2b. Mem0 canlı doğrulama (read-only, secret yazdırmaz) ---
-Step "2b/8 Mem0 canlı doğrulama"
-$checkMem0 = Join-Path $RepoRoot "scripts/check_mem0.ps1"
-if (-not (Test-Path -LiteralPath $checkMem0)) { Warn "check_mem0.ps1 yok - canli dogrulama atlandi" }
-elseif ($DryRun) { Warn "canli Mem0 dogrulamasi calistirilirdi (check_mem0.ps1)" }
+# --- 2b. Magic Context doğrulama (read-only) ---
+Step "2b/8 Magic Context doğrulama"
+if ($DryRun) { Warn "magic-context doctor calistirilirdi" }
 else {
   try {
-    & $checkMem0
-    if ($LASTEXITCODE -eq 0) { Ok "Mem0 canli (auth gecerli)" }
-    elseif ($LASTEXITCODE -eq 2) { Fail "MEM0_API_KEY process env'de yok - load_env.ps1 calistir + opencode'u bu shell'den baslat" }
-    else { Fail "Mem0 auth basarisiz (401) - anahtari https://app.mem0.ai/dashboard/api-keys adresinden yenile" }
+    & npx -y "@cortexkit/magic-context@latest" doctor --harness opencode
+    if ($LASTEXITCODE -eq 0) { Ok "Magic Context saglikli" }
+    else { Warn "Magic Context doctor uyari verdi (yukaridaki rapora bak)" }
   }
-  catch { Fail "Mem0 dogrulama calismadi: $($_.Exception.Message)" }
+  catch { Warn "Magic Context dogrulamasi calismadi: $($_.Exception.Message)" }
 }
 
 # --- 3. Proje opencode.json makine yolları ---
@@ -121,15 +118,15 @@ foreach ($d in @(".opencode/plugins", ".opencode/commands", ".opencode/agents", 
   else { Fail "$d eksik (repo tam kopyalanmamis olabilir)" }
 }
 
-# --- 4. Global opencode.json(c) Mem0 kontrolu (V2: yerel plugins/mem0.ts) ---
-Step "4/8 Global config (Mem0 plugin)"
+# --- 4. Global opencode.json(c) Magic Context kontrolu ---
+Step "4/8 Global config (Magic Context)"
 $globalConfig = $null
 foreach ($cand in @((Join-Path $HOME ".config/opencode/opencode.jsonc"), (Join-Path $HOME ".config/opencode/opencode.json"))) {
   if (Test-Path -LiteralPath $cand) { $globalConfig = $cand; break }
 }
 if ($null -eq $globalConfig) { Fail "global config yok (~/.config/opencode/opencode.jsonc) (opencode en az bir kez calismali)" }
-elseif ((Get-Content -LiteralPath $globalConfig -Raw) -match "mem0") { Ok "Mem0 girdisi mevcut ($globalConfig)" }
-else { Warn "global config'de mem0 yok - V2 yerel plugin kullan: ~/.config/opencode/plugins/mem0.ts (bkz global config ornegi)" }
+elseif ((Get-Content -LiteralPath $globalConfig -Raw) -match "magic-context") { Ok "Magic Context plugin girdisi mevcut ($globalConfig)" }
+else { Warn "global config'de magic-context yok - plugins dizisine @cortexkit/opencode-magic-context ekle" }
 
 # --- 5. Global error-memory skill (kanonik kopya repo'dan) ---
 Step "5/8 Global error-memory skill"

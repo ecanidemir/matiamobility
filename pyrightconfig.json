@@ -1,0 +1,38 @@
+{
+  // Pyright / Pylance icin Odoo gelistirme yapilandirmasi.
+  // Odoo paketleri yalnizca sunucuda oldugundan yerelde 'odoo.*' import
+  // hatalari false-positive'dir.
+  "include": [
+    "matiamobility_base",
+    "matiamobility_intercompany",
+    "matiamobility_inventory",
+    "matiamobility_manufacturing",
+    "matiamobility_planning",
+    "matiamobility_purchase",
+    "matiamobility_qc",
+    "scripts"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    "**/.git",
+    // Odoo 15 arsivi: salt-okunur, tip kontrolu anlamsiz gurultu.
+    "matiamobility_archive",
+    "scratch",
+    "docs",
+    "plans"
+  ],
+  // Odoo import false-positive'lerini sustur.
+  "reportMissingImports": "none",
+  "reportMissingModuleSource": "none",
+  // Gercek hatalar icin uyar.
+  "reportUndefinedVariable": "warning",
+  "reportGeneralTypeIssues": "warning",
+  "reportOptionalMemberAccess": "none",
+  "reportAttributeAccessIssue": "none",
+  // Odoo 19 sunucusu Python 3.12+ ile calisiyor (venv), Linux uzerinde.
+  "pythonVersion": "3.12",
+  "pythonPlatform": "Linux",
+  "typeCheckingMode": "basic",
+  "useLibraryCodeForTypes": true,
+  "extraPaths": []
+}

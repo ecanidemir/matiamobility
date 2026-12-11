@@ -1,0 +1,10 @@
+{
+  "field_acl": {
+    "default": {
+      "ir.config_parameter": { "deny": ["value"] },
+      "ir.mail_server": { "deny": ["smtp_pass"] },
+      "res.users": { "deny": ["password"] },
+      "payment.token": { "deny": ["payment_details"] }
+    }
+  }
+}

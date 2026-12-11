@@ -25,7 +25,7 @@ Bu projede (Odoo 19 CE, CloudPepper, iki instance: prod `matia.cloudpepper.site`
 
 - **Hassas Veriler**: API anahtarlari, sifreler, SSH key path'leri asla koda gommeyin. `.env` dosyasindan okuyun. `.env` `.gitignore`'da.
 - **Loglama**: Debug log'larinda `ODOO_PASSWORD`, API key, SSH key icerigi ASLA yazdirma.
-- **Yazma Onayi**: `ODOO_MCP_ENABLE_WRITES=1` kalici acik (kullanici karari) ama **her yazma islemi oncesi ayri onay** alinir. Veri silme, toplu update, canli write oncesi mutlaka sor.
+- **Yazma Onayi**: Prod (`odoo_19`) yazma tool'lari `ask` ile korunur: **her prod yazma oncesi kullanici onayi** alinir. Staging (`odoo_staging`) test ortamidir, onay gerekmez; yine de veri silme/toplu update oncesi sor.
 - **SSH Restart Onayi**: `systemctl restart odona-*.service` gibi yikici komutlardan once kullaniciya sor. Tercih: `cloudpepper` `restart_instance` (panel Restart ayni isi yapar; "Update now" DEME, GECERSIZ — deploy `git push main` -> webhook otomatik pull'dur).
 - **CloudPepper vs SSH ayrimi (ZORUNLU)**: Log kuyrugu / `odoo.conf` / server stats / backup / modul-deploy / audit icin ham `ssh_cloudpepper` DEGIL `cloudpepper` kullan (`tail_instance_log`, `find_log_errors`, `read_odoo_config`, `get_server_stats`, `list_managed_modules`, `get_audit_logs`). SSH yalnizca `cloudpepper`'in vermedigi ham komutlar icindir (`ps`, dosya sistemi, manuel `odoo-bin -u`, `psql`).
 
@@ -73,16 +73,11 @@ Bu projede (Odoo 19 CE, CloudPepper, iki instance: prod `matia.cloudpepper.site`
 - **Yeni Skill/Kural**: Projede ogrenilen her yeni kural veya yontem, oturum kapansa bile unutulmayacak sekil bu dosyaya veya ilgili skill dosyasina islenmeli.
 - **Plans**: Yeni feature implementasyonu oncesi `plans/` altina plan yazilmali.
 - **Hata Hafizasi (ZORUNLU, atlanamaz)**: Her düzeltilen dev hatası (kod, SSH, MCP, yapıştırılan traceback dahil) icin:
-  1. Once `search_memories` ile parmakizini ara + `.agents/memory/HOT.md`'yi oku.
-  2. Sonra tek satir yaz: `.agents/memory/errors-log.md`'ye ekle + `add_memory` (scope `project`). Max 1-2 satir: `parmakizi | kök neden -> çözüm`. Secret ASLA yazma. Tercihen `log_error` tool'u (`/log-error`) ile cift yaz (formati sabitler).
+  1. Once `ctx_search` ile parmakizini ara + `.agents/memory/HOT.md`'yi oku.
+  2. Sonra tek satir yaz: `.agents/memory/errors-log.md`'ye ekle. Kalici ders ise `ctx_memory` (action `write`, kategori CONSTRAINTS/PROJECT_RULES/...) ile Magic Context hafizasina kaydet. Max 1-2 satir: `parmakizi | kök neden -> çözüm`. Secret ASLA yazma. Tercihen `log_error` tool'u (`/log-error`) dosya kaydini yapar.
   3. 3+ tekrar eden hata `HOT.md`'ye terfi eder (≤30 satir, 30 gün).
   4. Push oncesi `powershell -File scripts/lint_error_log.ps1` temiz olmali (format + secret + [auto] birikimi + mukerrer parmak izi).
-  Detay icin global `error-memory` skill'ini yükle. Mem0 default scope `project`'tir.
-- **Mem0 401 Triyaji (ZORUNLU sira, ezberden anahtar suclama YASAK)**:
-  1. `powershell -File scripts/check_mem0.ps1` calistir (read-only, secret yazdirmaz).
-  2. Exit 2 = opencode process'te env yok -> `. .\scripts\load_env.ps1` + opencode'u o shell'den baslat (GUI profili okumaz).
-  3. Exit 1 = anahtar gercekten gecersiz -> dashboard'dan rotate et (sadece bu durumda).
-  4. El yazimi Mem0 REST cagrilarinda trailing slash sart (`/v1/memories/search/`); slash'siz path 301'de auth header'i dusurup sahte 401 uretir.
+  Detay icin global `error-memory` skill'ini yükle. Magic Context otomatik recall ve historian terfisini yapar.
 - **Secretli Komut Kurali**: `$env:SECRET` iceren komut ASLA cift tirnakli `-Command "..."` icine gomulmez (dis shell once genisletir, hata ciktisina duser). Test icin `cmd /c "(set VAR= && ...)"` kalibi kullan. Sizan anahtar aninda rotate edilir.
 - **i18n Kapisi (ZORUNLU, push oncesi)**: `python scripts/lint_i18n.py` 0 hata vermeli. Script kaynak kodda Turkce metin, `i18n/tr.po`'da eksik/bos ceviri ve `#. module:`/`#:` occurrence eksikligini yakalar. Yeni modul acildiginda `i18n/tr.po` dosyasi da acilir. Detay kural: §1 "Cift Dil (EN + TR)".
 - **Skill-First Yazim (ZORUNLU, atlanamaz)**: Odoo Python/XML yazmadan ONCE `odoo19-core` reference'ta ilgili sayfayi oku (`field_registry.md` -> modul sayfasi) + ilgili skill'i yukle + supheli her alan/yapi icin `fields_get`/RNG veya core ornekle dogrula. **Gecit:** her model import'undan once staging `fields_get` ciktisi plana eklenir; fields_get'siz merge YOK. Ezberden API/alan adi yazmak YASAK. Her oturum basinda `.agents/memory/HOT.md`'yi oku, bu oturumun yazimlarinda HOT desenlerine aykiri kalip kullanma; ihlal canli ortamda patlamadan once local `py_compile`+XML parse ile yakalanmali.

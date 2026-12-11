@@ -3,7 +3,11 @@
   // V2: `plugin` (tekil) -> `plugins` (cogul). V1 implementasyonlari V2'de calismaz.
   // - opencode-froggy KORUNDU: deps `@opencode/plugin` (V2 API).
   "plugins": ["opencode-froggy"],
-  "instructions": ["AGENTS.md", "AI.md", ".agents/rules.md", ".agents/memory/HOT.md", "docs/discovery.md", "docs/odoo19/INDEX.md"],
+  // TASARRUF: discovery.md (197 KB) ve AI.md (AGENTS.md'ye sadece isaret eder)
+  // instructions'tan cikarildi - her oturumda ve her alt ajanda odemek yerine
+  // gerektiginde aracla okunur (AGENTS.md "Discovery" maddesine bak).
+  // AGENTS.md otomatik kesfedilir; instructions'ta tekrar listelenmez.
+  "instructions": [".agents/rules.md", ".agents/memory/HOT.md", "docs/odoo19/INDEX.md"],
   "references": {
     // Ortak Odoo 19 bilgi havuzu (local-path; sifir auth surtunmesi).
     // GitHub push sonrasi Git formuna cevrilebilir (ecanidemir/odoo19-core).
@@ -17,36 +21,50 @@
     { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
     { "action": "shell", "resource": "*systemctl restart*", "effect": "ask" },
     { "action": "shell", "resource": "*systemctl stop*", "effect": "ask" },
-    { "action": "edit", "resource": "**/.env", "effect": "deny" },
-    { "action": "read", "resource": "C:/work/40-resources/odoo19-core/**", "effect": "allow" }
-    // NOT: iki instance (prod matia + staging test-matia, tek server), ODOO_MCP_ENABLE_WRITES=1
-    // (kullanici karari: kalici acik, her yazma ayri onayli). odoo_19 prod'a bagli;
-    // staging dogrulama worktree scriptleri ile (argerobotik modeli gerektirmez).
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    // Dosya yazma kapsami (fs_modules MCP'si yerine yerlesik araclar):
+    // son eslesen kazanir -> once genis deny, sonra istisnalar.
+    { "action": "edit", "resource": "*", "effect": "deny" },
+    { "action": "edit", "resource": "matiamobility_*/**", "effect": "allow" },
+    { "action": "edit", "resource": "scripts/**", "effect": "allow" },
+    { "action": "edit", "resource": "docs/**", "effect": "allow" },
+    { "action": "edit", "resource": "plans/**", "effect": "allow" },
+    { "action": "edit", "resource": "scratch/**", "effect": "allow" },
+    { "action": "edit", "resource": ".agents/**", "effect": "allow" },
+    { "action": "edit", "resource": ".opencode/**", "effect": "allow" },
+    { "action": "edit", "resource": "opencode.json*", "effect": "allow" },
+    { "action": "edit", "resource": "*.md", "effect": "allow" },
+    { "action": "edit", "resource": "*.json", "effect": "allow" },
+    { "action": "edit", "resource": "$HOME/.config/opencode/**", "effect": "allow" },
+    { "action": "edit", "resource": "$HOME/.config/cortexkit/**", "effect": "allow" },
+    // Iki Odoo projesi birlikte yonetiliyor: kardes proje de duzenlenebilir.
+    { "action": "edit", "resource": "C:/work/20-projects/odoo/argerobotik/**", "effect": "allow" },
+    // Prod yazma: yalnizca kullanici onayi ile (ask). Okuma serbest.
+    { "action": "odoo_19_execute_approved_write", "resource": "*", "effect": "ask" },
+    { "action": "odoo_19_execute_method", "resource": "*", "effect": "ask" },
+    { "action": "odoo_19_chatter_post", "resource": "*", "effect": "ask" },
+    { "action": "read", "resource": "C:/work/40-resources/odoo19-core/**", "effect": "allow" },
+    // Secret dosyalari en sonda: allow'lar dahil hicbir kurali gecemez.
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.*", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.example", "effect": "allow" }
+    // NOT: iki instance (prod matia + staging test-matia, tek server).
+    // odoo_19 = prod -> yazma `ask` (kullanici onayi). odoo_staging = test-matia -> serbest.
+    // Field ACL: odoo_mcp_policy.json (hassas alanlar okuma yolunda redakte edilir).
   ],
-  // V2: `keep.tokens` + `buffer`. `prune` V2'de yok, `reserved` -> `buffer`.
-  "compaction": {
-    "auto": true,
-    "keep": { "tokens": 8000 },
-    "buffer": 10000
+  // TASARRUF: alt ajanlara adim siniri; model override YOK (oturumun flash
+  // modelini inherit ederler). Uzun arama/test ciktilari child'da kalir.
+  "agents": {
+    "explore": { "steps": 8 },
+    "general": { "steps": 8 }
   },
+  // TASARRUF: uzun log/psql ciktilari context'i doldurmasin.
+  "tool_output": { "max_lines": 1000, "max_bytes": 32768 },
+  // V2: `keep.tokens` + `buffer`. `prune` V2'de yok, `reserved` -> `buffer`.
+  // Compaction Magic Context'e devredildi (global ile ayni).
+  "compaction": { "auto": false },
   "mcp": {
     "servers": {
-      "fs_modules": {
-        "type": "local",
-        "command": [
-          "cmd",
-          "/c",
-          "npx",
-          "-y",
-          "@modelcontextprotocol/server-filesystem@latest",
-          "C:/work/20-projects/odoo/matiamobility/matiamobility_base",
-          "C:/work/20-projects/odoo/matiamobility/matiamobility_archive",
-          "C:/work/20-projects/odoo/matiamobility/matiamobility_inventory",
-          "C:/work/20-projects/odoo/matiamobility/matiamobility_purchase",
-          "C:/work/20-projects/odoo/matiamobility/matiamobility_qc",
-          "C:/work/20-projects/odoo/matiamobility/scripts"
-        ]
-      },
       "ssh_cloudpepper": {
         "type": "local",
         "command": [
@@ -54,7 +72,7 @@
           "/c",
           "npx",
           "-y",
-          "ssh-client-mcp-server@latest",
+          "ssh-client-mcp-server@1.6.3",
           "--host=199.247.4.124",
           "--user=root",
           "--port=22",
@@ -75,10 +93,35 @@
           "ODOO_USERNAME": "{env:MATIAMOBILITY_ODOO_USERNAME}",
           "ODOO_PASSWORD": "{env:MATIAMOBILITY_ODOO_PASSWORD}",
           "ODOO_TRANSPORT": "{env:MATIAMOBILITY_ODOO_TRANSPORT}",
-          "ODOO_MCP_ENABLE_WRITES": "1"
+          "ODOO_MCP_ENABLE_WRITES": "1",
+          // Prod: OpenCode `ask` + MCP elicitation formu (ikinci insan kapisi).
+          "ODOO_MCP_ELICIT_WRITES": "1",
+          "ODOO_MCP_AUDIT_LOG": "scratch/odoo-writes-prod.jsonl",
+          "ODOO_MCP_POLICY_FILE": "odoo_mcp_policy.json"
         }
       },
-      // NOTE: postgres MCP bilerek YOK (tek instance, F2'de ORM disi SQL
+      "odoo_staging": {
+        // Staging: test-matia (prod'un kopyasi, ayni server). Onay YOK:
+        // okuma + yazma serbest. Kimlik bilgileri prod env'inden gelir.
+        // URL/DB ileride MATIAMOBILITY_ODOO_STAGING_* env'ine tasinabilir.
+        "type": "local",
+        "command": [
+          "cmd",
+          "/c",
+          "uvx",
+          "odoo-mcp@1.3.0"
+        ],
+        "environment": {
+          "ODOO_URL": "https://test-matia.cloudpepper.site",
+          "ODOO_DB": "test-matia",
+          "ODOO_USERNAME": "{env:MATIAMOBILITY_ODOO_USERNAME}",
+          "ODOO_PASSWORD": "{env:MATIAMOBILITY_ODOO_PASSWORD}",
+          "ODOO_TRANSPORT": "{env:MATIAMOBILITY_ODOO_TRANSPORT}",
+          "ODOO_MCP_ENABLE_WRITES": "1",
+          "ODOO_MCP_POLICY_FILE": "odoo_mcp_policy.json"
+        }
+      },
+      // NOTE: postgres MCP bilerek YOK (iki instance olsa da ORM disi SQL
       // ihtiyaci yok). Ileride gerekirse argerobotik modeli:
       // `.opencode/postgres-with-tunnel.ps1` wrapper + PGMCP_DATABASES.
       // PGMCP_DATABASES bilerek environment'da YOK ({env:...} JSON degeri
@@ -88,19 +131,6 @@
         // Ham SSH degil ONCE bunu dene. Server 19'a pinli; async islerde 2-3 dk poll.
         "type": "remote",
         "url": "https://mcp.cloudpepper.io"
-      },
-      // Resmi GitHub MCP (remote, PAT header). X-MCP-Toolsets ile daraltildi
-      // (baglam siskinligi + yanlislikla write azaltma). GITHUB_PAT User-env'de
-      // tutulur (setup_new_machine.ps1 adim 2); degisiklikte restart sart.
-      "github": {
-        "type": "remote",
-        "url": "https://api.githubcopilot.com/mcp/",
-        "pool": true,
-        "oauth": false,
-        "headers": {
-          "Authorization": "Bearer {env:GITHUB_PAT}",
-          "X-MCP-Toolsets": "context,repos,issues,pull_requests"
-        }
       }
     }
   }
