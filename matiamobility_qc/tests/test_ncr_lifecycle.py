@@ -5003,3 +5003,48 @@ class TestCloseIntReady(TransactionCase):
         self.assertEqual(new.state, "done")
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
+
+    def test_execution_doc_exempts_only_decided_or_closed(self):
+        """A transfer is gate-exempt only for a decided/closed NCR.
+
+        The first ``_qc_gate_is_execution_doc`` branch (the
+        ``return_picking_id`` match) carries the same ``state in
+        (decided, closed)`` condition as the vendor-return branch: a
+        submitted NCR pointing at a transfer must not exempt it, while
+        a decided one does (decision transfers always open decided,
+        so behavior is unchanged in practice).
+
+        :return: None.
+        """
+        incoming_type = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "incoming"),
+                ("warehouse_id", "=", self.warehouse.id),
+            ],
+            limit=1,
+        )
+        self.assertTrue(incoming_type, "The warehouse must own receipts.")
+        transfer = self.env["stock.picking"].create(
+            {
+                "picking_type_id": incoming_type.id,
+                "location_id": incoming_type.default_location_src_id.id,
+                "location_dest_id": (
+                    incoming_type.default_location_dest_id.id
+                ),
+            }
+        )
+        pending = self.env["matiamobility.ncr"].create(self._ncr_values())
+        pending.action_submit()
+        self.assertEqual(pending.state, "submitted")
+        pending.with_context(ncr_execution=True).write(
+            {"return_picking_id": transfer.id}
+        )
+        self.assertFalse(
+            transfer._qc_gate_is_execution_doc(),
+            "A submitted NCR must not exempt its transfer from the gate.",
+        )
+        decided = self._decided_return_stock()
+        self.assertTrue(
+            decided.return_picking_id._qc_gate_is_execution_doc(),
+            "A decided NCR must exempt its decision transfer.",
+        )
