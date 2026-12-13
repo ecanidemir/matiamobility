@@ -188,12 +188,11 @@ class TestProduceWizard(TransactionCase):
         self.assertEqual(open_wos.state, "done")
         self.assertEqual(open_wos.duration, 10.0)
 
-    def _make_tracked_mo(self, tracking, line_qty=1.0, mo_qty=1.0):
+    def _make_tracked_mo(self, tracking, line_qty=1.0):
         """Create a confirmed MO whose component is tracked.
 
         @param tracking: component tracking ('lot' or 'serial').
         @param line_qty: BOM line quantity per finished unit.
-        @param mo_qty: manufacturing order quantity.
         @return: (mo, comp) - the confirmed order and its component.
         """
         comp = self.env["product.product"].create(
@@ -218,7 +217,7 @@ class TestProduceWizard(TransactionCase):
         mo = self.env["mrp.production"].create(
             {
                 "product_id": finished.id,
-                "product_qty": mo_qty,
+                "product_qty": 1.0,
                 "bom_id": bom.id,
             }
         )
@@ -273,6 +272,8 @@ class TestProduceWizard(TransactionCase):
         )
         # No work orders: the wizard asks for the total time.
         wiz = self._produce_wizard(mo, manual_duration=5.0)
+        # The inline lot field prefills the consumed line from the move.
+        self.assertEqual(wiz.consumed_line_ids.lot_id, lot)
         self._close_backorder(wiz.action_confirm())
         self.assertEqual(mo.state, "done")
 
@@ -293,13 +294,12 @@ class TestProduceWizard(TransactionCase):
         self.assertEqual(len(move.move_line_ids), 2)
         wiz = self._produce_wizard(mo, manual_duration=5.0)
         # One reserved serial removed: the run is short and blocks.
-        spare_lot = move.move_line_ids[1].lot_id
-        move.move_line_ids[1].lot_id = False
+        spare_line = move.move_line_ids.sorted(lambda ml: ml.lot_id.name)[1]
+        spare_lot = spare_line.lot_id
+        spare_line.lot_id = False
         with self.assertRaises(ValidationError):
             wiz.action_confirm()
-        move.move_line_ids.filtered(lambda ml: not ml.lot_id)[:1].lot_id = (
-            spare_lot
-        )
+        spare_line.lot_id = spare_lot
         self._close_backorder(wiz.action_confirm())
         self.assertEqual(mo.state, "done")
         lotted = move.move_line_ids.filtered(lambda ml: ml.lot_id)
@@ -326,7 +326,9 @@ class TestProduceWizard(TransactionCase):
         # Force more on the first line than the picked lot holds.
         move.move_line_ids[0].write({"quantity": 4.0})
         wiz = self._produce_wizard(mo, manual_duration=5.0)
-        with self.assertRaises(ValidationError):
+        with self.assertRaisesRegex(
+            ValidationError, "holds .* but .* is needed"
+        ):
             wiz.action_confirm()
 
     def _make_mo(self):
