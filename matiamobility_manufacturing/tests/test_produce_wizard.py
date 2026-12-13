@@ -6,8 +6,6 @@ Policy: no business-data counts; only module presence, validator behavior
 and wizard entry guards.
 """
 
-import unittest
-
 from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, tagged
 
@@ -56,7 +54,6 @@ class TestProduceWizard(TransactionCase):
         self.assertFalse(_tekrmd_model_letter("M2C2HN06"))
         self.assertFalse(_tekrmd_model_letter(False))
 
-    @unittest.skip("stale since the reserve-first flow (tracked in .opencode/backlog/mfg-stale-tests.md)")
     def test_09_name_create_blocked(self):
         """MO-form quick-create rejects bad names; plain create stays free."""
         prod = self.env["product.product"].create(
@@ -77,14 +74,22 @@ class TestProduceWizard(TransactionCase):
                 [("name", "=", "BOZUK"), ("product_id", "=", prod.id)]
             )
         )
-        lot_id, _ignore = self.env["stock.lot"].name_create("BOZUK")
+        # Odoo 19 name_create needs the product (required field): pass it as
+        # a default, without the MO-form flag, so the format stays free.
+        lot_id, _ignore = (
+            self.env["stock.lot"]
+            .with_context(default_product_id=prod.id)
+            .name_create("BOZUK")
+        )
         self.assertTrue(lot_id)
 
-    @unittest.skip("stale since the reserve-first flow (tracked in .opencode/backlog/mfg-stale-tests.md)")
     def test_10_clear_deletes_only_generated(self):
         """Clear deletes only button-generated lots; old lots are kept."""
+        # Serial tracking: Odoo 19 allows several producing lots there, while
+        # a lot-tracked order rejects more than one ("You cannot set more
+        # than 1 lot"), so the old-vs-generated pair only fits serials.
         finished = self.env["product.product"].create(
-            {"name": "TEST CLR FG", "tracking": "lot", "is_storable": True}
+            {"name": "TEST CLR FG", "tracking": "serial", "is_storable": True}
         )
         comp = self.env["product.product"].create(
             {"name": "TEST CLR COMP", "is_storable": True}
@@ -109,10 +114,13 @@ class TestProduceWizard(TransactionCase):
             {"name": "264201", "product_id": finished.id}
         )
         mo.action_generate_serial()
-        generated = mo.lot_producing_ids.filtered(lambda l: l != old)
+        generated = mo.matia_generated_lot_ids
         self.assertEqual(len(generated), 1)
+        # A pre-existing lot joins the list (serials allow several).
         mo.write({"lot_producing_ids": [(4, old.id)]})
+        self.assertIn(old, mo.lot_producing_ids)
         mo.action_clear_lot_producing_ids()
+        # Clear unlinks both but deletes only the generated one.
         self.assertFalse(mo.lot_producing_ids)
         self.assertFalse(mo.matia_generated_lot_ids)
         self.assertFalse(generated.exists())
@@ -180,38 +188,80 @@ class TestProduceWizard(TransactionCase):
         self.assertEqual(open_wos.state, "done")
         self.assertEqual(open_wos.duration, 10.0)
 
-    @unittest.skip("stale since the reserve-first flow (tracked in .opencode/backlog/mfg-stale-tests.md)")
-    def test_13_inline_lot_pick(self):
-        """Row-level lot field writes the move lines."""
+    def _make_tracked_mo(self, tracking, line_qty=1.0, mo_qty=1.0):
+        """Create a confirmed MO whose component is tracked.
+
+        @param tracking: component tracking ('lot' or 'serial').
+        @param line_qty: BOM line quantity per finished unit.
+        @param mo_qty: manufacturing order quantity.
+        @return: (mo, comp) - the confirmed order and its component.
+        """
         comp = self.env["product.product"].create(
-            {"name": "TEST INLINE LOTC", "tracking": "lot", "is_storable": True}
+            {
+                "name": "TEST %s COMP" % tracking.upper(),
+                "tracking": tracking,
+                "is_storable": True,
+            }
         )
         finished = self.env["product.product"].create(
-            {"name": "TEST INLINE LOTF", "is_storable": True}
+            {"name": "TEST %s FG" % tracking.upper(), "is_storable": True}
         )
         bom = self.env["mrp.bom"].create(
             {
                 "product_tmpl_id": finished.product_tmpl_id.id,
                 "product_qty": 1.0,
                 "bom_line_ids": [
-                    (0, 0, {"product_id": comp.id, "product_qty": 2.0})
+                    (0, 0, {"product_id": comp.id, "product_qty": line_qty})
                 ],
             }
         )
         mo = self.env["mrp.production"].create(
             {
                 "product_id": finished.id,
-                "product_qty": 1.0,
+                "product_qty": mo_qty,
                 "bom_id": bom.id,
             }
         )
+        mo.action_confirm()
+        return mo, comp
+
+    def _produce_wizard(self, mo, **vals):
+        """Open the produce wizard for one order.
+
+        @param mo: manufacturing order.
+        @param vals: extra wizard values (e.g. manual_duration).
+        @return: wizard record.
+        """
+        return (
+            self.env["matiamobility.manufacturing.produce.wizard"]
+            .with_context(default_mo_id=mo.id)
+            .create(vals)
+        )
+
+    def _close_backorder(self, res):
+        """Run the standard backorder wizard when the close chains it.
+
+        @param res: action returned by wizard action_confirm.
+        @return: None.
+        """
+        if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
+            backorder = (
+                self.env["mrp.production.backorder"]
+                .with_context(**res.get("context", {}))
+                .create({})
+            )
+            backorder.action_backorder()
+
+    def test_13_inline_lot_pick(self):
+        """Row-level lot field writes the move lines."""
+        mo, comp = self._make_tracked_mo("lot", line_qty=2.0)
         lot = self.env["stock.lot"].create(
             {"name": "265101", "product_id": comp.id}
         )
         self.env["stock.quant"]._update_available_quantity(
             comp, mo.location_src_id, 2.0, lot_id=lot
         )
-        mo.action_confirm()
+        mo.action_assign()
         move = mo.move_raw_ids
         move.move_line_ids.write({"lot_id": lot.id})
         self.assertTrue(move.move_line_ids)
@@ -221,44 +271,14 @@ class TestProduceWizard(TransactionCase):
                 and not ml.lot_id
             )
         )
-        wiz = (
-            self.env["matiamobility.manufacturing.produce.wizard"]
-            .with_context(default_mo_id=mo.id)
-            .create({})
-        )
-        res = wiz.action_confirm()
-        if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
-            backorder = self.env["mrp.production.backorder"].with_context(
-                **res.get("context", {})
-            ).create({})
-            backorder.action_backorder()
+        # No work orders: the wizard asks for the total time.
+        wiz = self._produce_wizard(mo, manual_duration=5.0)
+        self._close_backorder(wiz.action_confirm())
         self.assertEqual(mo.state, "done")
 
-    @unittest.skip("stale since the reserve-first flow (tracked in .opencode/backlog/mfg-stale-tests.md)")
     def test_14_inline_serial_pick(self):
         """Row-level serial tags split into one line per unit."""
-        comp = self.env["product.product"].create(
-            {"name": "TEST INLINE SRC", "tracking": "serial", "is_storable": True}
-        )
-        finished = self.env["product.product"].create(
-            {"name": "TEST INLINE SRF", "is_storable": True}
-        )
-        bom = self.env["mrp.bom"].create(
-            {
-                "product_tmpl_id": finished.product_tmpl_id.id,
-                "product_qty": 1.0,
-                "bom_line_ids": [
-                    (0, 0, {"product_id": comp.id, "product_qty": 2.0})
-                ],
-            }
-        )
-        mo = self.env["mrp.production"].create(
-            {
-                "product_id": finished.id,
-                "product_qty": 1.0,
-                "bom_id": bom.id,
-            }
-        )
+        mo, comp = self._make_tracked_mo("serial", line_qty=2.0)
         lots = self.env["stock.lot"]
         for name in ("265102", "265103"):
             lot = self.env["stock.lot"].create(
@@ -268,58 +288,26 @@ class TestProduceWizard(TransactionCase):
                 comp, mo.location_src_id, 1.0, lot_id=lot
             )
             lots |= lot
-        mo.action_confirm()
+        mo.action_assign()
         move = mo.move_raw_ids
-        first = move.move_line_ids[0]
-        first.write({"quantity": 1.0})
-        second = first.copy({"quantity": 1.0, "lot_id": False})
-        wiz = (
-            self.env["matiamobility.manufacturing.produce.wizard"]
-            .with_context(default_mo_id=mo.id)
-            .create({})
-        )
-        first.lot_id = lots[:1].id
+        self.assertEqual(len(move.move_line_ids), 2)
+        wiz = self._produce_wizard(mo, manual_duration=5.0)
+        # One reserved serial removed: the run is short and blocks.
+        spare_lot = move.move_line_ids[1].lot_id
+        move.move_line_ids[1].lot_id = False
         with self.assertRaises(ValidationError):
             wiz.action_confirm()
-        second.lot_id = lots[1:].id
-        res = wiz.action_confirm()
-        if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
-            backorder = self.env["mrp.production.backorder"].with_context(
-                **res.get("context", {})
-            ).create({})
-            backorder.action_backorder()
+        move.move_line_ids.filtered(lambda ml: not ml.lot_id)[:1].lot_id = (
+            spare_lot
+        )
+        self._close_backorder(wiz.action_confirm())
         self.assertEqual(mo.state, "done")
         lotted = move.move_line_ids.filtered(lambda ml: ml.lot_id)
-        self.assertEqual(len(lotted), 2)
-        self.assertEqual(
-            sorted(lotted.mapped("lot_id.name")), ["265102", "265103"]
-        )
+        self.assertEqual(sorted(lotted.mapped("lot_id.name")), sorted(lots.mapped("name")))
 
-    @unittest.skip("stale since the reserve-first flow (tracked in .opencode/backlog/mfg-stale-tests.md)")
     def test_15_picked_lot_shortage(self):
         """A picked lot with less than the line need blocks with detail."""
-        comp = self.env["product.product"].create(
-            {"name": "TEST SHORT C", "tracking": "lot", "is_storable": True}
-        )
-        finished = self.env["product.product"].create(
-            {"name": "TEST SHORT F", "is_storable": True}
-        )
-        bom = self.env["mrp.bom"].create(
-            {
-                "product_tmpl_id": finished.product_tmpl_id.id,
-                "product_qty": 1.0,
-                "bom_line_ids": [
-                    (0, 0, {"product_id": comp.id, "product_qty": 4.0})
-                ],
-            }
-        )
-        mo = self.env["mrp.production"].create(
-            {
-                "product_id": finished.id,
-                "product_qty": 1.0,
-                "bom_id": bom.id,
-            }
-        )
+        mo, comp = self._make_tracked_mo("lot", line_qty=4.0)
         lot_a = self.env["stock.lot"].create(
             {"name": "265104", "product_id": comp.id}
         )
@@ -332,13 +320,12 @@ class TestProduceWizard(TransactionCase):
         self.env["stock.quant"]._update_available_quantity(
             comp, mo.location_src_id, 5.0, lot_id=lot_b
         )
-        mo.action_confirm()
-        mo.move_raw_ids.move_line_ids.write({"lot_id": lot_a.id})
-        wiz = (
-            self.env["matiamobility.manufacturing.produce.wizard"]
-            .with_context(default_mo_id=mo.id)
-            .create({})
-        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        move.move_line_ids.write({"lot_id": lot_a.id})
+        # Force more on the first line than the picked lot holds.
+        move.move_line_ids[0].write({"quantity": 4.0})
+        wiz = self._produce_wizard(mo, manual_duration=5.0)
         with self.assertRaises(ValidationError):
             wiz.action_confirm()
 
