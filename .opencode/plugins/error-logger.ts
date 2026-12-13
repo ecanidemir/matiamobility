@@ -3,7 +3,7 @@ import { appendFile, readFile } from "node:fs/promises"
 import path from "node:path"
 
 // Odoo Hub: oturum hatalarını otomatik ham log'a düşürür.
-// Kürasyon (kök neden + çözüm + Mem0) hâlâ `log_error` tool'u / `/log-error`
+// Kürasyon (kök neden + çözüm) hâlâ `log_error` tool'u / `/log-error`
 // komutu ile yapılır — bu plugin sadece "hiçbir hata kaybolmasın" garantisidir.
 // V2 portu: V1 `event` hook'u -> `ctx.event.subscribe()` + cleanup'ta abort.
 
