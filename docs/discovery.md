@@ -1020,6 +1020,37 @@ reassigns by hand.
 - Kapi: py_compile OK, `lint_i18n --strict` 0/0 (yeni metin YOK), `check_manifest_bump` SKIP (saf-Python, bump gerekmez), XML degisikligi YOK. Stored alan YOK. Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
 - Siradaki: push -> CI yesili -> staging otomatik pull + restart sonrasi 26-00385'te `Miktarlari Sifirla` sonrasi `Toplandi` tiklerinin kalkmasi + `Uygunluk Kontrolu` gorunumu teyidi (TR/EN), sonra prod Apps > matiamobility_inventory > Upgrade (manuel, ayri onayli).
 
+## pp-04 Fatura-fiyat duzeltme (2026-11-26, yayinda main=`6dcb3b3`)
+
+- Is (kullanici, onayli): fatura gercek fiyatiyla PO/fatura esitlenir; elde-kalan stok receipt-hedefli LC ile duzelir (tam havuz, `by_quantity`, PPV cost-line; Compute onizleme + tek Onayla).
+- Kapsam: `matiamobility_purchase` (YENI `purchase_price_correction.py` + PO butonu + PPV data + tr.po 18 + 18 test + manifest 9.7→9.9). Review 10 tur temiz; GitHub CI kotasi yuzunden staging sunucusunda manuel kosumlar (FINAL-5: 63 test 0/0). Bump staging otomatik `-u` tetikler.
+- Kod degisikligi (schema yok; view/data/depends var), commit + push edildi. Prod'da Apps > matiamobility_purchase > Upgrade manuel (ayri onayli).
+- Stok hareketi test-amacli (scratch DB'ler drop edildi); 15'e yazma yok, prod'a yazma yok.
+
+## pp-03 + receipt-status + CI-tags dogrulamasi (2026-11-26, main=`3d329fd`)
+
+- Entegrasyon sonrasi staging dogrulama: dal-tabani agac 252/252 md5 birebir, `--test-tags /matiamobility_purchase` → 27 test 0 failed + 0 error (pp-03 12/12 + duzeltmeli `test_list_view` + oversupply/multi). Graceful stop; scratch DB/tmp/log temizlendi.
+- Kod degisikligi (test + CI workflow; schema yok), commit + push edildi. Prod'da modul upgrade gerekmez.
+- Stok hareketi test-amacli (scratch DB drop edildi); 15'e yazma yok, prod'a yazma yok.
+
+## pp-03 Tahmini fiyat `price_unit` pin'i (2026-11-26, yayinda main=`2af247c`)
+
+- Is (kullanici, onayli): PO 0/tahmini fiyatla onaylanir, mal kabul fiyatsiz gecer; alan karari `price_unit` tasir (ayri alan yok).
+- Kapsam: SADECE test (`matiamobility_purchase/tests/test_pp03_estimated_price.py` 12 test + `__init__` import; davranis degisikligi YOK, bump YOK). Review 3 tur temiz (B1/B2/B3 + teshis 1-4 kapandi).
+- CI kotasi (billing) yuzunden GitHub Actions HIC BASLAMADI; onayli yedekle staging sunucusunda manuel kosum: md5 birebir agac (251/251), RUN1 214 test 0 failed + 12 pre-existing qc error, RUN2 purchase 27 testte pp-03 12/12 YESIL (tek kirmizi pre-existing `test_list_view`, ayri bilet).
+- Entegrasyon: `pp03-integrate` worktree'de main `0a3f986` + fast-forward `2af247c`, kapilar merge-SHA'da tekrar yesil (py/lint/bump/error-log), push main; dal (local+remote) + worktree'ler temizlendi.
+- Kod degisikligi (schema yok), commit + push edildi. Prod'da modul upgrade gerekmez.
+- Stok hareketi test-amacli (staging scratch DB'ler drop edildi); 15'e yazma yok, prod'a yazma yok.
+
+## Fiyat-sonrasi maliyet pp-01 olcumleri + CI kotasi (2026-11-25/26, arastirma/olcum)
+
+- pp-01 KAPANDI: 19.0 CE'de derin geriye-donuk cozum YOK; 18.0 `product_cost_price_avco_sync`/`purchase_stock_cost_update` 19.0'a migrate EDILMEMEME (katman mimarisi olu, port=yeniden yazim). `purchase_stock_price_unit_sync` (19.0.1.0.0, AGPL-3, depends `purchase_stock`) yalniz done hareketi PO fiyatiyla esitler — 5. OCA modulu olarak baglanabilir; Viindoo OPL-1 disari.
+- Staging kanitlari (TR, company 1): fiyat 0/tahmini ile PO confirm + IN validate BLOKSUZ; fatura posted sonrasi hareket `value` OTOMATIK duzelir (`price_unit` donmus baz kalir); MO-LC finished-only + cift-sayim yok; done-LC iptali reddedilir; NCR internal sayima dahil; phantom patlamasinda ekstra dogrudan tuketen MO'ya. Kapanis girisi = server-action 460 `_cron_post_stock_valuation`, KOSULMADI.
+- Kritik: LC validate'te kalan-orani temiz vakada tutuyor ama karisik tarihte basit formul CURUTULDU (~0.444 gozlendi, beklenen 0.8) → pp-05 "olc, tahmin etme" zorunlu.
+- 19.0 tuzaklari: `remaining_qty` search'te `>` desteklemez (client-side filtre); `purchase.order.line.product_uom` YOK (`product_uom_id`); `product.product.detailed_type` YOK (`type`+`is_storable`); `hard_lock_date` MEVCUT (onceki "YOK" notu yanlisti, plan duzeltildi); LC satir modeli `stock.valuation.adjustment.lines`.
+- CI kotasi: `workflow_dispatch` run 45701488457'de 3 job da HIC BASLAMADI (billing/spending-limit). Kod hatasi degil; onayli yedek = staging sunucusunda `/tmp/ci-manual-*` + gecici DB + CI komutunun aynisi + kosum sonrasi temizlik. Bu kip pp-03'ten itibaren tum biletlerde kullanilacak (GitHub kredisi duzeltilene dek).
+- Staging artiklari: `PP01-TEST` + `PP01E-` kayitlari, 2 adet @0 stok kirliligi duruyor (sonraki olcumler bilmeli). Stok hareketi uretim-degil-test amacli; 15'e yazma yok, prod'a yazma yok.
+
 ## Sirketler arasi transfer SO->PO'ya gecti, wizard silindi (2026-11-26, kodlandi - CI/push bekliyor)
 
 - Is (kullanici, onayli): TR'de SO acip musteri olarak US secilip onaylaninca US tarafinda PO olusmasi; Operasyonlar menusundeki "Sirket Transferi Baslat" aksiyonu ve penceresi kalksin; SO onayindaki OUT'ta secilen lot/seri US tarafinda IN'e tasinsin; OUT onaylanmadan bagli IN validate edilemesin.
@@ -1042,6 +1073,7 @@ reassigns by hand.
 - Kok neden (akis sirasi, kod eksigi): senkron yalniz OUT-validate aninda teslimat->giris yonunde calisiyordu; OUT once giderse doldurulacak fis henuz yoktu.
 - Duzeltme (`matiamobility_intercompany` 19.0.1.3.1 -> 19.0.1.3.2, schema YOK): (1) `purchase.button_confirm` sonrasi acik IN, bitmis bagli OUT'lardan ceker (`_pull_intercompany_from_done_deliveries`; eslesme/hatalar mevcut `_fill` + aktivite yoluyla, satis yazimini/confirm'i asla bozmaz); (2) `_notify` yeni bagi da cozuyor (bos PO adi kapandi); (3) `migrations/19.0.1.3.2/post-migrate.py` ayni cekmeyle takili acik IN'leri upgrade'de toplar (26-00014 dahil; teslimati bitmemis IN'lere dokunmaz). Yeni test `test_out_first_then_po_confirm_fills_receipt` (lot'lu OUT-once akisi uctan-uca).
 - Kapi: `lint_i18n --strict` 0/0 (yeni kullanici metni YOK), py_compile OK, `check_manifest_bump` temiz. Stok hareketi test-disi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` (migration 26-00014'u doldurur) sonrasi IN'de `bbb` lotu + OUT'taki uyari aktivitesinin kapandigi teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).
 
 ## Satir-eslesme hatasi: `move_ids` AttributeError (2026-11-26, kodlandi - CI/push bekliyor)
 
@@ -1049,6 +1081,7 @@ reassigns by hand.
 - Kok neden (kod): `_get_intercompany_purchase_line` yeni yonde fis *hareketini* donuyordu, cagiran `purchase_line.move_ids` okuyunca `AttributeError` veriyordu. Yani SO->PO yonunde lot kopyasi HIC calismamis.
 - Duzeltme (`matiamobility_intercompany` 19.0.1.3.2 -> 19.0.1.3.3, schema YOK): helper artik satin alma *satirini* doner (once `x_intercompany_sale_line_id` birebir, yoksa urun eslesmesi; legacy `auto_purchase_line_id` kolu aynen). Ayni cekme+migrasyon deseniyle takili IN'ler upgrade'de dolar (26-00014 + 26-00015). Mevcut `test_out_first_then_po_confirm_fills_receipt` bu dali kapsar.
 - Kapi: `lint_i18n --strict` 0/0 (yeni kullanici metni YOK), py_compile OK, `check_manifest_bump` temiz. Stok hareketi test-disi YOK, 15'e yazma YOK, prod'a DOKUNULMADI.
+- Siradaki: push -> CI yesili -> staging otomatik `-u` (3.3 migrasyonu iki IN'i de doldurur) sonrasi IN hareketlerinde lot + eslesme + uyari aktivite kapanisi teyidi (TR/EN), sonra prod Upgrade (manuel, ayri onayli).
 
 ## Taslak PO'da uyarı sustu (2026-11-26, kodlandi - CI/push bekliyor)
 
@@ -1183,3 +1216,12 @@ reassigns by hand.
 - Test siralamasi (tum assertion'lar AYNI): test_02/08/09/11/13'te `_post_bill` MO sonrasina alindi (test_12 emsali, docstring'li) — boylece tuketim tahmini fiyattan olur, embedded == frozen olur, B LC'leri + C orani + idempotency raise aynen calisir. test_01/03/04/05/06/07/10/12/14 degismedi (bill-oncesi veya tuketimsiz akislarda embedded sifir/None davranisi ayni).
 - Kapi: py_compile OK, `lint_i18n --strict` 0/0 (yeni metin YOK), `check_manifest_bump` SKIP (`SKIP_MANIFEST_BUMP=1`, gerekce: yalniz B satiri + test sirasi, schema YOK, 9.12 sabit), `lint_error_log` temiz, `git diff --check` temiz. Kirmizi: staging log + zincir DB; yesil staging kosusunda teyit edilecek.
 - Push edilmedi: orchestrator karari bekler.
+
+## Repo public'e cevrilti: CI kredisi sorunu cozuldu (2026-12-04, yayinda)
+
+- Karar (kullanici, onayli): kod gizliligi onemli degil; 3 kural gecerli (sunucu kirlenmesin + prod zarar gormesin + az token). Public repo ucunu de sagliyor: testler GitHub bilgisayarinda kosar (sunucuya sifir dosya, prod'a erisim yok), kurulum tek tiklama.
+- On-kontrol (salt-okunur): `.env` ilk committen beri ignore'lu, tarihcede SSH key/pem/ppk/log yok, `connect_ssh.ps1`'de sifre yok -> public'e engel yok.
+- Islem: `gh repo edit ecanidemir/matiamobility --visibility public` (kullanici yazili onay verdi) -> `visibility: PUBLIC` teyitli.
+- Dogrulama (run 47308407917, workflow_dispatch): billing 0-step fail YOK; lint-report success, planning success, test 297 test kostu (0 failed, 13 error). Kredi engeli kalkti.
+- ACIK (ayri biletlik): test job'i 13 pre-existing error ile kirmizi — quarantine_submit 2 (stok yok), reporter_pool 3 (stock.move create AccessError), rework_lot_close 7, clear_quantities setUpClass 1. Public cevirmeyle ilgili DEGIL, main'deki kod/test sorunu. Merge kapisi (`wait_ci`) yesil verene kadar `main` push'lari staging'e bozuk kod cekmez ama CI kirmizi kalir.
+- Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI (sunucuya hic girilmedi).

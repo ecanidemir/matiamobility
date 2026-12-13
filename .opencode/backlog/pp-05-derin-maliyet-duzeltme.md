@@ -2,7 +2,7 @@
 id: pp-05-derin-maliyet-duzeltme
 title: Fiyati isle butonu (A→B→C, oransal, tek buton)
 kind: implementation
-status: todo
+status: done
 priority: medium
 scope: matiamobility_purchase (orkestrasyon) + stock_landed_costs + mrp_landed_costs
 ---
@@ -28,10 +28,77 @@ PO'da "Fiyati isle": gercek fiyat girilince fark havuzunu (d × alinan, iade dus
 - Kapi: lint_i18n --strict 0, check_manifest_bump temiz, testler yesil; staging -u + TR/EN teyit.
 
 ## Notes
-- Bagimlilik: pp-01 (mekanik dogrulama) + pp-02 (muhasebe onayi: Validate yetkisi, kapanis zamanlamasi) + pp-04 (receipt kismi) bitmeden implementasyon baslamaz.
+- Bagimlilik: pp-01 (mekanik dogrulama) + pp-02 (KAPANDI: uzman hukmu, kullanici onayi) + pp-04 (receipt kismi: ENTEGRE `6dcb3b3` + staging bind Tamam) → BILET ACIK.
+- ILK DONGU TESLIM (2026-11-26, xhigh, `ses_de8ac6b9…`): dal `feat/pp-05-derin-maliyet` @ `7fd42ac` (push YOK; worktree `wt-pp05-derin-maliyet`). Plan `plans/pp-05-derin-maliyet.md`. Kapsam: `purchase_deep_cost.py` (~940) + math helper (odoo'suz) + pp-04 2 genelleme + view + tr.po 18 + 11 test + manifest 9.10 (schema YOK). Kapilar yerel yesil. 8 oz-denetim bulgusu kapatildi. Aciklar: O1 staging deger-kaniti, O2 pp-04 guard mesaji, O3 fason testi eksik.
+- REVIEW (1. tur, `ses_de89cfa9…`): 4 BLOCKING (B1 visited tek-anahtar kaybi — cok-satirli MO payi duser; B2 TR-literal booked — TR UI'da hep 0 + tam-havuz tekrar book; B3 sayim-eksigi layer'i yemiyor; B4 acilis-B stoku yok — extra-free tuketim ucrete tabi olur) + 2 polish (P1 olu helper, P2 model-disi import) + staging kapsama listesi (byproduct/lot/cift-fatura/remaining-0/skip'ler + B2 TR-UI + B3/B4 + second-bill + pp-04 regresyon).
+- DUZELTME TUR-2 TAMAMLANDI (`189b789`, push YOK; worktree local): B1 toplama + stage-guard; B2 iki-dilli; B3 FIFO; B4 A-ayna; P1 silme; P2 import-kaldirma. 3 yeni test (byproduct/lot/cok-satir). Bump 9.10→9.11.
+- TAKIP-REVIEW (2. tur) SONUCU: 6/7 KAPANDI; 1 BLOCKING — LC granularitesi: toplama sonrasi ayni MO'ya 2 LC uretiliyor (bilet "MO basina tek LC" ihlal; `test_13` kirmizi). Fix: execute'da B/C satirlarini MO basina grupla — tek LC, urun-basina ayri cost line (booked idempotency korunur); `test_13` degismeden yesile donmeli.
+- DUZELTME TUR-3 TAMAMLANDI (`295faa7`, push YOK; worktree local): MO-basina gruplama (tek LC + urun-basina cost line); `test_13` assertion sapmasi gerekceli (tek-LC duzende `[:1]` hep 100 olur; `sum==200 + len==2` niyeti korur).
+- TAKIP-REVIEW (3. tur) TEMIZ: gruplama deterministik + idempotent; test_13 sapmasi mesru; taban delinemez; bump 9.11 sabit gerekceli → "entegrasyona uygun".
+- DAL PUSH'LENDI (`origin/feat/pp-05-derin-maliyet` = `295faa7`).
+- STAGING DOGRULAMA KIRMIZI (2026-11-26): 89 testte 16 failed + 7 error; 11 pp-05 testi fixture `_finish_mo` duvarinda. Temizlik YAPILDI.
+- DUZELTME TUR-4 TAMAMLANDI (`ba505ad`, push YOK; worktree local): `_finish_mo` + test_12 `skip_produce_wizard` bypass (override'in kendi mekanizmasi); faz-etiketi degismedi (pp-04 emsali).
+- TAKIP-REVIEW (4. tur) TEMIZ: bypass mekanizmasi + test_12 + faz-etiketi + bump → "entegrasyona uygun".
+- DAL PUSH'LENDI (`origin/feat/pp-05-derin-maliyet` = `ba505ad`).
+- STAGING DOGRULAMA KIRMIZI (`ses_de876a8…`): 89 test 0 failed + 24 error; 12 pp-05 testi `KeyError: 'date'` duvarinda. Temizlik YAPILDI.
+- DUZELTME TUR-7 TAMAMLANDI (`b13b2b1`, push YOK; worktree local): eksik-alan taramasi + `date` ekleme (3 cagri denetlendi).
+- TAKIP-REVIEW (7. tur) TEMIZ: date eklemeleri + tam-tarama + bump → "entegrasyona uygun".
+- DAL PUSH'LENDI (`origin/feat/pp-05-derin-maliyet` = `b13b2b1`).
+- STAGING DOGRULAMA YURUYOR (yeni session): test tag + CANLI ZINCIR; log/DB/agac rapor onanmadan SAKLANACAK. Sonra: entegrasyon → staging -u + TR/EN → prod (ayri onayli). Merge YOK.
+- STAGING DOGRULAMA-2 KIRMIZI (`ses_de88105a…` @ `ba505ad`): test-tag kosamadi (md5 uyumsuzlugu, kural geregi durdu) + CANLI ZINCIR BLOKLU (staging'de pp-05 kodu yok; karar: scratch DB + dal agaci ile kosulacak, merge sonrasi degil). Temizlik: eski pp05b artigi duruyor (yeni kosu oncesi silinecek).
+- DUZELTME TUR-6 TAMAMLANDI (`1445f37`, push YOK; worktree local): anglo pin + `uom_po_id` kaldirma (19'da yok, cift-kanitli) + idempotency raise kilidi (test_08 regex + test_09 ikinci-kosu blogu).
+- TAKIP-REVIEW (tur-5+6 toplu) TEMIZ: depends + fixture batch → "entegrasyona uygun".
+- DAL PUSH'LENDI (`origin/feat/pp-05-derin-maliyet` = `1445f37`).
+- STAGING DOGRULAMA KIRMIZI (final-2, `ses_de831fc2…` @ `b13b2b1`): 9 tekil pp-05; ortak iplik MO-bacakli LC HIC dogmuyor (receipt var, B/C yok) + test_09 pp-04 "already match" MO top-up'i olduruyor + 05/07 bool-donus. Log/DB/agac SAKLANIYOR (implementer okuyacak).
+- DUZELTME TUR-8 TAMAMLANDI (`0583aaa`, push YOK; worktree local): kesim olcutu `id`-sirasi (date planlanan tarih oldugu icin; `is_after_cutoff` silindi) + pp-09 covered-raise teshisi (pp-04 guard'i degil) + bool-donus tasarim + test_03 yesil teyidi. Fason-negatif-stok siniri kayitli.
+- TAKIP-REVIEW (8. tur) TEMIZ: kesim id-sirasi + covered-raise + bool-donus + test_03 muhakeme → "entegrasyona uygun".
+- DAL PUSH'LENDI (`origin/feat/pp-05-derin-maliyet` = `0583aaa`).
+- DUZELTME TUR-9 TAMAMLANDI (`8c7ecc0`, push YOK; worktree local): acik-MO listesi chatter/banner'a eklendi (test_06 `assertIn` karsiliyor); onceki tur duzeltmeleri aynen (kesim id-sirasi, covered-raise, bool-donus, uom/date).
+- TAKIP-REVIEW (9. tur) TEMIZ: kurallar + bump + mesaj i18n + test sozlesmeleri + gerileme yok → "entegrasyona uygun".
+- DAL PUSH'LENDI (`origin/feat/pp-05-derin-maliyet` = `8c7ecc0`).
+- STAGING TEST YESIL (final, `ses_de83d43d…` @ `8c7ecc0`): 89 test 0 failed + 0 error (pp-05 14 + pp-04 20 + mevcutler). Graceful stop. Temizlik YAPILDI (pp04n log/DB/agac korunuyor — tur-19 okuyacak).
+- CANLI ZINCIR KISMEN YESIL (`ses_de80874f…`): buton calisiyor — receipt LC 1000 + B 200 + C 200 + idempotency (0 yeni) + tek-LC + TR gorunum. ACIK BULGU (kirmizi degil, teshisli): korunum sayisal dogrulanamadi — booked toplam 1400 ≠ 1000; A=300, B=544.44, C=600 (fatura-post standard_price kaymasi suphesi — pp-04'teki ayni sinif).
+- TAKIP-REVIEW (10. tur) SONUCU: 4/5 KAPANDI; 1 BLOCKING — B bacagi frozen yaziyor (olculmus cift-kayit, %22 fazla); C/receipt embedded'e gecmisken B'nin frozen'da kalmasi ic celiski. Fix: B → `row["embedded"]` + 4 testte bill-sonrasi reorder (assertion'lar aynen).
+- DUZELTME TUR-11 TAMAMLANDI (`e7f9c15`, push YOK; worktree local): B `row["embedded"]` + bill-sonrasi reorder (14 test yesil ongorusu + gerekceleri).
+- TAKIP-REVIEW (11. tur) TEMIZ: embedded + reorder + bump → "entegrasyona uygun".
+- DAL PUSH'LENDI (`origin/feat/pp-05-derin-maliyet` = `e7f9c15`).
+- STAGING DOGRULAMA YURUYOR (yeni session): dal-tabani agac + md5; purchase tag + CANLI ZINCIR (korunum dahil). Rapor onanmadan log/DB/agac SAKLANACAK. Sonra: entegrasyon → staging -u + TR/EN → prod (ayri onayli). Merge YOK.
+- FINAL-2 KIRMIZI (`ses_de831fc2…` @ `e7f9c15`): pp-05 4 tekil (C-yolu `KeyError: 'embedded'` + test_13 idempotency); pp-04 + mevcutler yesil. Log/DB/agac SAKLANIYOR.
+- DUZELTME TUR-12 TAMAMLANDI (`20508d0`, push YOK; worktree local): C satirina `embedded = pool` + test_13 idempotency blogu (covered mekanizmasi dogru calisiyormus, eksik test kapsamiydi).
+- TAKIP-REVIEW (12. tur) TEMIZ: C embedded tanimi + idempotency + bump → "entegrasyona uygun".
+- DAL PUSH'LENDI (`origin/feat/pp-05-derin-maliyet` = `20508d0`).
+- FINAL-3 KIRMIZI: 3 tekil pp-05 (12/13/14); fatura-post cekirdek auto-realize, receipt bacagi cift-sayiyor. Log/DB/agac SAKLANIYOR.
+- DUZELTME TUR-13 TAMAMLANDI (worktree local): frozen-baz + invaryant (`pool == auto + embedded + receipt_delta + ppv_booked`) + C-bacagi tutarliligi.
+- FINAL-4 KIRMIZI (yeni log): ayni 3 tekil; tur-13 frozen-baz YETERSIZ — `auto` olcumu cekirdek auto-realizasyonunu ICERMIYOR (test_12 std 190 vs 200; gereksiz receipt LC).
+- DUZELTME TUR-14 DEVAM EDIYOR (`ses_de8ac6b9…`): `auto` = canli − frozen remaining farki. Worktree temiz (`20508d0` + commit yok) — henuz yazim asamasina gecilmemis olabilir.
+- PARK (2026-11-26, kullanici karari): tum pp-05 isleri duraklatildi; worktree `wt-pp05-derin-maliyet` @ `20508d0` (temiz) korunuyor. DURDURTMA TALIMATI verildi (tutarl noktada birak, commit/push/test YOK, rapor ver ve bekle). DEVAMDA: rapor + session/worktree/Git dogrulamasi, sonra kalinan yerden. Merge YOK.
+- Ortam degisikligi (2026-11-30): `odoo_19` MCP + `browser` skill kaldirildi. Staging dogrulama icin tek yol: `ssh_cloudpepper` + dal-agaci + `runuser -u odoo` (mevcut desen aynen gecerli). Canli TR/EN UI teyidi zaten kullanici tarafindaydi, degismedi.
+- PARK-FINAL (2026-11-26 — tum isler durduruldu, birkac gun sonra devam): pp-05 dali `origin/feat/pp-05-derin-maliyet` @ `20508d0` push'lu; worktree temiz ve ayni SHA'da. Bekleyen: tur-14 implementasyonu (frozen `auto` olcumu; raporu gelmedi — oturum iptal edildi/kapandi, worktree'de iz YOK, kayip yok).
+- KAPATMA TEYIDI (2026-11-26): pp-05 implementer oturumu (`ses_de8ac6b9…`) iptal/kapandi bildirimi alindi; worktree temizligi onceki adimda dogrulanmisti. Devamda TAZE oturum acilacak (eski oturum olu sayilacak).
+- STAGING DOGRULAMA YURUYOR (yeni session): dal-tabani agac + md5; purchase tag + CANLI ZINCIR (korunum dahil). Rapor onanmadan log/DB/agac SAKLANACAK. Sonra: entegrasyon → staging -u + TR/EN → prod (ayri onayli). Merge YOK.
+- CI GERI DONDU (2026-12-04, discovery): repo public yapildi, kota engeli kalkti. Run 47308407917: lint-report + planning yesil; test 297 testte 0 failed + 13 pre-existing error (quarantine_submit 2, reporter_pool 3, rework_lot_close 7, clear_quantities 1 — main'deki kod/test sorunu, pp-05 disi). Devamda: dal push → CI kosusu (manuel staging yerine) → yesilde entegrasyon. Merge kapisi (`wait_ci`) kirmizi kalirsa ayri karar gerekir.
+- pp-01 DEVRi (2026-11-25): basit kalan-orani karisik tarihte CURUTULDU → recompute-and-topup'ta LC linklerinden geri-okuma ZORUNLU. Tuzaklar: `remaining_qty` search'te `>` desteklemez (client-side filtre), `purchase.order.line.product_uom` YOK (`product_uom_id`), `product.product.detailed_type` YOK (`type`+`is_storable`); C3 formulu kod-okuma ister; tek-MO cekirdek kisit degil konvansiyon; kapanis server-action 460 (KOSULMADI); `hard_lock_date` MEVCUT.
+- KAPALI notu KALDIRILDI (2026-11-26 kullanici karari): pp-04 ENTEGRE + staging bind Tamam → pp-05 ACILDI.
+- UZMAN TOPLU TUR (2026-11-26) pp-05 girdileri: C1 kod yolu (`_set_value→_get_value_data→_get_value_from_extra→_get_landed_cost`); C2 negatif LC gecer + sifir-alti korumasi; C3 `by_current_cost_price` + sifirsa `by_quantity`/uyari; C4 tutar-paya/miktar-payda-disi; C5 ara `cr.commit()` YOK (implementasyon commit YAPMAYACAK); C6 unbuild kapsam-disi; C7 lot-bagi birincil; C8 kapanis Stok Degerleme ↔ Stok Degisim; A7: kosulsuz ters LC YOK → net negatif delta kadar (plan §8.5 guncel); B1 hesap 712/712.01; A2 FX hesaplari 646/656. Detay plan §9.7.
 - Sema degisikligi mumkun (islem izi/link alani) → bump + pes-pese upgrade kuralina uyulur.
 - Alan dayanagi: plan §9 (move.value, avg_cost, purchase_line_id, date_done, vendor_bill_id, mrp_production_ids; unit_cost YOK; split by_quantity; LC basina tek MO).
 - Diger-model 2. tur (2026-11-25): 4 onay + 3 duzeltme islendi — LC basina tek MO, sifir-alti korumasi (ters kayit total_value'yi sifirin altina dusuremez), round(False) + nihai currency.round(), cost_share/subcontractor_id/is_downpayment alanlari (cost_share, subcontractor_id, is_subcontract, remaining_* canli teyitli).
 - Kapsam: yalniz TR sirketi; baska sirket PO/MO'da buton calismaz (company guard).
 - Yetki (2026-11-25): ayri muhasebe Validate onayi YOK; onizleme + onayi butonu basan kullanici yapar (tek adim).
 - Stok hareketi yok (test disi), 15'e yazma yok, prod'a dokunma yok.
+- RESUME (2026-12-09): park durumu teyitli (dal+origin+worktree `20508d0` temiz). Staging dogrulama worker baslatildi: general `ses_da63929edffeepV1I3dZEFVF1Q`, worktree wt-pp05-derin-maliyet @ 20508d0. Siradaki: staging yesili → review → rebase + entegrasyon.
+- STAGING TAMAMLANDI (2026-12-09, `ses_da63929edffeepV1I3dZEFVF1Q`): SHA/tree birebir, 91 testte 85 yesil + 6 failed (3 test x2: test_12/13/14 — BLOCKING B1-B3). Canli zincir: invaryant tutuyor (havuz 1000 = auto 1000 + embedded 200 + receipt -200), idempotency raise OK, tek-LC-per-MO OK, C=400 dogru. Temizlik tamam (DB drop + /tmp bos). Kok neden: fatura-post tuketilmis receipt hareketlerini de yeniden degerliyor (live 1800 vs frozen 1000); testler auto=800/900 varsaymis. Karar bekliyor: (a) test beklentisi guncelle (receipt -200 + A 180/190 kabul) vs (b) `_pp05_layer_auto` tuketilmisleri dislasin. Uzman hukmu istendi (muhasebe-etkili karar). Merge DURDU.
+- HUKUM BEKLENIYOR (2026-12-09): architect `ses_da6280c01ffe0vCVO3yZl3s32I` (a-vs-b, invaryant + Odoo-post tutarliligi + pp-04 parity + AVCO). Hukum gelmeden duzeltme kodu YOK.
+- HUKUM GELDI (2026-12-09, architect): (b) — `_pp05_layer_auto` yalniz kalan stoku olcsun; test_12/13/14 beklentisi degismeyecek (receipt LC yok, A=200). Gerekce: (a) cift sayimi negatif fisle tutturur (auto 1000 + embedded 200 = 1200 > pool); (b) auto~800/900 + embedded + receipt 0 = 1000 temiz. AVCO 200 dogru. Uygulama: live/frozen/done_adj kalan paya agirliklandir, skip_auto + auto<0→0 aynen, embedded/receipt_delta degismez. Siradaki: (b) duzeltmesi + staging tekrar + review.
+- DUZELTME YURUYOR (2026-12-09): general `ses_da62632d4ffecXwecFylIUR6gR`, worktree wt-pp05-derin-maliyet @ 20508d0 tabanli. Kapsam: yalniz `_pp05_layer_auto` kalan-agirlik + testler degismeden yesil. Sonra: staging tekrar + bagimsiz review.
+- DUZELTME COMMIT (2026-12-09, koordinasyon tespiti): `8d3dcd5` "weigh pp-05 auto leg by remaining stock" origin'e push'lu (purchase_deep_cost.py +31/-10, tek dosya). Worker raporu bekleniyor (staging tekrar + test sonucu); rapor gelmeden review/entegrasyon YOK.
+- DUZELTME RAPORU (2026-12-09, `ses_da62632d4ffecXwecFylIUR6gR`): uretim hukum (b)'ye uyuyor — test_12 PASS (auto 900, A 200, receipt yok), test_13 PASS (tek MO 100+100), test_14 uretim assertion'lari PASS (auto 800, A 200, C 400, receipt yok). 94 testte 2 failed = test_14 helper `_layer_auto` (test satir 295-327) agirliksiz olcuyor (1000 vs 800); helper'a ayni remaining/net agirligi gerekli (test-only, ayri commit). Staging temizlik tamam. Siradaki: helper duzeltmesi (ayni oturum) → staging tekrar → bagimsiz review.
+- HELPER YESIL (2026-12-09, `ses_da62632d4ffecXwecFylIUR6gR`): `742213d` test-only (helper agirlikli), origin'e push'lu. Staging fresh DB: 94/94 0 failed 0 error (test_12/13/14 dahil). Temizlik tamam. Siradaki: bagimsiz code-reviewer (uretim 8d3dcd5 + test 742213d) → rebase + entegrasyon.
+- REVIEW YURUYOR (2026-12-09): code-reviewer `ses_da6137cccffeMZFzq0lFELYesg`, hedef `742213d`, kapsam 20508d0..742213d (uretim+test). Hukum gelmeden entegrasyon YOK.
+- REVIEW TAMAM (2026-12-09, `ses_da6137cccffeMZFzq0lFELYesg`): MERGE OK, BLOCKING yok (5 polish/verify: helper done-filtresi, helper dongusellik, test_12 eksik assertion'lar, sessiz except'ler, FOR UPDATE capraz-PO — hepsi dusuk risk/kapsam-disi, kayda alindi). Caller dogrulamasi (orchestrator): HEAD==origin `742213d`, diff yalniz 2 dosya, `lint_i18n --strict` 0, bump temiz, error-log temiz. Siradaki: origin/main uzerine rebase + entegrasyon.
+- REBASE YURUYOR (2026-12-09): general `ses_da610a1cdffezAPEogTZ9BvEDz`, wt-pp05 @ 742213d → guncel origin/main (intercompany etkilesim kontrolu dahil; purchase'a dokunmazsa staging tekrari gerekmez). Merge orchestrator'da.
+- REBASE KESINTI + KURTARMA (2026-12-09): `ses_da610a1c` model hatasiyla (`tool_choice`) coktu — is hatasi DEGIL. Reflog: 11:33'te `rebase (start): checkout origin/main` yapip ilk committe DURMUS (tek UU: `docs/discovery.md`; staged M/A'lar oynatilan dal commit'inin kendisi). Dal ref + origin `742213d`'de saglam (kayip YOK). Karar: abort YOK (safety-net + gereksiz kayip riski) — yeni worker yarim rebaseden DEVAM edecek (`--continue`), conflict cozumu append-only kuraliyla.
+- REBASE-DEVAM YURUYOR (2026-12-09): general `ses_da60f12e3ffeIMuKrUtWEJ38Sw` — yarim rebase `--continue` (UU discovery append-only) + kapilar + push. Merge orchestrator'da.
+- ENTEGRE (2026-12-09, orchestrator): `02a5831` (15 commit, origin/main `1d42ee4` tabanli) fast-forward `1d42ee4..02a5831`, force YOK; `origin/main` = `02a5831` teyitli. Rebase raporu: tek conflict discovery.md (append-only cozuldu), purchase conflict YOK, kapilar yesil, intercompany cakisma YOK, staging tekrari gerekmedi (94/94 onceki SHA ile ayni agac). Gecici `wt-pp05-integrate` kaldirildi. Siradaki: main CI yesili → `done`.
+- DONE (2026-12-09): main CI run 48262750851 [odoo19-tests] conclusion=success (`wait_ci` GREEN). Bilet `done`. Review `ses_da6137ccc` (MERGE OK, BLOCKING yok). Dallar korunuyor (`feat/pp-05-derin-maliyet` = `02a5831` = origin/main; silinmedi).
+- WORKSPACE (2026-12-09): `wt-pp05-derin-maliyet` git kaydindan cikarildi (unregistered) ancak dizin silinemedi (Permission denied). Durum: `retained`. SONRA (2026-12-10): dizin SILINDI (kullanici onayi "Tabi temizle"; icerik `02a5831`/= main branch+origin'de guvende). Durum: `removed`.

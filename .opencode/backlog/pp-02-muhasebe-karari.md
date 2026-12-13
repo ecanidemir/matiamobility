@@ -2,10 +2,14 @@
 id: pp-02-muhasebe-karari
 title: Fiyat-farki muhasebelesme karari (periodic AVCO)
 kind: analysis
-status: todo
+status: done
 priority: high
 scope: muhasebe + purchase/inventory/mrp etkilesimi
 ---
+
+## Kapanis (orchestrator 2026-11-26) — status → done
+- Uzman toplu tur (19 ONAY + 2 DUZELT) + onceki 2-8. turlar + Metin-1 ile karar TAMAM: dagilim (elde-kalan→stok, tuketilen→COGS, yevmiye yok), FX kurali (646/656), KDV-haric+iskonto tabani, kredi-notu tersi, kilit engeli, tek-adim yetki, net-delta ters LC, hurda→fire, kapanis aynen, PPV **712/712.01 expense_direct_cost**.
+- KULLANICI KARARI: uzman B1-B3 hükmü Ek cevabinin yerini tutar → pp-04 + pp-05 ACILDI. Muhasebeci Ek cevabi gelirse uzlasma icin tekrar bakilacak (ayri not).
 
 ## Objective
 Fatura kesinlesince farkin nereye yazilacagini (stok degeri vs COGS/gider, PPV/Landed Cost, kapanis girisi) muhasebeci + diger model teyidiyle netlestir.
@@ -22,9 +26,14 @@ Fatura kesinlesince farkin nereye yazilacagini (stok degeri vs COGS/gider, PPV/L
 ## Notes
 - Bloke edici degilse pp-03 yurür; pp-04/pp-05 bu karara uyar.
 - Stok hareketi yok, 15'e yazma yok.
+- Orchestrator checkpoint (2026-11-25): 2–8. turlar + uzman capraz-dogrulama plana islendi; KAPANIS muhasebeci Ek cevabini (PPV hesap adi) bekliyor — gelmeden pp-04/pp-05'e gecis YOK. pp-03, pp-01 alan karari cikana kadar zemin kesfiyle ilerliyor.
 - Soru metinleri hazir: `plans/pp-02-muhasebeci-sorular.md` (muhasebeci, her soruda oneri var) + `plans/pp-02-diger-model-sorular.md` (diger model); kullanici diger modele kendisi soracak, cevabi getirince islenecek.
 - Muhasebeci karari (2026-11-25): Metin-1'de 6. madde haric tumu Evet; 6. madde icin ayri muhasebe Validate onayi YOK (tek adim: onizleme + onayi butonu basan kullanici yapar).
 - Diger-model 2. tur ALINDI (2026-11-25, kisa format): 4 onay + 3 duzeltme; duzeltmeler islendi (LC basina tek MO, sifir-alti korumasi, round(False); alan adlari canli semada dogrulandi). pp-02 girdileri guncel — orchestrator kapatir.
+- 9. tur sorular (pp-01 sonrasi kalan gri alanlar, KISA format): `plans/pp-02-diger-model-sorular-9.md` (8 madde: C3 kapali-formu, negatif LC, byproduct dagilimi, miktarsiz satir, yari-kesilme re-run, unbuild, lotlu-B, kapanis kalemi); kullanici iletecek, cevap gelince pp-05'e islenecek.
+- TOPLU soru paketi (2026-11-26, kullanici talebi): `plans/pp-02-uzman-toplu-sorular.md` (21 madde: A1-A10 onayli kurallar celiski kontrolu + B1-B3 acik muhasebe + C1-C8 acik teknik). Muhasebeci Metin-1 + Ek + onceki uzman capraz-dogrulama icinde birlesti; tekrarsiz. Kullanici uzman modele verecek.
+- UZMAN TOPLU TUR ALINDI (2026-11-26): 19 ONAY + 2 DUZELT (A3 ifade + A7 davranis). Kapananlar: PPV hesabi **712 / 712.01 `expense_direct_cost`** (B1 — Ek-1 kapandi), vergi tabani + istisna (B2), negatif-fark sigani (B3), C1-C8 (C1 kod yolu + C5 no-commit kisiti + C8 kapanis hesaplari dahil). Detay: plan §9.7. A7 degisikligi plan §8.5'e + pp-05'e islenecek.
+- KARAR BEKLIYOR (kullanici): uzman B1-B3 hükümleri muhasebeci Ek cevabinin yerini tutar mi (pp-04/pp-05 acilsin mi), yoksa muhasebeci imzasi mi beklenecek?
 - 3. tur sorular (kapsam-cakismasi + defternellesme + on-kosul, KISA format): `plans/pp-02-diger-model-sorular-3.md`; kullanici iletecek, cevap gelince islenecek.
 - Diger-model 8. tur ALINDI (2026-11-25, final mikro-tur): 2 onay + 1 duzeltme hukumleri (kilit metodu imzasi, PPV teknik kisit, tek-transaction rollback); duzeltmeler islendi.
 - Muhasebe sorularinin UZMAN capraz-dogrulamasi ALINDI (2026-11-25): 1 duzeltme + 2 onay; SONUC: PPV hesabi EXPENSE (710/712, 150 YASAK); tevkifat istisnasi (indirilemeyen KDV); sigdir+uyar COGS-azaltici etki. Kalan: PPV hesap ADI/acilisi (muhasebeci) + staging kanitlari.

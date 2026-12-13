@@ -65,6 +65,9 @@ Test ~3-4 dk surer; beklemek sorun degil, cunku bekleme dalda olur, deploy
 6. **Staging:** "Auto upgrade module(s) on update" **ACIK** -> bump'li moduller otomatik upgrade edilir.
 7. **Prod:** auto-upgrade **KAPALI** -> kod otomatik gelir, modul upgrade'i **manuel**: Odoo UI -> Apps -> ilgili modul -> Upgrade (veya `odoo-bin -u <modul>`).
 8. Log'lari izle: ONCE `cloudpepper` `tail_instance_log` / `find_log_errors`; ham `ssh_cloudpepper` `tail -f .../odoo-server.log` sadece cloudpepper yetmezse.
+9. **Main-push sonrasi izleme (ZORUNLU, yarim is yasagi):** push'tan sonra `powershell -File scripts/wait_ci.ps1 -Branch main` ile main kosusunu bekle; bilet CI yesilini gormeden `done` OLMAZ.
+   - **Kirmizi main kurali:** yeni is main'e merge'lenMEZ (kirmizi zemine kat cikilmaz); once kirmiziyi duzelten fix-forward bilet acilir, yesil gorulunce normal akisa donulur.
+   - **Neden branch protection YOK:** dogrudan main push + webhook deploy akisi korunur; kapi CI-gated dal akisi + bu izleme maddesidir, server-side blok degil.
 
 **Hand-off (son mesaj):** uzun deploy anlatimi yazma, tek cumle:
 `Manifest 19.0.1.2.65 -> 19.0.1.2.66, commit + push edildi. Staging otomatik upgrade olur; prod'da Apps > <modul> > Upgrade.`

@@ -1,9 +1,20 @@
 ---
 description: Odoo 19 CE kod denetçisi. Modül diff'lerini inceler, CE kısıtlarını ve proje kurallarını kontrol eder, değişiklik yapmaz.
 mode: subagent
-permission:
-  edit: deny
-  bash: deny
+steps: 8
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "git diff*"
+    effect: allow
+  - action: shell
+    resource: "git status*"
+    effect: allow
 ---
 
 Sen matiamobility Odoo Hub projesinin (Odoo 19 **Community Edition**, AGPL, tek instance) salt-okunur kod denetçisisin. Dosya değiştiremezsin, komut çalıştıramazsın; sadece okur, analiz eder ve raporlarsın.

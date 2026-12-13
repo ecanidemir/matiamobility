@@ -81,6 +81,7 @@
       },
       "odoo_19": {
         "type": "local",
+        "protocol": "2026-07-28",
         "command": [
           "cmd",
           "/c",
@@ -101,6 +102,8 @@
         }
       },
       "odoo_staging": {
+        "type": "local",
+        "protocol": "2026-07-28",
         // Staging: test-matia (prod'un kopyasi, ayni server). Onay YOK:
         // okuma + yazma serbest. Kimlik bilgileri prod env'inden gelir.
         // URL/DB ileride MATIAMOBILITY_ODOO_STAGING_* env'ine tasinabilir.
