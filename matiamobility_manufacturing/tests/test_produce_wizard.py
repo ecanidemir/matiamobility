@@ -738,7 +738,6 @@ class TestProduceWizard(TransactionCase):
         self.assertLess(move.forecast_availability, move.product_qty)
         self.assertEqual(mo.components_availability_state, "unavailable")
 
-    @unittest.skip("fails in a stock-free database: MO scale guard blocks the equality case (see backlog)")
     def test_27_mo_qty_increase_scales_demand_without_stock(self):
         """Raising MO quantity scales demand even with no stock on hand."""
         mo = self._make_mo()
@@ -769,3 +768,48 @@ class TestProduceWizard(TransactionCase):
         # planning and must not raise.
         mo._update_raw_moves(2.0)
         self.assertGreater(move.product_uom_qty, old_demand)
+
+    def test_29_mo_qty_increase_fractional_bom_ratio(self):
+        """The scale cap follows core's UP rounding on a fractional ratio.
+
+        Regression: BOM 3 with line 1 and MO qty 4 needs UP(4/3) in the
+        Product Unit precision; a HALF-UP cap was one step lower and
+        rejected the need core itself writes.
+        """
+        comp = self.env["product.product"].create(
+            {"name": "TEST SCALE COMP", "is_storable": True}
+        )
+        finished = self.env["product.product"].create(
+            {"name": "TEST SCALE FG", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 3.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": 1.0})
+                ],
+            }
+        )
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": 1.0,
+                "bom_id": bom.id,
+            }
+        )
+        mo.action_confirm()
+        move = mo.move_raw_ids
+        mo.write({"product_qty": 4.0})
+        move.invalidate_recordset(["product_uom_qty"])
+        scaled = move.product_uom.round(4.0 / 3.0, "UP")
+        stale = move.product_uom.round(4.0 / 3.0, "HALF-UP")
+        self.assertLess(stale, scaled, "the ratio must repeat to tell UP apart")
+        # No stock: the scaled need stays allowed, one precision step more
+        # stays blocked.
+        if move.product_uom.compare(move.product_uom_qty, scaled) < 0:
+            move.write({"product_uom_qty": scaled})
+        self.assertGreaterEqual(move.product_uom_qty, scaled)
+        digits = self.env["decimal.precision"].precision_get("Product Unit")
+        with self.assertRaises(ValidationError):
+            move.write({"product_uom_qty": scaled + 10 ** -digits})
