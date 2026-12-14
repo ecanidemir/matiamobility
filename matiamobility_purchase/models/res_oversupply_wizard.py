@@ -538,7 +538,11 @@ def _collect_receipt_shortfalls(env, picking):
     group when known). Moves that cannot be attributed (no purchase
     line, no subcontract BOM, no subcontract MO, subcontractor-owned
     material, non-storable/service) are skipped, never blocked, so
-    unusual flows fail open instead of raising false blocks.
+    unusual flows fail open instead of raising false blocks. Done=0
+    moves are skipped so partial receipts validate: only the quantity
+    actually being received (plus earlier done receipts of the same
+    PO line) is checked against sent components; untouched lines move
+    to the backorder instead of blocking the picking.
 
     @param env: Odoo environment.
     @param picking: ``stock.picking`` record (single).
@@ -670,9 +674,10 @@ def _collect_receipt_shortfalls(env, picking):
         if not any(mo.move_raw_ids for mo in sub_mos):
             continue
         group = sub_mos[:1].production_group_id
+        # Partial receipts: only the quantity actually being received
+        # counts. Done=0 lines are skipped (they move to the backorder),
+        # never checked against their demand.
         done_qty = move.quantity or 0.0
-        if move.product_uom.compare(done_qty, 0.0) <= 0:
-            done_qty = move.product_uom_qty or 0.0
         if move.product_uom.compare(done_qty, 0.0) <= 0:
             continue
         try:
