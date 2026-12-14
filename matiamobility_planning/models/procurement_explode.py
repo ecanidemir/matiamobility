@@ -160,6 +160,7 @@ class MatiamobilityPlanningExplode(models.Model):
             tmpl_of[pr['id']] = pr['product_tmpl_id'][0]
 
         bom_cache = {}
+        variant_bom_cache = {}
         need = {}
         meta = {}
         edges = {}
@@ -176,6 +177,11 @@ class MatiamobilityPlanningExplode(models.Model):
         def _load_boms(tmpl_ids):
             """Bulk-load active BOMs for templates (chunked).
 
+            Variant-specific BOMs are keyed by product (only that
+            variant may use them); template BOMs by template. A
+            variant without its own BOM falls back to the template
+            one — a sibling variant's BOM must never leak over.
+
             @param tmpl_ids: product.template IDs.
             @return: None (fills bom_cache/loaded_tmpls).
             """
@@ -185,10 +191,11 @@ class MatiamobilityPlanningExplode(models.Model):
                 for b in Bom.search(
                         [('active', '=', True),
                          ('product_tmpl_id', 'in', chunk)]):
-                    key = b.product_tmpl_id.id
-                    if key not in bom_cache or b.product_id:
-                        bom_cache[key] = b
-                    loaded_tmpls.add(key)
+                    if b.product_id:
+                        variant_bom_cache.setdefault(b.product_id.id, b)
+                    else:
+                        bom_cache.setdefault(b.product_tmpl_id.id, b)
+                    loaded_tmpls.add(b.product_tmpl_id.id)
 
         _load_boms(tmpl_ids_to_load)
         iter_guard = 0
@@ -214,7 +221,7 @@ class MatiamobilityPlanningExplode(models.Model):
                     continue
             if tmpl_id not in loaded_tmpls:
                 _load_boms([tmpl_id])
-            bom = bom_cache.get(tmpl_id)
+            bom = variant_bom_cache.get(pid) or bom_cache.get(tmpl_id)
             _co = _loc_co.get(pid)
             if _co and (not bom or
                         (bom.company_id.id or 0) != _co):
@@ -876,7 +883,7 @@ class MatiamobilityPlanningExplode(models.Model):
                 'unit_price': price,
                 'min_qty_warn': warn,
             })
-            if line.route_type == 'buy':
+            if line.route_type in ('buy', 'subcontract'):
                 vals['subtotal'] = price * float(line.order_qty or 0.0)
             self._planning_write_if_changed(line, vals)
         plan.state = 'supplier_review'
@@ -972,18 +979,21 @@ class MatiamobilityPlanningExplode(models.Model):
                     list(all_pids)).read(['product_tmpl_id']):
                 tmpl_of[pr['id']] = pr['product_tmpl_id'][0]
             bom_cache = {}
+            variant_bom_cache = {}
             for b in env_sudo['mrp.bom'].search(
                     [('active', '=', True),
                      ('product_tmpl_id', 'in', list(set(
                         tmpl_of.values())))]):
-                key = b.product_tmpl_id.id
-                if key not in bom_cache or b.product_id:
-                    bom_cache[key] = b
+                if b.product_id:
+                    variant_bom_cache.setdefault(b.product_id.id, b)
+                else:
+                    bom_cache.setdefault(b.product_tmpl_id.id, b)
             _nc_ovr = _planning_price_overrides(env_sudo)
             _nc_co = _planning_last_buy_scope(env_sudo, _nc_ovr)
             _nc_rbom = {}
             for pid in all_pids:
-                b = bom_cache.get(tmpl_of.get(pid))
+                b = variant_bom_cache.get(pid) or bom_cache.get(
+                    tmpl_of.get(pid))
                 _co = _nc_co.get(pid)
                 if _co and (not b or
                             (b.company_id.id or 0) != _co):

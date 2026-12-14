@@ -1212,6 +1212,12 @@ msgstr "Bu tedarikçi için açık satır yok: RFQ veya PO ile karşılanmamış
 #. module: matiamobility_planning
 #. odoo-python
 #: code:addons/matiamobility_planning/models/procurement_rfq.py:0
+msgid "This supplier has open lines in several companies (%(companies)s); pick one company first."
+msgstr "Bu tedarikçinin birden fazla şirkette açık satırları var (%(companies)s); önce bir şirket seçin."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/procurement_rfq.py:0
 msgid "No open lines: need buy lines with quantity and an assigned supplier that are not already covered by an RFQ or PO."
 msgstr "Açık satır yok: RFQ veya PO ile karşılanmamış, miktarlı ve tedarikçili alım satırı gerekli."
 

@@ -210,7 +210,7 @@ class MatiamobilityPlanningRelease(models.Model):
             'groups': len(groups),
             'skipped': sum(skipped.values()),
             'draft_rfqs': len([po for po in plan.purchase_order_ids
-                               if po.state != 'cancel']),
+                               if po.state == 'draft']),
             'mos': len([mo for mo in plan.mo_ids
                         if mo.state != 'cancel']),
         }

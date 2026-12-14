@@ -910,6 +910,14 @@ class MatiamobilityPlanningRfq(models.Model):
                 'No open lines for this supplier: need buy or '
                 'subcontract lines with quantity that are not already '
                 'covered by an RFQ or PO.'))
+        if not company_id:
+            names = sorted(set(
+                g['company'] for g in groups if g.get('company')))
+            if len(names) > 1:
+                raise UserError(self.env._(
+                    'This supplier has open lines in several companies '
+                    '(%(companies)s); pick one company first.') % {
+                    'companies': ", ".join(names)})
         company_id = groups[0]['company_id']
         groups = [g for g in groups
                   if g['company_id'] == company_id]

@@ -528,7 +528,15 @@ class MatiamobilityPlanningFulfill(models.Model):
                     continue
                 if not _pl.product_id:
                     continue
-                _add(plan_entries, _pl.product_id.id, _pl.product_qty,
+                # Cover with the remaining quantity: received goods are
+                # already in stock, counting the ordered qty would
+                # double-count them (matches explode incoming_info).
+                _rem = max(
+                    float(_pl.product_qty or 0.0)
+                    - float(_pl.qty_received or 0.0),
+                    0.0,
+                )
+                _add(plan_entries, _pl.product_id.id, _rem,
                      _pl.product_uom_id, po.id, po.name)
         # (comment preserved from port: manual POs found by date).
         # Scoped to the plan's products so the read stays small.

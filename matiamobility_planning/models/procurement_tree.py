@@ -101,6 +101,7 @@ class MatiamobilityPlanningTree(models.Model):
             summary['kits'] = []
             summary['scratch_total_usd'] = 0.0
             summary['scratch_total_try'] = 0.0
+            cache_used = False
         elif not force and plan.line_ids and (plan.built_target_json or '') == (
                 plan.target_json or ''):
             _cached_ovr = _planning_price_overrides(env_sudo)
@@ -110,9 +111,16 @@ class MatiamobilityPlanningTree(models.Model):
             summary['kits'] = kits['kits']
             summary['scratch_total_usd'] = kits['total']
             summary['scratch_total_try'] = kits['total_try']
+            # Stored snapshot: stock/avail columns reflect the explode
+            # moment, not live stock (lineless products always read
+            # live). Front-ends should label this vintage until the
+            # cache is invalidated on stock-affecting inputs.
+            cache_used = True
         else:
             self.action_explode_and_net(plan.id)
             summary = self.action_assign_suppliers(plan.id)
+            cache_used = False
+        summary['cache_used'] = cache_used
         line_by_pid = {}
         for line in plan.line_ids:
             line_by_pid.setdefault(line.product_id.id, line)
@@ -129,6 +137,7 @@ class MatiamobilityPlanningTree(models.Model):
                      'product_tmpl_id']):
                 prod_by_id[pr['id']] = pr
         bom_by_tmpl = {}
+        variant_bom_by_pid = {}
         tmpl_ids = [p.get('product_tmpl_id', [0])[0]
                     for p in prod_by_id.values()
                     if p.get('product_tmpl_id')]
@@ -136,14 +145,16 @@ class MatiamobilityPlanningTree(models.Model):
             for b in env_sudo['mrp.bom'].search(
                     [('active', '=', True),
                      ('product_tmpl_id', 'in', list(set(tmpl_ids)))]):
-                key = b.product_tmpl_id.id
-                if key not in bom_by_tmpl or b.product_id:
-                    bom_by_tmpl[key] = b
+                if b.product_id:
+                    variant_bom_by_pid.setdefault(b.product_id.id, b)
+                else:
+                    bom_by_tmpl.setdefault(b.product_tmpl_id.id, b)
         missing_tmpls = set()
         for kit in kit_cfgs:
             for bl in kit['bom'].bom_line_ids:
                 _t = bl.product_id.product_tmpl_id.id
-                if _t not in bom_by_tmpl:
+                if bl.product_id.id not in variant_bom_by_pid \
+                        and _t not in bom_by_tmpl:
                     missing_tmpls.add(_t)
         extra_bom_tmpls = set()
         if missing_tmpls:
@@ -171,7 +182,8 @@ class MatiamobilityPlanningTree(models.Model):
                 pr = prod_by_id.get(pid, {})
                 line = line_by_pid.get(pid)
                 tmpl_id = bl.product_id.product_tmpl_id.id
-                has_bom = tmpl_id in bom_by_tmpl \
+                has_bom = pid in variant_bom_by_pid \
+                    or tmpl_id in bom_by_tmpl \
                     or tmpl_id in extra_bom_tmpls
                 if line:
                     a_tr = line.avail_tr
