@@ -149,12 +149,15 @@ class PurchaseOrderLine(models.Model):
             )
             for line in held:
                 sale_line = line.sudo().intercompany_sale_line_id
+                so_ccy = (
+                    sale_line.sudo().currency_id.name if sale_line else "?"
+                )
                 _logger.warning(
                     "Intercompany price not carried for %s: PO currency %s "
                     "vs SO currency %s; sale order price kept.",
                     line.display_name,
                     line.currency_id.name,
-                    sale_line.sudo().currency_id.name,
+                    so_ccy,
                 )
         return result
 
