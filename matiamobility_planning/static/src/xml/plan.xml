@@ -44,6 +44,7 @@
                     <button class="btn btn-outline-light btn-sm mpp-btn-rebuild" title="Rebuild from Needed numbers" t-att-disabled="state.planLocked" t-on-click="() => this.onRebuild(true)">
                         <i class="fa fa-refresh mr-1"></i> Rebuild
                     </button>
+                    <span class="badge badge-warning mpp-cache-badge" t-if="state.cacheUsed" title="Stock and cost figures come from the last rebuild; press Rebuild for live numbers.">Cached view — press Rebuild for live stock.</span>
                     <button class="btn btn-success btn-sm" title="Export the plan tree to Excel" t-on-click="onExportPlanPopup">
                         <i class="fa fa-file-excel-o mr-1"></i> Excel
                     </button>

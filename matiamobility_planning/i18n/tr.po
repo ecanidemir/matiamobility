@@ -1520,6 +1520,18 @@ msgid "Plan is released and locked. Open it for revision first."
 msgstr "Plan yayınlanmış ve kilitli. Önce revizyona açın."
 
 #. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Cached view — press Rebuild for live stock."
+msgstr "Önbellek görünümü — güncel stok için Yeniden Kur'a basın."
+
+#. module: matiamobility_planning
+#. odoo-javascript
+#: code:addons/matiamobility_planning/static/src/xml/plan.xml:0
+msgid "Stock and cost figures come from the last rebuild; press Rebuild for live numbers."
+msgstr "Stok ve maliyet rakamları son kurulumdandır; güncel rakamlar için Yeniden Kur'a basın."
+
+#. module: matiamobility_planning
 #. odoo-python
 #: code:addons/matiamobility_planning/models/procurement_explode.py:0
 msgid "Plan not found."

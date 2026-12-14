@@ -69,6 +69,7 @@ export class PlanDashboard extends Component {
             canCreateDocs: false,
             releaseData: null,
             planLocked: false,
+            cacheUsed: false,
             expandedSup: {},
             collapsedSupGroups: {},
             pendingRfq: null,
@@ -131,6 +132,7 @@ export class PlanDashboard extends Component {
         this.state.dirtySlotNote = false;
         this.state.canCreateDocs = !!res.can_create_docs;
         this.state.planLocked = this.isLockedState(res.release_state);
+        this.state.cacheUsed = !!res.cache_used;
         this.state.supSummary = null;
         this.state.releaseData = null;
         this.state.search = "";
