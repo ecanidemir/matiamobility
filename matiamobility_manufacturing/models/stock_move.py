@@ -220,7 +220,7 @@ class StockMove(models.Model):
                     continue
                 if product.uom_id.compare(onhand - need, 0.0) < 0:
                     raise ValidationError(
-                        _(
+                        self.env._(
                             "%(product)s at %(location)s: need %(need)s %(uom)s "
                             "but only %(onhand)s on hand; increase is blocked.",
                             product=product.display_name,

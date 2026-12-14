@@ -111,7 +111,7 @@ class MrpProduction(models.Model):
         """
         for order in self:
             if order.manual_duration < 0:
-                raise ValidationError(_("Manual time cannot be negative."))
+                raise ValidationError(self.env._("Manual time cannot be negative."))
 
     @api.depends(
         "state", "reservation_state", "date_start", "move_raw_ids",
@@ -164,7 +164,7 @@ class MrpProduction(models.Model):
                         move._matia_covered_run_qty(), move._matia_needed_run_qty()
                     ) < 0:
                         mo.components_availability_state = "unavailable"
-                        mo.components_availability = _("Not Available")
+                        mo.components_availability = self.env._("Not Available")
                         break
                     continue
                 need = move.product_uom._compute_quantity(
@@ -191,7 +191,7 @@ class MrpProduction(models.Model):
                 )
                 if product.uom_id.compare(free + own - need, 0.0) < 0:
                     mo.components_availability_state = "unavailable"
-                    mo.components_availability = _("Not Available")
+                    mo.components_availability = self.env._("Not Available")
                     break
 
     def _lot_domain(self):
@@ -230,7 +230,7 @@ class MrpProduction(models.Model):
             if seq not in taken:
                 return "%s%02d" % (prefix, seq)
         raise UserError(
-            _("No free serial left in week %(prefix)s for %(product)s (01-99 used).")
+            self.env._("No free serial left in week %(prefix)s for %(product)s (01-99 used).")
             % {"prefix": prefix, "product": self.product_id.display_name}
         )
 
@@ -253,7 +253,7 @@ class MrpProduction(models.Model):
             if seq not in taken:
                 return "%s%02d" % (day_prefix, seq)
         raise UserError(
-            _("No free serial left today for %(product)s (01-99 used).")
+            self.env._("No free serial left today for %(product)s (01-99 used).")
             % {"product": self.product_id.display_name}
         )
 
@@ -270,7 +270,7 @@ class MrpProduction(models.Model):
         )
         if existing:
             raise UserError(
-                _("Lot/serial '%(name)s' already exists for %(product)s.")
+                self.env._("Lot/serial '%(name)s' already exists for %(product)s.")
                 % {"name": name, "product": self.product_id.display_name}
             )
         lot = self.env["stock.lot"].create(
@@ -334,7 +334,7 @@ class MrpProduction(models.Model):
             return self._create_producing_lot(name)
         if (self.product_id.default_code or "").startswith("TEKRMD"):
             raise UserError(
-                _(
+                self.env._(
                     "Product %(product)s has no model letter (code suffix outside 01-08); enter the serial manually."
                 )
                 % {"product": self.product_id.display_name}
@@ -375,8 +375,8 @@ class MrpProduction(models.Model):
         self.lot_producing_ids = [(3, lot.id) for lot in bad if lot.id]
         return {
             "warning": {
-                "title": _("Invalid lot/serial"),
-                "message": _(
+                "title": self.env._("Invalid lot/serial"),
+                "message": self.env._(
                     "Removed %(names)s: not in Matia format, so it cannot stay on this order."
                 )
                 % {"names": ", ".join(bad.mapped("name"))},
@@ -602,7 +602,7 @@ class MrpProduction(models.Model):
         self.env["matiamobility.manufacturing.produce.wizard"]._precheck_produce(self)
         return {
             "type": "ir.actions.act_window",
-            "name": _("Controlled Produce"),
+            "name": self.env._("Controlled Produce"),
             "res_model": "matiamobility.manufacturing.produce.wizard",
             "view_mode": "form",
             "target": "new",

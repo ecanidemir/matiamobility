@@ -588,7 +588,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         for wizard in self:
             wizard.qc_applies = False
             wizard.qc_ok = True
-            wizard.qc_status = _("No QC plan: free to produce.")
+            wizard.qc_status = self.env._("No QC plan: free to produce.")
             if "matiamobility.qc.check" not in self.env:
                 continue
             if "matiamobility.qc.plan" not in self.env:
@@ -608,10 +608,10 @@ class ManufacturingProduceWizard(models.TransientModel):
             )
             if check and check.state == "done" and check.verdict == "pass":
                 wizard.qc_ok = True
-                wizard.qc_status = _("QC passed (%(check)s).", check=check.display_name)
+                wizard.qc_status = self.env._("QC passed (%(check)s).", check=check.display_name)
             elif check:
                 wizard.qc_ok = False
-                wizard.qc_status = _(
+                wizard.qc_status = self.env._(
                     "QC check %(check)s is not passed (state %(state)s, verdict %(verdict)s).",
                     check=check.display_name,
                     state=check.state,
@@ -619,7 +619,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                 )
             else:
                 wizard.qc_ok = False
-                wizard.qc_status = _("QC plan exists but no check was run.")
+                wizard.qc_status = self.env._("QC plan exists but no check was run.")
 
     def action_open_qc(self):
         """Open the MO's QC check, creating it when missing.
@@ -629,7 +629,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         """
         self.ensure_one()
         if "matiamobility.qc.check" not in self.env:
-            raise UserError(_("QC module is not installed."))
+            raise UserError(self.env._("QC module is not installed."))
         check = self.env["matiamobility.qc.check"].search(
             [("production_id", "=", self.mo_id.id)], limit=1
         )
@@ -646,7 +646,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             )
         return {
             "type": "ir.actions.act_window",
-            "name": _("QC Check"),
+            "name": self.env._("QC Check"),
             "res_model": "matiamobility.qc.check",
             "res_id": check.id,
             "view_mode": "form",
@@ -662,15 +662,15 @@ class ManufacturingProduceWizard(models.TransientModel):
         """
         if mo.state not in ("confirmed", "progress", "to_close"):
             raise UserError(
-                _("Order %(mo)s is not ready to produce (state %(state)s).",
+                self.env._("Order %(mo)s is not ready to produce (state %(state)s).",
                   mo=mo.display_name, state=mo.state)
             )
         if mo.product_uom_id.compare(self.qty_producing, 0.0) <= 0:
-            raise UserError(_("Producing quantity must be positive."))
+            raise UserError(self.env._("Producing quantity must be positive."))
         remaining = mo.product_qty - mo.qty_produced
         if mo.product_uom_id.compare(self.qty_producing, remaining) > 0:
             raise UserError(
-                _(
+                self.env._(
                     "Producing %(qty)s exceeds the remaining %(remaining)s.",
                     qty=self.qty_producing,
                     remaining=remaining,
@@ -719,7 +719,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         if short:
             items = "\n".join(product.display_name for product, _loc, _need, _on in short)
             raise ValidationError(
-                _(
+                self.env._(
                     "To start production, all components must be in stock. "
                     "Supply the missing quantities, then press Produce again."
                     "\n\nShortages:\n%(items)s",
@@ -745,7 +745,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             if wo.state not in ("done", "cancel"):
                 if float_compare(self.sole_duration, 1.0, precision_digits=2) <= 0:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Enter the time spent on %(wo)s (minutes, above one minute).",
                             wo=wo.display_name,
                         )
@@ -761,7 +761,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                 continue
             if float_compare(line.duration, 1.0, precision_digits=2) <= 0:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Enter the time spent on %(wo)s (minutes, above one minute).",
                         wo=line.wo_id.display_name,
                     )
@@ -864,7 +864,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         if tracking == "lot":
             if len(lots) != 1:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "A lot number is required for this product. Create one "
                         'with the "Generate Lot" button or enter it manually, '
                         "then press Produce again."
@@ -878,7 +878,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         )
         if product.uom_id.compare(len(serials), expected) != 0:
             raise ValidationError(
-                _(
+                self.env._(
                     "A serial number is required for this product. Create one "
                     'with the "Generate Serial" button or enter it manually, '
                     "then press Produce again."
@@ -955,7 +955,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                 serial_short.append((product, units, lotted))
         if unreserved:
             raise UserError(
-                _(
+                self.env._(
                     "To start production, all components must be reserved. "
                     "Please run Check availability first, then press Produce again."
                     "\n\nMissing:\n%(products)s",
@@ -965,7 +965,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         if lot_missing or serial_short:
             if not serial_short and len(lot_missing) == 1:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Lot is required for %(product)s.",
                         product=lot_missing[0],
                     )
@@ -973,7 +973,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             if not lot_missing and len(serial_short) == 1:
                 product, units, have = serial_short[0]
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "%(product)s needs %(units)g serial(s) for this run, only %(have)g picked.",
                         product=product.display_name,
                         units=units,
@@ -981,7 +981,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                     )
                 )
             items = list(lot_missing) + [
-                _(
+                self.env._(
                     "%(product)s (needs %(units)g serial(s), picked %(have)g)",
                     product=product.display_name,
                     units=units,
@@ -990,7 +990,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                 for product, units, have in serial_short
             ]
             raise ValidationError(
-                _(
+                self.env._(
                     "Missing lots/serials for this run: %(items)s.",
                     items=", ".join(items),
                 )
@@ -1045,7 +1045,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         if len(short) == 1:
             lot, location, usable, need, product = short[0]
             raise ValidationError(
-                _(
+                self.env._(
                     "Lot %(lot)s at %(location)s holds %(usable)s %(uom)s "
                     "but %(need)s is needed for %(product)s.",
                     lot=lot.display_name,
@@ -1058,7 +1058,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             )
         if short:
             items = "; ".join(
-                _(
+                self.env._(
                     "%(lot)s at %(location)s for %(product)s: holds %(usable)s "
                     "%(uom)s, needs %(need)s",
                     lot=lot.display_name,
@@ -1071,7 +1071,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                 for lot, location, usable, need, product in short
             )
             raise ValidationError(
-                _(
+                self.env._(
                     "Picked lots cannot cover this run: %(items)s.",
                     items=items,
                 )
@@ -1108,7 +1108,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         usable = lot_qty + free_qty
         if product.uom_id.compare(usable - need, 0.0) < 0:
             raise ValidationError(
-                _(
+                self.env._(
                     "Lot %(lot)s at %(location)s holds %(usable)s %(uom)s "
                     "but %(need)s is needed for %(product)s.",
                     lot=lot.display_name,
@@ -1141,12 +1141,12 @@ class ManufacturingProduceWizard(models.TransientModel):
             if tracking == "lot":
                 if not line.lot_id:
                     raise ValidationError(
-                        _("Lot is required for %(product)s.",
+                        self.env._("Lot is required for %(product)s.",
                           product=move.product_id.display_name)
                     )
                 if line.lot_id.product_id != move.product_id:
                     raise ValidationError(
-                        _("Lot %(lot)s belongs to another product.",
+                        self.env._("Lot %(lot)s belongs to another product.",
                           lot=line.lot_id.display_name)
                     )
                 self._check_consumed_lot_availability(move, line.lot_id)
@@ -1162,7 +1162,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             )
             if move.product_id.uom_id.compare(units, round(units)) != 0:
                 raise ValidationError(
-                    _("Fractional quantity cannot take serials (%(product)s).",
+                    self.env._("Fractional quantity cannot take serials (%(product)s).",
                       product=move.product_id.display_name)
                 )
             units = int(round(units))
@@ -1186,7 +1186,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                     serials = still_reserved
             if len(serials) != units:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "%(product)s consumes %(units)d unit(s): select exactly "
                         "%(units)d serial(s) (%(have)d selected).",
                         product=move.product_id.display_name,
@@ -1205,7 +1205,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             ]
             if missing:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Serial(s) %(names)s are reserved for %(product)s and "
                         "must stay in the list. Reserved: %(reserved)s.",
                         names=", ".join(sorted(missing)),
@@ -1222,7 +1222,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             open_lines = [ml for ml in unit_lines if not ml.lot_id]
             if len(free_serials) != len(open_lines):
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "%(product)s has %(open)d open unit line(s) for "
                         "%(free)d new serial(s); fix the component lines.",
                         product=move.product_id.display_name,
@@ -1260,7 +1260,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         available = sum(quants.mapped("quantity"))
         if product.uom_id.compare(available - needed, 0.0) < 0:
             raise ValidationError(
-                _(
+                self.env._(
                     "Serial %(lot)s at %(location)s: %(need)s needed but "
                     "%(available)s on hand.",
                     lot=lot.display_name,
@@ -1290,13 +1290,13 @@ class ManufacturingProduceWizard(models.TransientModel):
                 continue
             if product_uom.compare(qty, round(qty)) != 0:
                 raise ValidationError(
-                    _("Fractional line quantity cannot take serials (%(product)s).",
+                    self.env._("Fractional line quantity cannot take serials (%(product)s).",
                       product=move.product_id.display_name)
                 )
             count = int(round(qty))
             if move_line.lot_id and count != 1:
                 raise ValidationError(
-                    _("Lotted line must be a single unit (%(product)s).",
+                    self.env._("Lotted line must be a single unit (%(product)s).",
                       product=move.product_id.display_name)
                 )
             unit_qty = product_uom._compute_quantity(
@@ -1310,7 +1310,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                 )
         if len(unit_lines) != units:
             raise ValidationError(
-                _(
+                self.env._(
                     "%(product)s has %(lines)d unit lines for %(units)d units; "
                     "fix the lines manually.",
                     product=move.product_id.display_name,
@@ -1331,7 +1331,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                 continue
             if move.product_uom.compare(line.quantity, 0.0) < 0:
                 raise UserError(
-                    _("Negative by-product quantity (%(product)s).",
+                    self.env._("Negative by-product quantity (%(product)s).",
                       product=move.product_id.display_name)
                 )
             vals = {"quantity": line.quantity}
@@ -1356,7 +1356,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         self.ensure_one()
         mo = self.mo_id
         if mo.product_uom_id.compare(mo.product_qty, 0.0) <= 0:
-            raise UserError(_("Order quantity must be positive."))
+            raise UserError(self.env._("Order quantity must be positive."))
         self._check_guards(mo)
         factor = self.qty_producing / mo.product_qty
         self._check_availability(mo, factor)
@@ -1374,13 +1374,13 @@ class ManufacturingProduceWizard(models.TransientModel):
         if not had_workorders:
             if float_compare(self.manual_duration, 1.0, precision_digits=2) <= 0:
                 raise UserError(
-                    _("Enter the total time (min, above one minute).")
+                    self.env._("Enter the total time (min, above one minute).")
                 )
             mo.write({"manual_duration": self.manual_duration})
         self._assign_consumed_lots(mo)
         self._apply_byproducts(mo)
         mo.message_post(
-            body=_(
+            body=self.env._(
                 "Controlled produce: %(qty)s %(uom)s, time recorded, lots validated.",
                 qty=self.qty_producing,
                 uom=mo.product_uom_id.display_name,
