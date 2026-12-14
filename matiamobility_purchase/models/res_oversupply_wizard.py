@@ -673,7 +673,17 @@ def _collect_receipt_shortfalls(env, picking):
             continue
         if not any(mo.move_raw_ids for mo in sub_mos):
             continue
-        group = sub_mos[:1].production_group_id
+        # Prefer the move's own subcontract chain: a line may carry
+        # several MOs (splits, growth), and the RES net must come from
+        # the group that fed this receipt. Fall back to the line's
+        # first MO when the chain is missing or ambiguous.
+        move_groups = move.move_orig_ids.production_id.mapped(
+            "production_group_id"
+        )
+        if len(move_groups) == 1:
+            group = move_groups
+        else:
+            group = sub_mos[:1].production_group_id
         # Partial receipts: only the quantity actually being received
         # counts. Done=0 lines are skipped (they move to the backorder),
         # never checked against their demand.
