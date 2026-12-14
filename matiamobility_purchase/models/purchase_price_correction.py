@@ -430,22 +430,29 @@ class PurchaseOrder(models.Model):
             )
         return journal
 
-    def _pp04_line_latest_bill(self, po_line, bill_lines):
+    def _pp04_line_latest_bill(self, po_line, bill_lines, prefer_invoices=True):
         """Latest bill feeding one PO line (by date, then id).
 
-        Vendor invoices win over refunds: the landed cost links
-        ``vendor_bill_id`` to an invoice, so the guard and the creation
-        must agree on the same "latest" or re-runs draft duplicates.
+        The landed cost links ``vendor_bill_id`` to an invoice, so
+        creation (and currency conversion) prefer invoices. The
+        covered-guard instead keys on the latest bill of ANY type:
+        a newer refund re-opens the line for its residual pool
+        (reverse top-up), while re-runs without new bills stay
+        covered. No duplicates: once the residual is booked the pool
+        math zeroes out and the booking_covered guard raises first.
 
         @param po_line: ``purchase.order.line`` (single).
         @param bill_lines: this order's bill lines.
+        @param prefer_invoices: invoices win over refunds (creation,
+            conversion); False for the covered-guard.
         @return: ``account.move`` (single, maybe empty).
         """
         bills = bill_lines.filtered(
             lambda l: l.purchase_line_id.id == po_line.id
         ).mapped("move_id")
-        invoices = bills.filtered(lambda b: b.move_type == "in_invoice")
-        pool = invoices or bills
+        pool = bills
+        if prefer_invoices:
+            pool = bills.filtered(lambda b: b.move_type == "in_invoice") or bills
         if not pool:
             return self.env["account.move"].browse()
         return pool.sorted(
@@ -785,7 +792,9 @@ class PurchaseOrder(models.Model):
             if not self._pp04_line_covered(
                 d["line"],
                 d["pickings"],
-                self._pp04_line_latest_bill(d["line"], bill_lines),
+                self._pp04_line_latest_bill(
+                    d["line"], bill_lines, prefer_invoices=False
+                ),
             )
         ]
         # Only raise when nothing was synced either: a PO-price bridge
@@ -831,10 +840,11 @@ class PurchaseOrder(models.Model):
             line_bills = bill_lines.filtered(
                 lambda l, ln=line: l.purchase_line_id.id == ln.id
             ).mapped("move_id")
-            # Same "latest" definition as the covered-guard above
-            # (invoice preferred): otherwise a partial refund makes
-            # guard and creation disagree and every re-run drafts
-            # another duplicate landed cost.
+            # Creation keeps the invoice-preferred "latest" for the
+            # vendor_bill_id link; the guard above keys on the latest
+            # bill of any type so refunds reopen the line. Duplicates
+            # are still impossible: a booked residual zeroes the pool
+            # and the booking_covered guard raises first.
             latest_bill = self._pp04_line_latest_bill(line, bill_lines)
             cost_lines = [
                 (
