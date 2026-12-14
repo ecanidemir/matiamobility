@@ -410,16 +410,23 @@ class StockPicking(models.Model):
         free_lines = dest_move.move_line_ids
         for source_line in source_lines:
             values = {"quantity": source_line.quantity, "picked": True}
+            # Identity follows the DESTINATION lot (name-based reuse may
+            # return a different id than the shipped lot): compare what
+            # the receipt will actually hold, not the seller's record.
+            dest_lot_id = False
             if source_line.lot_id:
-                values["lot_id"] = self._intercompany_dest_lot(
+                dest_lot_id = self._intercompany_dest_lot(
                     source_line, dest_move
                 ).id
-            dest_line = self._pick_intercompany_dest_line(free_lines, source_line)
+                values["lot_id"] = dest_lot_id
+            dest_line = self._pick_intercompany_dest_line(
+                free_lines, dest_lot_id
+            )
             if dest_line:
                 if (
                     dest_line.lot_id
-                    and source_line.lot_id
-                    and dest_line.lot_id != source_line.lot_id
+                    and dest_lot_id
+                    and dest_line.lot_id.id != dest_lot_id
                 ):
                     raise UserError(
                         self.env._(
@@ -472,19 +479,23 @@ class StockPicking(models.Model):
                 )[:1]
         return self.env["purchase.order.line"]
 
-    def _pick_intercompany_dest_line(self, free_lines, source_line):
-        """Return the receipt line that should receive ``source_line``.
+    def _pick_intercompany_dest_line(self, free_lines, dest_lot_id=False):
+        """Return the receipt line that should receive the shipped quantity.
 
         Purchase receipts come prefilled with the demanded quantity, so a line
         carrying a quantity is only protected when a user already marked it as
-        picked. Any other line is reused: the shipped lot first, then the first
+        picked. Any other line is reused: the destination lot (already
+        name-resolved to the buyer's scope) first, then the first
         untouched line. Reusing instead of creating keeps the received quantity
         from being counted twice. A line holding a different lot is never
         reused; the caller reports it instead of overwriting user work.
+
+        @param dest_lot_id: resolved receipt lot id (buyer scope), if any.
         """
-        if source_line.lot_id:
+        if dest_lot_id:
             same_lot = free_lines.filtered(
-                lambda line: line.lot_id == source_line.lot_id and not line.picked
+                lambda line: line.lot_id.id == dest_lot_id
+                and not line.picked
             )[:1]
             if same_lot:
                 return same_lot

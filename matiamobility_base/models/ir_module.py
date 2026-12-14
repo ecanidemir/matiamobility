@@ -10,7 +10,7 @@ moduller yalnizca listede gorunur hale gelir (kurulum ayri yapilir).
 
 import logging
 
-from odoo import _, api, models
+from odoo import api, models
 
 _logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ class IrModuleModule(models.Model):
         modules = candidates.filtered(lambda m: m.name.startswith(_MATIA_PREFIX))
         if not modules:
             message = self.env._("No installed Matia module found to upgrade.")
-            _logger.info("Matia uygulamalarini guncelle: %s", message)
+            _logger.info("Matia apps update: %s", message)
             return {
                 "type": "ir.actions.client",
                 "tag": "display_notification",
@@ -57,7 +57,7 @@ class IrModuleModule(models.Model):
                 },
             }
         _logger.info(
-            "Matia uygulamalari guncelleniyor: %s",
+            "Updating Matia apps: %s",
             ", ".join(sorted(modules.mapped("name"))),
         )
         return modules.button_immediate_upgrade()

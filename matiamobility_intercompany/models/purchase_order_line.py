@@ -109,20 +109,34 @@ class PurchaseOrderLine(models.Model):
                 and result
             )
         local_only = held | echo
+        rest = {
+            field: value
+            for field, value in vals.items()
+            if field != "price_unit"
+        }
+        if held and rest:
+            # Held lines (SO is the source): other fields stay local
+            # too, otherwise a combined form save would push the sale
+            # quantity through the OCA sync.
+            result = (
+                super(
+                    PurchaseOrderLine,
+                    held.with_context(
+                        skip_intercompany_price_sync=True,
+                        **{SKIP_SO_REMINDER: True},
+                    ),
+                ).write(rest)
+                and result
+            )
+        if echo and rest:
+            result = (
+                super(
+                    PurchaseOrderLine,
+                    echo.with_context(**{SKIP_SO_REMINDER: True}),
+                ).write(rest)
+                and result
+            )
         if local_only:
-            rest = {
-                field: value
-                for field, value in vals.items()
-                if field != "price_unit"
-            }
-            if rest:
-                result = (
-                    super(
-                        PurchaseOrderLine,
-                        local_only.with_context(**{SKIP_SO_REMINDER: True}),
-                    ).write(rest)
-                    and result
-                )
             result = (
                 super(
                     PurchaseOrderLine,
@@ -134,7 +148,7 @@ class PurchaseOrderLine(models.Model):
                 and result
             )
             for line in held:
-                sale_line = line.intercompany_sale_line_id
+                sale_line = line.sudo().intercompany_sale_line_id
                 _logger.warning(
                     "Intercompany price not carried for %s: PO currency %s "
                     "vs SO currency %s; sale order price kept.",
@@ -153,7 +167,7 @@ class PurchaseOrderLine(models.Model):
             otherwise, including lines with no linked sale line.
         """
         self.ensure_one()
-        sale_line = self.intercompany_sale_line_id
+        sale_line = self.sudo().intercompany_sale_line_id
         if not sale_line:
             return False
         return sale_line.sudo().price_unit == price
@@ -171,7 +185,7 @@ class PurchaseOrderLine(models.Model):
         self.ensure_one()
         if self.order_id.sudo().x_intercompany_sale_id:
             return True
-        sale_line = self.intercompany_sale_line_id
+        sale_line = self.sudo().intercompany_sale_line_id
         if not sale_line:
             return False
         return self.currency_id.id != sale_line.sudo().currency_id.id

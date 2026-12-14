@@ -64,6 +64,8 @@ class SaleOrderLine(models.Model):
             loc = partner.with_company(
                 seller_order.company_id
             ).property_stock_customer
+            if not loc:
+                return super()._get_location_final()
             return self.env["stock.location"].browse(loc.id)
         return super()._get_location_final()
 
@@ -263,6 +265,7 @@ class SaleOrderLine(models.Model):
             elif field == "product_id":
                 sync_vals["product_id"] = self.product_id.id
                 sync_vals["name"] = self.name
+                sync_vals["product_uom_id"] = self.product_uom_id.id
             else:
                 sync_vals[field] = self[field]
         counterpart.with_context(**{SKIP_SO_REMINDER: True}).write(sync_vals)

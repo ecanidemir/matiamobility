@@ -12,10 +12,11 @@ cron yapisi ayni, isim alani matiamobility_base'e tasindi).
 
 import datetime
 import logging
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
-from odoo import _, fields, models
+from odoo import fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ class ResCurrency(models.Model):
         """
         rate_date = fields.Date.context_today(self)
         today_url, _historical_url = self._get_tcmb_urls()
-        data = self._fetch_tcmb_xml(today_url, rate_date)
+        data, _reason = self._fetch_tcmb_xml(today_url, rate_date)
         if not data:
             return
         tcmb_rates, xml_date = self._parse_tcmb_xml(data, rate_date)
@@ -98,7 +99,7 @@ class ResCurrency(models.Model):
             stats.get("skipped", 0),
             stats.get("errors", 0),
         )
-        _logger.info("TCMB 30-gun backfill: %s", message)
+        _logger.info("TCMB 30-day backfill: %s", message)
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
@@ -132,6 +133,10 @@ class ResCurrency(models.Model):
             start_date = fields.Date.from_string(start_date)
         if isinstance(end_date, str):
             end_date = fields.Date.from_string(end_date)
+        # One currency read for the whole backfill (the table is tiny);
+        # rate reads/writes below run sudoed so a restricted button
+        # user sees the same rows as the cron.
+        currencies = self.sudo().search([("active", "=", True)])
         stats = {"created": 0, "updated": 0, "skipped": 0, "errors": 0}
         current = start_date
         _today_url, historical_template = self._get_tcmb_urls()
@@ -140,16 +145,19 @@ class ResCurrency(models.Model):
                 ym=current.strftime("%Y%m"),
                 stamp=current.strftime("%d%m%Y"),
             )
-            data = self._fetch_tcmb_xml(url, current)
+            data, reason = self._fetch_tcmb_xml(url, current)
             if data is None:
-                stats["skipped"] += 1
+                stats["skipped" if reason == "missing" else "errors"] += 1
             else:
                 tcmb_rates, xml_date = self._parse_tcmb_xml(data, current)
                 if not tcmb_rates:
-                    stats["skipped"] += 1
+                    stats["errors"] += 1
                 else:
                     for company in companies:
-                        result = self._apply_tcmb_rates(tcmb_rates, xml_date, company)
+                        result = self._apply_tcmb_rates(
+                            tcmb_rates, xml_date, company,
+                            currencies=currencies,
+                        )
                         stats["created"] += result["created"]
                         stats["updated"] += result["updated"]
             current += datetime.timedelta(days=1)
@@ -161,18 +169,25 @@ class ResCurrency(models.Model):
         @param self: Para birimi kayit seti.
         @param url: Indirilecek TCMB XML adresi.
         @param rate_date: Loglama icin kullanilan ilgili tarih.
-        @return: Ham XML baytlari veya basarisizlikta None.
+        @return: (ham XML baytlari veya None, sebep) ikilisi; sebep
+            "ok", "missing" (404/tatil, atlanir) veya "error"
+            (tasima/cozumleme sorunu, sayaca hata olarak gecer).
         """
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Odoo/19.0 MatiamobilityBase"})
             with urllib.request.urlopen(req, timeout=_TCMB_TIMEOUT_SECONDS) as response:
                 data = response.read()
             if not data or len(data) < _TCMB_MIN_XML_BYTES:
-                return None
-            return data
+                return None, "error"
+            return data, "ok"
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None, "missing"
+            _logger.warning("TCMB %s fetch error: %s", rate_date, exc)
+            return None, "error"
         except Exception as exc:
-            _logger.warning("TCMB %s fetch hatasi: %s", rate_date, exc)
-            return None
+            _logger.warning("TCMB %s fetch error: %s", rate_date, exc)
+            return None, "error"
 
     def _parse_tcmb_xml(self, data, fallback_date):
         """TCMB XML'ini {para kodu: TL karsiligi} sozlugune cevirir.
@@ -228,14 +243,14 @@ class ResCurrency(models.Model):
         if not clean_rates:
             return stats
         if currencies is None:
-            currencies = self.search(
+            currencies = self.sudo().search(
                 [("active", "=", True), ("name", "in", list(clean_rates.keys()))]
             )
         else:
             currencies = currencies.filtered(lambda c: c.name in clean_rates)
         if not currencies:
             return stats
-        RateModel = self.env["res.currency.rate"]
+        RateModel = self.env["res.currency.rate"].sudo()
         existing = RateModel.search(
             [
                 ("currency_id", "in", currencies.ids),
