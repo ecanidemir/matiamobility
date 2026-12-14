@@ -877,7 +877,9 @@ class PurchaseOrderLine(models.Model):
                 )
                 applied_price = price_unit
                 if not applied_price:
-                    info = find_supplierinfo(self.env, vendor, finished)
+                    info = find_supplierinfo(
+                        self.env, vendor, finished, target_po.company_id
+                    )
                     applied_price = info.price if info else target_line.price_unit
                 target_line.write(
                     {
@@ -888,7 +890,9 @@ class PurchaseOrderLine(models.Model):
             else:
                 unit_price = price_unit
                 if not unit_price:
-                    info = find_supplierinfo(self.env, vendor, finished)
+                    info = find_supplierinfo(
+                        self.env, vendor, finished, target_po.company_id
+                    )
                     unit_price = info.price if info else self.price_unit
                 applied_price = unit_price
                 target_po.write(
@@ -975,7 +979,9 @@ class PurchaseOrderLine(models.Model):
                 )
                 applied_price = price_unit
                 if not applied_price:
-                    info = find_supplierinfo(self.env, vendor, finished)
+                    info = find_supplierinfo(
+                        self.env, vendor, finished, target_po.company_id
+                    )
                     applied_price = info.price if info else existing.price_unit
                 existing.write(
                     {
@@ -986,7 +992,9 @@ class PurchaseOrderLine(models.Model):
             else:
                 unit_price = price_unit
                 if not unit_price:
-                    info = find_supplierinfo(self.env, vendor, finished)
+                    info = find_supplierinfo(
+                        self.env, vendor, finished, target_po.company_id
+                    )
                     unit_price = info.price if info else line_price
                 applied_price = unit_price
                 target_po.write(

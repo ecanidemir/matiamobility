@@ -596,6 +596,12 @@ class PurchaseOrder(models.Model):
                 if mo.state != "done":
                     open_mos |= mo
                     continue
+            if move["scrap_id"]:
+                # Scrap is a loss by design (no entry): its units are
+                # gone, so they still shrink the receipt layer.
+                if stock_uom.compare(qty, 0.0) > 0:
+                    layer_left = max(0.0, layer_left - qty)
+                continue
             if move["is_inventory"]:
                 if stock_uom.compare(qty, 0.0) > 0:
                     layer_left = max(0.0, layer_left - qty)
@@ -938,6 +944,8 @@ class PurchaseOrder(models.Model):
                 if mo.state != "done":
                     open_mos |= mo
                     continue
+            if move["scrap_id"]:
+                continue
             if move["is_inventory"]:
                 continue
             if stock_uom.compare(qty, 0.0) <= 0:

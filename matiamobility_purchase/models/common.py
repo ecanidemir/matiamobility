@@ -227,17 +227,35 @@ def grow_subcontract_in_place(env, line, delta_line, mo=False, move=False):
     return mo
 
 
-def find_supplierinfo(env, partner, product):
+def find_supplierinfo(env, partner, product, company=False):
     """Find the best supplier price line for a product variant.
 
     Variant-specific line wins, template-level line is the fallback.
+    When a company is given, its own price list wins over other
+    companies' (shared lists still count); otherwise the first match
+    wins, as before.
 
     @param env: Odoo environment.
     @param partner: ``res.partner`` record (single).
     @param product: ``product.product`` record (single).
+    @param company: ``res.company`` record (single) or False.
     @return: ``product.supplierinfo`` record (maybe empty).
     """
     SInfo = env["product.supplierinfo"]
+    if company:
+        # Own price list first, shared lists next; other companies'
+        # lists are never preferred when these exist.
+        for dom_company in (company.id, False):
+            info = SInfo.search(
+                [
+                    ("partner_id", "=", partner.id),
+                    ("product_id", "=", product.id),
+                    ("company_id", "=", dom_company),
+                ],
+                limit=1,
+            )
+            if info:
+                return info
     info = SInfo.search(
         [("partner_id", "=", partner.id), ("product_id", "=", product.id)],
         limit=1,
