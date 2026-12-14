@@ -69,9 +69,10 @@ class ProductDocument(models.Model):
                 vals.get("res_model") in PDF_OWNER_MODELS
                 and (vals.get("type") or "binary") != "url"
                 # Mimetype may be absent in vals (detected on the
-                # attachment during create): unknown counts as gated
+                # attachment during create): unknown counts as gated,
                 # so a PDF without an explicit mimetype stays blocked.
-                and vals.get("mimetype", "application/pdf")
+                # An explicit falsy value is equally unknown.
+                and (vals.get("mimetype") or "application/pdf")
                 == "application/pdf"
             ):
                 self._require_product_pdf_admin()
@@ -163,7 +164,10 @@ class ProductDocument(models.Model):
             or (
                 vals.get("res_model", doc.res_model) in PDF_OWNER_MODELS
                 and vals.get("type", doc.type or "binary") != "url"
-                and vals.get("mimetype", doc.mimetype or "application/pdf")
+                and (
+                    vals.get("mimetype", doc.mimetype or "application/pdf")
+                    or "application/pdf"
+                )
                 == "application/pdf"
             )
         )
