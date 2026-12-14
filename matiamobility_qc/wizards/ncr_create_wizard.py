@@ -549,7 +549,7 @@ class NcrCreateWizard(models.TransientModel):
             return
         if production.state == "cancel":
             raise UserError(
-                _(
+                self.env._(
                     "Cannot open an NCR from a cancelled manufacturing "
                     "order."
                 )
@@ -779,14 +779,14 @@ class NcrCreateWizard(models.TransientModel):
         )
         if not active_lines:
             raise UserError(
-                _(
+                self.env._(
                     "Enter a quantity for at least one batch before confirming."
                 )
             )
         company = self.warehouse_id.company_id
         if self.source_location_id.company_id not in (False, company):
             raise UserError(
-                _(
+                self.env._(
                     "Source location %(loc)s belongs to another company.",
                     loc=self.source_location_id.display_name,
                 )
@@ -865,13 +865,13 @@ class NcrCreateWizard(models.TransientModel):
                     }
                 )
                 ncr.message_post(
-                    body=_(
+                    body=self.env._(
                         "Opened from %(source)s with %(count)d batch(es). "
                         "Stock stays on the shelf until Submit segregates "
                         "it to %(loc)s.",
                         source=ncr.picking_id.display_name
                         or ncr.production_id.display_name
-                        or _("standalone"),
+                        or self.env._("standalone"),
                         count=len(ncr.line_ids),
                         loc=ncr_location.display_name,
                     ),
@@ -880,7 +880,7 @@ class NcrCreateWizard(models.TransientModel):
                 ncrs |= ncr
         except AccessError:
             raise UserError(
-                _(
+                self.env._(
                     "Inventory access is required to open an NCR. "
                     "Ask your administrator for stock rights."
                 )
@@ -889,12 +889,12 @@ class NcrCreateWizard(models.TransientModel):
             raise
         except Exception as exc:
             raise UserError(
-                _("Could not create the NCR: %(error)s.", error=exc)
+                self.env._("Could not create the NCR: %(error)s.", error=exc)
             )
         if len(ncrs) == 1:
             return {
                 "type": "ir.actions.act_window",
-                "name": _("NCR %s", ncrs.name),
+                "name": self.env._("NCR %s", ncrs.name),
                 "res_model": "matiamobility.ncr",
                 "res_id": ncrs.id,
                 "view_mode": "form",
@@ -902,11 +902,11 @@ class NcrCreateWizard(models.TransientModel):
         source = (
             ncrs[0].picking_id.display_name
             or ncrs[0].production_id.display_name
-            or _("standalone")
+            or self.env._("standalone")
         )
         return {
             "type": "ir.actions.act_window",
-            "name": _("NCRs from %(source)s", source=source),
+            "name": self.env._("NCRs from %(source)s", source=source),
             "res_model": "matiamobility.ncr",
             "view_mode": "list,form",
             "domain": [("id", "in", ncrs.ids)],
@@ -944,7 +944,7 @@ class NcrCreateWizard(models.TransientModel):
             source = line.source_location_id or self.source_location_id
             if not line.source_location_id:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Source location is missing for %(product)s; "
                         "reopen the wizard.",
                         product=line.product_id.display_name,
@@ -952,7 +952,7 @@ class NcrCreateWizard(models.TransientModel):
                 )
             if source.company_id not in (False, company):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Source location %(loc)s belongs to another company.",
                         loc=source.display_name,
                     )
@@ -960,21 +960,21 @@ class NcrCreateWizard(models.TransientModel):
             tracking = line.product_id.tracking
             if tracking in ("lot", "serial") and not line.lot_id:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Lot/serial is required for tracked product %(product)s.",
                         product=line.product_id.display_name,
                     )
                 )
             if tracking == "serial" and line.product_uom_qty != 1:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Serial tracked product %(product)s must move one unit at a time.",
                         product=line.product_id.display_name,
                     )
                 )
             if line.product_uom_qty <= 0:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Quantity must be positive for %(product)s.",
                         product=line.product_id.display_name,
                     )
@@ -984,7 +984,7 @@ class NcrCreateWizard(models.TransientModel):
                 line.product_id.uom_id
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Unit %(uom)s is not compatible with product %(product)s.",
                         uom=line.uom_id.display_name,
                         product=line.product_id.display_name,
@@ -992,7 +992,7 @@ class NcrCreateWizard(models.TransientModel):
                 )
             if line.lot_id and line.lot_id.product_id != line.product_id:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Lot %(lot)s does not belong to product %(product)s.",
                         lot=line.lot_id.display_name,
                         product=line.product_id.display_name,
@@ -1000,7 +1000,7 @@ class NcrCreateWizard(models.TransientModel):
                 )
             if line.lot_prefilled and not line.lot_id:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Lot is prefilled from the manufacturing order "
                         "line; reopen the wizard to correct it."
                     )
@@ -1022,7 +1022,7 @@ class NcrCreateWizard(models.TransientModel):
             )
             if total < needed:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Only %(total)s in depot for %(product)s in %(loc)s "
                         "(transfer %(transfer)s); %(needed)s requested.",
                         total=total,

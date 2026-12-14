@@ -76,7 +76,7 @@ class NcrConcessionWizard(models.TransientModel):
         ncr = self.ncr_id
         if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
-                _(
+                self.env._(
                     "Only the NCR Manager group can record a concession "
                     "on %(ncr)s.",
                     ncr=ncr.name,
@@ -84,7 +84,7 @@ class NcrConcessionWizard(models.TransientModel):
             )
         if ncr.state != "decided" or ncr.decision != "rework":
             raise UserError(
-                _(
+                self.env._(
                     "A concession needs a decided repair NCR "
                     "(current: %(state)s).",
                     state=dict(
@@ -99,14 +99,14 @@ class NcrConcessionWizard(models.TransientModel):
         )
         if open_jobs:
             raise UserError(
-                _(
+                self.env._(
                     "Finish or cancel the open repair jobs first: %(jobs)s.",
                     jobs=", ".join(open_jobs.mapped("name")),
                 )
             )
         if ncr.rework_verdict != "pass":
             raise UserError(
-                _(
+                self.env._(
                     "A concession needs a passing verification first "
                     "(current: %(verdict)s).",
                     verdict=dict(
@@ -118,9 +118,9 @@ class NcrConcessionWizard(models.TransientModel):
             )
         if not (self.decision_note or "").strip():
             raise UserError(
-                _(
+                self.env._(
                     "Before recording the concession, fill in: %(label)s.",
-                    label=_("Decision Justification"),
+                    label=self.env._("Decision Justification"),
                 )
             )
         ncr.with_context(ncr_concession=True).write(
@@ -130,7 +130,7 @@ class NcrConcessionWizard(models.TransientModel):
             }
         )
         ncr.message_post(
-            body=_(
+            body=self.env._(
                 "Concession recorded with Conditional Pass by %(user)s.",
                 user=self.env.user.display_name,
             ),

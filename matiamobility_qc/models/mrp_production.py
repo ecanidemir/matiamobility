@@ -31,14 +31,14 @@ class MrpProduction(models.Model):
         self.ensure_one()
         if self.state == "cancel":
             raise UserError(
-                _(
+                self.env._(
                     "Cannot open an NCR from a cancelled manufacturing "
                     "order."
                 )
             )
         return {
             "type": "ir.actions.act_window",
-            "name": _("Open NCR"),
+            "name": self.env._("Open NCR"),
             "res_model": "matiamobility.ncr.wizard",
             "view_mode": "form",
             "target": "new",
@@ -74,7 +74,7 @@ class MrpProduction(models.Model):
             )
         return {
             "type": "ir.actions.act_window",
-            "name": _("QC Check"),
+            "name": self.env._("QC Check"),
             "res_model": "matiamobility.qc.check",
             "res_id": check.id,
             "view_mode": "form",

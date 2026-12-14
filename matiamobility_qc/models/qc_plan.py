@@ -77,6 +77,7 @@ class QcPlan(models.Model):
 
     _name_version_unique = models.Constraint(
         "UNIQUE(product_tmpl_id, version)",
+        # pylint: disable-next=prefer-env-translation
         _("Plan revision must be unique per product template."),
     )
 
@@ -91,7 +92,7 @@ class QcPlan(models.Model):
         """
         if any(plan.active for plan in self):
             raise UserError(
-                _("Deactivate the plan instead of deleting it.")
+                self.env._("Deactivate the plan instead of deleting it.")
             )
 
     @api.constrains("product_tmpl_id", "active")
@@ -109,7 +110,7 @@ class QcPlan(models.Model):
                 ]
             ):
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Only one active plan is allowed for %(tmpl)s.",
                         tmpl=plan.product_tmpl_id.display_name,
                     )
@@ -137,10 +138,10 @@ class QcPlan(models.Model):
         """
         self.ensure_one()
         if self.reviewed_by:
-            raise UserError(_("This revision is already approved."))
+            raise UserError(self.env._("This revision is already approved."))
         if self.prepared_by == self.env.user:
             raise UserError(
-                _("The reviewer must differ from the preparer.")
+                self.env._("The reviewer must differ from the preparer.")
             )
         self.write(
             {
@@ -250,7 +251,7 @@ class QcPlanLine(models.Model):
                 continue
             if not plan.active:
                 raise UserError(
-                    _("Criteria of an inactive plan cannot change.")
+                    self.env._("Criteria of an inactive plan cannot change.")
                 )
         records = super().create(vals_list)
         records._clear_parent_approval()
@@ -265,7 +266,7 @@ class QcPlanLine(models.Model):
         """
         if any(not line.plan_id.active for line in self):
             raise UserError(
-                _("Criteria of an inactive plan cannot change.")
+                self.env._("Criteria of an inactive plan cannot change.")
             )
         res = super().write(vals)
         self._clear_parent_approval()
@@ -279,6 +280,6 @@ class QcPlanLine(models.Model):
         """
         if any(not line.plan_id.active for line in self):
             raise UserError(
-                _("Criteria of an inactive plan cannot be deleted.")
+                self.env._("Criteria of an inactive plan cannot be deleted.")
             )
         self._clear_parent_approval()

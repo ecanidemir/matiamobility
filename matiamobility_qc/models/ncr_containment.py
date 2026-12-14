@@ -43,6 +43,7 @@ class NcrContainmentAction(models.Model):
 
     _code_unique = models.Constraint(
         "UNIQUE(code)",
+        # pylint: disable-next=prefer-env-translation
         _("Containment action code must be unique."),
     )
 
@@ -57,7 +58,7 @@ class NcrContainmentAction(models.Model):
         )
         if used:
             raise UserError(
-                _(
+                self.env._(
                     "Tags used on %(count)d NCR(s) cannot be deleted; "
                     "archive them instead.",
                     count=used,

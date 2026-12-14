@@ -325,7 +325,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
         job = self.job_id
         if job.state not in ("open", "in_progress"):
             raise UserError(
-                _(
+                self.env._(
                     "Consumed parts can only be added to an open job."
                 )
             )
@@ -334,7 +334,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
             and job.operator_id != self.env.user
         ):
             raise UserError(
-                _(
+                self.env._(
                     "Only the technician or a manager can change lines "
                     "of %s.",
                     job.name,
@@ -342,7 +342,7 @@ class NcrReworkConsumeWizard(models.TransientModel):
             )
         if not self.product_id:
             raise UserError(
-                _(
+                self.env._(
                     "Select the product of %(job)s first: consumption "
                     "rows come from the bill of materials.",
                     job=job.name,
@@ -357,14 +357,14 @@ class NcrReworkConsumeWizard(models.TransientModel):
             self.uom_id = product.uom_id
         if not self.product_uom_qty or self.product_uom_qty <= 0:
             raise UserError(
-                _(
+                self.env._(
                     "Enter a positive changed quantity for %s.",
                     product.display_name,
                 )
             )
         if not self.removed_mode:
             raise UserError(
-                _(
+                self.env._(
                     "Set how the removed part of %s is handled (scrap "
                     "or follow-up NCR).",
                     job.name,

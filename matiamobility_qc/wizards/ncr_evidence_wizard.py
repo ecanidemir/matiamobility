@@ -42,7 +42,7 @@ class NcrEvidenceWizard(models.TransientModel):
         self.ensure_one()
         if self.ncr_id.state in ("closed", "cancelled"):
             raise UserError(
-                _(
+                self.env._(
                     "Evidence cannot be added to a %(state)s NCR.",
                     state=dict(
                         self.ncr_id._fields["state"]._description_selection(
@@ -51,7 +51,7 @@ class NcrEvidenceWizard(models.TransientModel):
                     ).get(self.ncr_id.state, self.ncr_id.state),
                 )
             )
-        name = self.datas_fname or _("Photo")
+        name = self.datas_fname or self.env._("Photo")
         self.env["ir.attachment"].create(
             {
                 "name": name,
@@ -61,7 +61,7 @@ class NcrEvidenceWizard(models.TransientModel):
             }
         )
         self.ncr_id.message_post(
-            body=_("Evidence added: %s", name),
+            body=self.env._("Evidence added: %s", name),
             subtype_xmlid="mail.mt_note",
         )
         return {"type": "ir.actions.act_window_close"}

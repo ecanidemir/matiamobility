@@ -18,6 +18,7 @@ class QcCheck(models.Model):
 
     name = fields.Char(
         string="Check Number",
+        # pylint: disable-next=prefer-env-translation
         default=lambda self: _("New"),
         copy=False,
         readonly=True,
@@ -155,6 +156,7 @@ class QcCheck(models.Model):
 
     _name_unique = models.Constraint(
         "UNIQUE(name)",
+        # pylint: disable-next=prefer-env-translation
         _("Check number must be unique."),
     )
 
@@ -184,7 +186,7 @@ class QcCheck(models.Model):
                 production_id = vals.get("production_id")
                 if not picking_id and not production_id:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Inspection checks open only from the QC "
                             "button of a transfer or a manufacturing "
                             "order; manual creation is disabled."
@@ -194,7 +196,7 @@ class QcCheck(models.Model):
                     picking_id
                 ).exists():
                     raise UserError(
-                        _(
+                        self.env._(
                             "The source transfer no longer exists; open "
                             "the check again from the transfer."
                         )
@@ -203,15 +205,15 @@ class QcCheck(models.Model):
                     production_id
                 ).exists():
                     raise UserError(
-                        _(
+                        self.env._(
                             "The source manufacturing order no longer "
                             "exists; open the check again from the order."
                         )
                     )
-            if vals.get("name", _("New")) == _("New"):
+            if vals.get("name", self.env._("New")) == self.env._("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     "matiamobility.qc.check"
-                ) or _("New")
+                ) or self.env._("New")
             vals.pop("plan_id", None)
             vals.pop("plan_version", None)
             vals.pop("plan_html", None)
@@ -235,7 +237,7 @@ class QcCheck(models.Model):
             field in vals for field in ("plan_id", "plan_version", "plan_html")
         ):
             raise UserError(
-                _(
+                self.env._(
                     "The inspection plan is assigned automatically "
                     "and cannot be changed."
                 )
@@ -255,7 +257,7 @@ class QcCheck(models.Model):
         )
         if not plan:
             raise UserError(
-                _(
+                self.env._(
                     "No active inspection plan for %(tmpl)s; "
                     "open a plan first.",
                     tmpl=template.display_name,
@@ -263,7 +265,7 @@ class QcCheck(models.Model):
             )
         if not plan.line_ids:
             raise UserError(
-                _(
+                self.env._(
                     "Plan %(plan)s has no criteria; ask the admin to add some.",
                     plan=plan.display_name,
                 )
@@ -317,7 +319,7 @@ class QcCheck(models.Model):
             check.state == "done" or check.ncr_ids for check in self
         ):
             raise UserError(
-                _("Finished checks or checks with NCRs cannot be deleted.")
+                self.env._("Finished checks or checks with NCRs cannot be deleted.")
             )
 
     @api.constrains("product_id", "lot_id")
@@ -332,7 +334,7 @@ class QcCheck(models.Model):
         for check in self:
             if check.product_id.tracking in ("lot", "serial") and not check.lot_id:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Lot/serial is required for tracked product %(product)s.",
                         product=check.product_id.display_name,
                     )
@@ -354,7 +356,7 @@ class QcCheck(models.Model):
                 ]
             ):
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Manufacturing order %(mo)s already has a check.",
                         mo=check.production_id.display_name,
                     )
@@ -368,7 +370,7 @@ class QcCheck(models.Model):
                 ]
             ):
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "This receipt line already has a check for %(product)s.",
                         product=check.product_id.display_name,
                     )
@@ -382,10 +384,10 @@ class QcCheck(models.Model):
         """
         self.ensure_one()
         if not self.line_ids:
-            raise UserError(_("Add at least one criterion result."))
+            raise UserError(self.env._("Add at least one criterion result."))
         if any(line.result == "unset" for line in self.line_ids):
             raise UserError(
-                _("Every criterion needs a pass/fail result.")
+                self.env._("Every criterion needs a pass/fail result.")
             )
         self.write(
             {
@@ -406,7 +408,7 @@ class QcCheck(models.Model):
         production = self.production_id
         return {
             "type": "ir.actions.act_window",
-            "name": _("Open NCR"),
+            "name": self.env._("Open NCR"),
             "res_model": "matiamobility.ncr.wizard",
             "view_mode": "form",
             "target": "new",
@@ -511,7 +513,7 @@ class QcCheckLine(models.Model):
                 continue
             if check.state != "draft":
                 raise UserError(
-                    _("Results of a finished check cannot change.")
+                    self.env._("Results of a finished check cannot change.")
                 )
         return super().create(vals_list)
 
@@ -524,7 +526,7 @@ class QcCheckLine(models.Model):
         """
         if any(line.check_id.state != "draft" for line in self):
             raise UserError(
-                _("Results of a finished check cannot change.")
+                self.env._("Results of a finished check cannot change.")
             )
         return super().write(vals)
 
@@ -536,5 +538,5 @@ class QcCheckLine(models.Model):
         """
         if any(line.check_id.state != "draft" for line in self):
             raise UserError(
-                _("Results of a finished check cannot be deleted.")
+                self.env._("Results of a finished check cannot be deleted.")
             )

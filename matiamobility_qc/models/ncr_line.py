@@ -202,6 +202,7 @@ class NcrLine(models.Model):
 
     _qty_positive = models.Constraint(
         "CHECK(product_uom_qty > 0)",
+        # pylint: disable-next=prefer-env-translation
         _("Line quantity must be positive."),
     )
 
@@ -417,8 +418,8 @@ class NcrLine(models.Model):
             if available < needed:
                 return {
                     "warning": {
-                        "title": _("Insufficient stock"),
-                        "message": _(
+                        "title": self.env._("Insufficient stock"),
+                        "message": self.env._(
                             "Only %(avail)s of %(product)s is on hand in "
                             "%(loc)s; lower the quantity or pick another "
                             "source.",
@@ -500,7 +501,7 @@ class NcrLine(models.Model):
                     or not parent.parent_id
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Split lines can only be created on a submitted "
                             "child NCR."
                         )
@@ -516,7 +517,7 @@ class NcrLine(models.Model):
             )
             if parent.state != "draft":
                 raise UserError(
-                    _(
+                    self.env._(
                         "Lines of %(ncr)s can only change in draft.",
                         ncr=parent.display_name,
                     )
@@ -558,7 +559,7 @@ class NcrLine(models.Model):
                 line._check_closing_docs_link(vals)
                 continue
             raise UserError(
-                _("Lines can only change while the NCR is a draft.")
+                self.env._("Lines can only change while the NCR is a draft.")
             )
         if "product_id" in vals or "ncr_id" in vals:
             self._check_single_product_write(vals)
@@ -654,7 +655,7 @@ class NcrLine(models.Model):
             .mapped("display_name")
         )
         raise UserError(
-            _(
+            self.env._(
                 "One NCR holds a single product: %(product)s does not "
                 "match %(first)s.",
                 product=names[-1],
@@ -704,19 +705,19 @@ class NcrLine(models.Model):
                 or move.location_id != self.ncr_id.ncr_location_id
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "The decision move does not belong to this batch."
                     )
                 )
             if not self._closing_move_lot_ok(move):
                 if not (self.lot_id.id or False):
                     raise UserError(
-                        _(
+                        self.env._(
                             "The decision move does not belong to this batch."
                         )
                     )
                 raise UserError(
-                    _(
+                    self.env._(
                         "The decision move lot does not match this batch."
                     )
                 )
@@ -728,13 +729,13 @@ class NcrLine(models.Model):
                 or scrap.location_id != self.ncr_id.ncr_location_id
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "The scrap order does not belong to this batch."
                     )
                 )
             if (self.lot_id.id or False) != (scrap.lot_id.id or False):
                 raise UserError(
-                    _(
+                    self.env._(
                         "The scrap order lot does not match this batch."
                     )
                 )
@@ -743,7 +744,7 @@ class NcrLine(models.Model):
             ):
                 if (scrap.origin or "") != self.ncr_id.name:
                     raise UserError(
-                        _(
+                        self.env._(
                             "The scrap order does not belong to this batch."
                         )
                     )
@@ -820,7 +821,7 @@ class NcrLine(models.Model):
         )
         if available < needed:
             raise UserError(
-                _(
+                self.env._(
                     "Only %(avail)s available for %(product)s in %(loc)s.",
                     avail=available,
                     product=self.product_id.display_name,
@@ -838,7 +839,7 @@ class NcrLine(models.Model):
             return
         if any(line.ncr_id.state != "draft" for line in self):
             raise UserError(
-                _("Lines can only be deleted while the NCR is a draft.")
+                self.env._("Lines can only be deleted while the NCR is a draft.")
             )
 
     @api.constrains("product_id", "uom_id")
@@ -856,7 +857,7 @@ class NcrLine(models.Model):
             product_uom = line.product_id.uom_id
             if not line.uom_id._has_common_reference(product_uom):
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Unit %(uom)s is not compatible with product %(product)s.",
                         uom=line.uom_id.display_name,
                         product=line.product_id.display_name,
@@ -874,14 +875,14 @@ class NcrLine(models.Model):
             tracking = line.product_id.tracking
             if tracking in ("lot", "serial") and not line.lot_id:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Lot/serial is required for tracked product %(product)s.",
                         product=line.product_id.display_name,
                     )
                 )
             if tracking == "serial" and line.product_uom_qty != 1:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Serial tracked product %(product)s must move one unit at a time.",
                         product=line.product_id.display_name,
                     )

@@ -79,6 +79,7 @@ class NcrNotifyRule(models.Model):
 
     _stage_unique = models.Constraint(
         "UNIQUE(stage)",
+        # pylint: disable-next=prefer-env-translation
         _("One notification rule per event; edit the existing row."),
     )
 

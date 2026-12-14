@@ -98,6 +98,7 @@ class NcrDecisionHistory(models.Model):
 
     _sequence_unique = models.Constraint(
         "UNIQUE(ncr_id, sequence)",
+        # pylint: disable-next=prefer-env-translation
         _("Decision history sequence must be unique per NCR."),
     )
 
@@ -121,7 +122,7 @@ class NcrDecisionHistory(models.Model):
             or is_trusted_migration(self.env)
         ):
             raise UserError(
-                _(
+                self.env._(
                     "Decision history is written automatically when a "
                     "decision is recorded; it cannot be created by hand."
                 )
@@ -140,7 +141,7 @@ class NcrDecisionHistory(models.Model):
         if is_trusted_migration(self.env):
             return super().write(vals)
         raise UserError(
-            _(
+            self.env._(
                 "Decision history entries are read-only; they change "
                 "only when a new decision is recorded."
             )
@@ -157,7 +158,7 @@ class NcrDecisionHistory(models.Model):
         if is_trusted_migration(self.env):
             return super().unlink()
         raise UserError(
-            _(
+            self.env._(
                 "Decision history entries are read-only; they change "
                 "only when a new decision is recorded."
             )

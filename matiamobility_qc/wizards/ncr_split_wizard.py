@@ -126,8 +126,8 @@ class NcrSplitWizardLine(models.TransientModel):
             rec[field_name] = kept
             return {
                 "warning": {
-                    "title": _("Split quantity trimmed"),
-                    "message": _(
+                    "title": self.env._("Split quantity trimmed"),
+                    "message": self.env._(
                         "Batch %(product)s holds %(batch)s; you entered "
                         "%(entered)s, so this cell was reduced to %(kept)s.",
                         product=rec.product_id.display_name,
@@ -346,18 +346,18 @@ class NcrSplitWizard(models.TransientModel):
         self.ensure_one()
         if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
-                _("Only the NCR Manager group can split an NCR.")
+                self.env._("Only the NCR Manager group can split an NCR.")
             )
         parent = self.ncr_id
         if parent.parent_id:
-            raise UserError(_("A child NCR cannot be split again."))
+            raise UserError(self.env._("A child NCR cannot be split again."))
         if parent.child_ids:
             raise UserError(
-                _("NCR %(ncr)s is already split.", ncr=parent.name)
+                self.env._("NCR %(ncr)s is already split.", ncr=parent.name)
             )
         if parent.state not in ("submitted", "decided"):
             raise UserError(
-                _(
+                self.env._(
                     "Only a submitted or decided NCR can be split "
                     "(current: %(state)s).",
                     state=dict(
@@ -370,11 +370,11 @@ class NcrSplitWizard(models.TransientModel):
         parent._check_split_ready()
         if not parent.line_ids:
             raise UserError(
-                _("Before splitting, add at least one affected batch.")
+                self.env._("Before splitting, add at least one affected batch.")
             )
         if not self.line_ids:
             raise UserError(
-                _("Before splitting, add at least one affected batch.")
+                self.env._("Before splitting, add at least one affected batch.")
             )
         distribution = {}
         # Rows are fixed 1:1 with the parent batches (default_get, no
@@ -386,7 +386,7 @@ class NcrSplitWizard(models.TransientModel):
         parent_lines = parent.line_ids
         if len(self.line_ids) != len(parent_lines):
             raise UserError(
-                _(
+                self.env._(
                     "Split rows do not match the batches of %(ncr)s; close "
                     "the wizard and open it again.",
                     ncr=parent.name,
@@ -397,7 +397,7 @@ class NcrSplitWizard(models.TransientModel):
             if source.exists():
                 if source.id != expected.id or source.ncr_id.id != parent.id:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Split rows must come from %(ncr)s.",
                             ncr=parent.name,
                         )
@@ -407,7 +407,7 @@ class NcrSplitWizard(models.TransientModel):
             quantities = self._split_quantities(wizard_line)
             if any(qty < 0 for qty in quantities.values()):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Split quantities of %(product)s cannot be negative.",
                         product=source.product_id.display_name,
                     )
@@ -422,7 +422,7 @@ class NcrSplitWizard(models.TransientModel):
                 != 0
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Split of %(product)s adds up to %(total)s but the "
                         "batch has %(qty)s.",
                         product=source.product_id.display_name,
@@ -454,7 +454,7 @@ class NcrSplitWizard(models.TransientModel):
             vendor_effective = self.vendor_id or parent.vendor_id
             if not vendor_effective:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Vendor return is distributed, but no Vendor is "
                         "set; select the Vendor in the wizard before "
                         "splitting."
@@ -560,7 +560,7 @@ class NcrSplitWizard(models.TransientModel):
                 }
             )
                 child_names.append(child.name)
-        note = _("Split into %(count)d child NCR(s): %(names)s.",
+        note = self.env._("Split into %(count)d child NCR(s): %(names)s.",
                  count=len(child_names), names=", ".join(child_names))
         if self.decision_note:
             note = "%s\n%s" % (note, self.decision_note)

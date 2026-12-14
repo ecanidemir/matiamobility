@@ -442,7 +442,7 @@ class StockPickingQcGate(models.Model):
                 bypassed.append((picking, blockers))
                 continue
             raise UserError(
-                _(
+                self.env._(
                     "Cannot validate %(picking)s: quality control is "
                     "incomplete. %(details)s",
                     picking=picking.display_name,
@@ -452,7 +452,7 @@ class StockPickingQcGate(models.Model):
         if notify_bypass:
             for picking, blockers in bypassed:
                 picking.message_post(
-                    body=_(
+                    body=self.env._(
                         "QC gate bypassed by %(user)s (NCR Manager). Units "
                         "without a passing inspection: %(details)s",
                         user=self.env.user.display_name,
@@ -473,7 +473,7 @@ class StockPickingQcGate(models.Model):
             if status == "short":
                 missing = required - covered
                 fragments.append(
-                    _(
+                    self.env._(
                         "%(label)s: only %(covered)s of %(required)s %(uom)s "
                         "inspected (%(missing)s %(uom)s still waiting)",
                         label=label,
@@ -485,7 +485,7 @@ class StockPickingQcGate(models.Model):
                 )
             elif status == "missing":
                 fragments.append(
-                    _(
+                    self.env._(
                         "%(label)s: no finished inspection (open QC Checks "
                         "and finish it)",
                         label=label,
@@ -493,7 +493,7 @@ class StockPickingQcGate(models.Model):
                 )
             elif status == "open":
                 fragments.append(
-                    _(
+                    self.env._(
                         "%(label)s: inspection %(check)s is still in progress",
                         label=label,
                         check=check_name,
@@ -501,7 +501,7 @@ class StockPickingQcGate(models.Model):
                 )
             else:
                 fragments.append(
-                    _(
+                    self.env._(
                         "%(label)s: inspection %(check)s failed (close a "
                         "concession NCR first)",
                         label=label,
@@ -623,7 +623,7 @@ class MrpProductionQcGate(models.Model):
             if manager_or_admin:
                 if notify_bypass:
                     order.message_post(
-                        body=_(
+                        body=self.env._(
                             "QC gate bypassed by %(user)s (NCR Manager). Units "
                             "without a passing inspection: %(details)s",
                             user=self.env.user.display_name,
@@ -633,7 +633,7 @@ class MrpProductionQcGate(models.Model):
                     )
                 continue
             raise UserError(
-                _(
+                self.env._(
                     "Cannot close %(order)s: quality control is incomplete. "
                     "%(details)s",
                     order=order.display_name,
@@ -653,7 +653,7 @@ class MrpProductionQcGate(models.Model):
             if status == "short":
                 missing = required - covered
                 fragments.append(
-                    _(
+                    self.env._(
                         "%(label)s: only %(covered)s of %(required)s %(uom)s "
                         "inspected (%(missing)s %(uom)s still waiting)",
                         label=label,
@@ -665,7 +665,7 @@ class MrpProductionQcGate(models.Model):
                 )
             elif status == "missing":
                 fragments.append(
-                    _(
+                    self.env._(
                         "%(label)s: no finished inspection (open QC Checks "
                         "and finish it)",
                         label=label,
@@ -673,7 +673,7 @@ class MrpProductionQcGate(models.Model):
                 )
             elif status == "open":
                 fragments.append(
-                    _(
+                    self.env._(
                         "%(label)s: inspection %(check)s is still in progress",
                         label=label,
                         check=check_name,
@@ -681,7 +681,7 @@ class MrpProductionQcGate(models.Model):
                 )
             else:
                 fragments.append(
-                    _(
+                    self.env._(
                         "%(label)s: inspection %(check)s failed (close a "
                         "concession NCR first)",
                         label=label,

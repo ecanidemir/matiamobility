@@ -39,7 +39,7 @@ class StockPicking(models.Model):
         self.ensure_one()
         return {
             "type": "ir.actions.act_window",
-            "name": _("Open NCR"),
+            "name": self.env._("Open NCR"),
             "res_model": "matiamobility.ncr.wizard",
             "view_mode": "form",
             "target": "new",
@@ -93,14 +93,14 @@ class StockPicking(models.Model):
                 )
             return {
                 "type": "ir.actions.act_window",
-                "name": _("QC Check"),
+                "name": self.env._("QC Check"),
                 "res_model": "matiamobility.qc.check",
                 "res_id": check.id,
                 "view_mode": "form",
             }
         return {
             "type": "ir.actions.act_window",
-            "name": _("QC Checks"),
+            "name": self.env._("QC Checks"),
             "res_model": "matiamobility.qc.check",
             "view_mode": "list,form",
             "domain": [("picking_id", "=", self.id)],
@@ -277,7 +277,7 @@ class StockPicking(models.Model):
                 ncr._compute_execution_status()
                 if self._ncr_documents_done(ncr, "_check_close_execution"):
                     ncr.message_post(
-                        body=_(
+                        body=self.env._(
                             "Decision transfer %(picking)s was validated by "
                             "%(user)s; %(ncr)s can be closed.",
                             picking=picking.name,
@@ -288,7 +288,7 @@ class StockPicking(models.Model):
                     )
                 else:
                     ncr.message_post(
-                        body=_(
+                        body=self.env._(
                             "Decision transfer %(picking)s was validated by "
                             "%(user)s; %(ncr)s still has open execution "
                             "documents.",
@@ -339,7 +339,7 @@ class StockPicking(models.Model):
                 ncr._compute_execution_status()
                 if self._ncr_documents_done(ncr, "_receipt_return_coverage"):
                     ncr.message_post(
-                        body=_(
+                        body=self.env._(
                             "Vendor return %(picking)s was validated by "
                             "%(user)s; %(ncr)s can be closed.",
                             picking=picking.name,
@@ -350,7 +350,7 @@ class StockPicking(models.Model):
                     )
                 else:
                     ncr.message_post(
-                        body=_(
+                        body=self.env._(
                             "Vendor return %(picking)s was validated by "
                             "%(user)s; %(ncr)s still has open execution "
                             "documents.",

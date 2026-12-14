@@ -93,7 +93,7 @@ def open_product_pdf_action(env, template, product_label):
     """
     if not template:
         raise UserError(
-            _("No drawing is attached to %(product)s.")
+            env._("No drawing is attached to %(product)s.")
             % {"product": product_label}
         )
     picked = pick_product_pdf(
@@ -102,7 +102,7 @@ def open_product_pdf_action(env, template, product_label):
     )
     if picked is None:
         raise UserError(
-            _("No drawing is attached to %(product)s.")
+            env._("No drawing is attached to %(product)s.")
             % {"product": product_label}
         )
     preview = env["matiamobility.ncr.pdf.preview"].create(

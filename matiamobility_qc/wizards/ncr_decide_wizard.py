@@ -296,8 +296,8 @@ class NcrDecideWizard(models.TransientModel):
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
-                "title": _("Relabel required"),
-                "message": _(
+                "title": self.env._("Relabel required"),
+                "message": self.env._(
                     "Change the physical labels on the parts: "
                     "%(pairs)s. The return transfer carries the new "
                     "lots.",

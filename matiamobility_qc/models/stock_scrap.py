@@ -49,7 +49,7 @@ class StockScrap(models.Model):
                     ncr._compute_execution_status()
                     if self._ncr_scrap_ready(ncr):
                         ncr.message_post(
-                            body=_(
+                            body=self.env._(
                                 "Scrap %(scrap)s was validated by %(user)s; "
                                 "%(ncr)s can be closed.",
                                 scrap=scrap.name,
@@ -60,7 +60,7 @@ class StockScrap(models.Model):
                         )
                     else:
                         ncr.message_post(
-                            body=_(
+                            body=self.env._(
                                 "Scrap %(scrap)s was validated by %(user)s; "
                                 "%(ncr)s still has open execution "
                                 "documents.",

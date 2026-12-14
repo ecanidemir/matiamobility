@@ -29,20 +29,20 @@ class NcrNotify(models.Model):
         """
         return {
             "submit": (
-                _("NCR awaiting decision: %s", name),
-                _("Evaluate the nonconformity and record a decision."),
+                self.env._("NCR awaiting decision: %s", name),
+                self.env._("Evaluate the nonconformity and record a decision."),
             ),
             "decide": (
-                _("Decision recorded: %s", name),
-                _("The manager recorded a decision on this NCR."),
+                self.env._("Decision recorded: %s", name),
+                self.env._("The manager recorded a decision on this NCR."),
             ),
             "close": (
-                _("NCR closed: %s", name),
-                _("This NCR is closed."),
+                self.env._("NCR closed: %s", name),
+                self.env._("This NCR is closed."),
             ),
             "rework_assign": (
-                _("Repair assigned: %s", name),
-                _("You are assigned as technician."),
+                self.env._("Repair assigned: %s", name),
+                self.env._("You are assigned as technician."),
             ),
         }[stage]
 

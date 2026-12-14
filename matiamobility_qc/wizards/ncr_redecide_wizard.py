@@ -171,7 +171,7 @@ class NcrRedecideWizard(models.TransientModel):
         self.ensure_one()
         if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
-                _(
+                self.env._(
                     "Only the NCR Manager group can record a new "
                     "decision on %(ncr)s.",
                     ncr=self.ncr_id.name,
@@ -212,8 +212,8 @@ class NcrRedecideWizard(models.TransientModel):
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
-                "title": _("Relabel required"),
-                "message": _(
+                "title": self.env._("Relabel required"),
+                "message": self.env._(
                     "Change the physical labels on the parts: "
                     "%(pairs)s. The return transfer carries the new "
                     "lots.",

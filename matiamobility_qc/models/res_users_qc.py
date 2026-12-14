@@ -156,7 +156,7 @@ class ResUsersQc(models.Model):
             user.has_group(_MANAGER_XMLID) or user.has_group(_SYSADMIN_XMLID)
         ):
             raise UserError(
-                _(
+                self.env._(
                     "Only the NCR Manager group or the system administrator "
                     "can manage quality users."
                 )
@@ -172,7 +172,7 @@ class ResUsersQc(models.Model):
         """
         if not self.env.user.has_group(_SYSADMIN_XMLID):
             raise UserError(
-                _(
+                self.env._(
                     "Only the system administrator can grant or revoke "
                     "the NCR Manager right."
                 )
@@ -201,7 +201,7 @@ class ResUsersQc(models.Model):
         reporter = self.env.ref(_REPORTER_XMLID).sudo()
         for user in self:
             if user.share:
-                raise UserError(_("Internal users only."))
+                raise UserError(self.env._("Internal users only."))
             user.sudo().write({"group_ids": [(4, reporter.id)]})
         return True
 
@@ -219,10 +219,10 @@ class ResUsersQc(models.Model):
         manager = self.env.ref(_MANAGER_XMLID).sudo()
         for user in self:
             if user.share:
-                raise UserError(_("Internal users only."))
+                raise UserError(self.env._("Internal users only."))
             if manager in user.sudo().group_ids:
                 raise UserError(
-                    _(
+                    self.env._(
                         "NCR managers always carry reporter rights; "
                         "manager assignment is done by the administrator."
                     )
@@ -241,7 +241,7 @@ class ResUsersQc(models.Model):
         manager = self.env.ref(_MANAGER_XMLID).sudo()
         for user in self:
             if user.share:
-                raise UserError(_("Internal users only."))
+                raise UserError(self.env._("Internal users only."))
             user.sudo().write({"group_ids": [(4, manager.id)]})
         return True
 
@@ -259,7 +259,7 @@ class ResUsersQc(models.Model):
         reporter = self.env.ref(_REPORTER_XMLID).sudo()
         for user in self:
             if user.share:
-                raise UserError(_("Internal users only."))
+                raise UserError(self.env._("Internal users only."))
             user.sudo().write(
                 {"group_ids": [(3, manager.id), (4, reporter.id)]}
             )

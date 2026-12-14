@@ -69,6 +69,7 @@ class Ncr(models.Model):
     # -- Identification (Phase 1: Description) ------------------------------------
     name = fields.Char(
         string="NCR Number",
+        # pylint: disable-next=prefer-env-translation
         default=lambda self: _("New"),
         copy=False,
         readonly=True,
@@ -798,6 +799,7 @@ class Ncr(models.Model):
 
     _name_unique = models.Constraint(
         "UNIQUE(name)",
+        # pylint: disable-next=prefer-env-translation
         _("NCR number must be unique."),
     )
 
@@ -1412,7 +1414,7 @@ class Ncr(models.Model):
 
         return self._close_checklist_row(
             lambda: self._check_concession(val, "closed"),
-            _("Conditional Acceptance"),
+            self.env._("Conditional Acceptance"),
         )
 
     def _close_checklist_impact_row(self):
@@ -1437,7 +1439,7 @@ class Ncr(models.Model):
 
         return self._close_checklist_row(
             lambda: self._check_impact_complete(val, "closed"),
-            _("Impact & Notifications"),
+            self.env._("Impact & Notifications"),
         )
 
     def _current_round_failed_job(self):
@@ -1502,6 +1504,7 @@ class Ncr(models.Model):
         target = self._state_label("closed")
 
         def need_msg(label):
+            # pylint: disable-next=prefer-env-translation
             return _(
                 "Before %(target)s, fill in: %(label)s.",
                 target=target,
@@ -1512,13 +1515,13 @@ class Ncr(models.Model):
         # stored text as-is (unlike the description gate, which skips
         # visually empty HTML).
         if not self.rework_verification:
-            return (False, need_msg(_("Re-Verification Findings")))
+            return (False, need_msg(self.env._("Re-Verification Findings")))
         if not self.rework_verified_by:
-            return (False, need_msg(_("Re-Verified By")))
+            return (False, need_msg(self.env._("Re-Verified By")))
         if not self.rework_verify_date:
-            return (False, need_msg(_("Re-Verification Date")))
+            return (False, need_msg(self.env._("Re-Verification Date")))
         if not self.rework_verdict:
-            return (False, need_msg(_("Re-Verification Verdict")))
+            return (False, need_msg(self.env._("Re-Verification Verdict")))
         # The verifier is whoever finished the job (recorded at finish
         # time); no manager or independence rule applies anymore.
         if self.rework_verdict == "conditional":
@@ -1528,7 +1531,7 @@ class Ncr(models.Model):
         elif self.rework_verdict != "pass":
             return (
                 False,
-                _(
+                self.env._(
                     "Re-verification did not pass: record a new "
                     "decision for %(ncr)s.",
                     ncr=self.name,
@@ -1540,7 +1543,7 @@ class Ncr(models.Model):
         if self._current_round_failed_job():
             return (
                 False,
-                _(
+                self.env._(
                     "Re-verification did not pass: record a new "
                     "decision for %(ncr)s.",
                     ncr=self.name,
@@ -1551,7 +1554,7 @@ class Ncr(models.Model):
             if round_jobs:
                 return (
                     False,
-                    _(
+                    self.env._(
                         "Finish the repair jobs of round %(round)d "
                         "first: %(jobs)s.",
                         round=self.rework_round,
@@ -1564,7 +1567,7 @@ class Ncr(models.Model):
         # the button so message + button stay together.
         return (
             False,
-            _(
+            self.env._(
                 "Record a new decision for %(ncr)s first "
                 "(Record New Decision), then close.",
                 ncr=self.name,
@@ -1592,20 +1595,20 @@ class Ncr(models.Model):
             rows.append(
                 (
                     False,
-                    _(
+                    self.env._(
                         "Before %(target)s, fill in: %(label)s.",
                         target=self._state_label("closed"),
-                        label=_("Decision Result"),
+                        label=self.env._("Decision Result"),
                     ),
                 )
             )
             # Nothing else applies without a decision.
         else:
-            rows.append((True, _("Decision Result")))
+            rows.append((True, self.env._("Decision Result")))
             if self.decision == "split":
                 rows.append(
                     self._close_checklist_row(
-                        self._check_close_split, _("Child NCRs")
+                        self._check_close_split, self.env._("Child NCRs")
                     )
                 )
             elif not self.track_stock:
@@ -1614,7 +1617,7 @@ class Ncr(models.Model):
                 # checklist states that instead of a transfer/scrap
                 # row.
                 rows.append(
-                    (True, _("No stock moves required (stock-free)."))
+                    (True, self.env._("No stock moves required (stock-free)."))
                 )
                 if self.decision == "rework":
                     rows.append(self._close_checklist_rework_row())
@@ -1628,9 +1631,9 @@ class Ncr(models.Model):
                     "vendor_return",
                 ):
                     if self._is_receipt_return_flow():
-                        transfer_label = _("Vendor Return Documents")
+                        transfer_label = self.env._("Vendor Return Documents")
                     else:
-                        transfer_label = _("Decision Transfer")
+                        transfer_label = self.env._("Decision Transfer")
                     rows.append(
                         self._close_checklist_row(
                             self._check_close_execution, transfer_label
@@ -1639,7 +1642,7 @@ class Ncr(models.Model):
                 elif self.decision == "scrap":
                     rows.append(
                         self._close_checklist_row(
-                            self._check_close_scrap, _("Scrap Order")
+                            self._check_close_scrap, self.env._("Scrap Order")
                         )
                     )
                 # No transfer row for a repair decision: no execution
@@ -1661,7 +1664,7 @@ class Ncr(models.Model):
         result = "<ul>%s</ul>" % items
         if all(done for done, _text in rows):
             result += "<p><strong>%s</strong></p>" % escape(
-                _("Ready to Close")
+                self.env._("Ready to Close")
             )
         return result
 
@@ -1683,7 +1686,7 @@ class Ncr(models.Model):
         self.ensure_one()
         if finished_job.state != "done":
             raise UserError(
-                _(
+                self.env._(
                     "Only a finished job can mirror its verification "
                     "on %(ncr)s.",
                     ncr=self.name,
@@ -1694,7 +1697,7 @@ class Ncr(models.Model):
             or finished_job.operator_id == self.env.user
         ):
             raise UserError(
-                _(
+                self.env._(
                     "Only the technician or a manager can finish %(job)s.",
                     job=finished_job.name,
                 )
@@ -1988,7 +1991,7 @@ class Ncr(models.Model):
                 .mapped("display_name")
             )
             raise UserError(
-                _(
+                self.env._(
                     "One NCR holds a single product: %(product)s does not "
                     "match %(first)s.",
                     product=names[-1],
@@ -2028,7 +2031,7 @@ class Ncr(models.Model):
                 )
                 if not self._create_val_is_set(vals.get("line_ids")):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Add at least one batch line under Affected "
                             "Products before saving."
                         )
@@ -2043,7 +2046,7 @@ class Ncr(models.Model):
                 warehouse = self._default_warehouse_for_company(company)
                 if not warehouse.exists():
                     raise UserError(
-                        _(
+                        self.env._(
                             "No warehouse found for company %(company)s; "
                             "create one before opening an NCR.",
                             company=company.display_name,
@@ -2064,16 +2067,16 @@ class Ncr(models.Model):
                 # here means warehouse setup trouble, not user input: say
                 # exactly that instead of a generic database error.
                 raise UserError(
-                    _(
+                    self.env._(
                         "The NCR location could not be resolved for this "
                         "warehouse; ask your administrator to check the "
                         "warehouse locations.",
                     )
                 )
-            if vals.get("name", _("New")) == _("New"):
+            if vals.get("name", self.env._("New")) == self.env._("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     self._ncr_sequence_code(vals)
-                ) or _("New")
+                ) or self.env._("New")
             migration = trusted_migration
             split_child = (
                 self.env.context.get("ncr_split") and vals.get("parent_id")
@@ -2097,11 +2100,11 @@ class Ncr(models.Model):
                 # Tracked follow-ups (the default) name the follow-up;
                 # the stock-free wording stays for stock-free creates.
                 if vals.get("track_stock") is False:
-                    lineage_msg = _(
+                    lineage_msg = self.env._(
                         "Stock-free NCRs can only be created from a removed part."
                     )
                 else:
-                    lineage_msg = _(
+                    lineage_msg = self.env._(
                         "Follow-up NCRs can only be created from a removed part."
                     )
                 line_id = self.env.context.get("ncr_part_line_id")
@@ -2119,7 +2122,7 @@ class Ncr(models.Model):
                     and lineage.job_id.ncr_id.company_id.id != company.id
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "The removed-part NCR must stay in the company "
                             "of %(ncr)s.",
                             ncr=lineage.job_id.ncr_id.name,
@@ -2127,7 +2130,7 @@ class Ncr(models.Model):
                     )
             elif vals.get("track_stock") is False and not migration:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Stock-free NCRs can only be created from a removed part."
                     )
                 )
@@ -2135,14 +2138,14 @@ class Ncr(models.Model):
                 migration or split_child
             ):
                 raise UserError(
-                    _("New NCRs always start as draft; use the buttons.")
+                    self.env._("New NCRs always start as draft; use the buttons.")
                 )
             if not (
                 migration or split_child or self.env.context.get("ncr_part")
             ):
                 if vals.get("parent_id"):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Child NCRs can only be created by splitting "
                             "their parent."
                         )
@@ -2162,7 +2165,7 @@ class Ncr(models.Model):
                             and picking.company_id.id != company.id
                         ):
                             raise UserError(
-                                _(
+                                self.env._(
                                     "The source transfer belongs to another "
                                     "company."
                                 )
@@ -2177,7 +2180,7 @@ class Ncr(models.Model):
                             and production.company_id.id != company.id
                         ):
                             raise UserError(
-                                _(
+                                self.env._(
                                     "The source manufacturing order belongs "
                                     "to another company."
                                 )
@@ -2194,7 +2197,7 @@ class Ncr(models.Model):
                     # field read-only for the same reason.
                     if vals.get("source_type", "standalone") != "standalone":
                         raise UserError(
-                            _(
+                            self.env._(
                                 "The source is set automatically when the "
                                 "NCR is opened from a transfer or "
                                 "manufacturing order; it cannot be set or "
@@ -2203,7 +2206,7 @@ class Ncr(models.Model):
                         )
                     if vals.get("picking_id") or vals.get("production_id"):
                         raise UserError(
-                            _(
+                            self.env._(
                                 "The source is set automatically when the "
                                 "NCR is opened from a transfer or "
                                 "manufacturing order; it cannot be set or "
@@ -2221,7 +2224,7 @@ class Ncr(models.Model):
                         # warehouse stock fallback) instead of a generic
                         # database error.
                         raise UserError(
-                            _(
+                            self.env._(
                                 "The source location could not be derived: "
                                 "add a batch line with a source location "
                                 "first, or ask your administrator to check "
@@ -2238,7 +2241,7 @@ class Ncr(models.Model):
                     and vals["supplier_related"] != "yes"
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "The vendor can only be set for supplier-related "
                             "faults; choose Yes for Supplier Related first."
                         )
@@ -2260,7 +2263,7 @@ class Ncr(models.Model):
                 }
                 if late:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Description is still open: containment, "
                             "impact, and evaluation can only be recorded "
                             "after submitting."
@@ -2282,7 +2285,7 @@ class Ncr(models.Model):
         :raises UserError: always.
         """
         raise UserError(
-            _("NCRs cannot be duplicated; open a new one instead.")
+            self.env._("NCRs cannot be duplicated; open a new one instead.")
         )
 
     # -- Delete protection ------------------------------------------------------
@@ -2299,11 +2302,11 @@ class Ncr(models.Model):
         """
         if any(rec.state not in ("draft", "cancelled") for rec in self):
             raise UserError(
-                _("Only draft or cancelled NCRs can be deleted.")
+                self.env._("Only draft or cancelled NCRs can be deleted.")
             )
         if any(rec.state == "draft" and rec.segregated for rec in self):
             raise UserError(
-                _("Cancel the draft first so the quantity moves back.")
+                self.env._("Cancel the draft first so the quantity moves back.")
             )
 
     # -- Phased locks (no return) -------------------------------------------------
@@ -2513,7 +2516,7 @@ class Ncr(models.Model):
                 allowed = allowed | self._SUBMIT_STAMP
             if not (set(vals) & self._STAMP_FIELDS) <= allowed:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Status stamps of %(ncr)s are set by the buttons, "
                         "not by hand.",
                         ncr=self.name,
@@ -2539,7 +2542,7 @@ class Ncr(models.Model):
             ):
                 return
             raise UserError(
-                _(
+                self.env._(
                     "Repair rounds can only be started by the repair "
                     "round button."
                 )
@@ -2558,7 +2561,7 @@ class Ncr(models.Model):
                 self._PHASE2_FIELDS | self._IMPACT_FIELDS | self._PHASE3_FIELDS
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Description is still open: containment, impact, "
                         "and evaluation can only be recorded after "
                         "submitting."
@@ -2604,7 +2607,7 @@ class Ncr(models.Model):
                 }
             if phase1_changed:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Description of %(ncr)s is locked after submitting; "
                         "it cannot change. Open a new NCR if a correction "
                         "is needed.",
@@ -2667,7 +2670,7 @@ class Ncr(models.Model):
                 return
             if changed & self._PHASE1_FIELDS:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Description of %(ncr)s is locked after submitting; "
                         "it cannot change. Open a new NCR if a correction "
                         "is needed.",
@@ -2676,7 +2679,7 @@ class Ncr(models.Model):
                 )
             if changed & self._PHASE2_FIELDS:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Containment of %(ncr)s is locked after the decision; "
                         "it cannot change. Open a new NCR if a correction "
                         "is needed.",
@@ -2690,7 +2693,7 @@ class Ncr(models.Model):
                 # carve-out. Everything else waits for a new decision
                 # or a new NCR.
                 raise UserError(
-                    _(
+                    self.env._(
                         "Decision of %(ncr)s is locked; it cannot change. "
                         "Open a new NCR if a correction is needed.",
                         ncr=self.name,
@@ -2717,7 +2720,7 @@ class Ncr(models.Model):
             related = vals.get("supplier_related", self.supplier_related)
             if related != "yes":
                 raise UserError(
-                    _(
+                    self.env._(
                         "The vendor can only be set for supplier-related "
                         "faults; choose Yes for Supplier Related first."
                     )
@@ -2725,7 +2728,7 @@ class Ncr(models.Model):
         if "supplier_related" in vals and vals["supplier_related"] != "yes":
             if vals.get("vendor_id", self.vendor_id.id):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Clear the vendor before answering No for Supplier "
                         "Related."
                     )
@@ -2735,7 +2738,7 @@ class Ncr(models.Model):
             vendor = vals.get("vendor_id", self.vendor_id.id)
             if related == "yes" and not vendor:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Answering Yes for Supplier Related needs a vendor; "
                         "select the vendor in the same save."
                     )
@@ -2760,7 +2763,7 @@ class Ncr(models.Model):
             ).mapped("operator_id")
             if self.env.user not in operators:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Only the technician or a manager can finish %(job)s.",
                         job=self.name,
                     )
@@ -2768,7 +2771,7 @@ class Ncr(models.Model):
         verdict = vals.get("rework_verdict", self.rework_verdict)
         if verdict and verdict not in ("pass", "fail"):
             raise UserError(
-                _("Invalid verification verdict on %(ncr)s.", ncr=self.name)
+                self.env._("Invalid verification verdict on %(ncr)s.", ncr=self.name)
             )
         if verdict:
             verifier_id = vals.get("rework_verified_by")
@@ -2785,7 +2788,7 @@ class Ncr(models.Model):
                 or not vals.get("rework_verify_date", self.rework_verify_date)
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Finish verification of %(ncr)s needs findings, "
                         "verifier, and date with the verdict.",
                         ncr=self.name,
@@ -2807,7 +2810,7 @@ class Ncr(models.Model):
         self.ensure_one()
         if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
-                _(
+                self.env._(
                     "Only the NCR Manager group can record the "
                     "concession on %(ncr)s.",
                     ncr=self.name,
@@ -2815,7 +2818,7 @@ class Ncr(models.Model):
             )
         if self.state != "decided" or self.decision != "rework":
             raise UserError(
-                _(
+                self.env._(
                     "A concession needs a decided repair NCR "
                     "(current: %(state)s).",
                     state=self._state_label(self.state),
@@ -2823,7 +2826,7 @@ class Ncr(models.Model):
             )
         if vals.get("rework_verdict") != "conditional":
             raise UserError(
-                _(
+                self.env._(
                     "A concession always records a Conditional Pass "
                     "on %(ncr)s.",
                     ncr=self.name,
@@ -2831,9 +2834,9 @@ class Ncr(models.Model):
             )
         if self._is_empty_text(vals.get("decision_note")):
             raise UserError(
-                _(
+                self.env._(
                     "Before recording the concession, fill in: %(label)s.",
-                    label=_("Decision Justification"),
+                    label=self.env._("Decision Justification"),
                 )
             )
         # Wizard preconditions, re-verified for forged contexts: the
@@ -2845,7 +2848,7 @@ class Ncr(models.Model):
         )
         if open_jobs:
             raise UserError(
-                _(
+                self.env._(
                     "Finish or cancel the open repair jobs first: %(jobs)s.",
                     jobs=", ".join(open_jobs.mapped("name")),
                 )
@@ -2857,7 +2860,7 @@ class Ncr(models.Model):
                 )
             ).get(self.rework_verdict, self.rework_verdict or "-")
             raise UserError(
-                _(
+                self.env._(
                     "A concession needs a passing verification first "
                     "(current: %(verdict)s).",
                     verdict=verdict_label,
@@ -2883,7 +2886,7 @@ class Ncr(models.Model):
                 or templates.id != rec.plan_id.product_tmpl_id.id
             ):
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "The inspection plan does not cover the NCR product."
                     )
                 )
@@ -2912,7 +2915,7 @@ class Ncr(models.Model):
         }[target]
         if vals.get(stamp_user, self[stamp_user].id) != self.env.user.id:
             raise UserError(
-                _(
+                self.env._(
                     "Status %(target)s can only be set by its button on %(ncr)s.",
                     target=self._state_label(target),
                     ncr=self.name,
@@ -2921,7 +2924,7 @@ class Ncr(models.Model):
         today = fields.Date.context_today(self)
         if str(vals.get(stamp_date, self[stamp_date] or today)) != str(today):
             raise UserError(
-                _(
+                self.env._(
                     "Status %(target)s can only be set by its button on %(ncr)s.",
                     target=self._state_label(target),
                     ncr=self.name,
@@ -2947,7 +2950,7 @@ class Ncr(models.Model):
             # The flag is set at create and frozen after: migration may
             # create stock-free records, never flip the flag by hand.
             raise UserError(
-                _("Stock tracking cannot be changed by hand.")
+                self.env._("Stock tracking cannot be changed by hand.")
             )
         if is_trusted_migration(self.env):
             return super().write(vals)
@@ -2966,7 +2969,7 @@ class Ncr(models.Model):
             "ncr_sync_plan"
         ):
             raise UserError(
-                _(
+                self.env._(
                     "The inspection plan is assigned automatically "
                     "and cannot be changed."
                 )
@@ -2977,7 +2980,7 @@ class Ncr(models.Model):
                 and self.env.user._is_ncr_manager_or_admin()
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "The decision transfer is created automatically; "
                         "it cannot be changed by hand."
                     )
@@ -2988,7 +2991,7 @@ class Ncr(models.Model):
                 and self.env.user._is_ncr_manager_or_admin()
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Repair rounds can only be started by the repair "
                         "round button."
                     )
@@ -3010,7 +3013,7 @@ class Ncr(models.Model):
                     or vals["rework_round"] != rec.rework_round + 1
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Repair rounds can only be started by the repair "
                             "round button."
                         )
@@ -3025,7 +3028,7 @@ class Ncr(models.Model):
                         # follows the stock.
                         continue
                     raise UserError(
-                        _(
+                        self.env._(
                             "Segregation of %(ncr)s cannot be unticked by "
                             "hand; cancel the NCR to move the quantity back.",
                             ncr=rec.name,
@@ -3041,7 +3044,7 @@ class Ncr(models.Model):
                         # a hand-set flag can never skip the segregation.
                         continue
                     raise UserError(
-                        _(
+                        self.env._(
                             "Segregation of %(ncr)s happens automatically "
                             "on submit; it cannot be changed by hand.",
                             ncr=rec.name,
@@ -3073,7 +3076,7 @@ class Ncr(models.Model):
                 )
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "The source is set automatically when the NCR is opened "
                         "from a transfer or manufacturing order; it cannot be "
                         "set or changed by hand."
@@ -3082,7 +3085,7 @@ class Ncr(models.Model):
         if "source_location_id" in vals:
             if not self.env.context.get("ncr_sync_source"):
                 raise UserError(
-                    _(
+                    self.env._(
                         "The source location is derived from the affected "
                         "batches; it cannot be changed by hand."
                     )
@@ -3090,7 +3093,7 @@ class Ncr(models.Model):
             for rec in self:
                 if rec.state != "draft":
                     raise UserError(
-                        _(
+                        self.env._(
                             "The source location is derived from the affected "
                             "batches; it cannot be changed by hand."
                         )
@@ -3106,14 +3109,14 @@ class Ncr(models.Model):
                     allowed.add(rec.warehouse_id.lot_stock_id.id)
                 if vals["source_location_id"] not in allowed:
                     raise UserError(
-                        _(
+                        self.env._(
                             "The source location is derived from the affected "
                             "batches; it cannot be changed by hand."
                         )
                     )
         if set(vals) & {"company_id", "warehouse_id"}:
             raise UserError(
-                _(
+                self.env._(
                     "Company and warehouse are set automatically from your "
                     "active company; they cannot be changed by hand."
                 )
@@ -3125,7 +3128,7 @@ class Ncr(models.Model):
                 vals["line_ids"]
             ) == 0:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Add at least one batch line under Affected "
                         "Products before saving."
                     )
@@ -3134,7 +3137,7 @@ class Ncr(models.Model):
                 if set(vals) == {"active"} and is_manager_or_admin:
                     continue
                 raise UserError(
-                    _(
+                    self.env._(
                         "Closed %(ncr)s cannot change. Open a new NCR if a "
                         "correction is needed.",
                         ncr=rec.name,
@@ -3150,7 +3153,7 @@ class Ncr(models.Model):
                 # context with invalid content fails the same way.
                 if rec.state != "decided" or rec.decision != "rework":
                     raise UserError(
-                        _(
+                        self.env._(
                             "Only the NCR Manager group can edit %(ncr)s in status %(state)s.",
                             ncr=rec.name,
                             state=rec._state_label(rec.state),
@@ -3175,7 +3178,7 @@ class Ncr(models.Model):
                     != self.env.user.id
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "The new decision of %(ncr)s can only be "
                             "recorded by its button.",
                             ncr=rec.name,
@@ -3186,7 +3189,7 @@ class Ncr(models.Model):
                     vals.get("decide_date", rec.decide_date or today)
                 ) != str(today):
                     raise UserError(
-                        _(
+                        self.env._(
                             "The new decision of %(ncr)s can only be "
                             "recorded by its button.",
                             ncr=rec.name,
@@ -3201,7 +3204,7 @@ class Ncr(models.Model):
                 }.get(target)
                 if stamps and not (stamps <= set(vals)):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Status %(target)s can only be set by its button on %(ncr)s.",
                             target=rec._state_label(target),
                             ncr=rec.name,
@@ -3212,7 +3215,7 @@ class Ncr(models.Model):
                 allowed = rec._TRANSITIONS.get(rec.state, ())
                 if target not in allowed:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Illegal transition %(src)s → %(dst)s on %(ncr)s.",
                             src=rec._state_label(rec.state),
                             dst=rec._state_label(target),
@@ -3224,7 +3227,7 @@ class Ncr(models.Model):
                     != rec._BUTTON_FOR[target]
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Status %(target)s can only be set by its button on %(ncr)s.",
                             target=rec._state_label(target),
                             ncr=rec.name,
@@ -3233,7 +3236,7 @@ class Ncr(models.Model):
                 if target == "draft":
                     if not self.env.user.has_group("base.group_system"):
                         raise UserError(
-                            _(
+                            self.env._(
                                 "Only the system administrator can send "
                                 "%(ncr)s back to draft.",
                                 ncr=rec.name,
@@ -3241,7 +3244,7 @@ class Ncr(models.Model):
                         )
                 if target in ("decided", "closed") and not is_manager_or_admin:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Only the NCR Manager group can move %(ncr)s forward.",
                             ncr=rec.name,
                         )
@@ -3249,14 +3252,14 @@ class Ncr(models.Model):
                 if not is_manager_or_admin:
                     if rec.state != "draft":
                         raise UserError(
-                            _(
+                            self.env._(
                                 "Only the NCR Manager group can change %(ncr)s now.",
                                 ncr=rec.name,
                             )
                         )
                     if not self._is_pool_or_owner_write(rec, vals, target):
                         raise UserError(
-                            _(
+                            self.env._(
                                 "Only the reporter or a manager can change draft %(ncr)s.",
                                 ncr=rec.name,
                             )
@@ -3265,7 +3268,7 @@ class Ncr(models.Model):
             elif not is_manager_or_admin:
                 if rec.state != "draft":
                     raise UserError(
-                        _(
+                        self.env._(
                             "Only the NCR Manager group can edit %(ncr)s in status %(state)s.",
                             ncr=rec.name,
                             state=rec._state_label(rec.state),
@@ -3273,7 +3276,7 @@ class Ncr(models.Model):
                     )
                 if not self._is_pool_or_owner_write(rec, vals, None):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Only the reporter or a manager can edit draft %(ncr)s.",
                             ncr=rec.name,
                         )
@@ -3405,11 +3408,12 @@ class Ncr(models.Model):
         def need(field, label):
             if not val(field):
                 raise UserError(
+                    # pylint: disable-next=prefer-env-translation
                     _("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target), label=label)
                 )
 
-        need("decision_note", _("Decision Justification"))
+        need("decision_note", self.env._("Decision Justification"))
 
     def _check_impact_complete(self, val, target):
         """Require the completed Impact tab before closing.
@@ -3428,6 +3432,7 @@ class Ncr(models.Model):
         def need_yesno(field, label):
             if val(field) not in ("yes", "no"):
                 raise UserError(
+                    # pylint: disable-next=prefer-env-translation
                     _(
                         "Before %(target)s, fill in: %(label)s.",
                         target=self._state_label(target),
@@ -3438,6 +3443,7 @@ class Ncr(models.Model):
         def need(field, label):
             if not val(field):
                 raise UserError(
+                    # pylint: disable-next=prefer-env-translation
                     _(
                         "Before %(target)s, fill in: %(label)s.",
                         target=self._state_label(target),
@@ -3447,56 +3453,56 @@ class Ncr(models.Model):
 
         if self._is_empty_text(val("risk_assessment")):
             raise UserError(
-                _(
+                self.env._(
                     "Before %(target)s, fill in: %(label)s.",
                     target=self._state_label(target),
-                    label=_("Risk Assessment"),
+                    label=self.env._("Risk Assessment"),
                 )
             )
         need_yesno(
-            "distributed_affected", _("Delivered Product Affected")
+            "distributed_affected", self.env._("Delivered Product Affected")
         )
         need_yesno(
             "customer_notification_required",
-            _("Customer Notification Required"),
+            self.env._("Customer Notification Required"),
         )
-        need_yesno("advisory_required", _("Advisory Notice Required"))
+        need_yesno("advisory_required", self.env._("Advisory Notice Required"))
         need_yesno(
-            "supplier_notified", _("Vendor / External Party Notified")
+            "supplier_notified", self.env._("Vendor / External Party Notified")
         )
         need_yesno(
-            "capa_required", _("Corrective Action Candidate (CAPA)")
+            "capa_required", self.env._("Corrective Action Candidate (CAPA)")
         )
         if val("distributed_affected") == "yes":
-            need("distributed_impact", _("Delivery Impact"))
+            need("distributed_impact", self.env._("Delivery Impact"))
             if val("advisory_required") == "yes":
-                need("advisory_ref", _("Advisory Notice Reference"))
+                need("advisory_ref", self.env._("Advisory Notice Reference"))
             else:
                 need(
                     "advisory_no_reason",
-                    _("No Advisory Notice Rationale"),
+                    self.env._("No Advisory Notice Rationale"),
                 )
         if val("customer_notification_required") == "yes":
             if val("distributed_affected") != "yes":
                 raise UserError(
-                    _(
+                    self.env._(
                         "Customer notification requires delivered product to be flagged."
                     )
                 )
             need(
-                "customer_notify_date", _("Customer Notification Date")
+                "customer_notify_date", self.env._("Customer Notification Date")
             )
         if val("supplier_notified") == "yes":
             need(
                 "supplier_notify_date",
-                _("External Party Notification Date"),
+                self.env._("External Party Notification Date"),
             )
             need(
                 "external_party_note",
-                _("External Party Notification Notes"),
+                self.env._("External Party Notification Notes"),
             )
         if val("capa_required") == "yes":
-            need("capa_ref", _("Corrective Action Reference (CAPA)"))
+            need("capa_ref", self.env._("Corrective Action Reference (CAPA)"))
 
     def _check_state_requirements(self, target, vals):
         """Validate required data for the target state.
@@ -3544,6 +3550,7 @@ class Ncr(models.Model):
         def need(field, label):
             if not val(field):
                 raise UserError(
+                    # pylint: disable-next=prefer-env-translation
                     _("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target), label=label)
                 )
@@ -3551,67 +3558,67 @@ class Ncr(models.Model):
         if target == "submitted":
             if not val("line_ids"):
                 raise UserError(
-                    _("Before %(target)s, fill in: %(label)s.",
+                    self.env._("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Affected Products"))
+                      label=self.env._("Affected Products"))
                 )
             for idx, line in enumerate(self.line_ids, start=1):
                 if not line.product_id:
                     raise UserError(
-                        _("Before %(target)s, fill in: %(label)s.",
+                        self.env._("Before %(target)s, fill in: %(label)s.",
                           target=self._state_label(target),
-                          label=_("Batch %(n)d: Product", n=idx))
+                          label=self.env._("Batch %(n)d: Product", n=idx))
                     )
                 if not line.product_uom_qty:
                     raise UserError(
-                        _("Before %(target)s, fill in: %(label)s.",
+                        self.env._("Before %(target)s, fill in: %(label)s.",
                           target=self._state_label(target),
-                          label=_("Batch %(n)d: Quantity", n=idx))
+                          label=self.env._("Batch %(n)d: Quantity", n=idx))
                     )
                 if not line.origin_location_id:
                     raise UserError(
-                        _("Before %(target)s, fill in: %(label)s.",
+                        self.env._("Before %(target)s, fill in: %(label)s.",
                           target=self._state_label(target),
-                          label=_("Batch %(n)d: Source Location", n=idx))
+                          label=self.env._("Batch %(n)d: Source Location", n=idx))
                     )
                 tracking = line.product_id.tracking
                 if tracking in ("lot", "serial") and not line.lot_id:
                     raise UserError(
-                        _("Before %(target)s, fill in: %(label)s.",
+                        self.env._("Before %(target)s, fill in: %(label)s.",
                           target=self._state_label(target),
-                          label=_("Batch %(n)d: Lot/Serial", n=idx))
+                          label=self.env._("Batch %(n)d: Lot/Serial", n=idx))
                     )
             if len(self.line_ids.mapped("product_id")) > 1:
                 raise UserError(
-                    _("Before %(target)s, fill in: %(label)s.",
+                    self.env._("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Single product per NCR"))
+                      label=self.env._("Single product per NCR"))
                 )
             if self._is_empty_text(val("defect_description")):
                 raise UserError(
-                    _("Before %(target)s, fill in: %(label)s.",
+                    self.env._("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Nonconformity Description"))
+                      label=self.env._("Nonconformity Description"))
                 )
             if not self._has_m2m_value(
                 "requirement_category_ids", vals
             ):
                 raise UserError(
-                    _("Before %(target)s, fill in: %(label)s.",
+                    self.env._("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Nonconformity Categories"))
+                      label=self.env._("Nonconformity Categories"))
                 )
             if not val("severity"):
                 raise UserError(
-                    _("Before %(target)s, fill in: %(label)s.",
+                    self.env._("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Severity"))
+                      label=self.env._("Severity"))
                 )
             if not val("corrective_proposal_preset"):
                 raise UserError(
-                    _("Before %(target)s, fill in: %(label)s.",
+                    self.env._("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Reporter Suggestion Type"))
+                      label=self.env._("Reporter Suggestion Type"))
                 )
             templates = self.line_ids.product_id.product_tmpl_id
             if len(set(templates.ids)) == 1 and self.env[
@@ -3624,22 +3631,22 @@ class Ncr(models.Model):
             ):
                 if not val_id("plan_id"):
                     raise UserError(
-                        _("Before %(target)s, fill in: %(label)s.",
+                        self.env._("Before %(target)s, fill in: %(label)s.",
                           target=self._state_label(target),
-                          label=_("Inspection Plan"))
+                          label=self.env._("Inspection Plan"))
                     )
             supplier = val("supplier_related")
             if supplier == "yes":
                 if not val_id("vendor_id"):
                     raise UserError(
-                        _("Before %(target)s, fill in: %(label)s.",
+                        self.env._("Before %(target)s, fill in: %(label)s.",
                           target=self._state_label(target),
-                          label=_("Vendor"))
+                          label=self.env._("Vendor"))
                     )
             elif supplier == "no":
                 if val("vendor_id"):
                     raise UserError(
-                        _(
+                        self.env._(
                             "A vendor is set but the fault is answered No "
                             "for Supplier Related; clear the vendor or "
                             "answer Yes."
@@ -3647,13 +3654,13 @@ class Ncr(models.Model):
                     )
             else:
                 raise UserError(
-                    _("Before %(target)s, fill in: %(label)s.",
+                    self.env._("Before %(target)s, fill in: %(label)s.",
                       target=self._state_label(target),
-                      label=_("Supplier Related"))
+                      label=self.env._("Supplier Related"))
                 )
         elif target == "decided":
-            need("decision", _("Decision Result"))
-            need("decision_note", _("Decision Justification"))
+            need("decision", self.env._("Decision Result"))
+            need("decision_note", self.env._("Decision Justification"))
             # Impact lives on its own tab and is completed after the
             # decision; the close gate requires every answer plus the
             # risk assessment, so deciding never asks for them.
@@ -3661,7 +3668,7 @@ class Ncr(models.Model):
                 "containment_actions", vals
             ) and not val("segregated"):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Before deciding, record containment: add at least "
                         "one containment action or confirm segregation."
                     )
@@ -3673,7 +3680,7 @@ class Ncr(models.Model):
             decision = val("decision")
             if self.child_ids and decision != "split":
                 raise UserError(
-                    _(
+                    self.env._(
                         "NCR %(ncr)s already has child NCRs; its decision "
                         "must stay Split.",
                         ncr=self.name,
@@ -3682,9 +3689,9 @@ class Ncr(models.Model):
             if decision == "split":
                 if self.parent_id:
                     raise UserError(
-                        _("A child NCR cannot be split again.")
+                        self.env._("A child NCR cannot be split again.")
                     )
-                need("decision_note", _("Decision Justification"))
+                need("decision_note", self.env._("Decision Justification"))
                 self._check_split_ready()
                 # Children are NOT required here: the split itself runs
                 # afterwards through the header button, so a freshly
@@ -3694,30 +3701,30 @@ class Ncr(models.Model):
             elif decision == "return_stock":
                 self._check_concession(val, target)
             if decision == "rework":
-                need("rework_instructions", _("Repair Instructions"))
+                need("rework_instructions", self.env._("Repair Instructions"))
                 need(
                     "rework_adverse_effect",
-                    _("Evaluation of any Adverse Effect"),
+                    self.env._("Evaluation of any Adverse Effect"),
                 )
             if decision in ("return_stock", "vendor_return") and not val(
                 "track_stock"
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Stock-free NCRs (removed part) can only be scrapped "
                         "or repaired; no stock moves exist.",
                     )
                 )
             if decision == "vendor_return" and not val("vendor_id"):
                 raise UserError(
-                    _("Vendor return requires a vendor to be set.")
+                    self.env._("Vendor return requires a vendor to be set.")
                 )
             if decision == "vendor_return":
-                need("return_type", _("Return Type"))
+                need("return_type", self.env._("Return Type"))
             if decision == "vendor_return":
                 self._check_vendor_return_eligible(vals)
         elif target == "closed":
-            need("decision", _("Decision Result"))
+            need("decision", self.env._("Decision Result"))
             decision = val("decision")
             if decision == "split":
                 self._check_close_split()
@@ -3742,19 +3749,19 @@ class Ncr(models.Model):
                     # The message names the button so the checklist row
                     # and the gate agree: message + button together.
                     raise UserError(
-                        _(
+                        self.env._(
                             "Record a new decision for %(ncr)s first "
                             "(Record New Decision), then close.",
                             ncr=self.name,
                         )
                     )
                 else:
-                    raise UserError(_("No decision set; cannot close."))
+                    raise UserError(self.env._("No decision set; cannot close."))
             if val("decision") == "rework":
-                need("rework_verification", _("Re-Verification Findings"))
-                need("rework_verified_by", _("Re-Verified By"))
-                need("rework_verify_date", _("Re-Verification Date"))
-                need("rework_verdict", _("Re-Verification Verdict"))
+                need("rework_verification", self.env._("Re-Verification Findings"))
+                need("rework_verified_by", self.env._("Re-Verified By"))
+                need("rework_verify_date", self.env._("Re-Verification Date"))
+                need("rework_verdict", self.env._("Re-Verification Verdict"))
                 # The verdict is recorded by whoever finishes the job
                 # (re-examination at finish time); no manager or
                 # independence rule applies anymore.
@@ -3762,7 +3769,7 @@ class Ncr(models.Model):
                     self._check_concession(val, target)
                 elif val("rework_verdict") != "pass":
                     raise UserError(
-                        _(
+                        self.env._(
                             "Re-verification did not pass: record a new "
                             "decision for %(ncr)s.",
                             ncr=self.name,
@@ -3774,7 +3781,7 @@ class Ncr(models.Model):
                 # write fallback. Re-open requires a new decision/round.
                 if self._current_round_failed_job():
                     raise UserError(
-                        _(
+                        self.env._(
                             "Re-verification did not pass: record a new "
                             "decision for %(ncr)s.",
                             ncr=self.name,
@@ -3784,7 +3791,7 @@ class Ncr(models.Model):
                     round_jobs = self._current_round_open_jobs(line)
                     if round_jobs:
                         raise UserError(
-                            _(
+                            self.env._(
                                 "Finish the repair jobs of round %(round)d "
                                 "first: %(jobs)s.",
                                 round=self.rework_round,
@@ -3797,7 +3804,7 @@ class Ncr(models.Model):
                 # new decision (Record New Decision). The message names
                 # the button so the checklist row and the gate agree.
                 raise UserError(
-                    _(
+                    self.env._(
                         "Record a new decision for %(ncr)s first "
                         "(Record New Decision), then close.",
                         ncr=self.name,
@@ -3852,7 +3859,7 @@ class Ncr(models.Model):
                     ) == k
                 )[:1]
                 raise UserError(
-                    _(
+                    self.env._(
                         "Split of %(ncr)s does not add up for %(product)s: "
                         "parent %(parent_qty)s, children %(child_qty)s.",
                         ncr=self.name,
@@ -3869,7 +3876,7 @@ class Ncr(models.Model):
                     ) == k
                 )[:1]
                 raise UserError(
-                    _(
+                    self.env._(
                         "Child NCRs of %(ncr)s hold %(product)s, which is "
                         "not in the parent.",
                         ncr=self.name,
@@ -3890,7 +3897,7 @@ class Ncr(models.Model):
         total = sum(self.line_ids.mapped("product_uom_qty"))
         if total <= 1:
             raise UserError(
-                _(
+                self.env._(
                     "NCR %(ncr)s holds only %(qty)s in total; splitting "
                     "needs more than one unit.",
                     ncr=self.name,
@@ -3915,9 +3922,9 @@ class Ncr(models.Model):
         self._check_splittable_qty()
         missing = []
         for fname, label in [
-            ("defect_description", _("Nonconformity Description")),
-            ("requirement_category_ids", _("Nonconformity Categories")),
-            ("severity", _("Severity")),
+            ("defect_description", self.env._("Nonconformity Description")),
+            ("requirement_category_ids", self.env._("Nonconformity Categories")),
+            ("severity", self.env._("Severity")),
         ]:
             if fname == "defect_description":
                 # Stored Text may still carry a legacy HTML wrapper
@@ -3928,10 +3935,10 @@ class Ncr(models.Model):
             elif not self[fname]:
                 missing.append(label)
         if not self.containment_actions and not self.segregated:
-            missing.append(_("Containment Actions"))
+            missing.append(self.env._("Containment Actions"))
         if missing:
             raise UserError(
-                _("Before splitting, fill in: %(fields)s.",
+                self.env._("Before splitting, fill in: %(fields)s.",
                   fields=", ".join(missing))
             )
 
@@ -3962,14 +3969,14 @@ class Ncr(models.Model):
         self.ensure_one()
         if self.state in ("closed", "cancelled"):
             raise UserError(
-                _(
+                self.env._(
                     "Evidence cannot be added to a %(state)s NCR.",
                     state=self._state_label(self.state),
                 )
             )
         return {
             "type": "ir.actions.act_window",
-            "name": _("Add Photo to %s", self.name),
+            "name": self.env._("Add Photo to %s", self.name),
             "res_model": "matiamobility.ncr.evidence.wizard",
             "view_mode": "form",
             "target": "new",
@@ -3988,14 +3995,14 @@ class Ncr(models.Model):
         """
         self.ensure_one()
         if self.parent_id:
-            raise UserError(_("A child NCR cannot be split again."))
+            raise UserError(self.env._("A child NCR cannot be split again."))
         if self.child_ids:
             raise UserError(
-                _("NCR %(ncr)s is already split.", ncr=self.name)
+                self.env._("NCR %(ncr)s is already split.", ncr=self.name)
             )
         if self.state not in ("submitted", "decided"):
             raise UserError(
-                _(
+                self.env._(
                     "Only a submitted or decided NCR can be split "
                     "(current: %(state)s).",
                     state=self._state_label(self.state),
@@ -4004,7 +4011,7 @@ class Ncr(models.Model):
         self._check_splittable_qty()
         return {
             "type": "ir.actions.act_window",
-            "name": _("Split %s by Decision", self.name),
+            "name": self.env._("Split %s by Decision", self.name),
             "res_model": "matiamobility.ncr.split.wizard",
             "view_mode": "form",
             "target": "new",
@@ -4024,7 +4031,7 @@ class Ncr(models.Model):
         )
         if open_children:
             raise UserError(
-                _(
+                self.env._(
                     "Close all child NCRs first: %(children)s.",
                     children=", ".join(open_children.mapped("name")),
                 )
@@ -4152,7 +4159,7 @@ class Ncr(models.Model):
                         self._check_segregate_link(line)
             except AccessError:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Inventory access is required to segregate %(ncr)s. "
                         "Ask your administrator for stock rights.",
                         ncr=self.name,
@@ -4196,7 +4203,7 @@ class Ncr(models.Model):
         self.ensure_one()
         if self.state != "submitted":
             raise UserError(
-                _(
+                self.env._(
                     "Only records under review can be sent back to draft "
                     "(current: %(state)s).",
                     state=self._state_label(self.state),
@@ -4204,7 +4211,7 @@ class Ncr(models.Model):
             )
         if not self.env.user.has_group("base.group_system"):
             raise UserError(
-                _(
+                self.env._(
                     "Only the system administrator can send %(ncr)s back "
                     "to draft.",
                     ncr=self.name,
@@ -4218,7 +4225,7 @@ class Ncr(models.Model):
             }
         )
         self.message_post(
-            body=_(
+            body=self.env._(
                 "Sent back to draft by %(user)s for correction; "
                 "segregated stock stays in the NCR location.",
                 user=self.env.user.display_name,
@@ -4301,7 +4308,7 @@ class Ncr(models.Model):
         self.ensure_one()
         if self.return_picking_id:
             return {
-                "name": _("Decision Transfer"),
+                "name": self.env._("Decision Transfer"),
                 "type": "ir.actions.act_window",
                 "res_model": "stock.picking",
                 "res_id": self.return_picking_id.id,
@@ -4310,14 +4317,14 @@ class Ncr(models.Model):
         receipt = self._effective_return_receipt()
         if not receipt.exists():
             raise UserError(
-                _(
+                self.env._(
                     "No decision transfer on %(ncr)s; record it "
                     "again.",
                     ncr=self.name,
                 )
             )
         return {
-            "name": _("Decision Transfer"),
+            "name": self.env._("Decision Transfer"),
             "type": "ir.actions.act_window",
             "res_model": "stock.picking",
             "view_mode": "list,form",
@@ -4344,7 +4351,7 @@ class Ncr(models.Model):
             or move.location_dest_id.id != self.ncr_location_id.id
         ):
             raise UserError(
-                _(
+                self.env._(
                     "Segregation of %(ncr)s happens automatically "
                     "on submit; it cannot be changed by hand.",
                     ncr=self.name,
@@ -4382,9 +4389,9 @@ class Ncr(models.Model):
         self.ensure_one()
         if not self.line_ids:
             raise UserError(
-                _("Before %(target)s, fill in: %(label)s.",
+                self.env._("Before %(target)s, fill in: %(label)s.",
                   target=self._state_label("submitted"),
-                  label=_("Affected Products"))
+                  label=self.env._("Affected Products"))
             )
         try:
             freed_all = []
@@ -4449,7 +4456,7 @@ class Ncr(models.Model):
                     )
                 if available < needed:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Only %(avail)s of %(product)s is on hand in "
                             "%(loc)s; lower the quantity or pick another "
                             "source.",
@@ -4474,7 +4481,7 @@ class Ncr(models.Model):
                 # below stays unprivileged.
                 line.sudo().write({"segregate_move_id": move.id})
             self.sudo().write({"segregated": True})
-            body = _(
+            body = self.env._(
                 "Segregated %(count)d batch(es) to %(loc)s.",
                 count=len(self.line_ids),
                 loc=self.ncr_location_id.display_name,
@@ -4482,7 +4489,7 @@ class Ncr(models.Model):
             if freed_all:
                 body = "%s %s" % (
                     body,
-                    _(
+                    self.env._(
                         "Reservations freed automatically to cover the "
                         "NCR quantity: %(docs)s.",
                         docs=", ".join(sorted(set(freed_all))),
@@ -4491,7 +4498,7 @@ class Ncr(models.Model):
             if already_there:
                 body = "%s %s" % (
                     body,
-                    _(
+                    self.env._(
                         "Already in %(loc)s, not moved again: %(lines)s.",
                         loc=self.ncr_location_id.display_name,
                         lines=", ".join(already_there),
@@ -4499,7 +4506,7 @@ class Ncr(models.Model):
                 )
             self.message_post(body=body, subtype_xmlid="mail.mt_note")
             self._post_source_note(
-                _(
+                self.env._(
                     "NCR %(ncr)s segregated %(lines)s to %(loc)s.",
                     ncr=self.name,
                     lines=self._batch_summary(),
@@ -4508,7 +4515,7 @@ class Ncr(models.Model):
             )
         except AccessError:
             raise UserError(
-                _(
+                self.env._(
                     "Inventory access is required to segregate %(ncr)s. "
                     "Ask your administrator for stock rights.",
                     ncr=self.name,
@@ -4518,7 +4525,7 @@ class Ncr(models.Model):
             raise
         except Exception as exc:
             raise UserError(
-                _(
+                self.env._(
                     "Could not segregate %(ncr)s: %(error)s.",
                     ncr=self.name,
                     error=exc,
@@ -4654,7 +4661,7 @@ class Ncr(models.Model):
         self.ensure_one()
         if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
-                _(
+                self.env._(
                     "Only the NCR Manager group can record a new "
                     "decision on %(ncr)s.",
                     ncr=self.name,
@@ -4662,7 +4669,7 @@ class Ncr(models.Model):
             )
         if self.state != "decided" or self.decision != "rework":
             raise UserError(
-                _(
+                self.env._(
                     "A new decision needs a decided repair NCR "
                     "(current: %(state)s).",
                     state=self._state_label(self.state),
@@ -4670,7 +4677,7 @@ class Ncr(models.Model):
             )
         return {
             "type": "ir.actions.act_window",
-            "name": _("Record New Decision on %s", self.name),
+            "name": self.env._("Record New Decision on %s", self.name),
             "res_model": "matiamobility.ncr.redecide.wizard",
             "view_mode": "form",
             "target": "new",
@@ -4706,7 +4713,7 @@ class Ncr(models.Model):
 
         if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
-                _(
+                self.env._(
                     "Only the NCR Manager group can record a new "
                     "decision on %(ncr)s.",
                     ncr=self.name,
@@ -4714,7 +4721,7 @@ class Ncr(models.Model):
             )
         if self.state != "decided" or self.decision != "rework":
             raise UserError(
-                _(
+                self.env._(
                     "A new decision needs a decided repair NCR "
                     "(current: %(state)s).",
                     state=self._state_label(self.state),
@@ -4722,7 +4729,7 @@ class Ncr(models.Model):
             )
         if self.child_ids:
             raise UserError(
-                _(
+                self.env._(
                     "NCR %(ncr)s already has child NCRs; its decision "
                     "must stay Split.",
                     ncr=self.name,
@@ -4733,36 +4740,36 @@ class Ncr(models.Model):
         )
         if open_jobs:
             raise UserError(
-                _(
+                self.env._(
                     "Finish or cancel the open repair jobs first: %(jobs)s.",
                     jobs=", ".join(open_jobs.mapped("name")),
                 )
             )
         missing = []
         if self._is_empty_text(eff("rework_verification")):
-            missing.append(_("Re-Verification Findings"))
+            missing.append(self.env._("Re-Verification Findings"))
         if not eff("rework_verified_by"):
-            missing.append(_("Re-Verified By"))
+            missing.append(self.env._("Re-Verified By"))
         if not eff("rework_verify_date"):
-            missing.append(_("Re-Verification Date"))
+            missing.append(self.env._("Re-Verification Date"))
         if not eff("rework_verdict"):
-            missing.append(_("Re-Verification Verdict"))
+            missing.append(self.env._("Re-Verification Verdict"))
         if missing:
             raise UserError(
-                _(
+                self.env._(
                     "Before recording a new decision, fill in: %(fields)s.",
                     fields=", ".join(missing),
                 )
             )
         if new_decision not in self._REDECIDE_TARGETS:
             raise UserError(
-                _("Split cannot be recorded as a new decision.")
+                self.env._("Split cannot be recorded as a new decision.")
             )
         if new_decision in ("return_stock", "vendor_return") and not eff(
             "track_stock"
         ):
             raise UserError(
-                _(
+                self.env._(
                     "Stock-free NCRs (removed part) can only be "
                     "scrapped or repaired; no stock moves exist."
                 )
@@ -4770,40 +4777,40 @@ class Ncr(models.Model):
         note = vals.get("decision_note")
         if self._is_empty_text(note):
             raise UserError(
-                _(
+                self.env._(
                     "Before recording a new decision, fill in: %(fields)s.",
-                    fields=_("Decision Justification"),
+                    fields=self.env._("Decision Justification"),
                 )
             )
         if new_decision == "vendor_return":
             if eff("supplier_related") != "yes" or not eff("vendor_id"):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Before recording a new decision, fill in: %(fields)s.",
-                        fields=_("Vendor"),
+                        fields=self.env._("Vendor"),
                     )
                 )
             if not eff("return_type"):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Before recording a new decision, fill in: %(fields)s.",
-                        fields=_("Return Type"),
+                        fields=self.env._("Return Type"),
                     )
                 )
             self._check_vendor_return_eligible(vals)
         if new_decision == "rework":
             if self._is_empty_text(eff("rework_instructions")):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Before recording a new decision, fill in: %(fields)s.",
-                        fields=_("Repair Instructions"),
+                        fields=self.env._("Repair Instructions"),
                     )
                 )
             if self._is_empty_text(eff("rework_adverse_effect")):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Before recording a new decision, fill in: %(fields)s.",
-                        fields=_("Evaluation of any Adverse Effect"),
+                        fields=self.env._("Evaluation of any Adverse Effect"),
                     )
                 )
         if new_decision != "rework" and self.track_stock:
@@ -4814,7 +4821,7 @@ class Ncr(models.Model):
                 and self.return_picking_id.state == "done"
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Decision transfer %(picking)s is already "
                         "validated; a new decision cannot reuse it. Open "
                         "a new NCR if a correction is needed.",
@@ -4828,7 +4835,7 @@ class Ncr(models.Model):
                     and line.closing_move_id.state == "done"
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Decision transfer %(picking)s is already "
                             "validated; a new decision cannot reuse it. "
                             "Open a new NCR if a correction is needed.",
@@ -4935,7 +4942,7 @@ class Ncr(models.Model):
             self.with_context(ncr_execution=True)._prepare_decision_moves()
         except AccessError:
             raise UserError(
-                _(
+                self.env._(
                     "Inventory access is required to record a new "
                     "decision on %(ncr)s. Ask your administrator for "
                     "stock rights.",
@@ -4949,11 +4956,11 @@ class Ncr(models.Model):
                 "Re-deciding NCR %s failed unexpectedly", self.name
             )
             raise UserError(
-                _("Recording a new decision on %(ncr)s failed: %(error)s",
+                self.env._("Recording a new decision on %(ncr)s failed: %(error)s",
                   ncr=self.name, error=exc)
             )
         self.message_post(
-            body=_(
+            body=self.env._(
                 "Decision changed from %(old)s to %(new)s by %(user)s.",
                 old=labels.get(old_decision, old_decision),
                 new=labels.get(new_decision, new_decision),
@@ -4963,7 +4970,7 @@ class Ncr(models.Model):
         )
         if old_decider.exists() or old_date or old_note:
             self.message_post(
-                body=_(
+                body=self.env._(
                     "Previously decided by %(decider)s on %(date)s: "
                     "%(note)s.",
                     decider=old_decider.display_name
@@ -5012,7 +5019,7 @@ class Ncr(models.Model):
             # internal path below bypasses ``action_close``
             # structurally (direct write), so it never meets this lock.
             raise UserError(
-                _(
+                self.env._(
                     "%(ncr)s is a split parent; it closes automatically "
                     "when its last child closes. Close the child NCRs "
                     "instead.",
@@ -5024,7 +5031,7 @@ class Ncr(models.Model):
             created = closable._prepare_missing_execution_documents()
             if created:
                 closable.message_post(
-                    body=_(
+                    body=self.env._(
                         "Execution documents for %(ncr)s were missing, "
                         "so they were created again as ready; validate "
                         "them in Inventory, then close %(ncr)s.",
@@ -5044,7 +5051,7 @@ class Ncr(models.Model):
                 # routes to a new decision first. Same message as the
                 # closed gate, naming the button.
                 raise UserError(
-                    _(
+                    self.env._(
                         "Record a new decision for %(ncr)s first "
                         "(Record New Decision), then close.",
                         ncr=closable.name,
@@ -5057,12 +5064,12 @@ class Ncr(models.Model):
             elif closable.decision == "split":
                 closable._check_close_split()
             else:
-                raise UserError(_("No decision set; cannot close."))
+                raise UserError(self.env._("No decision set; cannot close."))
         except AccessError:
             # AccessError subclasses UserError, so this clause must come
             # first to keep the friendly inventory message.
             raise UserError(
-                _(
+                self.env._(
                     "Inventory access is required to close %(ncr)s. "
                     "Ask your administrator for stock rights.",
                     ncr=self.name,
@@ -5075,7 +5082,7 @@ class Ncr(models.Model):
                 "Closing NCR %s failed unexpectedly", self.name
             )
             raise UserError(
-                _("Closing %(ncr)s failed: %(error)s",
+                self.env._("Closing %(ncr)s failed: %(error)s",
                   ncr=self.name, error=exc)
             )
         self.with_context(ncr_button="close").write(
@@ -5121,7 +5128,7 @@ class Ncr(models.Model):
             parent._check_close_split()
         except UserError as exc:
             parent.message_post(
-                body=_(
+                body=self.env._(
                     "Automatic close of %(ncr)s skipped: %(error)s.",
                     ncr=parent.name,
                     error=str(exc),
@@ -5138,7 +5145,7 @@ class Ncr(models.Model):
         )
         parent._notify_stage("close")
         parent.message_post(
-            body=_(
+            body=self.env._(
                 "Closed automatically: the last child NCR closed and "
                 "the split quantities match."
             ),
@@ -5171,12 +5178,12 @@ class Ncr(models.Model):
                         line.lot_id,
                         self.ncr_location_id,
                         line.origin_location_id,
-                        _("Cancel %s", self.name),
+                        self.env._("Cancel %s", self.name),
                         origin_returned_move=line.segregate_move_id,
                     )
             except AccessError:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Inventory access is required to cancel %(ncr)s.",
                         ncr=self.name,
                     )
@@ -5184,11 +5191,11 @@ class Ncr(models.Model):
         self.with_context(ncr_button="cancel").write({"state": "cancelled"})
         if self.segregated:
             self.message_post(
-                body=_("Cancelled; quantity moved back to source."),
+                body=self.env._("Cancelled; quantity moved back to source."),
                 subtype_xmlid="mail.mt_note",
             )
             self._post_source_note(
-                _(
+                self.env._(
                     "NCR %(ncr)s returned %(lines)s to %(loc)s.",
                     ncr=self.name,
                     lines=self._batch_summary(),
@@ -5200,7 +5207,7 @@ class Ncr(models.Model):
             # nothing to move back (moving back blindly would fabricate
             # stock at the source).
             self.message_post(
-                body=_("Cancelled before segregation; no stock to move back."),
+                body=self.env._("Cancelled before segregation; no stock to move back."),
                 subtype_xmlid="mail.mt_note",
             )
         return True
@@ -5300,7 +5307,7 @@ class Ncr(models.Model):
         :param jobs: repaired jobs proven by this lot (recordset).
         :return: None.
         """
-        note = _(
+        note = self.env._(
             "Repaired under %(ncr)s (%(jobs)s); released to stock "
             "on %(date)s.",
             ncr=self.name,
@@ -5370,7 +5377,7 @@ class Ncr(models.Model):
                 )
                 if available < qty:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Only %(avail)s available for %(product)s in "
                             "%(loc)s.",
                             avail=available,
@@ -5405,7 +5412,7 @@ class Ncr(models.Model):
                 self._append_repair_note(new_lot, jobs)
             for job in jobs:
                 self.message_post(
-                    body=_(
+                    body=self.env._(
                         "Repair job %(job)s rotated %(qty)s %(unit)s from lot "
                         "%(old)s to new lot %(new)s (round %(round)d) in "
                         "%(loc)s.",
@@ -5477,7 +5484,7 @@ class Ncr(models.Model):
             )
             if available < needed:
                 raise UserError(
-                    _(
+                    self.env._(
                         "NCR location holds only %(avail)s of %(product)s; "
                         "fix it manually before closing %(ncr)s.",
                         avail=available,
@@ -5581,7 +5588,7 @@ class Ncr(models.Model):
         if shortfall:
             qty, product, receipt = shortfall
             raise UserError(
-                _(
+                self.env._(
                     "No completed return covers %(qty)s x %(product)s "
                     "of receipt %(receipt)s; validate the vendor "
                     "return in Inventory first.",
@@ -5611,7 +5618,7 @@ class Ncr(models.Model):
         picking = self.return_picking_id
         if not picking.exists():
             raise UserError(
-                _(
+                self.env._(
                     "No decision transfer on %(ncr)s; record it "
                     "again.",
                     ncr=self.name,
@@ -5619,7 +5626,7 @@ class Ncr(models.Model):
             )
         if picking.state != "done":
             raise UserError(
-                _(
+                self.env._(
                     "Decision transfer %(picking)s is still open; validate"
                     " it in Inventory, then close %(ncr)s.",
                     picking=picking.name,
@@ -5631,7 +5638,7 @@ class Ncr(models.Model):
             move = line.closing_move_id
             if not move.exists():
                 raise UserError(
-                    _(
+                    self.env._(
                         "No decision move for %(product)s on %(ncr)s; "
                         "record the decision again.",
                         product=line.product_id.display_name,
@@ -5640,7 +5647,7 @@ class Ncr(models.Model):
                 )
             if move.id in seen:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Decision move %(move)s is linked to more than one "
                         "batch on %(ncr)s; link one move per batch.",
                         move=move.reference or move.id,
@@ -5659,7 +5666,7 @@ class Ncr(models.Model):
                 precision_rounding=line.uom_id.rounding,
             ) < 0:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Decision transfer %(picking)s covers %(done)s of "
                         "%(needed)s %(product)s; complete the transfer "
                         "before closing %(ncr)s.",
@@ -5689,7 +5696,7 @@ class Ncr(models.Model):
             scrap = line.scrap_id
             if not scrap.exists():
                 raise UserError(
-                    _(
+                    self.env._(
                         "No scrap order for %(product)s on %(ncr)s; record "
                         "the decision again.",
                         product=line.product_id.display_name,
@@ -5698,7 +5705,7 @@ class Ncr(models.Model):
                 )
             if scrap.id in seen:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Scrap %(scrap)s is linked to more than one batch "
                         "on %(ncr)s; link one scrap order per batch.",
                         scrap=scrap.name,
@@ -5708,7 +5715,7 @@ class Ncr(models.Model):
             seen.add(scrap.id)
             if scrap.state != "done":
                 raise UserError(
-                    _(
+                    self.env._(
                         "Scrap %(scrap)s is still a draft; validate it in "
                         "Inventory > Scrap Orders, then close %(ncr)s.",
                         scrap=scrap.name,
@@ -5726,7 +5733,7 @@ class Ncr(models.Model):
                 precision_rounding=line.uom_id.rounding,
             ) < 0:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Scrap %(scrap)s covers %(done)s of %(needed)s "
                         "%(product)s; scrap the full batch before closing "
                         "%(ncr)s.",
@@ -5789,7 +5796,7 @@ class Ncr(models.Model):
         if self.return_picking_id:
             return {
                 "type": "ir.actions.act_window",
-                "name": _("Decision Transfer"),
+                "name": self.env._("Decision Transfer"),
                 "res_model": "stock.picking",
                 "view_mode": "form",
                 "res_id": self.return_picking_id.id,
@@ -5798,7 +5805,7 @@ class Ncr(models.Model):
         if scraps:
             return {
                 "type": "ir.actions.act_window",
-                "name": _("Scrap Order"),
+                "name": self.env._("Scrap Order"),
                 "res_model": "stock.scrap",
                 "view_mode": "list,form",
                 "domain": [("id", "in", scraps.ids)],
@@ -5860,7 +5867,7 @@ class Ncr(models.Model):
                         )
                 if returned < needed:
                     raise UserError(
-                        _(
+                        self.env._(
                             "NCR location still holds %(qty)s of %(product)s; "
                             "cancel through the button so the quantity moves back.",
                             qty=needed - returned,
@@ -5880,7 +5887,7 @@ class Ncr(models.Model):
             )
             if remaining > 0:
                 raise UserError(
-                    _(
+                    self.env._(
                         "NCR location still holds %(qty)s of %(product)s; "
                         "cancel through the button so the quantity moves back.",
                         qty=remaining,
@@ -5917,7 +5924,7 @@ class Ncr(models.Model):
         self.ensure_one()
         if self.state != "decided":
             raise UserError(
-                _(
+                self.env._(
                     "Execution documents for %(ncr)s can only be prepared "
                     "once the decision is recorded.",
                     ncr=self.name,
@@ -6088,7 +6095,7 @@ class Ncr(models.Model):
         self.ensure_one()
         if self.detected_at_location == "field":
             raise UserError(
-                _(
+                self.env._(
                     "NCR %(ncr)s was detected in the field; delivered "
                     "goods cannot return to the vendor this way, scrap "
                     "them or accept them under concession instead.",
@@ -6102,7 +6109,7 @@ class Ncr(models.Model):
             and picking.picking_type_id.code == "outgoing"
         ):
             raise UserError(
-                _(
+                self.env._(
                     "NCR %(ncr)s comes from outgoing transfer %(picking)s; "
                     "delivered goods cannot return to the vendor this "
                     "way, scrap them or accept them under concession "
@@ -6113,7 +6120,7 @@ class Ncr(models.Model):
             )
         if self._is_finished_good_ncr():
             raise UserError(
-                _(
+                self.env._(
                     "Vendor return is only for components and purchased "
                     "parts; finished products of %(ncr)s cannot return "
                     "to the vendor.",
@@ -6149,7 +6156,7 @@ class Ncr(models.Model):
             receipt = self._effective_return_receipt()
         if not receipt.exists():
             raise UserError(
-                _(
+                self.env._(
                     "Vendor return needs a done incoming receipt; link "
                     "it as Vendor Return Receipt on %(ncr)s before "
                     "deciding.",
@@ -6158,7 +6165,7 @@ class Ncr(models.Model):
             )
         if receipt.picking_type_id.code != "incoming":
             raise UserError(
-                _(
+                self.env._(
                     "Vendor return needs an incoming receipt; %(receipt)s "
                     "is not incoming.",
                     receipt=receipt.display_name,
@@ -6166,7 +6173,7 @@ class Ncr(models.Model):
             )
         if receipt.state != "done":
             raise UserError(
-                _(
+                self.env._(
                     "Vendor return needs the receipt to be done; "
                     "%(receipt)s is still %(state)s.",
                     receipt=receipt.display_name,
@@ -6175,7 +6182,7 @@ class Ncr(models.Model):
             )
         if receipt.company_id.id != self.company_id.id:
             raise UserError(
-                _(
+                self.env._(
                     "Vendor Return Receipt %(receipt)s belongs to another "
                     "company; it must match the company of %(ncr)s.",
                     receipt=receipt.display_name,
@@ -6236,7 +6243,7 @@ class Ncr(models.Model):
         ).get(self.return_type, "")
         receipt = self._effective_return_receipt()
         self.message_post(
-            body=_(
+            body=self.env._(
                 "Returned %(lines)s to %(loc)s for %(mode)s; complete "
                 "the vendor return from receipt %(receipt)s.",
                 lines=self._batch_summary(),
@@ -6247,7 +6254,7 @@ class Ncr(models.Model):
             subtype_xmlid="mail.mt_note",
         )
         self._post_source_note(
-            _(
+            self.env._(
                 "NCR %(ncr)s returned %(lines)s to %(loc)s for %(mode)s; "
                 "complete the vendor return from this receipt.",
                 ncr=self.name,
@@ -6290,9 +6297,9 @@ class Ncr(models.Model):
         )
         if not picking_type:
             raise UserError(
-                _(
+                self.env._(
                     "No %(kind)s operation type in warehouse %(wh)s.",
-                    kind=_("outgoing") if vendor_return else _("internal"),
+                    kind=self.env._("outgoing") if vendor_return else self.env._("internal"),
                     wh=self.warehouse_id.display_name,
                 )
             )
@@ -6311,7 +6318,7 @@ class Ncr(models.Model):
                 )
             if not dest:
                 raise UserError(
-                    _(
+                    self.env._(
                         "No vendor location found; set a vendor with a "
                         "vendor location first."
                     )
@@ -6408,7 +6415,7 @@ class Ncr(models.Model):
         picking.action_confirm()
         picking.action_assign()
         self.message_post(
-            body=_(
+            body=self.env._(
                 "Decision transfer %(picking)s is ready in Inventory; "
                 "validate it there, then close %(ncr)s.",
                 picking=picking.display_name,
@@ -6418,7 +6425,7 @@ class Ncr(models.Model):
         )
         if self.decision == "vendor_return" and not self._use_receipt_return():
             self.message_post(
-                body=_(
+                body=self.env._(
                     "No receipt linked, so a standalone vendor return "
                     "%(picking)s was created. Link the incoming "
                     "transfer on the draft next time to run the return "
@@ -6482,7 +6489,7 @@ class Ncr(models.Model):
                     }
                 )
         self.message_post(
-            body=_(
+            body=self.env._(
                 "Repair jobs created: %(jobs)s (consumption prefilled "
                 "from BOM; later BOM changes do not affect jobs)",
                 jobs=", ".join(jobs.mapped("name")),

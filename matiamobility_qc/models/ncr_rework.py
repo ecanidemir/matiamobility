@@ -106,7 +106,7 @@ def assert_job_bom_product(env, job, product):
     bom = resolve_job_bom(env, job.product_id, job.company_id)
     if not bom:
         raise UserError(
-            _(
+            env._(
                 "Repair job %(job)s has no bill of materials for "
                 "%(product)s, so material cannot be consumed (repairs "
                 "without a BOM use no material).",
@@ -118,7 +118,7 @@ def assert_job_bom_product(env, job, product):
         return
     if product.id not in bom_allowed_products(bom).ids:
         raise UserError(
-            _(
+            env._(
                 "Product %(product)s is not in the bill of materials "
                 "%(bom)s of repair job %(job)s; only BOM components can "
                 "be consumed as material.",
@@ -144,7 +144,7 @@ def assert_job_bom_line(env, job, bom_line):
     bom = resolve_job_bom(env, job.product_id, job.company_id)
     if not bom:
         raise UserError(
-            _(
+            env._(
                 "Repair job %(job)s has no bill of materials for "
                 "%(product)s, so material cannot be consumed (repairs "
                 "without a BOM use no material).",
@@ -161,7 +161,7 @@ def assert_job_bom_line(env, job, bom_line):
         or sudo_line.bom_id.id != bom.id
     ):
         raise UserError(
-            _(
+            env._(
                 "BOM line %(line)s is not in the bill of materials "
                 "%(bom)s of repair job %(job)s; only BOM rows can be "
                 "consumed as material.",
@@ -217,7 +217,7 @@ def plan_auto_consumption(env, job, line):
     if round(need, 6) > 0:
         taken = line.product_uom_qty - need
         raise UserError(
-            _(
+            env._(
                 "Only %(avail)s available for %(product)s in %(loc)s.",
                 avail=taken,
                 product=line.product_id.display_name,
@@ -415,6 +415,7 @@ class NcrRework(models.Model):
 
     _name_unique = models.Constraint(
         "UNIQUE(name)",
+        # pylint: disable-next=prefer-env-translation
         _("Job number must be unique."),
     )
 
@@ -530,14 +531,14 @@ class NcrRework(models.Model):
             return super().create(vals_list)
         if not self.env.context.get("ncr_rework_auto"):
             raise UserError(
-                _(
+                self.env._(
                     "Repair jobs are created automatically by the repair "
                     "decision; they cannot be created by hand."
                 )
             )
         if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
-                _(
+                self.env._(
                     "Only the NCR Manager group can create repair jobs "
                     "(they are created by the decision)."
                 )
@@ -552,7 +553,7 @@ class NcrRework(models.Model):
                 or parent.decision != "rework"
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Repair jobs can only be created for a decided "
                         "repair NCR."
                     )
@@ -597,14 +598,14 @@ class NcrRework(models.Model):
                     # through the return decision.
                     continue
                 raise UserError(
-                    _(
+                    self.env._(
                         "Finished %(job)s cannot change.",
                         job=job.name,
                     )
                 )
             if not manager_or_admin and job.operator_id != self.env.user:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Only the technician or a manager can change %(job)s.",
                         job=job.name,
                     )
@@ -618,7 +619,7 @@ class NcrRework(models.Model):
                 }.get(job.state, ())
                 if target not in allowed:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Illegal transition %(src)s → %(dst)s on %(job)s.",
                             src=job.state,
                             dst=target,
@@ -635,7 +636,7 @@ class NcrRework(models.Model):
                     != expected_button
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Status of %(job)s can only be set by its button.",
                             job=job.name,
                         )
@@ -644,7 +645,7 @@ class NcrRework(models.Model):
                     job._check_finish_ready(vals)
             elif job.state != "open" and set(vals) & self._LOCKED_AFTER_START:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Scope of %(job)s is locked after starting; only "
                         "execution details can change.",
                         job=job.name,
@@ -669,24 +670,24 @@ class NcrRework(models.Model):
         operator = vals.get("operator_id", self.operator_id.id or False)
         if not operator:
             raise UserError(
-                _("Set the technician of %s first.", self.name)
+                self.env._("Set the technician of %s first.", self.name)
             )
         labor = vals.get("labor_hours", self.labor_hours or False)
         if not labor:
             raise UserError(
-                _("Enter the labor duration (minutes) of %s first.", self.name)
+                self.env._("Enter the labor duration (minutes) of %s first.", self.name)
             )
         note = vals.get("work_note", self.work_note or False)
         if not note:
             raise UserError(
-                _("Describe the work result of %s first.", self.name)
+                self.env._("Describe the work result of %s first.", self.name)
             )
         verify_note = vals.get("verify_note", self.verify_note or False)
         if not (verify_note or "").strip():
             raise UserError(
-                _(
+                self.env._(
                     "Before finishing, fill in: %(label)s.",
-                    label=_("Verification Findings"),
+                    label=self.env._("Verification Findings"),
                 )
             )
         verify_verdict = vals.get(
@@ -694,15 +695,15 @@ class NcrRework(models.Model):
         )
         if not verify_verdict:
             raise UserError(
-                _(
+                self.env._(
                     "Before finishing, fill in: %(label)s.",
-                    label=_("Verification Verdict"),
+                    label=self.env._("Verification Verdict"),
                 )
             )
         if self.product_id.tracking == "lot":
             if not self.lot_id.exists():
                 raise UserError(
-                    _(
+                    self.env._(
                         "Lot-tracked %(product)s needs its repaired lot to "
                         "finish %(job)s; record the source lot on the job "
                         "first.",
@@ -720,7 +721,7 @@ class NcrRework(models.Model):
                 continue
             if not line.move_id.exists() or line.move_id.state != "done":
                 raise UserError(
-                    _(
+                    self.env._(
                         "Consumption of %(product)s is not executed yet; "
                         "finish through the button of %(job)s.",
                         product=line.product_id.display_name,
@@ -729,7 +730,7 @@ class NcrRework(models.Model):
                 )
             if line.removed_mode == "ncr" and not line.child_ncr_id:
                 raise UserError(
-                    _(
+                    self.env._(
                         "The follow-up NCR for %(product)s is missing; "
                         "finish through the button of %(job)s.",
                         product=(line.removed_product_id.display_name
@@ -746,15 +747,15 @@ class NcrRework(models.Model):
         self.ensure_one()
         if not self.operator_id:
             raise UserError(
-                _("Set the technician of %s first.", self.name)
+                self.env._("Set the technician of %s first.", self.name)
             )
         if not self.labor_hours:
             raise UserError(
-                _("Enter the labor duration (minutes) of %s first.", self.name)
+                self.env._("Enter the labor duration (minutes) of %s first.", self.name)
             )
         if not self.work_note:
             raise UserError(
-                _("Describe the work result of %s first.", self.name)
+                self.env._("Describe the work result of %s first.", self.name)
             )
 
     def _check_verification(self):
@@ -769,16 +770,16 @@ class NcrRework(models.Model):
         self.ensure_one()
         if not (self.verify_note or "").strip():
             raise UserError(
-                _(
+                self.env._(
                     "Before finishing, fill in: %(label)s.",
-                    label=_("Verification Findings"),
+                    label=self.env._("Verification Findings"),
                 )
             )
         if not self.verify_verdict:
             raise UserError(
-                _(
+                self.env._(
                     "Before finishing, fill in: %(label)s.",
-                    label=_("Verification Verdict"),
+                    label=self.env._("Verification Verdict"),
                 )
             )
 
@@ -819,12 +820,12 @@ class NcrRework(models.Model):
         self.ensure_one()
         if self.state not in ("open", "in_progress"):
             raise UserError(
-                _("Start %s before finishing it.", self.name)
+                self.env._("Start %s before finishing it.", self.name)
             )
         if not self.env.user._is_ncr_manager_or_admin():
             if self.operator_id != self.env.user:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Only the technician or a manager can finish %(job)s.",
                         job=self.name,
                     )
@@ -887,7 +888,7 @@ class NcrRework(models.Model):
             )
             if available < needed:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Only %(avail)s available for %(product)s in "
                         "%(loc)s.",
                         avail=available,
@@ -913,7 +914,7 @@ class NcrRework(models.Model):
         )
         if not location:
             raise UserError(
-                _(
+                self.env._(
                     "No production location found for %s.",
                     self.company_id.display_name,
                 )
@@ -945,7 +946,7 @@ class NcrRework(models.Model):
                 "source_location_id": parent.source_location_id.id,
                 "source_type": "standalone",
                 "reporter_id": self.env.user.id,
-                "defect_description": _(
+                "defect_description": self.env._(
                     "Defective %(part)s removed during repair job %(job)s "
                     "of %(ncr)s (replaced with %(replacement)s).",
                     part=line.removed_product_id.display_name,
@@ -1125,11 +1126,13 @@ class NcrReworkLine(models.Model):
 
     _qty_positive = models.Constraint(
         "CHECK(product_uom_qty >= 0)",
+        # pylint: disable-next=prefer-env-translation
         _("Line quantity cannot be negative."),
     )
     _removed_qty_positive = models.Constraint(
         "CHECK(removed_product_id IS NULL "
         "OR COALESCE(removed_product_uom_qty, 0) > 0)",
+        # pylint: disable-next=prefer-env-translation
         _("Removed quantity must be positive."),
     )
 
@@ -1210,7 +1213,7 @@ class NcrReworkLine(models.Model):
         for line in self:
             if line.job_id.state not in ("open", "in_progress"):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Lines of finished %s cannot change.",
                         line.job_id.name,
                     )
@@ -1220,7 +1223,7 @@ class NcrReworkLine(models.Model):
                 and line.job_id.operator_id != self.env.user
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Only the technician or a manager can change lines "
                         "of %s.",
                         line.job_id.name,
@@ -1370,14 +1373,14 @@ class NcrReworkLine(models.Model):
             )
             if not job.exists() or job.state not in ("open", "in_progress"):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Repair lines can only be added to an open job."
                     )
                 )
             if not vals.get("bom_line_id"):
                 if not vals.get("product_id"):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Select the product of %(job)s first: consumption "
                             "rows come from the bill of materials.",
                             job=job.name,
@@ -1391,7 +1394,7 @@ class NcrReworkLine(models.Model):
                 sudo_line = _bom_line_for_product(bom, product)
                 if not sudo_line:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Product %(product)s is not in the bill of "
                             "materials %(bom)s of repair job %(job)s; only "
                             "BOM components can be consumed as material.",
@@ -1474,7 +1477,7 @@ class NcrReworkLine(models.Model):
             vals = fresh
         elif "product_id" in vals or "uom_id" in vals:
             raise UserError(
-                _(
+                self.env._(
                     "Product and unit of %(job)s follow its bill of "
                     "materials; pick the product instead.",
                     job=self[:1].job_id.name,
@@ -1492,7 +1495,7 @@ class NcrReworkLine(models.Model):
             return
         if any(line.job_id.state not in ("open", "in_progress") for line in self):
             raise UserError(
-                _("Lines of a finished job cannot be deleted.")
+                self.env._("Lines of a finished job cannot be deleted.")
             )
 
     @api.constrains("product_id", "uom_id")
@@ -1507,7 +1510,7 @@ class NcrReworkLine(models.Model):
             product_uom = line.product_id.uom_id
             if not line.uom_id._has_common_reference(product_uom):
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Unit %(uom)s is not compatible with product %(product)s.",
                         uom=line.uom_id.display_name,
                         product=line.product_id.display_name,
@@ -1529,14 +1532,14 @@ class NcrReworkLine(models.Model):
             tracking = line.product_id.tracking
             if tracking in ("lot", "serial") and not line.lot_id:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Lot/serial is required for tracked product %(product)s.",
                         product=line.product_id.display_name,
                     )
                 )
             if tracking == "serial" and line.product_uom_qty != 1:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Serial tracked product %(product)s must move one unit at a time.",
                         product=line.product_id.display_name,
                     )
@@ -1554,7 +1557,7 @@ class NcrReworkLine(models.Model):
         self.ensure_one()
         if not self.bom_line_id:
             raise UserError(
-                _(
+                self.env._(
                     "BOM line is required for every consumed part of "
                     "%(job)s: pick the BOM row being consumed.",
                     job=self.job_id.name,
@@ -1562,7 +1565,7 @@ class NcrReworkLine(models.Model):
             )
         if not self.product_id:
             raise UserError(
-                _(
+                self.env._(
                     "Product is required for every consumed part of %(job)s: "
                     "pick the consumed component.",
                     job=self.job_id.name,
@@ -1570,7 +1573,7 @@ class NcrReworkLine(models.Model):
             )
         if not self.uom_id:
             raise UserError(
-                _(
+                self.env._(
                     "Unit is required for every consumed part of %(job)s: "
                     "it follows the product automatically.",
                     job=self.job_id.name,
@@ -1580,7 +1583,7 @@ class NcrReworkLine(models.Model):
         assert_job_bom_product(self.env, self.job_id, self.product_id)
         if self.product_uom_qty < 0:
             raise UserError(
-                _(
+                self.env._(
                     "Changed quantity must be positive for every consumed "
                     "part of %(job)s: enter the consumed amount.",
                     job=self.job_id.name,
@@ -1594,7 +1597,7 @@ class NcrReworkLine(models.Model):
                 or self.removed_product_uom_qty
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Zero-quantity row of %(job)s carries removed-part "
                         "data: enter a changed quantity or clear the "
                         "removed part.",
@@ -1608,7 +1611,7 @@ class NcrReworkLine(models.Model):
         # removed-part decision is mandatory with it.
         if not self.removed_mode:
             raise UserError(
-                _(
+                self.env._(
                     "Set how the removed part of %s is handled (scrap "
                     "or follow-up NCR).",
                     self.job_id.name,
@@ -1617,7 +1620,7 @@ class NcrReworkLine(models.Model):
         if self.removed_product_id:
             if not self.removed_mode:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Set how the removed part of %s is handled (scrap "
                         "or follow-up NCR).",
                         self.job_id.name,
@@ -1627,7 +1630,7 @@ class NcrReworkLine(models.Model):
                 self.removed_product_uom_qty > 0
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Removed quantity and unit are required for the "
                         "removed part of %(job)s: enter how much was taken out.",
                         job=self.job_id.name,
