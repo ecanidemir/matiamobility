@@ -590,7 +590,8 @@ class PurchaseOrder(models.Model):
         date and the write date cannot drift apart. Callers without it
         (pp-05) keep the overall-bill-date conversion.
 
-        @param deltas: [{"line", "real", ...}] with company-ccy real units.
+        @param deltas: [{"line", "real", ...}] with company-ccy real units;
+            a delta may also carry "new_price" (decided price, written as-is).
         @param bills: ``account.move`` recordset (for the conversion date).
         @return: None.
         """
@@ -799,9 +800,9 @@ class PurchaseOrder(models.Model):
                 )
             )
         # Single PO-write face (shared helper, also used by pp-05):
-        # the bridge prices were pre-computed above (fail-fast, no
-        # half-applied order); the helper re-applies the same conversion
-        # and writes the lines.
+        # the bridge prices were pre-computed above with each line's
+        # own bill date (fail-fast, no half-applied order) and travel
+        # inside the deltas; the helper writes them directly.
         if syncs:
             self._pp04_write_line_prices(
                 [
