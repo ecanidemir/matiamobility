@@ -584,7 +584,11 @@ class PurchaseOrder(models.Model):
 
         Shared by pp-04 and pp-05: the real unit (company currency, stock
         UoM) converts back through the order currency and the line UoM.
-        Lines already at the real price are untouched.
+        Lines already at the real price are untouched. A delta may carry
+        a pre-decided ``new_price`` (pp-04 computes it with the line's
+        own bill date); then it is written directly so the decision
+        date and the write date cannot drift apart. Callers without it
+        (pp-05) keep the overall-bill-date conversion.
 
         @param deltas: [{"line", "real", ...}] with company-ccy real units.
         @param bills: ``account.move`` recordset (for the conversion date).
@@ -599,6 +603,13 @@ class PurchaseOrder(models.Model):
         latest_date = latest_overall.date or latest_overall.invoice_date
         for d in deltas:
             po_line = d["line"]
+            if "new_price" in d:
+                new_price = d["new_price"]
+                if self.currency_id.compare(
+                    new_price, po_line.price_unit
+                ) != 0:
+                    po_line.write({"price_unit": new_price})
+                continue
             try:
                 real_in_order_ccy = company_currency._convert(
                     d["real"],
@@ -793,7 +804,10 @@ class PurchaseOrder(models.Model):
         # and writes the lines.
         if syncs:
             self._pp04_write_line_prices(
-                [{"line": ln, "real": real} for ln, _np, real in syncs],
+                [
+                    {"line": ln, "real": real, "new_price": np}
+                    for ln, np, real in syncs
+                ],
                 bills,
             )
         # Post-write estimate check: an external sync (OCA) reprices
