@@ -139,16 +139,33 @@ class PurchaseOrder(models.Model):
             and l.product_id.id in order_product_ids
         )
         if orphans:
+            orphan_products = orphans.mapped("product_id")
+            other_lines = self.env["purchase.order.line"].search(
+                [
+                    ("product_id", "in", orphan_products.ids),
+                    ("order_id", "!=", self.id),
+                    ("order_id.state", "in", ["purchase", "done"]),
+                ]
+            )
+            others = sorted(set(other_lines.mapped("order_id.name")))
+            hint = ""
+            if others:
+                hint = self.env._(
+                    " Also open on: %(orders)s — link the line there first "
+                    "if it belongs to that order."
+                ) % {"orders": ", ".join(others)}
             raise UserError(
                 self.env._(
                     "Bill %(bill)s has product lines without a PO link "
                     "(%(products)s); link them before applying the price."
+                    "%(hint)s"
                 )
                 % {
                     "bill": ", ".join(orphans.mapped("move_id.name")),
                     "products": ", ".join(
-                        sorted(set(orphans.mapped("product_id.display_name")))
+                        sorted(set(orphan_products.mapped("display_name")))
                     ),
+                    "hint": hint,
                 }
             )
         return bill_lines
@@ -308,7 +325,7 @@ class PurchaseOrder(models.Model):
                         "move": move.display_name,
                     }
                 )
-            net_qty += qty if move in gross else -qty
+            net_qty += qty if move in gross else -abs(qty)
         pickings = gross.mapped("picking_id").filtered(
             lambda p: p.state == "done"
         )
@@ -603,9 +620,7 @@ class PurchaseOrder(models.Model):
                         "product": po_line.product_id.display_name,
                     }
                 )
-            if po_line.product_uom_id.compare(
-                new_price, po_line.price_unit
-            ) != 0:
+            if self.currency_id.compare(new_price, po_line.price_unit) != 0:
                 po_line.write({"price_unit": new_price})
 
     def action_apply_bill_price(self):
@@ -630,14 +645,11 @@ class PurchaseOrder(models.Model):
         order_currency = self.currency_id
         bill_lines = self._pp04_bill_lines()
         bills = bill_lines.mapped("move_id")
-        latest_overall = bills.sorted(
-            lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
-        )[-1:]
-        latest_date = latest_overall.date or latest_overall.invoice_date
         syncs = []
         needs = []
         booking_covered = False
         any_received = False
+        skipped_no_receipt = []
         for po_line in self.order_line.filtered(
             lambda l: not l.display_type and l.product_id
         ):
@@ -652,6 +664,7 @@ class PurchaseOrder(models.Model):
                 and m.picking_id.picking_type_id.code == "incoming"
                 for m in po_line.move_ids
             ):
+                skipped_no_receipt.append(po_line.display_name)
                 continue
             any_received = True
             real, net_bill_qty, _net_amount = self._pp04_line_real(
@@ -661,11 +674,17 @@ class PurchaseOrder(models.Model):
             if real is None:
                 continue
             try:
+                # Convert with this line's own latest bill date: one
+                # foreign-currency PO can be billed on different days.
+                line_latest = self._pp04_line_latest_bill(po_line, bill_lines)
+                line_date = (
+                    line_latest.date or line_latest.invoice_date
+                ) or fields.Date.today()
                 real_in_order_ccy = company_currency._convert(
                     real,
                     order_currency,
                     self.company_id,
-                    latest_date or fields.Date.today(),
+                    line_date,
                 )
                 new_price = po_line.product_id.uom_id._compute_price(
                     real_in_order_ccy, po_line.product_uom_id
@@ -681,9 +700,7 @@ class PurchaseOrder(models.Model):
                         "product": po_line.product_id.display_name,
                     }
                 )
-            if po_line.product_uom_id.compare(
-                new_price, po_line.price_unit
-            ) != 0:
+            if order_currency.compare(new_price, po_line.price_unit) != 0:
                 syncs.append((po_line, new_price, real))
             if company_currency.is_zero(real - estimated):
                 continue
@@ -748,6 +765,7 @@ class PurchaseOrder(models.Model):
             for d in needs
             if d["line"].product_id.is_storable
             and d["line"].product_uom_id.compare(d["remaining"], 0.0) > 0
+            and d["pickings"]
         ]
         uncovered = [
             d
@@ -758,7 +776,10 @@ class PurchaseOrder(models.Model):
                 self._pp04_line_latest_bill(d["line"], bill_lines),
             )
         ]
-        if lc_candidates and not uncovered:
+        # Only raise when nothing was synced either: a PO-price bridge
+        # plus covered receipts is a partial success, not a duplicate.
+        # (Raising here would roll the just-written PO prices back.)
+        if lc_candidates and not uncovered and not syncs:
             raise UserError(
                 self.env._(
                     "A landed cost already covers these receipts "
@@ -783,7 +804,7 @@ class PurchaseOrder(models.Model):
         if uncovered:
             live = []
             for d in uncovered:
-                if d["line"].product_uom_id.compare(
+                if company_currency.compare(
                     self._pp04_line_estimated(d["line"]), d["estimated"]
                 ) != 0:
                     continue
@@ -867,6 +888,13 @@ class PurchaseOrder(models.Model):
             pool_total = sum(d["pool"] for d in needs)
         touched = {line.id for line, _np, _real in syncs}
         touched.update(d["line"].id for d in needs)
+        if skipped_no_receipt:
+            landed_msg += self.env._(
+                " Skipped %(count)d line(s) without done receipts: %(lines)s."
+            ) % {
+                "count": len(skipped_no_receipt),
+                "lines": ", ".join(sorted(skipped_no_receipt)),
+            }
         self.message_post(
             body=self.env._(
                 "Bill price applied: %(count)d line(s), pool %(pool)s "

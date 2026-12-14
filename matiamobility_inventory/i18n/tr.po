@@ -726,3 +726,9 @@ msgstr "Kontak"
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.report_picking_compact_document
 msgid "Operator"
 msgstr "Operatör"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_quant.py:0
+msgid "Only inventory managers can clean up empty lines."
+msgstr "Boş satırları yalnızca envanter yöneticileri temizleyebilir."

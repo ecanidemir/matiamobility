@@ -10,6 +10,7 @@ removes exactly those rows, nothing else.
 """
 
 from odoo import _, api, models
+from odoo.exceptions import AccessError
 
 
 class StockQuant(models.Model):
@@ -34,6 +35,10 @@ class StockQuant(models.Model):
 
         @return: client notification action.
         """
+        if not self.env.user.has_group("stock.group_stock_manager"):
+            raise AccessError(
+                self.env._("Only inventory managers can clean up empty lines.")
+            )
         selected = self.env["stock.quant"].browse(
             self.env.context.get("active_ids", [])
         )

@@ -859,8 +859,14 @@ msgstr "%s ile bağlantılı onaylanmış tedarikçi faturası henüz yok."
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
-msgid "Bill %(bill)s has product lines without a PO link (%(products)s); link them before applying the price."
-msgstr "%(bill)s faturasında SA bağlantısı olmayan ürün satırları var (%(products)s); fiyatı uygulamadan önce bağlayın."
+msgid "Bill %(bill)s has product lines without a PO link (%(products)s); link them before applying the price.%(hint)s"
+msgstr "%(bill)s faturasında SA bağlantısı olmayan ürün satırları var (%(products)s); fiyatı uygulamadan önce bağlayın.%(hint)s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid " Also open on: %(orders)s — link the line there first if it belongs to that order."
+msgstr " Ayrıca şurada da açık: %(orders)s — satır o siparişe aitse önce oraya bağlayın."
 
 #. module: matiamobility_purchase
 #. odoo-python
@@ -909,6 +915,12 @@ msgstr "Fiyat farkı %(order)s %(product)s"
 #: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
 msgid "Bill price applied: %(count)d line(s), pool %(pool)s %(currency)s. %(landed)s"
 msgstr "Fatura fiyatı uygulandı: %(count)d satır, havuz %(pool)s %(currency)s. %(landed)s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/purchase_price_correction.py:0
+msgid " Skipped %(count)d line(s) without done receipts: %(lines)s."
+msgstr " Girişi tamamlanmamış %(count)d satır atlandı: %(lines)s."
 
 #. module: matiamobility_purchase
 #. odoo-python
