@@ -55,12 +55,12 @@ class MatiamobilityPlanningTree(models.Model):
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         # Whole devices only: fractions raise instead of truncating.
         clean = _planning_clean_int_targets(targets, env_sudo)
         if getattr(plan, 'release_state', 'draft') in (
                 'released', 'closed'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Plan is released and locked. Open it for revision '
                 'first, then rebuild.'))
         try:
@@ -71,7 +71,7 @@ class MatiamobilityPlanningTree(models.Model):
             _logger.warning(
                 'Planning set_targets failed for plan %s: %s',
                 plan.name, exc)
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Could not save the Needed numbers. Please try again.'))
         return self.get_tree_with_cost(plan.id, force=bool(force))
 
@@ -90,7 +90,7 @@ class MatiamobilityPlanningTree(models.Model):
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         try:
             targets = _planning_parse_targets(
                 json.loads(plan.target_json or '{}'), float)
@@ -687,12 +687,12 @@ class MatiamobilityPlanningTree(models.Model):
         try:
             _pid = int(product_id)
         except (TypeError, ValueError):
-            raise UserError(_('Invalid product.'))
+            raise UserError(self.env._('Invalid product.'))
         if isinstance(product_id, bool) or _pid <= 0:
-            raise UserError(_('Invalid product.'))
+            raise UserError(self.env._('Invalid product.'))
         prod = env_sudo['product.product'].browse(_pid)
         if not prod.exists():
-            raise UserError(_('Product not found.'))
+            raise UserError(self.env._('Product not found.'))
         bom = env_sudo['mrp.bom'].search(
             [('active', '=', True),
              ('product_tmpl_id', '=', prod.product_tmpl_id.id),

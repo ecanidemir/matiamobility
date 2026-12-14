@@ -55,24 +55,24 @@ class MatiamobilityPlanningExportController(http.Controller):
         if not isinstance(headers, list) or not headers \
                 or not isinstance(groups, list):
             return request.make_response(
-                _('Capacity export payload is malformed. '
+                self.env._('Capacity export payload is malformed. '
                   'Please retry the export.'),
                 status=400)
         for _grp in groups:
             if not isinstance(_grp, dict) or not isinstance(
                     _grp.get('items', []) or [], list):
                 return request.make_response(
-                    _('Capacity export payload is malformed. '
+                    self.env._('Capacity export payload is malformed. '
                       'Please retry the export.'),
                     status=400)
 
         if sum(len(g.get('items', []) or []) for g in groups) > 5000:
             return request.make_response(
-                _('Too many capacity rows (max 5000).'), status=400)
+                self.env._('Too many capacity rows (max 5000).'), status=400)
 
         if not xlsxwriter:
             csv_lines = capacity_csv_lines(
-                headers, groups, filter_info, title=_(CAPACITY_TITLE))
+                headers, groups, filter_info, title=self.env._(CAPACITY_TITLE))
             content = '\r\n'.join(csv_lines).encode('utf-8')
             filename = "TekRMD_Stock_Capacity_Plan_%s.csv" % (
                 datetime.now().strftime('%Y%m%d_%H%M'))
@@ -90,7 +90,7 @@ class MatiamobilityPlanningExportController(http.Controller):
         worksheet = workbook.add_worksheet('TekRMD Capacity Plan')
         write_capacity_sheet(
             workbook, worksheet, headers, groups, filter_info,
-            title=_(CAPACITY_TITLE))
+            title=self.env._(CAPACITY_TITLE))
 
         workbook.close()
         output.seek(0)

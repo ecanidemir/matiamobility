@@ -936,7 +936,7 @@ def _planning_clean_int_targets(raw, env_sudo):
         except Exception:
             _codes = {}
         _pid, _f = bad[0]
-        raise UserError(_(
+        raise UserError(env_sudo._(
             'Quantity for %(code)s must be a whole number '
             '(got %(qty)s). Fractions are not rounded silently.') % {
                 'code': _codes.get(_pid, str(_pid)),

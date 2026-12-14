@@ -42,6 +42,6 @@ class MatiamobilityPlanningPriceOverride(models.Model):
         @param default: unused, duplication is always refused.
         @raise UserError: always.
         """
-        raise UserError(_(
+        raise UserError(self.env._(
             'Price overrides cannot be duplicated. '
             'Edit the original instead.'))

@@ -74,19 +74,19 @@ class MatiamobilityCostExportController(http.Controller):
         groups = data.get('groups', []) or []
         if not isinstance(groups, list):
             return request.make_response(
-                _('Cost export payload is malformed. '
+                self.env._('Cost export payload is malformed. '
                   'Please retry the export.'),
                 status=400)
         for _grp in groups:
             if not isinstance(_grp, dict) or not isinstance(
                     _grp.get('items', []) or [], list):
                 return request.make_response(
-                    _('Cost export payload is malformed. '
+                    self.env._('Cost export payload is malformed. '
                       'Please retry the export.'),
                     status=400)
         if sum(len(g.get('items', []) or []) for g in groups) > 5000:
             return request.make_response(
-                _('Too many cost rows (max 5000).'), status=400)
+                self.env._('Too many cost rows (max 5000).'), status=400)
 
         if not xlsxwriter:
             csv = cost_csv_lines(combos, groups)

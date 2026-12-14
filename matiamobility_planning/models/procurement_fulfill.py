@@ -88,7 +88,7 @@ class MatiamobilityPlanningFulfill(models.Model):
             try:
                 _pid = int(plan_id)
             except (TypeError, ValueError):
-                raise UserError(_('Invalid plan reference.'))
+                raise UserError(self.env._('Invalid plan reference.'))
             _plan = env_sudo['matiamobility.planning.plan'].browse(
                 _pid)
             if _plan.exists():
@@ -287,7 +287,7 @@ class MatiamobilityPlanningFulfill(models.Model):
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         q = (query or '').strip().lower()
         if len(q) < 2:
             return {'matches': [], 'total': 0}
@@ -650,7 +650,7 @@ class MatiamobilityPlanningFulfill(models.Model):
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         cov = self._rfq_coverage_map(env_sudo, plan)
         suppliers = {}
         unsourced = 0
@@ -679,7 +679,7 @@ class MatiamobilityPlanningFulfill(models.Model):
             s = suppliers.setdefault(key, {
                 'seller_id': sid,
                 'seller_name': line.seller_id.display_name
-                if line.seller_id else _('No supplier'),
+                if line.seller_id else self.env._('No supplier'),
                 'company_id': cid,
                 'company': self._planning_company_code(env_sudo, cid),
                 'line_count': 0, 'total_usd': 0.0,
@@ -899,15 +899,15 @@ class MatiamobilityPlanningFulfill(models.Model):
         @return: dict with created/relinked/skipped + fresh summary.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can create manufacturing orders.'))
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         if getattr(plan, 'release_state', 'draft') in (
                 'released', 'closed'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Plan is released and locked. Open it for revision '
                 'first, then create manufacturing orders.'))
         lines = plan.line_ids.filtered(
@@ -922,13 +922,13 @@ class MatiamobilityPlanningFulfill(models.Model):
                     continue
             lines = lines.filtered(lambda l: l.id in want)
         if not lines:
-            raise UserError(_('No make lines to manufacture.'))
+            raise UserError(self.env._('No make lines to manufacture.'))
         picking = env_sudo['stock.picking.type'].search([
             ('code', '=', 'mrp_operation'),
             ('company_id', '=', plan.company_id.id),
         ], limit=1, order='id')
         if not picking:
-            raise UserError(_(
+            raise UserError(self.env._(
                 'No manufacturing operation type found for the plan '
                 'company.'))
         # NOTE (19): procurement.group modeli 19'da YOK (canli
@@ -947,7 +947,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                 ('company_id', '=', plan.company_id.id),
             ], limit=1, order='id')
         if not src or not dst:
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Manufacturing source/destination locations not found.'))
         bom_cache = {}
 
@@ -983,7 +983,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                 skipped.append({
                     'line_id': line.id,
                     'code': line.product_id.default_code or '',
-                    'reason': _('MO already linked: %s')
+                    'reason': self.env._('MO already linked: %s')
                     % line.mo_id.name,
                 })
                 continue
@@ -1011,7 +1011,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                     skipped.append({
                         'line_id': line.id,
                         'code': line.product_id.default_code or '',
-                        'reason': _('UoM could not be resolved, '
+                        'reason': self.env._('UoM could not be resolved, '
                                     'check manually.'),
                     })
                     continue
@@ -1025,7 +1025,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                         skipped.append({
                             'line_id': line.id,
                             'code': line.product_id.default_code or '',
-                            'reason': _('MO found but could not be linked.'),
+                            'reason': self.env._('MO found but could not be linked.'),
                         })
                         continue
                     relinked.append({
@@ -1040,7 +1040,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                 skipped.append({
                     'line_id': line.id,
                     'code': line.product_id.default_code or '',
-                    'reason': _('No normal-type BOM found.'),
+                    'reason': self.env._('No normal-type BOM found.'),
                 })
                 continue
             mo = False
@@ -1076,7 +1076,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                 skipped.append({
                     'line_id': line.id,
                     'code': line.product_id.default_code or '',
-                    'reason': _('Could not create the manufacturing '
+                    'reason': self.env._('Could not create the manufacturing '
                                 'order; see server log.'),
                 })
                 continue
@@ -1089,7 +1089,7 @@ class MatiamobilityPlanningFulfill(models.Model):
                 skipped.append({
                     'line_id': line.id,
                     'code': line.product_id.default_code or '',
-                    'reason': _('MO created but could not be linked.'),
+                    'reason': self.env._('MO created but could not be linked.'),
                 })
                 continue
             created.append({

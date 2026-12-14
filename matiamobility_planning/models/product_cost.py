@@ -92,7 +92,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         """
         kits = _planning_find_kit_boms(env_sudo)
         if not kits:
-            raise UserError(_('No kit BOM found.'))
+            raise UserError(self.env._('No kit BOM found.'))
         Product = env_sudo['product.product']
         Bom = env_sudo['mrp.bom']
         tops = {}
@@ -125,7 +125,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             iter_guard += 1
             if iter_guard > 60000:
                 raise UserError(
-                    _('Tree too deep/wide, explosion limited.'))
+                    self.env._('Tree too deep/wide, explosion limited.'))
             pid, level, path = stack.pop()
             if pid in path or level > _PLANNING_MAX_LEVEL:
                 continue
@@ -238,7 +238,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             last_usd = 0.0
             if lb and price and cur_id:
                 if not usd or not usd.exists():
-                    raise UserError(_(
+                    raise UserError(self.env._(
                         'USD currency not found. Create/activate the USD '
                         'currency before opening the Cost page.'))
                 if cur_id != usd.id:
@@ -511,8 +511,8 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 kit_names[kit['key']] = kit['bom'].display_name or ''
             except Exception:
                 kit_names[kit['key']] = ''
-        group_labels = {'base': _('Base'), 'outdoor': _('Outdoor'),
-                        'seat': _('Seat'), 'screws': _('Screws')}
+        group_labels = {'base': self.env._('Base'), 'outdoor': self.env._('Outdoor'),
+                        'seat': self.env._('Seat'), 'screws': self.env._('Screws')}
         groups = []
         totals = {}
         count = 0
@@ -539,7 +539,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             items.sort(key=lambda r: (r['code'] or '', r['name'] or ''))
             set_total = round(set_total, 2)
             totals[cfg['key']] = set_total
-            kit_name = kit_names.get(cfg['key']) or _(cfg['title'])
+            kit_name = kit_names.get(cfg['key']) or self.env._(cfg['title'])
             groups.append({
                 'key': cfg['key'],
                 'title': '%s (%s)' % (
@@ -577,7 +577,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         try:
             pid = int(product_id)
         except (TypeError, ValueError):
-            raise UserError(_('Invalid product.'))
+            raise UserError(self.env._('Invalid product.'))
         try:
             chain = float(chain_qty or 1.0)
         except (TypeError, ValueError):
@@ -585,7 +585,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         if path is None:
             path = []
         elif not isinstance(path, (list, tuple)):
-            raise UserError(_('Invalid path.'))
+            raise UserError(self.env._('Invalid path.'))
         clean_path = []
         for _p in path:
             try:
@@ -729,7 +729,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 'code': info.get('default_code') or '',
                 'name': info.get('name') or '',
                 'route': route,
-                'route_label': _(_MPC_ROUTE_LABELS.get(
+                'route_label': self.env._(_MPC_ROUTE_LABELS.get(
                     route, 'Unknown')),
                 'seller': pm.get('seller') or '',
                 'uom': uom_txt,
@@ -767,7 +767,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 if _pend and ((
                         _pend[1], _pend[0]) in loc_routes):
                     it['route'] = loc_routes[(_pend[1], _pend[0])]
-                    it['route_label'] = _(_MPC_ROUTE_LABELS.get(
+                    it['route_label'] = self.env._(_MPC_ROUTE_LABELS.get(
                         it['route'], 'Unknown'))
         items.sort(key=lambda r: (r['code'] or '', r['name'] or ''))
         return {
@@ -788,7 +788,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         @return: {'updated': int, 'skipped': [codes]}.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         pids = []
@@ -798,7 +798,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             except (TypeError, ValueError):
                 continue
         if not pids:
-            raise UserError(_('No products selected.'))
+            raise UserError(self.env._('No products selected.'))
         price_map, routes = self._mpc_price_map(env_sudo, pids)
         Mpp = env_sudo['matiamobility.planning.plan']
         updated = 0
@@ -845,7 +845,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         @return: {'updated': int, 'skipped': [codes]}.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         pids = []
@@ -855,7 +855,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             except (TypeError, ValueError):
                 continue
         if not pids:
-            raise UserError(_('No products selected.'))
+            raise UserError(self.env._('No products selected.'))
         price_map, routes = self._mpc_price_map(env_sudo, pids)
         std_map = self._mpc_std_usd_map(env_sudo, pids)
         Mpp = env_sudo['matiamobility.planning.plan']
@@ -949,14 +949,14 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             'warnings': [messages], 'errors': [messages]}.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         rows = list(rows or [])
         if not rows:
-            raise UserError(_('No rows to import.'))
+            raise UserError(self.env._('No rows to import.'))
         if len(rows) > 2000:
-            raise UserError(_('Too many rows (max 2000).'))
+            raise UserError(self.env._('Too many rows (max 2000).'))
         Mpp = env_sudo['matiamobility.planning.plan']
         Product = env_sudo['product.product']
         updated = 0
@@ -968,7 +968,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
         bulk_pids = set()
         for idx, row in enumerate(rows):
             if not isinstance(row, dict):
-                errors.append(_('Row %d: not a mapping.') % (idx + 1))
+                errors.append(self.env._('Row %d: not a mapping.') % (idx + 1))
                 continue
             code = (row.get('code') or '').strip() \
                 if isinstance(row.get('code'), str) else ''
@@ -977,7 +977,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             except (TypeError, ValueError):
                 _pid = 0
             if not code and not _pid:
-                errors.append(_('Row %d: no product code.') % (idx + 1))
+                errors.append(self.env._('Row %d: no product code.') % (idx + 1))
                 continue
             parsed.append((idx, row, code, _pid))
             if code:
@@ -1006,7 +1006,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
             if not pr and _pid:
                 pr = by_id.get(_pid)
             if not pr:
-                errors.append(_('Row %d: product not found (%s).') % (
+                errors.append(self.env._('Row %d: product not found (%s).') % (
                     idx + 1, code or ('id %s' % _pid)))
                 continue
             prod_id = pr['id']
@@ -1014,7 +1014,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 if isinstance(row.get('name'), str) else ''
             db_name = (pr.get('name') or '').strip()
             if row_name and row_name != db_name:
-                warnings.append(_(
+                warnings.append(self.env._(
                     'Row %d [%s]: name mismatch, skipped '
                     '(file "%s" vs database "%s").') % (
                         idx + 1, code, row_name, db_name))
@@ -1028,11 +1028,11 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                 try:
                     corr = float(str(raw_corr).strip().replace(',', '.'))
                 except (TypeError, ValueError):
-                    errors.append(_('Row %d [%s]: invalid price.') % (
+                    errors.append(self.env._('Row %d [%s]: invalid price.') % (
                         idx + 1, label))
                     continue
                 if corr < 0 or not math.isfinite(corr):
-                    errors.append(_('Row %d [%s]: negative price.') % (
+                    errors.append(self.env._('Row %d [%s]: negative price.') % (
                         idx + 1, label))
                     continue
             raw_loc = row.get('location', '')
@@ -1041,7 +1041,7 @@ class MatiamobilityPlanningCost(models.AbstractModel):
                     and str(raw_loc).strip() != '':
                 loc = str(raw_loc).strip().lower()
                 if loc not in ('tr', 'us'):
-                    errors.append(_('Row %d [%s]: invalid location.') % (
+                    errors.append(self.env._('Row %d [%s]: invalid location.') % (
                         idx + 1, label))
                     continue
             if corr is False and loc is False:

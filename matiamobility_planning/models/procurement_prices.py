@@ -47,16 +47,16 @@ class MatiamobilityPlanningPrices(models.Model):
             'price_uom', 'price_factor', 'location'}.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         try:
             pid = int(product_id)
         except (TypeError, ValueError):
-            raise UserError(_('Invalid product.'))
+            raise UserError(self.env._('Invalid product.'))
         prod = env_sudo['product.product'].browse(pid)
         if not prod.exists():
-            raise UserError(_('Product not found.'))
+            raise UserError(self.env._('Product not found.'))
         _pu = prod.uom_id
         _ppu = _pu
         _pf = _planning_stock_per_po_factor(
@@ -71,22 +71,22 @@ class MatiamobilityPlanningPrices(models.Model):
             try:
                 price = float(corrected_price_usd)
             except (TypeError, ValueError):
-                raise UserError(_('Invalid corrected price.'))
+                raise UserError(self.env._('Invalid corrected price.'))
             if price < 0 or not math.isfinite(price):
                 raise UserError(
-                    _('Corrected price cannot be negative.'))
+                    self.env._('Corrected price cannot be negative.'))
             _input_price = price
             vals['corrected_price_usd'] = price / _pf if _pf \
                 else price
         if location is not False and location is not None:
             if not isinstance(location, str):
-                raise UserError(_('Invalid location.'))
+                raise UserError(self.env._('Invalid location.'))
             loc = location.strip().lower()
             if loc not in ('', 'tr', 'us'):
-                raise UserError(_('Invalid location.'))
+                raise UserError(self.env._('Invalid location.'))
             vals['location'] = loc or False
         if not vals:
-            raise UserError(_('Nothing to save.'))
+            raise UserError(self.env._('Nothing to save.'))
         Ov = env_sudo['matiamobility.planning.price.override']
         rec = Ov.search([('product_id', '=', pid)], limit=1)
         _route = _planning_product_routes(env_sudo, [pid]).get(pid)
@@ -106,7 +106,7 @@ class MatiamobilityPlanningPrices(models.Model):
                 if _loc_route:
                     _route = _loc_route
         if vals.get('corrected_price_usd') and _route in ('make', 'kit'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Manufactured/kit products have no purchase price: '
                 'corrected price cannot be set (their cost rolls up '
                 'from the components). Location can still be set as '
@@ -118,7 +118,7 @@ class MatiamobilityPlanningPrices(models.Model):
                 _logger.warning(
                     'Planning price override save failed for product %s: '
                     '%s', pid, exc)
-                raise UserError(_(
+                raise UserError(self.env._(
                     'Could not save the manual price for %s. Please try '
                     'again.') % (prod.default_code or prod.name))
         else:
@@ -129,7 +129,7 @@ class MatiamobilityPlanningPrices(models.Model):
                 _logger.warning(
                     'Planning price override create failed for product '
                     '%s: %s', pid, exc)
-                raise UserError(_(
+                raise UserError(self.env._(
                     'Could not save the manual price for %s. Please try '
                     'again.') % (prod.default_code or prod.name))
         _stored = float(rec.corrected_price_usd or 0.0)
@@ -161,14 +161,14 @@ class MatiamobilityPlanningPrices(models.Model):
             'errors': [messages]}.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         rows = list(rows or [])
         if not rows:
-            raise UserError(_('No rows to save.'))
+            raise UserError(self.env._('No rows to save.'))
         if len(rows) > 2000:
-            raise UserError(_('Too many rows (max 2000).'))
+            raise UserError(self.env._('Too many rows (max 2000).'))
         pids = []
         for row in rows:
             if not isinstance(row, dict):
@@ -180,7 +180,7 @@ class MatiamobilityPlanningPrices(models.Model):
             if _pid > 0:
                 pids.append(_pid)
         if not pids:
-            raise UserError(_('No rows to save.'))
+            raise UserError(self.env._('No rows to save.'))
         code_of = {}
         for pr in env_sudo['product.product'].browse(pids).read(
                 ['default_code', 'name']):
@@ -245,12 +245,12 @@ class MatiamobilityPlanningPrices(models.Model):
         @return: {'updated': int, 'location': str}.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         loc = (location or '').lower()
         if loc not in ('tr', 'us'):
-            raise UserError(_('Invalid location.'))
+            raise UserError(self.env._('Invalid location.'))
         pids = []
         for _p in product_ids or []:
             try:
@@ -260,7 +260,7 @@ class MatiamobilityPlanningPrices(models.Model):
             if _pid > 0:
                 pids.append(_pid)
         if not pids:
-            raise UserError(_('No products selected.'))
+            raise UserError(self.env._('No products selected.'))
         Ov = env_sudo['matiamobility.planning.price.override']
         done = 0
         skipped = []
@@ -299,7 +299,7 @@ class MatiamobilityPlanningPrices(models.Model):
         @return: {'cleared': int}.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can edit manual prices.'))
         env_sudo = _planning_env_sudo(self)
         pids = []
@@ -311,7 +311,7 @@ class MatiamobilityPlanningPrices(models.Model):
             if _pid > 0:
                 pids.append(_pid)
         if not pids:
-            raise UserError(_('No products selected.'))
+            raise UserError(self.env._('No products selected.'))
         recs = env_sudo['matiamobility.planning.price.override'].search(
             [('product_id', 'in', pids)])
         count = len(recs)
@@ -321,6 +321,6 @@ class MatiamobilityPlanningPrices(models.Model):
             _logger.warning(
                 'Planning price override clear failed for %s: %s',
                 pids, exc)
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Could not delete the manual prices. Please try again.'))
         return {'cleared': count}

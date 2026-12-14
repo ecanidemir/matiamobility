@@ -67,10 +67,15 @@ def _plan_headers(rows):
     has_level = any(_safe_level(r) > 0 for r in detail)
     headers = ['Group', 'Part Code', 'Part Name', 'Usage', 'TR', 'US',
                'Producible', 'Needed', 'Planned', 'Seller',
+               # pylint: disable-next=prefer-env-translation
                'Source', _('Last Price (as purchased)'),
+               # pylint: disable-next=prefer-env-translation
                _('USD (buy-day rate)'), 'Last Buy',
+               # pylint: disable-next=prefer-env-translation
                _('Net USD (buy-day rate)'),
+               # pylint: disable-next=prefer-env-translation
                _('Scratch USD (buy-day rate)'),
+               # pylint: disable-next=prefer-env-translation
                _('Est. USD (buy-day rate)')]
     if has_level:
         headers.insert(2, 'Level')
@@ -102,10 +107,15 @@ def _supplier_v2_headers():
     other headers keep their long-standing plain form.
     """
     return ['Supplier', 'Buy From', 'Code', 'Product', 'Order',
+            # pylint: disable-next=prefer-env-translation
             _('Last Price (as purchased)'),
+            # pylint: disable-next=prefer-env-translation
             _('USD (buy-day rate)'), 'Last Buy',
+            # pylint: disable-next=prefer-env-translation
             _('Net Unit USD (buy-day rate)'),
+            # pylint: disable-next=prefer-env-translation
             _('Net Total USD (buy-day rate)'),
+            # pylint: disable-next=prefer-env-translation
             _('PO Total USD (buy-day rate)')]
 
 
@@ -121,8 +131,10 @@ def _money_basis_legend():
     @return: [rate-basis sentence, subtotal/rolled/retained sentence].
     """
     return [
+        # pylint: disable-next=prefer-env-translation
         _("Money columns use the buy-day rate (last purchase date); "
           "manual override prices use today's rate."),
+        # pylint: disable-next=prefer-env-translation
         _("Subtotal is the flat PO value at today's rate, rolled the "
           "stock-netted gap and retained the stock-covered part."),
     ]
@@ -811,9 +823,12 @@ class MatiamobilityPlanExportController(http.Controller):
         headers, groups = _capacity_writer_groups(res)
         info = []
         if res.get('include_tr', True):
+            # pylint: disable-next=prefer-env-translation
             info.append(_('TR (WHTR/Stock)'))
         if res.get('include_usa', True):
+            # pylint: disable-next=prefer-env-translation
             info.append(_('USA (WHUS/Stock)'))
+        # pylint: disable-next=prefer-env-translation
         filter_info = ' + '.join(info) + _(
             ' [On Hand: incl. reserved | Reserved & NCR excluded'
             ' in capacity]')
@@ -849,7 +864,7 @@ class MatiamobilityPlanExportController(http.Controller):
         ws = workbook.add_worksheet(self.CAPACITY_SHEET_NAME)
         write_capacity_sheet(
             workbook, ws, headers, groups, filter_info,
-            title=_(CAPACITY_TITLE))
+            title=self.env._(CAPACITY_TITLE))
 
     def _append_capacity_csv(self, lines, data):
         """Append capacity CSV lines last (mirrors the cost prepend).
@@ -863,7 +878,7 @@ class MatiamobilityPlanExportController(http.Controller):
         headers, groups, filter_info = self._resolve_capacity(data)
         lines.append('')
         lines.extend(capacity_csv_lines(
-            headers, groups, filter_info, title=_(CAPACITY_TITLE)))
+            headers, groups, filter_info, title=self.env._(CAPACITY_TITLE)))
 
     def _export_capacity_only(self, data):
         """Single Device Capacity sheet (popup: only Capacity checked).
@@ -878,10 +893,10 @@ class MatiamobilityPlanExportController(http.Controller):
         headers, groups, filter_info = self._resolve_capacity(data)
         if sum(len(g.get('items', []) or []) for g in groups or []) > 5000:
             return request.make_response(
-                _('Too many capacity rows (max 5000).'), status=400)
+                self.env._('Too many capacity rows (max 5000).'), status=400)
         if not xlsxwriter:
             lines = capacity_csv_lines(
-                headers, groups, filter_info, title=_(CAPACITY_TITLE))
+                headers, groups, filter_info, title=self.env._(CAPACITY_TITLE))
             content = '\r\n'.join(lines).encode('utf-8')
             filename = 'Device_Capacity_%s.csv' % datetime.now().strftime(
                 '%Y%m%d_%H%M')
@@ -897,7 +912,7 @@ class MatiamobilityPlanExportController(http.Controller):
         ws = workbook.add_worksheet(self.CAPACITY_SHEET_NAME)
         write_capacity_sheet(
             workbook, ws, headers, groups, filter_info,
-            title=_(CAPACITY_TITLE))
+            title=self.env._(CAPACITY_TITLE))
         workbook.close()
         output.seek(0)
         filename = 'Device_Capacity_%s.xlsx' % datetime.now().strftime(
@@ -983,17 +998,17 @@ class MatiamobilityPlanExportController(http.Controller):
         data_json = kwargs.get('data')
         if not data_json:
             return request.make_response(
-                _('Export payload is missing. Please retry the export.'),
+                self.env._('Export payload is missing. Please retry the export.'),
                 status=400)
         try:
             data = json.loads(data_json)
         except (TypeError, ValueError):
             return request.make_response(
-                _('Export payload is not valid JSON. Please retry the '
+                self.env._('Export payload is not valid JSON. Please retry the '
                   'export.'), status=400)
         if not isinstance(data, dict):
             return request.make_response(
-                _('Export payload is malformed. Please retry the export.'),
+                self.env._('Export payload is malformed. Please retry the export.'),
                 status=400)
         # Mode-based gate: capacity_only serves the already-public
         # capacity data to every internal user (the Capacity page is
@@ -1024,7 +1039,7 @@ class MatiamobilityPlanExportController(http.Controller):
             return self._export_capacity_only(data)
         if data.get('mode') is not None:
             return request.make_response(
-                _('Unknown export mode.'), status=400,
+                self.env._('Unknown export mode.'), status=400,
                 headers=[('Content-Type', 'text/plain')])
         groups = data.get('groups', [])
         total = data.get('total', 0)
@@ -1121,10 +1136,15 @@ class MatiamobilityPlanExportController(http.Controller):
                 grp.get('title', ''), grp.get('cost', 0)), header_fmt)
             row += 1
             ws.write_row(row, 0, ['Code', 'Product', 'Order',
+                                   # pylint: disable-next=prefer-env-translation
                                    _('Last Price (as purchased)'),
+                                   # pylint: disable-next=prefer-env-translation
                                    _('USD (buy-day rate)'), 'Last Buy',
+                                   # pylint: disable-next=prefer-env-translation
                                    _('Net Unit USD (buy-day rate)'),
+                                   # pylint: disable-next=prefer-env-translation
                                    _('Net Total USD (buy-day rate)'),
+                                   # pylint: disable-next=prefer-env-translation
                                    _("Subtotal (today's rate)")],
                           header_fmt)
             row += 1
@@ -1306,7 +1326,7 @@ class MatiamobilityPlanExportController(http.Controller):
         rows = data.get('tree_rows', []) or []
         if len(rows) > 5000:
             return request.make_response(
-                _('Too many plan rows (max 5000).'), status=400)
+                self.env._('Too many plan rows (max 5000).'), status=400)
         combo = data.get('combo')
         kits = data.get('kits', [])
         scratch_total = data.get('scratch_total', 0)
@@ -1430,7 +1450,7 @@ class MatiamobilityPlanExportController(http.Controller):
         rows = data.get('tree_rows', []) or []
         if len(rows) > 5000:
             return request.make_response(
-                _('Too many plan rows (max 5000).'), status=400)
+                self.env._('Too many plan rows (max 5000).'), status=400)
         combo = data.get('combo')
         if not xlsxwriter:
             lines = _plan_csv_lines(
@@ -1786,7 +1806,7 @@ class MatiamobilityPlanExportController(http.Controller):
         """Combined matrix from normalized plans (client or server)."""
         if sum(len(p.get('rows', []) or []) for p in plans) > 5000:
             return request.make_response(
-                _('Too many combined rows (max 5000).'), status=400)
+                self.env._('Too many combined rows (max 5000).'), status=400)
         # Canonical rows from the first slot, re-sorted into the
         # canonical group order (Base > Outdoor > Seat, Screws last
         # inside Base); per-slot overlays are sorted the same way so

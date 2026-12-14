@@ -204,6 +204,7 @@ def write_capacity_sheet(workbook, ws, headers, groups, filter_info='',
     ws.write(row, 0, title, title_format)
     row += 1
     now_str = now.strftime('%Y-%m-%d %H:%M')
+    # pylint: disable-next=prefer-env-translation
     ws.write(row, 0, _('Report Date: %s | Filter: %s') % (
         now_str, filter_info or ''), info_format)
     row += 2
@@ -236,6 +237,7 @@ def write_capacity_sheet(workbook, ws, headers, groups, filter_info='',
 
         ws.set_row(row, 24)
         ws.merge_range(row, 0, row, len(headers) - 1,
+                       # pylint: disable-next=prefer-env-translation
                        _('  %s (%s Parts)') % (grp_title, len(items)),
                        g_fmt)
         row += 1

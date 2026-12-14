@@ -75,13 +75,13 @@ class PurchaseOrderPlanningWatcher(models.Model):
                 user_plan = self.env['matiamobility.planning.plan'].browse(
                     plan.id)
                 if what == 'deleted':
-                    user_plan.message_post(body=_(
+                    user_plan.message_post(body=self.env._(
                         '%s was deleted after release rev %s. Check '
                         'the tracking screen and revise the plan if '
                         'needed.') % (', '.join(names),
                                        plan.released_rev))
                 else:
-                    user_plan.message_post(body=_(
+                    user_plan.message_post(body=self.env._(
                         '%s was cancelled after release rev %s. Check '
                         'the tracking screen and revise the plan if '
                         'needed.') % (', '.join(names),

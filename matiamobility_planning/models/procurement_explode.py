@@ -136,10 +136,10 @@ class MatiamobilityPlanningExplode(models.Model):
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         if getattr(plan, 'release_state', 'draft') in (
                 'released', 'closed'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Plan is released and locked. Open it for revision '
                 'first, then rebuild.'))
         try:
@@ -148,7 +148,7 @@ class MatiamobilityPlanningExplode(models.Model):
         except ValueError:
             targets = {}
         if not targets:
-            raise UserError(_('No target quantities on the plan.'))
+            raise UserError(self.env._('No target quantities on the plan.'))
 
         Product = env_sudo['product.product']
         Bom = env_sudo['mrp.bom']
@@ -197,7 +197,7 @@ class MatiamobilityPlanningExplode(models.Model):
             iter_guard += 1
             if iter_guard > 60000:
                 raise UserError(
-                    _('Tree too deep/wide, explosion limited.'))
+                    self.env._('Tree too deep/wide, explosion limited.'))
             pid, mult, level, path = stack.pop()
             if level > _PLANNING_MAX_LEVEL:
                 _cut_branches += 1
@@ -266,7 +266,7 @@ class MatiamobilityPlanningExplode(models.Model):
                               level + 1, child_path))
 
         if not need:
-            raise UserError(_('Explosion returned no products.'))
+            raise UserError(self.env._('Explosion returned no products.'))
 
         pids = list(need)
         all_net_pids = set(need) | set(edges)
@@ -517,7 +517,7 @@ class MatiamobilityPlanningExplode(models.Model):
             _logger.warning(
                 'Planning explode: line cleanup failed for plan %s (%s): '
                 '%s', plan.name, plan.id, exc)
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Rebuild failed before writing lines. The previous lines '
                 'were kept. Please try again.'))
         lines = []
@@ -574,7 +574,7 @@ class MatiamobilityPlanningExplode(models.Model):
             _logger.warning(
                 'Planning explode: line rebuild failed for plan %s (%s): '
                 '%s', plan.name, plan.id, exc)
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Rebuild failed while writing lines. The previous lines '
                 'were kept (transaction rolled back). Please try again.'))
         plan.edge_json = json.dumps(
@@ -602,7 +602,7 @@ class MatiamobilityPlanningExplode(models.Model):
         summary['level_cut'] = {
             'branches': int(_cut_branches),
             'max_level': int(_PLANNING_MAX_LEVEL),
-            'message': _('Tree depth limit: %(n)s branch(es) deeper '
+            'message': self.env._('Tree depth limit: %(n)s branch(es) deeper '
                          'than %(levels)s levels were skipped. Refine '
                          'the tree or the quantities may be '
                          'incomplete.') % {
@@ -638,7 +638,7 @@ class MatiamobilityPlanningExplode(models.Model):
                 cur_rec.name,
                 plan.currency_id.name if plan.currency_id else '?',
                 exc)
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Currency conversion failed for %s: no usable rate '
                 'from %s to %s. Set the rate and run supplier '
                 'preview again.') % (
@@ -834,10 +834,10 @@ class MatiamobilityPlanningExplode(models.Model):
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         if getattr(plan, 'release_state', 'draft') in (
                 'released', 'closed'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Plan is released and locked. Open it for revision '
                 'first, then recalculate suppliers.'))
 
@@ -866,9 +866,9 @@ class MatiamobilityPlanningExplode(models.Model):
             if seller_pid and pick.get('min_qty') \
                     and (line.order_qty or 0) > 0 \
                     and line.order_qty < pick['min_qty']:
-                warn = _('Min. order %s') % pick['min_qty']
+                warn = self.env._('Min. order %s') % pick['min_qty']
             if not seller_pid:
-                vals['note'] = _('No supplier (no seller defined).')
+                vals['note'] = self.env._('No supplier (no seller defined).')
                 self._planning_write_if_changed(line, vals)
                 continue
             vals.update({

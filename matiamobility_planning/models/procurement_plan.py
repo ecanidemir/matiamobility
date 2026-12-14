@@ -38,6 +38,7 @@ class MatiamobilityPlanningPlan(models.Model):
         'Slot must be between -1 (legacy unbound) and 9.',
     )
 
+    # pylint: disable-next=prefer-env-translation
     name = fields.Char(required=True, default=lambda self: _('New'))
     slot = fields.Integer(
         default=-1,
@@ -151,7 +152,7 @@ class MatiamobilityPlanningPlan(models.Model):
         @return: {'plan_id', 'name'}.
         """
         if not isinstance(items, (list, tuple)):
-            raise UserError(_('Invalid rows.'))
+            raise UserError(self.env._('Invalid rows.'))
         rows = {}
         for row in items:
             if not isinstance(row, dict):
@@ -164,10 +165,10 @@ class MatiamobilityPlanningPlan(models.Model):
                 rows[pid] = row.get('qty_input')
         targets = _planning_clean_int_targets(rows, self.env)
         if not targets:
-            raise UserError(_('Enter a quantity for at least one product.'))
+            raise UserError(self.env._('Enter a quantity for at least one product.'))
         company = self.env.company
         seq = self.env['ir.sequence'].sudo().next_by_code(
-            'matiamobility.planning.plan') or _('MPP')
+            'matiamobility.planning.plan') or self.env._('MPP')
         try:
             plan = self.sudo().create({
                 'name': seq,
@@ -178,7 +179,7 @@ class MatiamobilityPlanningPlan(models.Model):
             })
         except Exception as exc:
             _logger.warning('Planning create_plan failed: %s', exc)
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Could not create the plan. Please try again.'))
         return {'plan_id': plan.id, 'name': plan.name}
 
@@ -194,7 +195,7 @@ class MatiamobilityPlanningPlan(models.Model):
         except (TypeError, ValueError):
             _s = -1
         if _s < 0 or _s >= _PLANNING_SLOT_COUNT:
-            raise UserError(_('Slot must be between 0 and 9.'))
+            raise UserError(self.env._('Slot must be between 0 and 9.'))
         return _s
 
     @api.model
@@ -220,7 +221,7 @@ class MatiamobilityPlanningPlan(models.Model):
             self.env.company.id if self.env.company else False) \
             or env_sudo.company
         seq = env_sudo['ir.sequence'].sudo().next_by_code(
-            'matiamobility.planning.plan') or _('MPP')
+            'matiamobility.planning.plan') or self.env._('MPP')
         try:
             return env_sudo['matiamobility.planning.plan'].create({
                 'name': seq,
@@ -234,7 +235,7 @@ class MatiamobilityPlanningPlan(models.Model):
             _logger.warning(
                 'Planning slot plan creation failed for slot %s: %s',
                 slot, exc)
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Could not create the study. Please try again.'))
 
     @api.model
@@ -326,7 +327,7 @@ class MatiamobilityPlanningPlan(models.Model):
             _vals['note'] = str(note)
         if getattr(plan, 'release_state', 'draft') in (
                 'released', 'closed'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Plan is released and locked. Open it for revision '
                 'first, then save.'))
         try:
@@ -337,7 +338,7 @@ class MatiamobilityPlanningPlan(models.Model):
             _logger.warning(
                 'Planning save_slot failed for plan %s: %s',
                 plan.name, exc)
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Could not save the study. Please try again.'))
         res = self.get_tree_with_cost(plan.id)
         res['slots'] = self.get_slot_list()['slots']
@@ -451,7 +452,7 @@ class MatiamobilityPlanningLine(models.Model):
                 lambda l: (l.plan_id.release_state or 'draft')
                 in ('released', 'closed'))
             if locked:
-                raise UserError(_(
+                raise UserError(self.env._(
                     'Plan %s is released and locked. Open it for '
                     'revision first, then edit its lines.')
                     % ', '.join(locked.mapped('plan_id.name')))

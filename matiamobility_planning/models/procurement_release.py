@@ -79,7 +79,7 @@ class MatiamobilityPlanningRelease(models.Model):
             locked = self.filtered(
                 lambda p: p.release_state in ('released', 'closed'))
             if locked:
-                raise UserError(_(
+                raise UserError(self.env._(
                     'Plan %s is released and locked. Open it for '
                     'revision first, then rebuild.')
                     % ', '.join(locked.mapped('name')))
@@ -92,17 +92,17 @@ class MatiamobilityPlanningRelease(models.Model):
         @return: True.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can open a release for revision.'))
         for plan in self:
             if plan.release_state == 'draft':
                 continue
             plan.write({'release_state': 'draft'})
-            msg = _(
+            msg = self.env._(
                 'Release rev %s opened for revision by %s.'
             ) % (plan.released_rev, self.env.user.display_name)
             if reason:
-                msg += ' ' + _('Reason: %s') % str(reason)
+                msg += ' ' + self.env._('Reason: %s') % str(reason)
             self.env['matiamobility.planning.plan'].browse(
                 plan.id).message_post(body=msg)
         return True
@@ -113,15 +113,15 @@ class MatiamobilityPlanningRelease(models.Model):
         @return: True.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can close a release.'))
         for plan in self:
             if plan.release_state != 'released':
-                raise UserError(_(
+                raise UserError(self.env._(
                     'Only a released plan can be closed.'))
             plan.write({'release_state': 'closed'})
             self.env['matiamobility.planning.plan'].browse(
-                plan.id).message_post(body=_(
+                plan.id).message_post(body=self.env._(
                     'Release rev %s closed by %s.')
                 % (plan.released_rev, self.env.user.display_name))
         return True
@@ -166,7 +166,7 @@ class MatiamobilityPlanningRelease(models.Model):
                         'qty': rem,
                         'route': route,
                         'kind': 'rfq',
-                        'detail': line.seller_id.display_name or _(
+                        'detail': line.seller_id.display_name or self.env._(
                             'No supplier'),
                         'include': True,
                         'min_qty': _mq,
@@ -199,7 +199,7 @@ class MatiamobilityPlanningRelease(models.Model):
                     'detail': line.product_id.default_code or '',
                     'include': True,
                 })
-        summary = _(
+        summary = self.env._(
             '%d RFQ group(s), %d open line(s) shown, %d skipped '
             '(covered/no supplier/zero qty/make-with-MO). '
             '%d draft RFQ(s), %d MO(s) already linked to the plan.')
@@ -226,7 +226,7 @@ class MatiamobilityPlanningRelease(models.Model):
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         mpp = env_sudo['matiamobility.planning.plan']
         lines, summary, counts, groups, min_below = \
             self._release_preview_data(plan)
@@ -301,25 +301,25 @@ class MatiamobilityPlanningRelease(models.Model):
         @return: dict with rev + created/updated/relinked name lists.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can release a plan.'))
         mpp = self.env['matiamobility.planning.plan']
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists() or not plan.line_ids:
-            raise UserError(_('Plan has no lines to release.'))
+            raise UserError(self.env._('Plan has no lines to release.'))
         try:
             env_sudo.cr.execute(
                 'SELECT id FROM matiamobility_planning_plan '
                 'WHERE id = %s FOR UPDATE NOWAIT',
                 (plan.id,))
         except Exception:
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Another release is already running for this plan. '
                 'Please wait, then check the RFQ/MO lists before '
                 'trying again.'))
         if plan.release_state in ('released', 'closed'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Plan is already released. Open it for revision first '
                 'to release again.'))
         groups, skipped = mpp._rfq_groups(
@@ -390,13 +390,13 @@ class MatiamobilityPlanningRelease(models.Model):
                 plan.name, plan.id, rev, exc)
             # The exception above rolls the whole transaction back, so
             # no RFQ/MO survives: report the rollback, not phantom docs.
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Release failed before the plan could be locked (rev %s) '
                 'and all release documents were rolled back. Check the '
                 'RFQ/MO lists, then try again.') % rev)
         self.env['matiamobility.planning.plan'].browse(
             plan.id).message_post(
-            body=_(
+            body=self.env._(
                 'Released rev %(rev)s by %(user)s: %(rfq)d RFQ(s) '
                 'created, %(upd)d updated, %(mo)d MO(s) created, '
                 '%(rel)d relinked.')
@@ -424,7 +424,7 @@ class MatiamobilityPlanningRelease(models.Model):
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         lines = self._release_tracking_lines_vals(plan)
         if attention_only:
             lines = [l for l in lines if l.get('attention')]
@@ -456,12 +456,12 @@ class MatiamobilityPlanningRelease(models.Model):
         @return: dict with confirmed/failed name lists.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can confirm RFQs.'))
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         ok, failed = [], []
         for po in plan.purchase_order_ids.filtered(
                 lambda p: p.state == 'draft'):
@@ -473,10 +473,10 @@ class MatiamobilityPlanningRelease(models.Model):
                     'Planning dashboard confirm failed for %s: %s',
                     po.name, exc, exc_info=True)
                 failed.append('%s (%s)' % (
-                    po.name, _('could not be confirmed; see server log')))
+                    po.name, self.env._('could not be confirmed; see server log')))
         self.env['matiamobility.planning.plan'].browse(
             plan.id).message_post(
-            body=_(
+            body=self.env._(
                 'Dashboard confirm by %s: %d RFQ(s) confirmed%s%s.')
             % (self.env.user.display_name, len(ok),
                '; failed: ' + ', '.join(failed) if failed else '',
@@ -492,14 +492,14 @@ class MatiamobilityPlanningRelease(models.Model):
         @return: True.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can open a release for revision.'))
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         if plan.release_state == 'draft':
-            raise UserError(_('Plan is already in draft.'))
+            raise UserError(self.env._('Plan is already in draft.'))
         self.env['matiamobility.planning.plan'].browse(
             plan.id).action_unrelease(reason=reason)
         return True
@@ -512,12 +512,12 @@ class MatiamobilityPlanningRelease(models.Model):
         @return: True.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can close a release.'))
         env_sudo = _planning_env_sudo(self)
         plan = _planning_browse_plan(env_sudo, plan_id)
         if not plan.exists():
-            raise UserError(_('Plan not found.'))
+            raise UserError(self.env._('Plan not found.'))
         self.env['matiamobility.planning.plan'].browse(
             plan.id).action_close_release()
         return True

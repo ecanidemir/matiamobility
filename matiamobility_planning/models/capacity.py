@@ -504,8 +504,8 @@ def _cap_search_kit_forest(env_sudo, query, cap=100):
     if len(q) < 2:
         return {'matches': [], 'total': 0}
     kit_cfgs = _cap_find_kit_boms(env_sudo)
-    group_title = {'base': _('Base'), 'screws': _('Screws'),
-                   'outdoor': _('Outdoor'), 'seat': _('Seat')}
+    group_title = {'base': env_sudo._('Base'), 'screws': env_sudo._('Screws'),
+                   'outdoor': env_sudo._('Outdoor'), 'seat': env_sudo._('Seat')}
     matches = []
     prod_cache = {}
     bom_cache = {}
@@ -651,7 +651,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
         @return: {'matches': [...], 'total': int}.
         """
         if query is not None and not isinstance(query, str):
-            raise UserError(_('Invalid search text.'))
+            raise UserError(self.env._('Invalid search text.'))
         env_sudo = _cap_sudo_env(self)
         return _cap_search_kit_forest(env_sudo, query)
 
@@ -671,7 +671,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
         """
         if not include_tr and not include_usa:
             raise UserError(
-                _("At least one location (TR or USA) must be selected!"))
+                self.env._("At least one location (TR or USA) must be selected!"))
         dynamic_targets = _msp_sanitize_targets(dynamic_targets)
         env_sudo = _cap_sudo_env(self)
         tr_stock_locs, usa_stock_locs, tr_ncr_locs, usa_ncr_locs = \
@@ -720,11 +720,11 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
                     })
             groups_data.append({
                 'key': cfg['key'],
-                'title': _(cfg['title']),
-                'badge': _(cfg['badge']),
+                'title': self.env._(cfg['title']),
+                'badge': self.env._(cfg['badge']),
                 'color_class': cfg['color_class'],
                 'bom_id': bom.id if bom else False,
-                'bom_name': bom.display_name if bom else _(cfg['title']),
+                'bom_name': bom.display_name if bom else self.env._(cfg['title']),
                 'items': lines_list,
             })
 
@@ -846,7 +846,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
         env_sudo = _cap_sudo_env(self)
         product = env_sudo['product.product'].browse(product_id)
         if not product.exists():
-            return {'has_bom': False, 'message': _('Product not found')}
+            return {'has_bom': False, 'message': self.env._('Product not found')}
         dynamic_targets = _msp_sanitize_targets(dynamic_targets)
         if parent_bom_qty is None:
             parent_bom_qty = 1.0
@@ -895,7 +895,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
         if not bom:
             return {'has_bom': False,
                     'product_name': product.display_name,
-                    'message': _('No BOM defined for this product')}
+                    'message': self.env._('No BOM defined for this product')}
 
         _tr, _us, _tr_ncr, _us_ncr = _cap_stock_scopes(
             env_sudo, include_tr, include_usa)
@@ -1041,34 +1041,34 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
         @return: page dict with scopes + lists + tekrmd rows/count.
         """
         if company is not None and not isinstance(company, str):
-            raise UserError(_("Count sheet company must be 'tr' or 'us'."))
+            raise UserError(self.env._("Count sheet company must be 'tr' or 'us'."))
         company = (company or '').strip().lower()
         if company not in ('tr', 'us'):
-            raise UserError(_("Count sheet company must be 'tr' or 'us'."))
+            raise UserError(self.env._("Count sheet company must be 'tr' or 'us'."))
         is_tr = company == 'tr'
-        title = _("TR Stock Count List") if is_tr else _("US Stock Count List")
+        title = self.env._("TR Stock Count List") if is_tr else self.env._("US Stock Count List")
         file_base = 'TekRMD_TR_Count_List' if is_tr else 'TekRMD_US_Count_List'
         labels = {
             'lang': (self.env.lang or 'en_US').split('_')[0],
             'title': title,
-            'print_label': _("Print"),
-            'excel_label': _("Export Excel"),
-            'no_label': _("No"),
-            'empty_label': _("No records"),
+            'print_label': self.env._("Print"),
+            'excel_label': self.env._("Export Excel"),
+            'no_label': self.env._("No"),
+            'empty_label': self.env._("No records"),
             'file_base': file_base,
             'scope_titles': {
-                'tekrmd': _("Stock - TekRMD (4 BOMs)"),
-                'other': _("Stock - Other Parts"),
-                'ncr': _("NCR"),
-                'spare': _("Spare"),
+                'tekrmd': self.env._("Stock - TekRMD (4 BOMs)"),
+                'other': self.env._("Stock - Other Parts"),
+                'ncr': self.env._("NCR"),
+                'spare': self.env._("Spare"),
             },
             'tekrmd_headers': [
-                _("Code"), _("Product Name"), _("Category"),
-                _("Warehouse Location"), _("Quantity"), _("Lot/Serial"),
+                self.env._("Code"), self.env._("Product Name"), self.env._("Category"),
+                self.env._("Warehouse Location"), self.env._("Quantity"), self.env._("Lot/Serial"),
             ],
             'plain_headers': [
-                _("Code"), _("Product Name"), _("Warehouse Location"),
-                _("Quantity"), _("Lot/Serial"),
+                self.env._("Code"), self.env._("Product Name"), self.env._("Warehouse Location"),
+                self.env._("Quantity"), self.env._("Lot/Serial"),
             ],
         }
         env_sudo = _cap_sudo_env(self)
@@ -1140,7 +1140,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
 
         kits = _cap_find_kit_boms(env_sudo)
         if not kits:
-            raise UserError(_('No kit BOM found.'))
+            raise UserError(self.env._('No kit BOM found.'))
         Product = env_sudo['product.product']
         Bom = env_sudo['mrp.bom']
         variant_bom_cache = {}
@@ -1156,7 +1156,7 @@ class MatiamobilityPlanningCapacity(models.AbstractModel):
             guard += 1
             if guard > 60000:
                 raise UserError(
-                    _('Tree too deep/wide, explosion limited.'))
+                    self.env._('Tree too deep/wide, explosion limited.'))
             pid, level, path = stack.pop()
             if pid in path or level > _CAP_MAX_LEVEL:
                 continue

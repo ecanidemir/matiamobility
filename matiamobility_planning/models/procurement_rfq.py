@@ -439,7 +439,7 @@ class MatiamobilityPlanningRfq(models.Model):
         plan = _planning_browse_plan(env_sudo, plan_id)
         if plan.state not in ('supplier_review', 'calculated',
                               'rfq_created'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Run supplier preview before creating draft RFQs.'))
         return env_sudo, plan
 
@@ -596,7 +596,7 @@ class MatiamobilityPlanningRfq(models.Model):
         found.sort(key=lambda t: -t[0])
         res = [t[1] for t in found[:10]]
         if len(found) > 10:
-            res.append(_('... and %d more parents') % (
+            res.append(self.env._('... and %d more parents') % (
                 len(found) - 10))
         return res
 
@@ -636,18 +636,18 @@ class MatiamobilityPlanningRfq(models.Model):
             if _qi:
                 _old_q, _new_q, _po_uom = _qi
                 if _old_q is None:
-                    _tail = _('(new: %s%s)') % (
+                    _tail = self.env._('(new: %s%s)') % (
                         self._rfq_fmt_qty(_new_q),
                         ' %s' % _po_uom if _po_uom else '')
                 else:
-                    _tail = _('(was %s, now %s%s)') % (
+                    _tail = self.env._('(was %s, now %s%s)') % (
                         self._rfq_fmt_qty(_old_q),
                         self._rfq_fmt_qty(_new_q),
                         ' %s' % _po_uom if _po_uom else '')
                 _pi = (price_info or {}).get(line.id)
                 if _pi is not None and _old_q is not None:
                     _kept, _now, _ccy = _pi
-                    _tail = _(
+                    _tail = self.env._(
                         '(was %s, now %s%s; price not updated: '
                         'was %s, now %s %s)') % (
                         self._rfq_fmt_qty(_old_q),
@@ -686,7 +686,7 @@ class MatiamobilityPlanningRfq(models.Model):
             for _use in self._rfq_usage_lines(
                     usage_parents, lines_by_pid, prod.id,
                     src_uom_name):
-                subs.append(_('uses: %s') % _use)
+                subs.append(self.env._('uses: %s') % _use)
             if subs:
                 items.append(
                     '<li>%s<ul><li>%s</li></ul></li>' % (
@@ -698,7 +698,7 @@ class MatiamobilityPlanningRfq(models.Model):
         if not items:
             return
         body = '<p>%s</p><ul>%s</ul>' % (
-            _xml_escape(_('BOM detail from %s:') % plan.name),
+            _xml_escape(self.env._('BOM detail from %s:') % plan.name),
             ''.join(items))
         self.env['purchase.order'].browse(po.id).message_post(
             body=body, message_type='comment')
@@ -719,13 +719,13 @@ class MatiamobilityPlanningRfq(models.Model):
         @return: dict with created/updated RFQs or {'needs_confirm'}.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can create draft RFQs.'))
         mode = 'update' if mode == 'update' else 'create'
         env_sudo, plan = self._rfq_plan(plan_id)
         if getattr(plan, 'release_state', 'draft') in (
                 'released', 'closed'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Plan is released and locked. Open it for revision '
                 'first, then create RFQs.'))
         existing = plan.purchase_order_ids
@@ -741,7 +741,7 @@ class MatiamobilityPlanningRfq(models.Model):
                     'id': po.id, 'name': po.name,
                     'partner': po.partner_id.display_name,
                 } for po in existing if po.state == 'draft'],
-                'message': _(
+                'message': self.env._(
                     'This plan already has %d RFQ(s). '
                     'Open new RFQs for the open quantities, or update '
                     'the existing draft RFQ(s) instead; existing '
@@ -752,7 +752,7 @@ class MatiamobilityPlanningRfq(models.Model):
         else:
             groups, skipped = _groups, _skipped
         if not groups:
-            raise UserError(_(
+            raise UserError(self.env._(
                 'No open lines: need buy lines with quantity and an '
                 'assigned supplier that are not already covered by an '
                 'RFQ or PO.'))
@@ -770,6 +770,7 @@ class MatiamobilityPlanningRfq(models.Model):
                     ('company_id', '=', cid),
                 ], limit=1)
                 if not pick:
+                    # pylint: disable-next=prefer-env-translation
                     raise UserError(_(
                         'No incoming picking type found for company %s.')
                         % cid)
@@ -860,7 +861,7 @@ class MatiamobilityPlanningRfq(models.Model):
             raise
         except Exception:
             _logger.exception('Planning draft RFQ creation failed.')
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Draft RFQ creation failed. The technical detail was '
                 'written to the server log.'))
         return {
@@ -884,19 +885,19 @@ class MatiamobilityPlanningRfq(models.Model):
         @return: dict with created/updated POs + fresh summary.
         """
         if not _planning_can_create_docs(self):
-            raise AccessError(_(
+            raise AccessError(self.env._(
                 'Only administrators can create draft RFQs.'))
         mode = 'update' if mode == 'update' else 'create'
         env_sudo, plan = self._rfq_plan(plan_id)
         if getattr(plan, 'release_state', 'draft') in (
                 'released', 'closed'):
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Plan is released and locked. Open it for revision '
                 'first, then create RFQs.'))
         try:
             seller_id = int(seller_id)
         except (TypeError, ValueError):
-            raise UserError(_('Invalid supplier.'))
+            raise UserError(self.env._('Invalid supplier.'))
         try:
             company_id = int(company_id) if company_id else False
         except (TypeError, ValueError):
@@ -905,7 +906,7 @@ class MatiamobilityPlanningRfq(models.Model):
         groups = [g for g in groups if g['seller_id'] == seller_id
                   and (not company_id or g['company_id'] == company_id)]
         if not groups:
-            raise UserError(_(
+            raise UserError(self.env._(
                 'No open lines for this supplier: need buy or '
                 'subcontract lines with quantity that are not already '
                 'covered by an RFQ or PO.'))
@@ -931,7 +932,7 @@ class MatiamobilityPlanningRfq(models.Model):
                     'currency': po.currency_id.name
                     if po.currency_id else '',
                 } for po in existing],
-                'message': _(
+                'message': self.env._(
                     'This supplier already has %d draft RFQ(s) from '
                     'this plan in %s. Open new RFQs for the open '
                     'quantities, or update the existing draft(s) '
@@ -944,7 +945,7 @@ class MatiamobilityPlanningRfq(models.Model):
             ('company_id', '=', company.id),
         ], limit=1, order='id')
         if not picking:
-            raise UserError(_(
+            raise UserError(self.env._(
                 'No incoming picking type found for %s.') % company.name)
         usd = env_sudo['res.currency'].search(
             [('name', '=', 'USD')], limit=1)
@@ -1029,7 +1030,7 @@ class MatiamobilityPlanningRfq(models.Model):
             raise
         except Exception:
             _logger.exception('Planning draft RFQ creation failed.')
-            raise UserError(_(
+            raise UserError(self.env._(
                 'Draft RFQ creation failed. The technical detail was '
                 'written to the server log.'))
         return {

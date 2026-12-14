@@ -275,7 +275,7 @@ class MatiamobilityPlanningSummary(models.Model):
         _fx_failed = False
         if cur_id and usd:
             if not usd.exists():
-                raise UserError(_(
+                raise UserError(self.env._(
                     'USD currency not found. Create/activate the USD '
                     'currency before running the supplier preview.'))
             cur_rec = env_sudo['res.currency'].browse(cur_id)
@@ -291,7 +291,7 @@ class MatiamobilityPlanningSummary(models.Model):
                     usd_price = False
                     _fx_failed = True
         if _fx_failed:
-            _fx_msg = '[FX] %s' % _(
+            _fx_msg = '[FX] %s' % self.env._(
                 'Rate unavailable - price could not be verified.')
             _cur_note = (line.note or '') if line else ''
             if '[FX]' not in _cur_note:
@@ -349,7 +349,7 @@ class MatiamobilityPlanningSummary(models.Model):
         except (TypeError, ValueError):
             return ''
         if _net > 0 and _cover > 0:
-            return _(
+            return self.env._(
                 'Incoming %(inc)s + open MO %(mo)s cover part of net '
                 '%(net)s; consider reducing the order.') % {
                     'inc': '%g' % float(incoming or 0.0),
@@ -444,7 +444,7 @@ class MatiamobilityPlanningSummary(models.Model):
             s = suppliers.setdefault(
                 sid, {'seller_id': sid,
                       'seller_name': line.seller_id.display_name
-                       if line.seller_id else _('No supplier'),
+                       if line.seller_id else self.env._('No supplier'),
                       'lines': [], 'cost': 0.0})
             _s_src, _s_src_man = self._planning_source_label(
                 env_sudo,
