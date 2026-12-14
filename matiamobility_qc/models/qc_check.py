@@ -223,11 +223,13 @@ class QcCheck(models.Model):
         return records
 
     def write(self, vals):
-        """Block changes to the frozen plan snapshot.
+        """Block changes to the frozen plan snapshot and finished checks.
 
         The plan fields are written once by the freeze step; any later
         change is rejected, so the audit trail keeps the revision the
-        check actually ran against.
+        check actually ran against. A finished check is immutable except
+        for the finish stamps: the QC gate reads exactly these fields,
+        so post-hoc edits would rewrite history.
 
         :param vals: values to write.
         :raises UserError: when the plan snapshot is touched outside freeze.
@@ -240,6 +242,15 @@ class QcCheck(models.Model):
                 self.env._(
                     "The inspection plan is assigned automatically "
                     "and cannot be changed."
+                )
+            )
+        if any(rec.state == "done" for rec in self) and (
+            set(vals) - {"state", "finished_by", "finish_date"}
+        ):
+            raise UserError(
+                self.env._(
+                    "Finished checks cannot be changed; open a new check "
+                    "if a correction is needed."
                 )
             )
         return super().write(vals)
@@ -327,11 +338,14 @@ class QcCheck(models.Model):
         """Require a lot/serial on checks of tracked products.
 
         Mirrors the NCR line tracking rule: a tracked quantity cannot be
-        inspected without naming the lot.
+        inspected without naming the lot. MO-linked checks are exempt:
+        the MO gate pools lots, so a lot-less check is by design there.
 
         :raises ValidationError: when a tracked product lacks a lot.
         """
         for check in self:
+            if check.production_id:
+                continue
             if check.product_id.tracking in ("lot", "serial") and not check.lot_id:
                 raise ValidationError(
                     self.env._(

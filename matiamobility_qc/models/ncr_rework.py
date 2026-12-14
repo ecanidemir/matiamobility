@@ -818,7 +818,7 @@ class NcrRework(models.Model):
         :raises UserError: on missing data or insufficient stock.
         """
         self.ensure_one()
-        if self.state not in ("open", "in_progress"):
+        if self.state != "in_progress":
             raise UserError(
                 self.env._("Start %s before finishing it.", self.name)
             )

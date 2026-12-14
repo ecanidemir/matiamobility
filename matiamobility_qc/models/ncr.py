@@ -785,7 +785,7 @@ class Ncr(models.Model):
     legacy_html = fields.Html(
         string="Legacy Record (Original Note)",
         readonly=True,
-        sanitize=False,
+        sanitize=True,
         help="Original Odoo 15 note, kept verbatim for audit.",
     )
     legacy_note_parsed = fields.Boolean(
@@ -992,7 +992,16 @@ class Ncr(models.Model):
         :return: None (writes computed fields).
         """
         for rec in self:
-            total = sum(rec.line_ids.mapped("product_uom_qty"))
+            if not rec.line_ids:
+                rec.x_splittable = False
+                continue
+            ref_uom = rec.line_ids[0].product_id.uom_id
+            total = sum(
+                line.uom_id._compute_quantity(
+                    line.product_uom_qty, ref_uom
+                )
+                for line in rec.line_ids
+            )
             rec.x_splittable = total > 1
 
     @api.depends(
@@ -2954,6 +2963,28 @@ class Ncr(models.Model):
             )
         if is_trusted_migration(self.env):
             return super().write(vals)
+        if set(vals) & {"parent_id", "child_ids"} and not self.env.context.get(
+            "ncr_split"
+        ):
+            raise UserError(
+                self.env._(
+                    "NCR links can only be created by splitting "
+                    "their parent."
+                )
+            )
+        if "name" in vals:
+            raise UserError(
+                self.env._(
+                    "NCR numbers are assigned automatically; "
+                    "they cannot be changed by hand."
+                )
+            )
+        if set(vals) & {"legacy_id", "legacy_html", "legacy_note_parsed"}:
+            raise UserError(
+                self.env._(
+                    "Legacy migration fields cannot be changed by hand."
+                )
+            )
         if (
             self.env.su
             and self.env.context.get("ncr_segregate")
@@ -3678,7 +3709,7 @@ class Ncr(models.Model):
             # CAPA reference is decided here (see field note); the
             # follow-up itself stays outside this module.
             decision = val("decision")
-            if self.child_ids and decision != "split":
+            if self._split_child_ids() and decision != "split":
                 raise UserError(
                     self.env._(
                         "NCR %(ncr)s already has child NCRs; its decision "
@@ -3894,7 +3925,13 @@ class Ncr(models.Model):
         :raises UserError: when the batch total is one unit or less.
         """
         self.ensure_one()
-        total = sum(self.line_ids.mapped("product_uom_qty"))
+        if not self.line_ids:
+            return
+        ref_uom = self.line_ids[0].product_id.uom_id
+        total = sum(
+            line.uom_id._compute_quantity(line.product_uom_qty, ref_uom)
+            for line in self.line_ids
+        )
         if total <= 1:
             raise UserError(
                 self.env._(
@@ -3996,7 +4033,7 @@ class Ncr(models.Model):
         self.ensure_one()
         if self.parent_id:
             raise UserError(self.env._("A child NCR cannot be split again."))
-        if self.child_ids:
+        if self._split_child_ids():
             raise UserError(
                 self.env._("NCR %(ncr)s is already split.", ncr=self.name)
             )
@@ -4349,6 +4386,13 @@ class Ncr(models.Model):
             or move.product_id.id != line.product_id.id
             or move.location_id.id != line.origin_location_id.id
             or move.location_dest_id.id != self.ncr_location_id.id
+            or line.uom_id.compare(
+                move.product_uom._compute_quantity(
+                    move.quantity, line.uom_id
+                ),
+                line.product_uom_qty,
+            )
+            < 0
         ):
             raise UserError(
                 self.env._(
@@ -4646,6 +4690,25 @@ class Ncr(models.Model):
         self._notify_stage("decide")
         return True
 
+    def _split_child_ids(self):
+        """Children created by splitting (not removed-part follow-ups).
+
+        Removed-part follow-ups also carry ``parent_id``, but each is
+        tracked on its rework line (``child_ncr_id``); only the
+        remaining children force the Split decision. Without this
+        distinction a rework NCR with a removed part could never
+        record a new decision.
+
+        @return: split child NCRs (maybe empty).
+        """
+        self.ensure_one()
+        followups = self.rework_job_ids.mapped(
+            "consumption_ids.child_ncr_id"
+        )
+        return self.child_ids.filtered(
+            lambda child: child.id not in followups.ids
+        )
+
     def action_open_redecide(self):
         """Open the new-decision wizard on a decided repair NCR.
 
@@ -4673,6 +4736,14 @@ class Ncr(models.Model):
                     "A new decision needs a decided repair NCR "
                     "(current: %(state)s).",
                     state=self._state_label(self.state),
+                )
+            )
+        if self._split_child_ids():
+            raise UserError(
+                self.env._(
+                    "NCR %(ncr)s already has child NCRs; its decision "
+                    "must stay Split.",
+                    ncr=self.name,
                 )
             )
         return {
@@ -4727,7 +4798,7 @@ class Ncr(models.Model):
                     state=self._state_label(self.state),
                 )
             )
-        if self.child_ids:
+        if self._split_child_ids():
             raise UserError(
                 self.env._(
                     "NCR %(ncr)s already has child NCRs; its decision "
@@ -5482,7 +5553,7 @@ class Ncr(models.Model):
             needed = line.uom_id._compute_quantity(
                 line.product_uom_qty, line.product_id.uom_id
             )
-            if available < needed:
+            if line.product_id.uom_id.compare(available, needed) < 0:
                 raise UserError(
                     self.env._(
                         "NCR location holds only %(avail)s of %(product)s; "
@@ -5568,10 +5639,11 @@ class Ncr(models.Model):
                     )
                 )
         for (product_id, _lot_id), qty in sorted(required.items()):
-            if done.get((product_id, _lot_id), 0.0) < qty:
+            product = self.env["product.product"].browse(product_id)
+            if product.uom_id.compare(done.get((product_id, _lot_id), 0.0), qty) < 0:
                 return (
                     qty,
-                    self.env["product.product"].browse(product_id),
+                    product,
                     receipt,
                 )
         return None
@@ -5865,7 +5937,7 @@ class Ncr(models.Model):
                         returned += move.product_uom._compute_quantity(
                             move.quantity, line.product_id.uom_id
                         )
-                if returned < needed:
+                if line.product_id.uom_id.compare(returned, needed) < 0:
                     raise UserError(
                         self.env._(
                             "NCR location still holds %(qty)s of %(product)s; "
@@ -5885,7 +5957,7 @@ class Ncr(models.Model):
                 quant.quantity - quant.reserved_quantity
                 for quant in quant_model.search(domain)
             )
-            if remaining > 0:
+            if line.product_id.uom_id.compare(remaining, 0.0) > 0:
                 raise UserError(
                     self.env._(
                         "NCR location still holds %(qty)s of %(product)s; "

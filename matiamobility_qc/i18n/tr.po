@@ -1596,6 +1596,12 @@ msgstr "Kontrol planı otomatik atanır ve değiştirilemez."
 
 #. module: matiamobility_qc
 #. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Finished checks cannot be changed; open a new check if a correction is needed."
+msgstr "Tamamlanan kontroller değiştirilemez; düzeltme gerekiyorsa yeni bir kontrol açın."
+
+#. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "No decision set; cannot close."
 msgstr "Karar seçilmeden kapatılamaz."
@@ -4434,6 +4440,24 @@ msgstr "%(company)s şirketi için depo bulunamadı; NCR açmadan önce bir depo
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Company and warehouse are set automatically from your active company; they cannot be changed by hand."
 msgstr "Şirket ve depo aktif şirketinizden otomatik atanır; elle değiştirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR links can only be created by splitting their parent."
+msgstr "NCR bağlantıları yalnızca üst kaydın bölünmesiyle oluşturulabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "NCR numbers are assigned automatically; they cannot be changed by hand."
+msgstr "NCR numaraları otomatik atanır; elle değiştirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Legacy migration fields cannot be changed by hand."
+msgstr "Geçmiş taşıma alanları elle değiştirilemez."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__available_product_ids
