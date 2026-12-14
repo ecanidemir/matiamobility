@@ -119,6 +119,7 @@ class PutawayCheckWizardLine(models.TransientModel):
         package = self.package_id
         owner = self.owner_id
         freed = []
+        skipped_shared = False
         for _attempt in range(50):
             candidates = self.env["stock.move"].search(
                 [
@@ -137,23 +138,22 @@ class PutawayCheckWizardLine(models.TransientModel):
                 )
                 if not reserving:
                     continue
+                # Only free a move whose EVERY reserving line matches
+                # this wizard line exactly. Freeing a shared move would
+                # also unreserve other lines' lots/packages.
                 if any(
                     ml.location_id.id != source.id
                     or ml.product_id.id != self.product_id.id
                     or (ml.company_id and ml.company_id.id != company.id)
+                    or (ml.lot_id.id if ml.lot_id else False)
+                    != (lot.id if lot else False)
+                    or (ml.package_id.id if ml.package_id else False)
+                    != (package.id if package else False)
+                    or (ml.owner_id.id if ml.owner_id else False)
+                    != (owner.id if owner else False)
                     for ml in reserving
                 ):
-                    continue
-                if not reserving.filtered(
-                    lambda ml: ml.location_id.id == source.id
-                    and ml.product_id.id == self.product_id.id
-                    and (ml.lot_id.id if ml.lot_id else False)
-                    == (lot.id if lot else False)
-                    and (ml.package_id.id if ml.package_id else False)
-                    == (package.id if package else False)
-                    and (ml.owner_id.id if ml.owner_id else False)
-                    == (owner.id if owner else False)
-                ):
+                    skipped_shared = True
                     continue
                 target = move
                 break
@@ -164,6 +164,17 @@ class PutawayCheckWizardLine(models.TransientModel):
             if name not in freed:
                 freed.append(name)
         if not freed:
+            if skipped_shared:
+                raise UserError(
+                    self.env._(
+                        "Only shared reservations found for %(product)s in "
+                        "%(loc)s; unreserve them manually."
+                    )
+                    % {
+                        "product": self.product_id.display_name,
+                        "loc": source.display_name,
+                    }
+                )
             raise UserError(
                 self.env._("No reservations to free for %(product)s in %(loc)s.")
                 % {
@@ -509,7 +520,21 @@ class PutawayCheckWizard(models.TransientModel):
         picking.action_confirm()
         # Putaway is never RES over-supply: skip the purchase guard so an
         # internal Stock -> Spare move with an origin is not scanned.
-        picking.with_context(skip_oversupply_check=True).button_validate()
+        result = picking.with_context(
+            skip_oversupply_check=True
+        ).button_validate()
+        if isinstance(result, dict):
+            # Validation did not complete (backorder wizard): the lines
+            # must not be marked done. The confirmed picking stays for
+            # manual validation; the caller reports this message.
+            raise UserError(
+                self.env._(
+                    "Putaway transfer %(picking)s needs manual validation "
+                    "(backorder or wizard); validate it in Inventory, then "
+                    "retry the check."
+                )
+                % {"picking": picking.name}
+            )
         moved = sum(qty for _line, qty in items)
         kept = sum(
             (line.quantity or 0.0) - qty for line, qty in items

@@ -409,6 +409,18 @@ msgstr "%(loc)s konumundaki %(product)s ürünü için çözülecek rezervasyon 
 #. module: matiamobility_inventory
 #. odoo-python
 #: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Only shared reservations found for %(product)s in %(loc)s; unreserve them manually."
+msgstr "%(loc)s konumundaki %(product)s ürünü için yalnızca paylaşımlı rezervasyon bulundu; bunları elle çözün."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
+msgid "Putaway transfer %(picking)s needs manual validation (backorder or wizard); validate it in Inventory, then retry the check."
+msgstr "%(picking)s putaway transferi elle onay gerektiriyor (backorder veya sihirbaz); Envanter'de onaylayıp kontrolü tekrar çalıştırın."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/putaway_check_wizard.py:0
 msgid "Reservations freed: %(docs)s."
 msgstr "Çözülen rezervasyonlar: %(docs)s."
 

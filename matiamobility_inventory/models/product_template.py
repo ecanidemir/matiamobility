@@ -121,13 +121,22 @@ class ProductTemplate(models.Model):
         button is visible exactly when it would open a PDF directly.
         Documents live outside the template's relational path, so this
         non-stored flag is recomputed on every read. No database column
-        exists, hence no manifest bump on upgrade.
+        exists, hence no manifest bump on upgrade. One query for the
+        whole batch (list views read this flag per row).
         """
+        all_docs = self.env["product.document"].search(
+            [
+                ("res_model", "=", "product.template"),
+                ("res_id", "in", self.ids),
+                ("type", "=", "binary"),
+                ("mimetype", "=", "application/pdf"),
+            ]
+        )
         for template in self:
             template.has_product_pdf = (
                 template._pick_product_pdf(
-                    self.env["product.document"].search(
-                        template._product_pdf_domain()
+                    all_docs.filtered(
+                        lambda doc, tid=template.id: doc.res_id == tid
                     )
                 )
                 is not None
@@ -143,12 +152,22 @@ class ProductTemplate(models.Model):
 
         @return: None (values are set on the records).
         """
+        counts = self.env["product.document"].read_group(
+            [
+                ("res_model", "=", "product.template"),
+                ("res_id", "in", self.ids),
+                ("type", "=", "binary"),
+                ("mimetype", "=", "application/pdf"),
+                ("active", "=", False),
+            ],
+            ["res_id"],
+            ["res_id"],
+        )
+        flagged = {
+            row["res_id"][0] for row in counts if row.get("res_id")
+        }
         for template in self:
-            template.has_product_pdf_history = bool(
-                self.env["product.document"].search_count(
-                    template._product_pdf_history_domain()
-                )
-            )
+            template.has_product_pdf_history = template.id in flagged
 
     def _product_pdf_history_domain(self):
         """Domain matching archived PDF versions of this template.

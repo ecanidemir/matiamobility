@@ -23,7 +23,7 @@ INT, shortened internal location names, conditional Lot column, no
 barcodes.
 """
 
-from odoo import _, api, fields, models
+from odoo import _, api, models
 from odoo.exceptions import UserError
 from odoo.tools import float_round
 

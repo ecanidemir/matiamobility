@@ -68,6 +68,11 @@ class ProductDocument(models.Model):
             if (
                 vals.get("res_model") in PDF_OWNER_MODELS
                 and (vals.get("type") or "binary") != "url"
+                # Mimetype may be absent in vals (detected on the
+                # attachment during create): unknown counts as gated
+                # so a PDF without an explicit mimetype stays blocked.
+                and vals.get("mimetype", "application/pdf")
+                == "application/pdf"
             ):
                 self._require_product_pdf_admin()
         records = super().create(vals_list)
@@ -140,8 +145,9 @@ class ProductDocument(models.Model):
 
         Gates on effective values (``vals`` over stored), so a
         non-admin cannot flip a non-product document into a
-        product-owned binary row via ``write``. Anything not
-        explicitly ``"url"`` counts as binary-gated. Scoped to
+        product-owned binary row via ``write``. Only PDFs are gated:
+        known non-PDF binaries (images, sheets) pass, while an unknown
+        mimetype counts as gated (fail closed). Scoped to
         product-owned documents, so quote and manufacturing sends
         (read path) and other-model documents pass through untouched.
 
@@ -152,10 +158,13 @@ class ProductDocument(models.Model):
             lambda doc: (
                 doc.res_model in PDF_OWNER_MODELS
                 and (doc.type or "binary") != "url"
+                and (doc.mimetype or "application/pdf") == "application/pdf"
             )
             or (
                 vals.get("res_model", doc.res_model) in PDF_OWNER_MODELS
                 and vals.get("type", doc.type or "binary") != "url"
+                and vals.get("mimetype", doc.mimetype or "application/pdf")
+                == "application/pdf"
             )
         )
         if pdfs:
