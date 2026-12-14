@@ -90,7 +90,7 @@ class ProductTemplate(models.Model):
         for record in self:
             if record.name and len(record.name) > MAX_PRODUCT_NAME_LENGTH:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Product name cannot be longer than "
                         "%(limit)s characters (currently %(length)s). "
                         "Shorten it before saving."
@@ -218,7 +218,7 @@ class ProductTemplate(models.Model):
             }
         return {
             "type": "ir.actions.act_window",
-            "name": _("Product Documents"),
+            "name": self.env._("Product Documents"),
             "res_model": "product.document",
             "view_mode": "kanban,list,form",
             "domain": self._product_pdf_domain(),
@@ -249,7 +249,7 @@ class ProductTemplate(models.Model):
         )
         action = {
             "type": "ir.actions.act_window",
-            "name": _("PDF History"),
+            "name": self.env._("PDF History"),
             "res_model": "product.document",
             "domain": self._product_pdf_history_domain(),
             "context": {"active_test": False},

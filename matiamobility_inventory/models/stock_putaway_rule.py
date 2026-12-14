@@ -39,8 +39,8 @@ class StockPutawayRule(models.Model):
                 "type": "ir.actions.client",
                 "tag": "display_notification",
                 "params": {
-                    "title": _("Putaway Check"),
-                    "message": _(
+                    "title": self.env._("Putaway Check"),
+                    "message": self.env._(
                         "All active storable products already have a "
                         "putaway rule."
                     ),
@@ -54,7 +54,7 @@ class StockPutawayRule(models.Model):
             )
         return {
             "type": "ir.actions.act_window",
-            "name": _("Products Without Putaway"),
+            "name": self.env._("Products Without Putaway"),
             "res_model": "matiamobility.putaway.missing.wizard",
             "res_id": wizard.id,
             "view_mode": "form",
@@ -77,7 +77,7 @@ class StockPutawayRule(models.Model):
             rules = self.browse(active_ids)
         rules = rules.filtered(lambda r: r.location_in_id and r.location_out_id)
         if not rules:
-            raise UserError(_("Select at least one putaway rule first."))
+            raise UserError(self.env._("Select at least one putaway rule first."))
         Location = self.env["stock.location"]
         Quant = self.env["stock.quant"]
         Product = self.env["product.product"]
@@ -156,8 +156,8 @@ class StockPutawayRule(models.Model):
                 "type": "ir.actions.client",
                 "tag": "display_notification",
                 "params": {
-                    "title": _("Putaway Check"),
-                    "message": _(
+                    "title": self.env._("Putaway Check"),
+                    "message": self.env._(
                         "All stock under the selected rules is already "
                         "at its putaway location."
                     ),
@@ -176,7 +176,7 @@ class StockPutawayRule(models.Model):
             )
         return {
             "type": "ir.actions.act_window",
-            "name": _("Check Misplaced Stock"),
+            "name": self.env._("Check Misplaced Stock"),
             "res_model": "matiamobility.putaway.check.wizard",
             "res_id": wizard.id,
             "view_mode": "form",

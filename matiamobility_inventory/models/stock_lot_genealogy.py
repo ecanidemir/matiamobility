@@ -99,7 +99,7 @@ class StockLotGenealogy(models.Model):
         )
         if bad:
             raise ValidationError(
-                _(
+                self.env._(
                     "Manufactured genealogy on %(lot)s needs a component product."
                 )
                 % {"lot": bad[0].finished_lot_id.display_name}

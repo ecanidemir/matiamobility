@@ -39,7 +39,7 @@ class StockQuant(models.Model):
         )
         if not selected:
             return self._cleanup_notification(
-                "warning", _("Select at least one line first.")
+                "warning", self.env._("Select at least one line first.")
             )
         scope_domain = [
             ("product_id.tracking", "in", ["lot", "serial"]),
@@ -61,10 +61,10 @@ class StockQuant(models.Model):
         count = len(todo)
         if not todo:
             return self._cleanup_notification(
-                "warning", _("No selected line can be deleted.")
+                "warning", self.env._("No selected line can be deleted.")
             )
         lines = [
-            _("%(product)s / %(location)s")
+            self.env._("%(product)s / %(location)s")
             % {
                 "product": quant.product_id.display_name,
                 "location": quant.location_id.display_name,
@@ -72,15 +72,15 @@ class StockQuant(models.Model):
             for quant in todo[:20]
         ]
         if count > 20:
-            lines.append(_("... and %(extra)s more.") % {"extra": count - 20})
+            lines.append(self.env._("... and %(extra)s more.") % {"extra": count - 20})
         todo.sudo().unlink()
-        message = _("Deleted %(count)s empty line(s): %(lines)s") % {
+        message = self.env._("Deleted %(count)s empty line(s): %(lines)s") % {
             "count": count,
             "lines": ", ".join(lines),
         }
         skipped_count = len(skipped) + len(pending)
         if skipped_count:
-            message += " " + _(
+            message += " " + self.env._(
                 "Skipped %(count)s selected line(s): not empty or count pending."
             ) % {"count": skipped_count}
         return self._cleanup_notification("success", message)
@@ -97,7 +97,7 @@ class StockQuant(models.Model):
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
-                "title": _("Empty Lines Cleanup"),
+                "title": self.env._("Empty Lines Cleanup"),
                 "message": message,
                 "type": notif_type,
                 "sticky": False,

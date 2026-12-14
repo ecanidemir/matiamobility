@@ -91,7 +91,7 @@ class StockMove(models.Model):
         template = self.product_id.product_tmpl_id
         if not template:
             raise UserError(
-                _("No drawing is attached to %(product)s.")
+                self.env._("No drawing is attached to %(product)s.")
                 % {"product": self.product_id.display_name}
             )
         documents = self.env["product.document"].search(
@@ -100,7 +100,7 @@ class StockMove(models.Model):
         picked = template._pick_product_pdf(documents)
         if picked is None:
             raise UserError(
-                _("No drawing is attached to %(product)s.")
+                self.env._("No drawing is attached to %(product)s.")
                 % {"product": self.product_id.display_name}
             )
         preview = self.env["matiamobility.product.pdf.preview"].create(
@@ -231,7 +231,7 @@ class StockMove(models.Model):
             if product.uom_id.compare(onhand - demand, 0.0) < 0:
                 shortage = demand - onhand
                 errors.append(
-                    _(
+                    self.env._(
                         "Product %(product)s at location %(location)s would go negative by "
                         "%(shortage)s %(uom)s, which is not allowed. "
                         "(On Hand: %(onhand)s, Demand: %(demand)s)",
@@ -266,7 +266,7 @@ class StockMove(models.Model):
             if product.uom_id.compare(usable - demand, 0.0) < 0:
                 shortage = demand - usable
                 errors.append(
-                    _(
+                    self.env._(
                         "Product %(product)s at location %(location)s for lot %(lot)s "
                         "would go negative by %(shortage)s %(uom)s, which is not allowed. "
                         "(On Hand: %(onhand)s, Demand: %(demand)s)",
@@ -282,5 +282,5 @@ class StockMove(models.Model):
 
         if errors:
             raise ValidationError(
-                _("Negative stock blocked:\n%s", "\n".join(errors))
+                self.env._("Negative stock blocked:\n%s", "\n".join(errors))
             )

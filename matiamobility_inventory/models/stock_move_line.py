@@ -75,7 +75,7 @@ class StockMoveLine(models.Model):
         template = self.product_id.product_tmpl_id
         if not template:
             raise UserError(
-                _("No drawing is attached to %(product)s.")
+                self.env._("No drawing is attached to %(product)s.")
                 % {"product": self.product_id.display_name}
             )
         documents = self.env["product.document"].search(
@@ -84,7 +84,7 @@ class StockMoveLine(models.Model):
         picked = template._pick_product_pdf(documents)
         if picked is None:
             raise UserError(
-                _("No drawing is attached to %(product)s.")
+                self.env._("No drawing is attached to %(product)s.")
                 % {"product": self.product_id.display_name}
             )
         preview = self.env["matiamobility.product.pdf.preview"].create(

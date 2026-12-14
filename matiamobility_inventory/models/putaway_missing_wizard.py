@@ -54,7 +54,7 @@ class PutawayMissingWizardLine(models.TransientModel):
         self.ensure_one()
         dest = self.dest_location_id
         if not dest:
-            raise UserError(_("Enter a putaway location first."))
+            raise UserError(self.env._("Enter a putaway location first."))
         if (
             not dest.active
             or dest.usage != "internal"
@@ -64,7 +64,7 @@ class PutawayMissingWizardLine(models.TransientModel):
             )
         ):
             raise UserError(
-                _(
+                self.env._(
                     "Destination must be an internal location of "
                     "%(company)s."
                 )
@@ -72,7 +72,7 @@ class PutawayMissingWizardLine(models.TransientModel):
             )
         if self._covered_now():
             raise UserError(
-                _(
+                self.env._(
                     "Rule already exists for %(product)s "
                     "(%(company)s); skipped."
                 )
@@ -160,7 +160,7 @@ class PutawayMissingWizard(models.TransientModel):
             ]
         )
         if not warehouses:
-            raise UserError(_("No active warehouse found."))
+            raise UserError(self.env._("No active warehouse found."))
         rules = Rule.search([("active", "=", True)])
         direct = {
             (rule.product_id.id, rule.company_id.id)
@@ -228,7 +228,7 @@ class PutawayMissingWizard(models.TransientModel):
         ``model,id``.
         """
         for wizard in self:
-            wizard.display_name = _("Products Without Putaway")
+            wizard.display_name = self.env._("Products Without Putaway")
 
     def action_create_rules(self):
         """Create rules for all rows with a destination set.
@@ -242,7 +242,7 @@ class PutawayMissingWizard(models.TransientModel):
         lines = self.line_ids.filtered(lambda l: l.dest_location_id)
         if not lines:
             raise UserError(
-                _("Enter a putaway location on at least one line.")
+                self.env._("Enter a putaway location on at least one line.")
             )
         Rule = self.env["stock.putaway.rule"]
         for line in lines:

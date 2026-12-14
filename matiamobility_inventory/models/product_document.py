@@ -129,7 +129,7 @@ class ProductDocument(models.Model):
         """
         if not self.env.user.has_group(ADMIN_GROUP):
             raise AccessError(
-                _(
+                self.env._(
                     "Only Settings administrators can upload, change "
                     "or delete product PDFs."
                 )
@@ -177,7 +177,7 @@ class ProductDocument(models.Model):
                     and doc.mimetype == "application/pdf"
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Archived PDF versions are read-only; they cannot be "
                             "changed or restored. Upload a new file to create the "
                             "next version. Only Settings administrators can delete "

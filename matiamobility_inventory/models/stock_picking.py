@@ -60,7 +60,7 @@ class StockPicking(models.Model):
             lambda m: m.state not in ("done", "cancel")
         )
         if not open_moves:
-            raise UserError(_("There are no open lines to clear."))
+            raise UserError(self.env._("There are no open lines to clear."))
         for move in open_moves:
             if move._should_bypass_reservation():
                 open_lines = move.move_line_ids.filtered(

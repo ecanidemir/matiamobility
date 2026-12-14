@@ -79,7 +79,7 @@ class StockLot(models.Model):
                     limit=1)
                 if twin:
                     raise ValidationError(
-                        _("Lot %(lot)s is shared across companies; "
+                        self.env._("Lot %(lot)s is shared across companies; "
                           "a company cannot be set while %(twin)s exists.")
                         % {"lot": lot.display_name,
                            "twin": twin.display_name})

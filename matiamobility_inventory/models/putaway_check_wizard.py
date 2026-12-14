@@ -87,7 +87,7 @@ class PutawayCheckWizardLine(models.TransientModel):
         @return: None (writes display names).
         """
         for line in self:
-            product = line.product_id.display_name or _("Putaway Line")
+            product = line.product_id.display_name or self.env._("Putaway Line")
             source = line.source_location_id.display_name or ""
             dest = line.dest_location_id.display_name or ""
             if source and dest:
@@ -112,7 +112,7 @@ class PutawayCheckWizardLine(models.TransientModel):
         """
         self.ensure_one()
         if self.state == "done":
-            raise UserError(_("This line is already transferred."))
+            raise UserError(self.env._("This line is already transferred."))
         source = self.source_location_id
         company = self.company_id
         lot = self.lot_id
@@ -165,7 +165,7 @@ class PutawayCheckWizardLine(models.TransientModel):
                 freed.append(name)
         if not freed:
             raise UserError(
-                _("No reservations to free for %(product)s in %(loc)s.")
+                self.env._("No reservations to free for %(product)s in %(loc)s.")
                 % {
                     "product": self.product_id.display_name,
                     "loc": source.display_name,
@@ -176,8 +176,8 @@ class PutawayCheckWizardLine(models.TransientModel):
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
-                "title": _("Unreserved"),
-                "message": _("Reservations freed: %(docs)s.")
+                "title": self.env._("Unreserved"),
+                "message": self.env._("Reservations freed: %(docs)s.")
                 % {"docs": ", ".join(sorted(freed))},
                 "type": "success",
                 "sticky": False,
@@ -256,7 +256,7 @@ class PutawayCheckWizard(models.TransientModel):
         @return: None (writes display names).
         """
         for wizard in self:
-            wizard.display_name = _("Putaway Check (%(count)s lines)") % {
+            wizard.display_name = self.env._("Putaway Check (%(count)s lines)") % {
                 "count": len(wizard.line_ids)
             }
 
@@ -275,7 +275,7 @@ class PutawayCheckWizard(models.TransientModel):
             lambda l: l.selected and l.state != "done"
         )
         if not lines:
-            raise UserError(_("Select at least one pending line first."))
+            raise UserError(self.env._("Select at least one pending line first."))
         freed_count = 0
         skipped_count = 0
         for line in lines:
@@ -287,14 +287,14 @@ class PutawayCheckWizard(models.TransientModel):
                 continue
         if not freed_count:
             raise UserError(
-                _("No reservations to free for the selected lines.")
+                self.env._("No reservations to free for the selected lines.")
             )
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
-                "title": _("Unreserved"),
-                "message": _(
+                "title": self.env._("Unreserved"),
+                "message": self.env._(
                     "Reservations freed on %(freed)s line(s), "
                     "skipped %(skipped)s line(s)."
                 )
@@ -319,7 +319,7 @@ class PutawayCheckWizard(models.TransientModel):
         self.ensure_one()
         lines = self.line_ids.filtered(lambda l: l.selected and l.state != "done")
         if not lines:
-            raise UserError(_("Select at least one pending line first."))
+            raise UserError(self.env._("Select at least one pending line first."))
         planned = {}
         for line in lines:
             want = max(
@@ -330,7 +330,7 @@ class PutawayCheckWizard(models.TransientModel):
                 line.write(
                     {
                         "state": "error",
-                        "message": _("Reserved %(qty)s not moved.")
+                        "message": self.env._("Reserved %(qty)s not moved.")
                         % {"qty": line.reserved_quantity or 0.0},
                     }
                 )
@@ -364,7 +364,7 @@ class PutawayCheckWizard(models.TransientModel):
                 if qty < want:
                     message = "%s (%s)" % (
                         picking.name,
-                        _("Reserved %(qty)s not moved.") % {"qty": want - qty},
+                        self.env._("Reserved %(qty)s not moved.") % {"qty": want - qty},
                     )
                 else:
                     message = picking.name
@@ -441,14 +441,14 @@ class PutawayCheckWizard(models.TransientModel):
             )
         if not picking_type:
             raise UserError(
-                _("No active internal transfer type found for this company.")
+                self.env._("No active internal transfer type found for this company.")
             )
         company = self.env["res.company"].browse(company_id)
         source = self.env["stock.location"].browse(source_id)
         dest = self.env["stock.location"].browse(dest_id)
         if source.usage != "internal" or dest.usage != "internal":
             raise UserError(
-                _(
+                self.env._(
                     "Putaway transfer needs internal locations on both ends "
                     "(%(src)s -> %(dest)s)."
                 )
@@ -460,7 +460,7 @@ class PutawayCheckWizard(models.TransientModel):
                 "location_id": source.id,
                 "location_dest_id": dest.id,
                 "company_id": company.id,
-                "origin": _("Putaway fix %(src)s -> %(dest)s")
+                "origin": self.env._("Putaway fix %(src)s -> %(dest)s")
                 % {"src": source.display_name, "dest": dest.display_name},
             }
         )
@@ -515,7 +515,7 @@ class PutawayCheckWizard(models.TransientModel):
             (line.quantity or 0.0) - qty for line, qty in items
         )
         picking.message_post(
-            body=_(
+            body=self.env._(
                 "Putaway fix by %(user)s: moved %(moved)s, "
                 "kept %(kept)s reserved, "
                 "from %(src)s to %(dest)s."
