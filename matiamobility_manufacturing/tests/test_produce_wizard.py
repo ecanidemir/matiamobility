@@ -813,9 +813,13 @@ class TestProduceWizard(TransactionCase):
         ``len(lot_producing_ids)`` (0 here) whenever it differs from the
         order quantity.
         """
-        mo, _comp = self._make_tracked_mo("serial", line_qty=1.0)
+        mo, comp = self._make_tracked_mo("serial", line_qty=1.0)
         mo.action_confirm()
         mo.write({"product_qty": 4.0})
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 4.0
+        )
+        mo.action_assign()
         mo.write({"qty_producing": 2.0})
         mo.set_qty_producing()
         self.assertEqual(mo.qty_producing, 2.0)
