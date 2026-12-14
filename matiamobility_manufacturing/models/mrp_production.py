@@ -687,6 +687,74 @@ class MrpProduction(models.Model):
                     return super(MrpProduction, rest).write(vals)
         return super().write(vals)
 
+    def _set_qty_producing(self, pick_manual_consumption_moves=True):
+        """Keep a typed partial quantity without serials (planning runs).
+
+        Core snaps ``qty_producing`` to ``len(lot_producing_ids)`` whenever
+        it differs from ``product_qty`` (serial only), so a partial run
+        cannot even be typed without serials (typing 15 with no lots
+        snaps back to 0 on Enter). Matia uses partial runs for planning
+        first (run-scaled print, availability check); the typed quantity
+        must survive. Serials stay mandatory at Produce time (the wizard's
+        finished-preset gate), so traceability is unaffected.
+
+        The rest is core verbatim (Odoo 19.0,
+        ``addons/mrp/models/mrp_production.py::_set_qty_producing``,
+        verified against the staging server copy); only the serial snap
+        block is dropped. Re-check this method on every Odoo upgrade.
+
+        @param pick_manual_consumption_moves: core flag, passed through.
+        @return: None.
+        """
+        for move in (
+            self.move_raw_ids
+            | self.move_finished_ids.filtered(
+                lambda m: m.product_id != self.product_id
+                or m.product_id.tracking == "serial"
+            )
+        ):
+            is_byproduct = move in self.move_byproduct_ids
+            # Never update already produced by-product moves.
+            if move.picked and (is_byproduct or move.manual_consumption):
+                continue
+
+            # sudo needed for portal users
+            if move.sudo()._should_bypass_set_qty_producing():
+                continue
+
+            new_qty = move.product_uom.round(
+                (self.qty_producing - self.qty_produced) * move.unit_factor
+            )
+            if move.has_tracking != "none":
+                relevant_orig_ids = set()
+                qty_available = 0
+                for move_orig in move.move_orig_ids:
+                    if move_orig.state not in ("draft", "cancel"):
+                        relevant_orig_ids.add(move_orig.id)
+                    if move_orig.state == "done":
+                        qty_available += move_orig.product_uom._compute_quantity(
+                            move_orig.quantity, move.product_uom
+                        )
+                qty_taken = 0
+                for move_sibling in move.move_orig_ids.move_dest_ids - move:
+                    if move_sibling.state == "done":
+                        qty_taken += move_sibling.product_uom._compute_quantity(
+                            move_sibling.quantity, move.product_uom
+                        )
+                if relevant_orig_ids and move.product_uom.compare(
+                    qty_available, qty_taken
+                ) >= 0:
+                    new_qty = min(new_qty, qty_available - qty_taken)
+            move._set_quantity_done(new_qty)
+            if (not move.manual_consumption or pick_manual_consumption_moves) \
+                    and move.quantity \
+                    and not is_byproduct \
+                    and (
+                        move.raw_material_production_id
+                        or move.product_id.tracking != "serial"
+                    ):
+                move.picked = True
+
     def _update_raw_moves(self, factor):
         """Scale raw demand without the on-hand block (planning step).
 

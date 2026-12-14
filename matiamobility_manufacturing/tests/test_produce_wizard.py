@@ -802,3 +802,22 @@ class TestProduceWizard(TransactionCase):
         digits = self.env["decimal.precision"].precision_get("Product Unit")
         with self.assertRaises(ValidationError):
             move.write({"product_uom_qty": scaled + 10 ** -digits})
+
+    def test_30_serial_partial_qty_without_lots_survives_set_qty(self):
+        """A typed serial partial run keeps its quantity without serials.
+
+        Planning flow (run-scaled print, availability): the typed quantity
+        must survive ``set_qty_producing`` even with no lots attached.
+        Serials stay mandatory at Produce time (finished preset), so this
+        only frees planning. Regression: core snaps the quantity to
+        ``len(lot_producing_ids)`` (0 here) whenever it differs from the
+        order quantity.
+        """
+        mo, _comp = self._make_tracked_mo("serial", line_qty=1.0)
+        mo.action_confirm()
+        mo.write({"product_qty": 4.0})
+        mo.write({"qty_producing": 2.0})
+        mo.set_qty_producing()
+        self.assertEqual(mo.qty_producing, 2.0)
+        move = mo.move_raw_ids
+        self.assertEqual(move.quantity, 2.0)
