@@ -95,11 +95,11 @@ class PurchaseOrder(models.Model):
         country = (self.company_id.country_id.code or "").upper()
         if country != PP04_ALLOWED_COUNTRY:
             raise UserError(
-                _("Price correction is available only for TR companies.")
+                self.env._("Price correction is available only for TR companies.")
             )
         if self.state not in ("purchase", "done"):
             raise UserError(
-                _("Apply the bill price on a confirmed order (state: %s).")
+                self.env._("Apply the bill price on a confirmed order (state: %s).")
                 % self.state
             )
 
@@ -126,7 +126,7 @@ class PurchaseOrder(models.Model):
         )
         if not bills:
             raise UserError(
-                _("No posted vendor bills are linked to %s yet.") % self.name
+                self.env._("No posted vendor bills are linked to %s yet.") % self.name
             )
         bill_lines = bills.mapped("invoice_line_ids").filtered(
             lambda l: l.purchase_line_id.id in order_lines.ids
@@ -140,7 +140,7 @@ class PurchaseOrder(models.Model):
         )
         if orphans:
             raise UserError(
-                _(
+                self.env._(
                     "Bill %(bill)s has product lines without a PO link "
                     "(%(products)s); link them before applying the price."
                 )
@@ -183,7 +183,7 @@ class PurchaseOrder(models.Model):
                 )
             except Exception:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Cannot convert %(uom)s to %(stock)s for %(line)s; "
                         "fix the bill UoM first."
                     )
@@ -224,7 +224,7 @@ class PurchaseOrder(models.Model):
                 )
             except Exception:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Cannot convert %(uom)s to %(stock)s for %(line)s; "
                         "fix the UoM first."
                     )
@@ -246,7 +246,7 @@ class PurchaseOrder(models.Model):
                 )
             except Exception:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Cannot convert %(uom)s to %(stock)s for %(move)s; "
                         "fix the UoM first."
                     )
@@ -298,7 +298,7 @@ class PurchaseOrder(models.Model):
                 )
             except Exception:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Cannot convert %(uom)s to %(stock)s for %(move)s; "
                         "fix the UoM first."
                     )
@@ -338,7 +338,7 @@ class PurchaseOrder(models.Model):
                 )
             except Exception:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Cannot convert %(uom)s to %(stock)s for %(move)s; "
                         "fix the UoM first."
                     )
@@ -371,7 +371,7 @@ class PurchaseOrder(models.Model):
         )
         if not account:
             raise UserError(
-                _(
+                self.env._(
                     "No 712 price-difference account exists in %s; "
                     "opening one changes the chart of accounts, so it is "
                     "out of scope here. Ask accounting first."
@@ -405,7 +405,7 @@ class PurchaseOrder(models.Model):
             )
         if not journal:
             raise UserError(
-                _(
+                self.env._(
                     "No Inventory Valuation journal in %s; "
                     "ask accounting first."
                 )
@@ -521,7 +521,7 @@ class PurchaseOrder(models.Model):
                 )
             except Exception:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Cannot convert %(uom)s to %(stock)s for %(move)s; "
                         "fix the UoM first."
                     )
@@ -588,7 +588,7 @@ class PurchaseOrder(models.Model):
                 )
             except Exception:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Cannot convert the real price back to %(uom)s "
                         "for %(product)s."
                     )
@@ -666,7 +666,7 @@ class PurchaseOrder(models.Model):
                 )
             except Exception:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Cannot convert the real price back to %(uom)s "
                         "for %(product)s."
                     )
@@ -710,7 +710,7 @@ class PurchaseOrder(models.Model):
         if not syncs and not needs:
             if booking_covered:
                 raise UserError(
-                    _(
+                    self.env._(
                         "A landed cost already covers these receipts "
                         "and bills; validate it instead of creating "
                         "another one."
@@ -718,14 +718,14 @@ class PurchaseOrder(models.Model):
                 )
             if not any_received:
                 raise UserError(
-                    _(
+                    self.env._(
                         "No receipts are done for %s yet; apply the bill "
                         "price after the receipt."
                     )
                     % self.name
                 )
             raise UserError(
-                _("Bill prices already match %s; nothing to apply.")
+                self.env._("Bill prices already match %s; nothing to apply.")
                 % self.name
             )
         # Fail fast on infra prerequisites BEFORE writing anything: a
@@ -754,7 +754,7 @@ class PurchaseOrder(models.Model):
         ]
         if lc_candidates and not uncovered:
             raise UserError(
-                _(
+                self.env._(
                     "A landed cost already covers these receipts "
                     "and bills; validate it instead of creating "
                     "another one."
@@ -801,7 +801,7 @@ class PurchaseOrder(models.Model):
                     0,
                     {
                         "product_id": ppv_product.id,
-                        "name": _(
+                        "name": self.env._(
                             "Price difference %(order)s %(product)s"
                         )
                         % {
@@ -837,25 +837,25 @@ class PurchaseOrder(models.Model):
             lc.compute_landed_cost()
         if landed:
             landed = landed.sorted("id")[0]
-            landed_msg = _("Landed cost %s is drafted.") % landed.name
+            landed_msg = self.env._("Landed cost %s is drafted.") % landed.name
             pool_total = sum(d["pool"] for d in uncovered)
         elif booking_covered and not syncs:
             raise UserError(
-                _(
+                self.env._(
                     "A landed cost already covers these receipts "
                     "and bills; validate it instead of creating "
                     "another one."
                 )
             )
         elif not syncs:
-            landed_msg = _("No remaining stock, so no landed cost.")
+            landed_msg = self.env._("No remaining stock, so no landed cost.")
             pool_total = sum(d["pool"] for d in needs)
         else:
             # PO sync without a landed cost (manually corrected values
             # or an externally synced stock): the sync is the whole job.
             # Report it and return the PO form like every other non-LC
             # path (no bool returns, so callers always get an action).
-            landed_msg = _(
+            landed_msg = self.env._(
                 "Bill price applied to the purchase order; "
                 "no landed cost needed (values already correct)."
             )
@@ -863,7 +863,7 @@ class PurchaseOrder(models.Model):
         touched = {line.id for line, _np, _real in syncs}
         touched.update(d["line"].id for d in needs)
         self.message_post(
-            body=_(
+            body=self.env._(
                 "Bill price applied: %(count)d line(s), pool %(pool)s "
                 "%(currency)s. %(landed)s"
             )
@@ -901,6 +901,6 @@ class PurchaseOrder(models.Model):
         product = template.product_variant_id if template else False
         if not product:
             raise UserError(
-                _("The price-variance product is missing; update the module.")
+                self.env._("The price-variance product is missing; update the module.")
             )
         return product

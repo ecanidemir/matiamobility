@@ -218,7 +218,7 @@ def _collect_oversupply(env, picking):
         order = _resolve_order(env, move, picking)
         if not order:
             blocks.append(
-                _(
+                env._(
                     "%s: purchase order not found; "
                     "resolve over-supply manually."
                 )
@@ -256,7 +256,7 @@ def _collect_oversupply(env, picking):
                 matches.append((line, bom, bline))
         if not matches:
             blocks.append(
-                _(
+                env._(
                     "%s: no matching subcontract BOM found; "
                     "over-supply cannot be converted."
                 )
@@ -265,7 +265,7 @@ def _collect_oversupply(env, picking):
             continue
         if len(matches) > 1:
             blocks.append(
-                _(
+                env._(
                     "%s: matches %s lines on %s; resolve manually."
                 )
                 % (comp.display_name, len(matches), order.name)
@@ -298,7 +298,7 @@ def _collect_oversupply(env, picking):
         if any(it["bom"].id != bom.id for it in items):
             for it in items:
                 blocks.append(
-                    _("%s: matches %s lines on %s; resolve manually.")
+                    env._("%s: matches %s lines on %s; resolve manually.")
                     % (
                         it["component"].display_name,
                         len(items),
@@ -335,7 +335,7 @@ def _collect_oversupply(env, picking):
             )
             if blocked_reason:
                 blocks.append(
-                    _("%s: %s") % (comp.display_name, blocked_reason)
+                    env._("%s: %s") % (comp.display_name, blocked_reason)
                 )
                 continue
             bline = it["bline"]
@@ -346,7 +346,7 @@ def _collect_oversupply(env, picking):
             )
             if line.product_id.uom_id.compare(per_unit, 0.0) <= 0:
                 blocks.append(
-                    _("%s: BOM quantity is zero.") % comp.display_name
+                    env._("%s: BOM quantity is zero.") % comp.display_name
                 )
                 continue
             extra_in_finished_uom = comp.uom_id._compute_quantity(
@@ -382,7 +382,7 @@ def _collect_oversupply(env, picking):
         if missing:
             names = ", ".join(it["component"].display_name for it in items)
             blocks.append(
-                _(
+                env._(
                     "%(comps)s: unbalanced over-supply for %(finished)s "
                     "on %(order)s; send all components proportionally."
                 )
@@ -418,7 +418,7 @@ def _collect_oversupply(env, picking):
         )
         if blocked_reason:
             blocks.append(
-                _("%s: %s") % (line.product_id.display_name, blocked_reason)
+                env._("%s: %s") % (line.product_id.display_name, blocked_reason)
             )
             continue
         pairs = []
@@ -439,7 +439,7 @@ def _collect_oversupply(env, picking):
             pairs.append((extra_finished, per_unit))
         if zero_bom:
             blocks.append(
-                _("%s: BOM quantity is zero.")
+                env._("%s: BOM quantity is zero.")
                 % line.product_id.display_name
             )
             continue
@@ -449,7 +449,7 @@ def _collect_oversupply(env, picking):
         if delta is None:
             names = ", ".join(it["component"].display_name for it in items)
             blocks.append(
-                _(
+                env._(
                     "%(comps)s: unbalanced over-supply for %(finished)s "
                     "on %(order)s; send all components proportionally."
                 )
@@ -728,7 +728,7 @@ def _collect_receipt_shortfalls(env, picking):
             vendor = _vendor_stock(order, comp)
             if comp.uom_id.compare(need - sent - vendor, 0.0) > 0:
                 shortfalls.append(
-                    _(
+                    env._(
                         "%(picking)s receipt of %(finished)s exceeds available "
                         "components: %(comp)s sent %(sent)g + %(vendor)g at "
                         "subcontractor of %(need)g %(uom)s required; send the "
@@ -817,13 +817,13 @@ class ResOversupplyWizard(models.TransientModel):
         self.ensure_one()
         picking = self.picking_id
         if picking.state in ("done", "cancel"):
-            raise UserError(_("Transfer %s is already closed.") % picking.name)
+            raise UserError(self.env._("Transfer %s is already closed.") % picking.name)
         user = self.env.user.display_name
         allowance_details = []
         grown = {}
         for wiz_line in self.line_ids.filtered("is_allowance"):
             allowance_details.append(
-                _(
+                self.env._(
                     "%(comp)s demand %(dem)g, sent %(sent)g (+%(extra)g) "
                     "for %(po)s."
                 )
@@ -840,7 +840,7 @@ class ResOversupplyWizard(models.TransientModel):
             order = line.order_id
             if order.state not in ("draft", "purchase"):
                 raise UserError(
-                    _("PO %s is no longer editable (state: %s).")
+                    self.env._("PO %s is no longer editable (state: %s).")
                     % (order.name, order.state)
                 )
             if order.state == "purchase" and (
@@ -850,19 +850,19 @@ class ResOversupplyWizard(models.TransientModel):
                 > 0
             ):
                 raise UserError(
-                    _("PO line %s already received; handle it manually.")
+                    self.env._("PO line %s already received; handle it manually.")
                     % line.display_name
                 )
             mo = wiz_line.mo_id
             if order.state == "purchase":
                 if not mo:
                     raise UserError(
-                        _("Subcontract MO for %s was not found; close it manually.")
+                        self.env._("Subcontract MO for %s was not found; close it manually.")
                         % line.product_id.display_name
                     )
                 if mo.state not in ("confirmed", "progress"):
                     raise UserError(
-                        _("Subcontract MO %s is no longer open (state: %s).")
+                        self.env._("Subcontract MO %s is no longer open (state: %s).")
                         % (mo.name, mo.state)
                     )
                 if (
@@ -874,27 +874,27 @@ class ResOversupplyWizard(models.TransientModel):
                     > 0
                 ):
                     raise UserError(
-                        _("Subcontract MO %s already produced; handle it manually.")
+                        self.env._("Subcontract MO %s already produced; handle it manually.")
                         % mo.name
                     )
             new_po = wiz_line.new_po_qty
             if line.id in grown:
                 if line.product_uom_id.compare(new_po, grown[line.id]) != 0:
                     raise UserError(
-                        _("Conflicting growth plan for %s.")
+                        self.env._("Conflicting growth plan for %s.")
                         % line.product_id.display_name
                     )
                 continue
             if line.product_uom_id.compare(new_po, line.product_qty) <= 0:
                 raise UserError(
-                    _("Nothing to grow for %s.") % line.product_id.display_name
+                    self.env._("Nothing to grow for %s.") % line.product_id.display_name
                 )
             old_po = line.product_qty
             old_mo = mo.product_qty if mo else 0.0
             line.write({"product_qty": new_po})
             grown[line.id] = new_po
             order.message_post(
-                body=_(
+                body=self.env._(
                     "Over-supply from %(picking)s approved by %(user)s: "
                     "%(comp)s demand %(dem)g, sent %(sent)g (+%(extra)g). "
                     "%(finished)s PO line %(old)g -> %(new)g "
@@ -924,7 +924,7 @@ class ResOversupplyWizard(models.TransientModel):
                         {"mo_id": mo.id, "product_qty": wiz_line.new_mo_qty}
                     ).change_prod_qty()
                 mo.message_post(
-                    body=_(
+                    body=self.env._(
                         "Quantity grown %(old)g -> %(new)g (+%(delta)g) from "
                         "RES %(picking)s over-supply of %(comp)s "
                         "(demand %(dem)g, sent %(sent)g). "
@@ -944,7 +944,7 @@ class ResOversupplyWizard(models.TransientModel):
                 )
         if allowance_details:
             picking.message_post(
-                body=_(
+                body=self.env._(
                     "Over-supply sent as allowance, no PO/MO change "
                     "(approved by %(user)s): %(details)s"
                 )
@@ -952,7 +952,7 @@ class ResOversupplyWizard(models.TransientModel):
             )
         if self.line_ids.filtered(lambda l: not l.is_allowance):
             picking.message_post(
-                body=_(
+                body=self.env._(
                     "Over-supply approved by %(user)s: PO/MO grown for "
                     "%(n)s component(s)."
                 )

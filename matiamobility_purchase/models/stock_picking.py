@@ -47,7 +47,7 @@ class StockPicking(models.Model):
                 over = _collect_in_overreceipt(self.env, picking)
                 if over:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Validate transfers one by one when over-receipt "
                             "is involved (%s)."
                         )
@@ -61,7 +61,7 @@ class StockPicking(models.Model):
                 candidates, blocks = _collect_oversupply(self.env, picking)
                 if candidates or blocks:
                     raise UserError(
-                        _(
+                        self.env._(
                             "Validate transfers one by one when over-supply "
                             "is involved (%s)."
                         )
@@ -76,7 +76,7 @@ class StockPicking(models.Model):
                     or self.env.user.has_group("mrp.group_mrp_user")
                 ):
                     raise UserError(
-                        _(
+                        self.env._(
                             "Over-receipt growth needs Purchase or Manufacturing "
                             "rights; ask a responsible user."
                         )
@@ -108,7 +108,7 @@ class StockPicking(models.Model):
                     )
                 return {
                     "type": "ir.actions.act_window",
-                    "name": _("Confirm Over-Receipt"),
+                    "name": self.env._("Confirm Over-Receipt"),
                     "res_model": "matiamobility.in.overreceipt.wizard",
                     "res_id": wizard.id,
                     "view_mode": "form",
@@ -129,7 +129,7 @@ class StockPicking(models.Model):
                 or self.env.user.has_group("mrp.group_mrp_user")
             ):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Over-supply growth needs Purchase or Manufacturing "
                         "rights; ask a responsible user."
                     )
@@ -166,7 +166,7 @@ class StockPicking(models.Model):
                     )
                     if len(mos) != 1:
                         raise UserError(
-                            _(
+                            self.env._(
                                 "Subcontract MO for %s was not found; "
                                 "close it manually."
                             )
@@ -175,7 +175,7 @@ class StockPicking(models.Model):
                     mo = mos[0]
                     if mo.state not in ("confirmed", "progress"):
                         raise UserError(
-                            _("Subcontract MO %s is no longer open (state: %s).")
+                            self.env._("Subcontract MO %s is no longer open (state: %s).")
                             % (mo.name, mo.state)
                         )
                     if (
@@ -187,7 +187,7 @@ class StockPicking(models.Model):
                         > 0
                     ):
                         raise UserError(
-                            _("Subcontract MO %s already produced; handle it manually.")
+                            self.env._("Subcontract MO %s already produced; handle it manually.")
                             % mo.name
                         )
                     if (
@@ -199,7 +199,7 @@ class StockPicking(models.Model):
                         > 0
                     ):
                         raise UserError(
-                            _("PO line %s already received; handle it manually.")
+                            self.env._("PO line %s already received; handle it manually.")
                             % line.display_name
                         )
                     new_mo = mo.product_qty + line.product_uom_id._compute_quantity(
@@ -230,7 +230,7 @@ class StockPicking(models.Model):
                 )
             return {
                 "type": "ir.actions.act_window",
-                "name": _("Confirm Over-Supply"),
+                "name": self.env._("Confirm Over-Supply"),
                 "res_model": "matiamobility.res.oversupply.wizard",
                 "res_id": wizard.id,
                 "view_mode": "form",

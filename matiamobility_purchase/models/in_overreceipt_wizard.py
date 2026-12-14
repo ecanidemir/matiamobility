@@ -190,7 +190,7 @@ class InOverreceiptWizard(models.TransientModel):
         self.ensure_one()
         picking = self.picking_id
         if picking.state in ("done", "cancel"):
-            raise UserError(_("Transfer %s is already closed.") % picking.name)
+            raise UserError(self.env._("Transfer %s is already closed.") % picking.name)
         user = self.env.user.display_name
         grown = {}
         for wiz_line in self.line_ids:
@@ -198,7 +198,7 @@ class InOverreceiptWizard(models.TransientModel):
             order = line.order_id
             if order.state != "purchase":
                 raise UserError(
-                    _("PO %s is no longer editable (state: %s).")
+                    self.env._("PO %s is no longer editable (state: %s).")
                     % (order.name, order.state)
                 )
             mos = (
@@ -207,7 +207,7 @@ class InOverreceiptWizard(models.TransientModel):
             ).filtered(lambda m: m.state in ("confirmed", "progress"))
             if len(mos) != 1:
                 raise UserError(
-                    _("Subcontract MO for %s was not found; close it manually.")
+                    self.env._("Subcontract MO for %s was not found; close it manually.")
                     % line.product_id.display_name
                 )
             mo = mos[0]
@@ -218,12 +218,12 @@ class InOverreceiptWizard(models.TransientModel):
                 > 0
             ):
                 raise UserError(
-                    _("Subcontract MO %s already produced; handle it manually.")
+                    self.env._("Subcontract MO %s already produced; handle it manually.")
                     % mo.name
                 )
             if any(m.state == "done" for m in mo.move_raw_ids):
                 raise UserError(
-                    _(
+                    self.env._(
                         "Components for %s were already sent to the "
                         "subcontractor (done RES); handle it manually."
                     )
@@ -233,13 +233,13 @@ class InOverreceiptWizard(models.TransientModel):
             if line.id in grown:
                 if line.product_uom_id.compare(new_po, grown[line.id]) != 0:
                     raise UserError(
-                        _("Conflicting growth plan for %s.")
+                        self.env._("Conflicting growth plan for %s.")
                         % line.product_id.display_name
                     )
                 continue
             if line.product_uom_id.compare(new_po, line.product_qty) <= 0:
                 raise UserError(
-                    _("Nothing to grow for %s.") % line.product_id.display_name
+                    self.env._("Nothing to grow for %s.") % line.product_id.display_name
                 )
             old_po = line.product_qty
             old_mo = mo.product_qty
@@ -253,7 +253,7 @@ class InOverreceiptWizard(models.TransientModel):
             line.with_context(matia_skip_grow=True).write({"product_qty": new_po})
             grown[line.id] = new_po
             order.message_post(
-                body=_(
+                body=self.env._(
                     "Over-receipt on %(picking)s approved by %(user)s: "
                     "demand %(dem)g, received %(sent)g (+%(extra)g). "
                     "%(finished)s PO line %(old)g -> %(new)g "
@@ -274,7 +274,7 @@ class InOverreceiptWizard(models.TransientModel):
                 },
             )
             mo.message_post(
-                body=_(
+                body=self.env._(
                     "Quantity grown %(old)g -> %(new)g (+%(delta)g) from "
                     "IN %(picking)s over-receipt "
                     "(demand %(dem)g, received %(sent)g). "
@@ -292,7 +292,7 @@ class InOverreceiptWizard(models.TransientModel):
                 },
             )
         picking.message_post(
-            body=_(
+            body=self.env._(
                 "Over-receipt approved by %(user)s: PO/MO grown for "
                 "%(n)s product(s). Validate the RES transfer(s) first, "
                 "then re-validate this receipt."

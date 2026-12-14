@@ -137,7 +137,7 @@ class StockMove(models.Model):
             from odoo.exceptions import UserError
 
             raise UserError(
-                _("No linked subcontract MO for this line.")
+                self.env._("No linked subcontract MO for this line.")
             )
         return {
             "type": "ir.actions.act_window",
@@ -159,7 +159,7 @@ class StockMove(models.Model):
             from odoo.exceptions import UserError
 
             raise UserError(
-                _("No linked purchase order for this line.")
+                self.env._("No linked purchase order for this line.")
             )
         return {
             "type": "ir.actions.act_window",

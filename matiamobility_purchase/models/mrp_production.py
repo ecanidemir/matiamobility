@@ -71,7 +71,7 @@ class MrpProduction(models.Model):
                 sub_bom = self.bom_id
             elif not (self.bom_id and self.bom_id.type == "normal"):
                 raise UserError(
-                    _("Product %s has no BOM; component list not found for subcontracting.")
+                    self.env._("Product %s has no BOM; component list not found for subcontracting.")
                     % finished.display_name
                 )
         partner, price = self._find_previous_vendor(finished)
@@ -102,10 +102,10 @@ class MrpProduction(models.Model):
         """
         self.ensure_one()
         if self.subcontractor_id:
-            raise UserError(_("This MO is already a subcontract manufacturing order."))
+            raise UserError(self.env._("This MO is already a subcontract manufacturing order."))
         if self.state in ("done", "cancel"):
             raise UserError(
-                _("This MO can no longer be converted (state: %s).") % self.state
+                self.env._("This MO can no longer be converted (state: %s).") % self.state
             )
         blocked = conversion_block_reason(self.company_id, self.product_id)
         if blocked:
@@ -118,10 +118,10 @@ class MrpProduction(models.Model):
             )
             > 0
         ):
-            raise UserError(_("This MO already has produced quantities; please close it manually first."))
+            raise UserError(self.env._("This MO already has produced quantities; please close it manually first."))
         if any(m.state == "done" for m in self.move_raw_ids):
             raise UserError(
-                _("This MO has consumed raw materials; please return them manually first.")
+                self.env._("This MO has consumed raw materials; please return them manually first.")
             )
 
     def _find_previous_vendor(self, finished):
@@ -188,19 +188,19 @@ class MrpProduction(models.Model):
         if not sub_bom:
             if not (self.bom_id and self.bom_id.type == "normal"):
                 raise UserError(
-                    _("Product %s has no BOM; component list not found for subcontracting.")
+                    self.env._("Product %s has no BOM; component list not found for subcontracting.")
                     % finished.display_name
                 )
             sub_bom = copy_bom_for_type(
                 self.env, self.bom_id, "subcontract", subcontractor=partner
             )
             self.message_post(
-                body=_("Subcontract BOM automatically created: %s (%s components, no operations).")
+                body=self.env._("Subcontract BOM automatically created: %s (%s components, no operations).")
                 % (sub_bom.display_name, len(sub_bom.bom_line_ids)),
             )
         buy_qty = self.product_qty - self.qty_produced
         if self.product_uom_id.compare(buy_qty, 0.0) <= 0:
-            raise UserError(_("Quantity to convert is zero; no action taken."))
+            raise UserError(self.env._("Quantity to convert is zero; no action taken."))
         po = self.env["purchase.order"].create(
             {
                 "partner_id": partner.id,
@@ -222,10 +222,10 @@ class MrpProduction(models.Model):
             }
         )
         po.message_post(
-            body=_("Moved to subcontract purchase from MO %s.") % self.name,
+            body=self.env._("Moved to subcontract purchase from MO %s.") % self.name,
         )
         self.action_cancel()
         self.message_post(
-            body=_("Moved to subcontract purchase: %s") % po.name,
+            body=self.env._("Moved to subcontract purchase: %s") % po.name,
         )
         return po

@@ -28,7 +28,7 @@ class PurchaseConvertWizard(models.TransientModel):
         """
         self.ensure_one()
         if not self.partner_id:
-            raise UserError(_("No vendor selected."))
+            raise UserError(self.env._("No vendor selected."))
         po = self.mo_id._convert_to_subcontract_po(
             self.partner_id, self.price_unit, self.date_planned
         )

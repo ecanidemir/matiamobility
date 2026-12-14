@@ -94,7 +94,7 @@ class PurchaseOrder(models.Model):
         deltas = self._pp05_line_deltas(bill_lines, company_currency)
         if not deltas["deltas"]:
             raise UserError(
-                _("Bill prices already match %s; nothing to apply.") % self.name
+                self.env._("Bill prices already match %s; nothing to apply.") % self.name
             )
         self._pp05_lock_rows(deltas)
         plan = self._pp05_build_plan(deltas, company_currency)
@@ -103,7 +103,7 @@ class PurchaseOrder(models.Model):
         )
         if not created and plan["covered"]:
             raise UserError(
-                _("Bill prices already match %s; nothing to apply.") % self.name
+                self.env._("Bill prices already match %s; nothing to apply.") % self.name
             )
         self._pp04_write_line_prices(
             [e for e in deltas["deltas"]], bills)
@@ -112,7 +112,7 @@ class PurchaseOrder(models.Model):
             return True
         return {
             "type": "ir.actions.act_window",
-            "name": _("Validated landed costs %s") % self.name,
+            "name": self.env._("Validated landed costs %s") % self.name,
             "res_model": "stock.landed.cost",
             "view_mode": "list,form",
             "domain": [("id", "in", [lc.id for lc in created])],
@@ -135,7 +135,7 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         if self.company_id.anglo_saxon_accounting:
             raise UserError(
-                _(
+                self.env._(
                     "Deep price cascade needs periodic valuation without "
                     "anglo-saxon accounting; %s uses anglo-saxon."
                 )
@@ -156,18 +156,18 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         company = self.company_id
         user_lock = company._get_user_fiscal_lock_date(journal) or _dt.date.min
-        locks = [(_("fiscal lock"), user_lock)]
+        locks = [(self.env._("fiscal lock"), user_lock)]
         for label, value in (
-            (_("hard lock"), company.hard_lock_date),
-            (_("purchase lock"), company.purchase_lock_date),
-            (_("tax lock"), company.tax_lock_date),
+            (self.env._("hard lock"), company.hard_lock_date),
+            (self.env._("purchase lock"), company.purchase_lock_date),
+            (self.env._("tax lock"), company.tax_lock_date),
         ):
             if value:
                 locks.append((label, value))
         for label, lock in locks:
             if lock and lc_date <= lock:
                 raise UserError(
-                    _(
+                    self.env._(
                         "Landed cost date %(date)s is inside the %(lock)s "
                         "(%(day)s); post the bill outside the locked period."
                     )
@@ -270,7 +270,7 @@ class PurchaseOrder(models.Model):
         product_name = po_line.product_id.display_name
         want_names = {
             "Price difference %s %s" % (order_name, product_name),
-            _("Price difference %(order)s %(product)s")
+            self.env._("Price difference %(order)s %(product)s")
             % {"order": order_name, "product": product_name},
         }
         booked = 0.0
@@ -1027,12 +1027,12 @@ class PurchaseOrder(models.Model):
                 continue
             if capped:
                 notes.append(
-                    _("Fitted to the zero floor (no hard block): %s.")
+                    self.env._("Fitted to the zero floor (no hard block): %s.")
                     % entry["product"].display_name)
             pickings |= entry["pickings"]
             lines.append(
                 self._pp05_cost_line_vals(
-                    _("Price difference %(order)s %(product)s")
+                    self.env._("Price difference %(order)s %(product)s")
                     % {"order": self.name,
                        "product": entry["product"].display_name},
                     fitted, "by_quantity", account))
@@ -1090,7 +1090,7 @@ class PurchaseOrder(models.Model):
         ppv = self._pp04_ppv_product()
         want_names = {
             "Price cascade %s %s" % (self.name, product.display_name),
-            _("Price cascade %s %s") % (self.name, product.display_name),
+            self.env._("Price cascade %s %s") % (self.name, product.display_name),
         }
         booked = 0.0
         for lc in self.env["stock.landed.cost"].search(
@@ -1161,7 +1161,7 @@ class PurchaseOrder(models.Model):
         if mo.product_id.uom_id.compare(
                 self._pp05_mo_remaining(mo), 0.0) <= 0:
             notes.append(
-                _("No remaining output on %s; landed cost skipped.")
+                self.env._("No remaining output on %s; landed cost skipped.")
                 % mo.display_name)
             return self.env["stock.landed.cost"].browse()
         floor_left = mo.product_id.total_value
@@ -1174,20 +1174,20 @@ class PurchaseOrder(models.Model):
             fitted, capped = fit_pool_to_floor(pool, floor_left)
             if capped:
                 notes.append(
-                    _("Fitted to the zero floor (no hard block): %s.")
+                    self.env._("Fitted to the zero floor (no hard block): %s.")
                     % mo.display_name)
             if company_currency.is_zero(fitted):
                 continue
             floor_left += fitted
             pending.append(
-                (_("Price cascade %s %s")
+                (self.env._("Price cascade %s %s")
                  % (self.name, row["product"].display_name), fitted))
         if not pending:
             return self.env["stock.landed.cost"].browse()
         split, fallback = self._pp05_split_for_mo(mo)
         if fallback:
             notes.append(
-                _("Split fell back to by quantity (no former cost): %s.")
+                self.env._("Split fell back to by quantity (no former cost): %s.")
                 % mo.display_name)
         fason = bool(
             mo.subcontractor_id
@@ -1227,12 +1227,12 @@ class PurchaseOrder(models.Model):
         )
         if not created:
             parts = [
-                _("Deep cascade found nothing to book: the pool sits on "
+                self.env._("Deep cascade found nothing to book: the pool sits on "
                   "sold or consumed stock, so it stays in P&L.")
             ]
         else:
             parts = [
-                _("Deep cascade applied: %(count)d landed cost(s), "
+                self.env._("Deep cascade applied: %(count)d landed cost(s), "
                   "pool %(pool)s %(currency)s.")
                 % {"count": len(created),
                    "pool": total,
@@ -1240,16 +1240,16 @@ class PurchaseOrder(models.Model):
             ]
         if plan["open_mos"]:
             parts.append(
-                _("Open MOs (listed, not processed; they pick up the "
+                self.env._("Open MOs (listed, not processed; they pick up the "
                   "current cost automatically at closing): %s.")
                 % ", ".join(plan["open_mos"].mapped("name")))
         if plan["unbuild_mos"]:
             parts.append(
-                _("MOs with unbuild (out of scope): %s.")
+                self.env._("MOs with unbuild (out of scope): %s.")
                 % ", ".join(plan["unbuild_mos"].mapped("name")))
         if plan["skipped"]:
             parts.append(
-                _("Lines skipped (non-AVCO/FIFO, non-periodic or "
+                self.env._("Lines skipped (non-AVCO/FIFO, non-periodic or "
                     "non-storable): %s.")
                 % ", ".join(plan["skipped"].mapped("display_name")))
         for note in plan["notes"]:

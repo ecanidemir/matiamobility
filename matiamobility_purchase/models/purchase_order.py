@@ -210,7 +210,7 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         missing, meta = self._get_x_subcontract_missing()
         if not missing:
-            raise UserError(_("No missing subcontract components found to send."))
+            raise UserError(self.env._("No missing subcontract components found to send."))
         res_pickings = meta.get("res_pickings") or self.env["stock.picking"]
         target = res_pickings.filtered(lambda p: p.state == "draft")[:1]
         if not target:
@@ -255,12 +255,12 @@ class PurchaseOrder(models.Model):
                     limit=1,
                 )
                 if not picking_type:
-                    raise UserError(_("No suitable Resupply operation type found."))
+                    raise UserError(self.env._("No suitable Resupply operation type found."))
                 src = picking_type.default_location_src_id
                 dest = picking_type.default_location_dest_id
                 if not src or not dest:
                     raise UserError(
-                        _("Source or destination location is missing on the Resupply operation type.")
+                        self.env._("Source or destination location is missing on the Resupply operation type.")
                     )
             target = self.env["stock.picking"].create(
                 {
@@ -301,7 +301,7 @@ class PurchaseOrder(models.Model):
                     }
                 )
         self.message_post(
-            body=_("Subcontract missing components resupplied: %s") % target.name,
+            body=self.env._("Subcontract missing components resupplied: %s") % target.name,
         )
         return {
             "type": "ir.actions.act_window",
@@ -458,11 +458,11 @@ class PurchaseOrderLine(models.Model):
         """
         self.ensure_one()
         if self.display_type or not self.product_id:
-            raise UserError(_("Only product lines can be converted to in-house manufacturing."))
+            raise UserError(self.env._("Only product lines can be converted to in-house manufacturing."))
         order = self.order_id
         if order.state not in ("draft", "sent", "purchase"):
             raise UserError(
-                _("This line can no longer be converted (PO state: %s).") % order.state
+                self.env._("This line can no longer be converted (PO state: %s).") % order.state
             )
         blocked = conversion_block_reason(order.company_id, self.product_id)
         if blocked:
@@ -473,7 +473,7 @@ class PurchaseOrderLine(models.Model):
             normal_source = find_bom(self.env, finished, "normal", order.company_id)
             if not normal_source:
                 raise UserError(
-                    _("Product %s has no BOM; component list not found for in-house manufacturing.")
+                    self.env._("Product %s has no BOM; component list not found for in-house manufacturing.")
                     % finished.display_name
                 )
             sub_bom = copy_bom_for_type(
@@ -481,7 +481,7 @@ class PurchaseOrderLine(models.Model):
                 subcontractor=order.partner_id,
             )
             order.message_post(
-                body=_("Subcontract BOM automatically created for %s: %s (%s components, no operations).")
+                body=self.env._("Subcontract BOM automatically created for %s: %s (%s components, no operations).")
                 % (
                     finished.display_name,
                     sub_bom.display_name,
@@ -492,7 +492,7 @@ class PurchaseOrderLine(models.Model):
         if not normal_bom:
             normal_bom = copy_bom_for_type(self.env, sub_bom, "normal")
             order.message_post(
-                body=_("In-house BOM automatically created for %s: %s (%s components, single-step without operations).")
+                body=self.env._("In-house BOM automatically created for %s: %s (%s components, single-step without operations).")
                 % (
                     finished.display_name,
                     normal_bom.display_name,
@@ -506,7 +506,7 @@ class PurchaseOrderLine(models.Model):
         except Exception:
             mo_qty = self.product_qty
         if finished.uom_id.compare(mo_qty, 0.0) <= 0:
-            raise UserError(_("Quantity to convert is zero; no action taken."))
+            raise UserError(self.env._("Quantity to convert is zero; no action taken."))
 
         if order.state == "draft" or order.state == "sent":
             order_name = order.name
@@ -523,7 +523,7 @@ class PurchaseOrderLine(models.Model):
                 finished, mo_qty, normal_bom, company, order_name
             )
             order.message_post(
-                body=_("Line %s moved to in-house manufacturing: %s")
+                body=self.env._("Line %s moved to in-house manufacturing: %s")
                 % (finished.display_name, mo.name),
             )
         else:
@@ -532,7 +532,7 @@ class PurchaseOrderLine(models.Model):
                 finished, mo_qty, normal_bom, order.company_id, order.name
             )
             order.message_post(
-                body=_("Line %s moved to in-house manufacturing (will not be received): %s")
+                body=self.env._("Line %s moved to in-house manufacturing (will not be received): %s")
                 % (finished.display_name, mo.name),
             )
             self.write({"product_qty": 0.0})
@@ -576,7 +576,7 @@ class PurchaseOrderLine(models.Model):
         rounding = self.product_uom_id.rounding
         if float_compare(self.qty_received, 0.0, precision_rounding=rounding) > 0:
             raise UserError(
-                _("Line %s already has received quantities; please return them manually first.")
+                self.env._("Line %s already has received quantities; please return them manually first.")
                 % finished.display_name
             )
         sub_mos = (
@@ -585,13 +585,13 @@ class PurchaseOrderLine(models.Model):
         )
         if not sub_mos:
             raise UserError(
-                _("Subcontract MO for line %s was not found; please close it manually first.")
+                self.env._("Subcontract MO for line %s was not found; please close it manually first.")
                 % finished.display_name
             )
         for mo in sub_mos:
             if mo.state == "done":
                 raise UserError(
-                    _("Subcontract MO for %s is already done (%s); please handle it manually first.")
+                    self.env._("Subcontract MO for %s is already done (%s); please handle it manually first.")
                     % (finished.display_name, mo.name)
                 )
         for mo in sub_mos:
@@ -604,7 +604,7 @@ class PurchaseOrderLine(models.Model):
                 > 0
             ):
                 raise UserError(
-                    _("Subcontract MO for %s has produced quantities (%s); please close it manually first.")
+                    self.env._("Subcontract MO for %s has produced quantities (%s); please close it manually first.")
                     % (finished.display_name, mo.name)
                 )
         comp_ids = set(sub_bom.bom_line_ids.product_id.ids)
@@ -613,7 +613,7 @@ class PurchaseOrderLine(models.Model):
         )
         if any(m.state == "done" for m in chain_raw):
             raise UserError(
-                _("Components for %s are already consumed at subcontractor (done); please return them manually first.")
+                self.env._("Components for %s are already consumed at subcontractor (done); please return them manually first.")
                 % finished.display_name
             )
         groups = sub_mos.production_group_id
@@ -663,7 +663,7 @@ class PurchaseOrderLine(models.Model):
                         unreturned.append(m)
                 if unreturned:
                     raise UserError(
-                        _("Components for %s have already been sent to the subcontractor (done RES); please return them manually first.")
+                        self.env._("Components for %s have already been sent to the subcontractor (done RES); please return them manually first.")
                         % finished.display_name
                     )
         own_moves = self.move_ids.filtered(
@@ -734,7 +734,7 @@ class PurchaseOrderLine(models.Model):
                     picking.action_cancel()
         if relocated_names:
             order.message_post(
-                body=_("Pending moves of other lines were sheltered in %s before the conversion.")
+                body=self.env._("Pending moves of other lines were sheltered in %s before the conversion.")
                 % (", ".join(relocated_names))
             )
         removed = (chain_raw | orphans | own_moves).filtered(
@@ -745,12 +745,12 @@ class PurchaseOrderLine(models.Model):
                 removed.unlink()
             except AccessError:
                 order.message_post(
-                    body=_("Cancelled moves of %s could not be removed (missing rights); they remain cancelled.")
+                    body=self.env._("Cancelled moves of %s could not be removed (missing rights); they remain cancelled.")
                     % finished.display_name
                 )
             else:
                 order.message_post(
-                    body=_("Cancelled moves of %s were removed from the transfers.")
+                    body=self.env._("Cancelled moves of %s were removed from the transfers.")
                     % finished.display_name
                 )
 
@@ -761,10 +761,10 @@ class PurchaseOrderLine(models.Model):
         """
         self.ensure_one()
         if self.display_type or not self.product_id:
-            raise UserError(_("Only product lines can be moved."))
+            raise UserError(self.env._("Only product lines can be moved."))
         if self.order_id.state not in ("draft", "sent", "purchase"):
             raise UserError(
-                _("This line can no longer be moved (PO state: %s).")
+                self.env._("This line can no longer be moved (PO state: %s).")
                 % self.order_id.state
             )
         return {
@@ -803,24 +803,24 @@ class PurchaseOrderLine(models.Model):
         """
         self.ensure_one()
         if self.display_type or not self.product_id:
-            raise UserError(_("Only product lines can be moved to another PO."))
+            raise UserError(self.env._("Only product lines can be moved to another PO."))
         source = self.order_id
         if source.state not in ("draft", "sent", "purchase"):
             raise UserError(
-                _("This line can no longer be moved (PO state: %s).")
+                self.env._("This line can no longer be moved (PO state: %s).")
                 % source.state
             )
         if not target_po or not target_po.exists():
-            raise UserError(_("Select the target purchase order."))
+            raise UserError(self.env._("Select the target purchase order."))
         if target_po.id == source.id:
-            raise UserError(_("Source and target purchase orders must differ."))
+            raise UserError(self.env._("Source and target purchase orders must differ."))
         if target_po.state not in ("draft", "sent", "purchase"):
             raise UserError(
-                _("Target PO %s must be a draft, sent or confirmed order (state: %s).")
+                self.env._("Target PO %s must be a draft, sent or confirmed order (state: %s).")
                 % (target_po.name, target_po.state)
             )
         if target_po.company_id.id != source.company_id.id:
-            raise UserError(_("Source and target orders must share the company."))
+            raise UserError(self.env._("Source and target orders must share the company."))
         finished = self.product_id
         sub_bom = find_bom(self.env, finished, "subcontract", source.company_id)
         vendor = target_po.partner_id
@@ -831,7 +831,7 @@ class PurchaseOrderLine(models.Model):
             if vendor and vendor.id not in sub_bom.subcontractor_ids.ids:
                 sub_bom.write({"subcontractor_ids": [(4, vendor.id)]})
                 source.message_post(
-                    body=_("Vendor %s added to subcontract BOM %s for PO transfer.")
+                    body=self.env._("Vendor %s added to subcontract BOM %s for PO transfer.")
                     % (vendor.display_name, sub_bom.display_name),
                 )
         try:
@@ -841,7 +841,7 @@ class PurchaseOrderLine(models.Model):
         except Exception:
             move_qty = self.product_qty
         if finished.uom_id.compare(move_qty, 0.0) <= 0:
-            raise UserError(_("Quantity to move is zero; no action taken."))
+            raise UserError(self.env._("Quantity to move is zero; no action taken."))
 
         target_line = target_po.order_line.filtered(
             lambda l: not l.display_type
@@ -907,11 +907,11 @@ class PurchaseOrderLine(models.Model):
                     and l.product_uom_id.id == self.product_uom_id.id
                 )[:1]
             source.message_post(
-                body=_("Line %s moved to %s (will not be received).")
+                body=self.env._("Line %s moved to %s (will not be received).")
                 % (finished.display_name, target_po.name),
             )
             target_po.message_post(
-                body=_("Line %s received from %s at price %s %s.")
+                body=self.env._("Line %s received from %s at price %s %s.")
                 % (
                     finished.display_name,
                     source_name,
@@ -1000,11 +1000,11 @@ class PurchaseOrderLine(models.Model):
                     }
                 )
             source.message_post(
-                body=_("Line %s moved to %s.")
+                body=self.env._("Line %s moved to %s.")
                 % (finished.display_name, target_po.name),
             )
             target_po.message_post(
-                body=_("Line %s received from %s at price %s %s.")
+                body=self.env._("Line %s received from %s at price %s %s.")
                 % (
                     finished.display_name,
                     source_name,
@@ -1048,12 +1048,12 @@ class PurchaseOrderLine(models.Model):
         rounding = self.product_uom_id.rounding
         if float_compare(self.qty_received, 0.0, precision_rounding=rounding) > 0:
             raise UserError(
-                _("Line %s already has received quantities; please return them manually first.")
+                self.env._("Line %s already has received quantities; please return them manually first.")
                 % finished.display_name
             )
         if any(m.state == "done" for m in self.move_ids):
             raise UserError(
-                _("Line %s already has done moves; please handle it manually first.")
+                self.env._("Line %s already has done moves; please handle it manually first.")
                 % finished.display_name
             )
         own_moves = self.move_ids.filtered(
@@ -1067,12 +1067,12 @@ class PurchaseOrderLine(models.Model):
                 removed.unlink()
             except AccessError:
                 self.order_id.message_post(
-                    body=_("Cancelled moves of %s could not be removed (missing rights); they remain cancelled.")
+                    body=self.env._("Cancelled moves of %s could not be removed (missing rights); they remain cancelled.")
                     % finished.display_name
                 )
             else:
                 self.order_id.message_post(
-                    body=_("Cancelled moves of %s were removed from the transfers.")
+                    body=self.env._("Cancelled moves of %s were removed from the transfers.")
                     % finished.display_name
                 )
 
@@ -1105,7 +1105,7 @@ class PurchaseOrderLine(models.Model):
             )
             if not mos:
                 target_po.message_post(
-                    body=_(
+                    body=self.env._(
                         "No subcontract MO found for %s after the move; "
                         "please confirm the chain manually."
                     )
@@ -1129,7 +1129,7 @@ class PurchaseOrderLine(models.Model):
                 continue
             if not line.move_ids.filtered(lambda m: m.state != "cancel"):
                 target_po.message_post(
-                    body=_(
+                    body=self.env._(
                         "No receipt moves found for %s after the move; "
                         "please confirm the chain manually."
                     )
@@ -1156,7 +1156,7 @@ class PurchaseOrderLine(models.Model):
             limit=1,
         )
         if not picking_type:
-            raise UserError(_("No suitable manufacturing operation type found."))
+            raise UserError(self.env._("No suitable manufacturing operation type found."))
         mo = self.env["mrp.production"].create(
             {
                 "product_id": finished.id,
@@ -1169,6 +1169,6 @@ class PurchaseOrderLine(models.Model):
             }
         )
         mo.message_post(
-            body=_("Moved to in-house manufacturing from PO line %s.") % origin,
+            body=self.env._("Moved to in-house manufacturing from PO line %s.") % origin,
         )
         return mo

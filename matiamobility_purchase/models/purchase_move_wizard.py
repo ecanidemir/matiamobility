@@ -109,10 +109,10 @@ class PurchaseMoveWizard(models.TransientModel):
         self.ensure_one()
         line = self.po_line_id
         if not line or not line.exists():
-            raise UserError(_("Source line is no longer available."))
+            raise UserError(self.env._("Source line is no longer available."))
         if not self.x_has_bom_option:
             raise UserError(
-                _("This line has no bill of materials; in-house manufacturing is not available.")
+                self.env._("This line has no bill of materials; in-house manufacturing is not available.")
             )
         return line.action_convert_to_mo()
 
@@ -124,10 +124,10 @@ class PurchaseMoveWizard(models.TransientModel):
         self.ensure_one()
         line = self.po_line_id
         if not line or not line.exists():
-            raise UserError(_("Source line is no longer available."))
+            raise UserError(self.env._("Source line is no longer available."))
         target = self.target_po_id
         if not target:
-            raise UserError(_("Select the target purchase order."))
+            raise UserError(self.env._("Select the target purchase order."))
         return line.action_move_to_other_po(
             target, price_unit=self.price_unit, date_planned=self.date_planned
         )
