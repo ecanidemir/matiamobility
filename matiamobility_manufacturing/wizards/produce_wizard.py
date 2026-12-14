@@ -472,7 +472,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                         if move.product_id.uom_id.compare(units, round(units)) == 0:
                             avail = line_model._available_lot_quantities(move)
                             one_each = all(
-                                move.product_uom.compare(qty, 1.0) == 0
+                                move.product_id.uom_id.compare(qty, 1.0) == 0
                                 for qty in avail.values()
                             )
                             if (
@@ -683,11 +683,15 @@ class ManufacturingProduceWizard(models.TransientModel):
     def _check_availability(self, mo, factor):
         """Hard stop when components on hand cannot cover this run.
 
-        Mirrors the negative-stock block language (product/location/on-hand/need).
-        All shortages are collected and reported in a single error so one
-        fix cycle covers every missing component (staging WHUS/MO/26-00071
-        showed one-by-one raises hiding the next shortage). A single
-        shortage keeps the original one-move message.
+        Free stock (on-hand minus every reservation) plus this run's
+        own reserved share must cover the need: another order's
+        reservation never counts, but the run is never blocked by
+        its own. Mirrors the negative-stock block language (product /
+        location / on-hand / need). All shortages are collected and
+        reported in a single error so one fix cycle covers every
+        missing component (staging WHUS/MO/26-00071 showed one-by-one
+        raises hiding the next shortage). A single shortage keeps the
+        original one-move message.
 
         @param mo: the manufacturing order (single).
         @param factor: share of the full order this run produces.
@@ -713,9 +717,16 @@ class ManufacturingProduceWizard(models.TransientModel):
                     ("location_id", "child_of", move.location_id.id),
                 ]
             )
-            onhand = sum(quants.mapped("quantity"))
-            if product.uom_id.compare(onhand - need, 0.0) < 0:
-                short.append((product, move.location_id, need, onhand))
+            usable = sum(quants.mapped("quantity")) - sum(
+                quants.mapped("reserved_quantity")
+            )
+            usable += move.product_uom._compute_quantity(
+                move._matia_own_reserved_qty(),
+                product.uom_id,
+                rounding_method="HALF-UP",
+            )
+            if product.uom_id.compare(usable - need, 0.0) < 0:
+                short.append((product, move.location_id, need, usable))
         if short:
             items = "\n".join(product.display_name for product, _loc, _need, _on in short)
             raise ValidationError(
@@ -1000,9 +1011,12 @@ class ManufacturingProduceWizard(models.TransientModel):
         """Block when picked lots cannot cover their lines.
 
         Product-level availability may pass on other lots; this checks
-        the lot the user picked (lot quants + untracked quants). All
-        shortfalls are collected and reported in a single error; a single
-        shortfall keeps the original message.
+        the lot the user picked. Only that lot's quants count, net of
+        reservations, plus this run's own reserved share of the same
+        lot: lot-less quants never cover a lot-specific line, and other
+        orders' reservations never count. All shortfalls are collected
+        and reported in a single error; a single shortfall keeps the
+        original message.
 
         @param mo: the manufacturing order (single).
         @raises ValidationError: when a picked lot cannot cover the line.
@@ -1028,19 +1042,20 @@ class ManufacturingProduceWizard(models.TransientModel):
                 )
                 if product.uom_id.compare(need, 0.0) <= 0:
                     continue
-                lot_qty = sum(
-                    quant_model.search(
-                        domain + [("lot_id", "=", line.lot_id.id)]
-                    ).mapped("quantity")
+                lot_quants = quant_model.search(
+                    domain + [("lot_id", "=", line.lot_id.id)]
                 )
-                free_qty = sum(
-                    quant_model.search(domain + [("lot_id", "=", False)]).mapped(
-                        "quantity"
-                    )
+                usable = sum(lot_quants.mapped("quantity")) - sum(
+                    lot_quants.mapped("reserved_quantity")
                 )
-                if product.uom_id.compare(lot_qty + free_qty - need, 0.0) < 0:
+                usable += move.product_uom._compute_quantity(
+                    move._matia_own_reserved_qty(lot=line.lot_id),
+                    product.uom_id,
+                    rounding_method="HALF-UP",
+                )
+                if product.uom_id.compare(usable - need, 0.0) < 0:
                     short.append(
-                        (line.lot_id, move.location_id, lot_qty + free_qty, need, product)
+                        (line.lot_id, move.location_id, usable, need, product)
                     )
         if len(short) == 1:
             lot, location, usable, need, product = short[0]
@@ -1081,8 +1096,9 @@ class ManufacturingProduceWizard(models.TransientModel):
         """Block when the chosen lot itself cannot cover the move.
 
         Product-level availability may pass on other lots; this checks the
-        lot the user picked (lot quants + untracked quants, mirroring
-        ``_synchronize_quant``).
+        lot the user picked: that lot's quants net of reservations, plus
+        this run's own reserved share of the same lot. Lot-less quants
+        never cover a lot-specific move.
 
         @param move: ``stock.move`` (single, quantity already set).
         @param lot: chosen ``stock.lot``.
@@ -1099,13 +1115,15 @@ class ManufacturingProduceWizard(models.TransientModel):
             ("product_id", "=", product.id),
             ("location_id", "child_of", move.location_id.id),
         ]
-        lot_qty = sum(
-            quant_model.search(domain + [("lot_id", "=", lot.id)]).mapped("quantity")
+        lot_quants = quant_model.search(domain + [("lot_id", "=", lot.id)])
+        usable = sum(lot_quants.mapped("quantity")) - sum(
+            lot_quants.mapped("reserved_quantity")
         )
-        free_qty = sum(
-            quant_model.search(domain + [("lot_id", "=", False)]).mapped("quantity")
+        usable += move.product_uom._compute_quantity(
+            move._matia_own_reserved_qty(lot=lot),
+            product.uom_id,
+            rounding_method="HALF-UP",
         )
-        usable = lot_qty + free_qty
         if product.uom_id.compare(usable - need, 0.0) < 0:
             raise ValidationError(
                 self.env._(
@@ -1242,6 +1260,10 @@ class ManufacturingProduceWizard(models.TransientModel):
     def _check_serial_availability(self, move, lot, needed):
         """Block when the typed serial itself has no stock to consume.
 
+        That serial's quants net of reservations, plus this run's own
+        reserved share of the same serial, must cover the need: another
+        order's reservation of the serial never counts.
+
         @param move: ``stock.move`` (single).
         @param lot: ``stock.lot`` entered by the user.
         @param needed: units of this lot required by the move.
@@ -1257,7 +1279,14 @@ class ManufacturingProduceWizard(models.TransientModel):
                 ("location_id", "child_of", move.location_id.id),
             ]
         )
-        available = sum(quants.mapped("quantity"))
+        available = sum(quants.mapped("quantity")) - sum(
+            quants.mapped("reserved_quantity")
+        )
+        available += move.product_uom._compute_quantity(
+            move._matia_own_reserved_qty(lot=lot),
+            product.uom_id,
+            rounding_method="HALF-UP",
+        )
         if product.uom_id.compare(available - needed, 0.0) < 0:
             raise ValidationError(
                 self.env._(
@@ -1337,6 +1366,8 @@ class ManufacturingProduceWizard(models.TransientModel):
             vals = {"quantity": line.quantity}
             if move.product_uom.compare(line.quantity, 0.0) > 0:
                 vals["picked"] = True
+            else:
+                vals["picked"] = False
             move.write(vals)
 
     def action_confirm(self):

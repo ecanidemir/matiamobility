@@ -149,10 +149,13 @@ class StockMove(models.Model):
         return move.product_id.uom_id.compare(need_product_uom, expected) <= 0
 
     def _check_matiamobility_consume_increase(self, vals):
-        """Raise when vals raise a demand beyond on-hand stock.
+        """Raise when vals raise a demand beyond free stock.
 
-        Old values are read here, before super().write(), so increases are
-        detected reliably. The ``quantity`` (Consumed) branch skips writes
+        Free shelf stock (on-hand minus every reservation) plus this
+        move's own reserved share must cover the increase: other orders'
+        reservations never count. Old values are read here, before
+        super().write(), so increases are detected reliably.
+        The ``quantity`` (Consumed) branch skips writes
         that follow the MO producing flow
         (``_matia_qty_within_producing``); only manual inflation beyond the
         producing-derived amount is stock-checked. The ``product_uom_qty``
@@ -207,13 +210,21 @@ class StockMove(models.Model):
                     checks.append(eff)
             if not checks:
                 continue
-            onhand = sum(
-                quant_model.search(
-                    [
-                        ("product_id", "=", product.id),
-                        ("location_id", "child_of", move.location_id.id),
-                    ]
-                ).mapped("quantity")
+            quants = quant_model.search(
+                [
+                    ("product_id", "=", product.id),
+                    ("location_id", "child_of", move.location_id.id),
+                ]
+            )
+            # Free shelf plus this move's own reserved share: another
+            # order's reservation never counts, the run's own never blocks.
+            onhand = sum(quants.mapped("quantity")) - sum(
+                quants.mapped("reserved_quantity")
+            )
+            onhand += move.product_uom._compute_quantity(
+                move._matia_own_reserved_qty(),
+                product.uom_id,
+                rounding_method="HALF-UP",
             )
             for need in checks:
                 if product.uom_id.compare(need, 0.0) <= 0:
@@ -315,7 +326,7 @@ class StockMove(models.Model):
             free, self.product_uom, rounding_method="HALF-UP"
         )
 
-    def _matia_own_reserved_qty(self):
+    def _matia_own_reserved_qty(self, lot=False):
         """This run's reserved share, in the move UoM.
 
         Sums this move's UNPICKED lines: assignment creates lines only for
@@ -326,6 +337,8 @@ class StockMove(models.Model):
         over-count edge. Manual (picked) lines are this run's explicit
         plan, not proof of stock, and stay excluded.
 
+        @param lot: optional ``stock.lot`` — when given, only lines
+            carrying that lot count (lot-specific gates).
         @return: own reserved quantity as float.
         """
         self.ensure_one()
@@ -334,6 +347,8 @@ class StockMove(models.Model):
             if line.picked:
                 continue
             if line.product_uom_id.compare(line.quantity, 0.0) <= 0:
+                continue
+            if lot and (not line.lot_id or line.lot_id.id != lot.id):
                 continue
             total += line.product_uom_id._compute_quantity(
                 line.quantity, self.product_uom, rounding_method="HALF-UP"
