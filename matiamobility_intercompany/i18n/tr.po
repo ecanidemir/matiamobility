@@ -170,6 +170,12 @@ msgstr "%(product)s ürününün giriş satırında zaten %(lot)s lotu var; gön
 #. module: matiamobility_intercompany
 #. odoo-python
 #: code:addons/matiamobility_intercompany/models/stock_picking.py:0
+msgid "Lot %(lot)s of %(product)s was shared across companies for this receipt (was owned by %(company)s)."
+msgstr "%(product)s ürününe ait %(lot)s lotu bu giriş için şirketler arası paylaşıma açıldı (%(company)s şirketine aitti)."
+
+#. module: matiamobility_intercompany
+#. odoo-python
+#: code:addons/matiamobility_intercompany/models/stock_picking.py:0
 msgid "Validate the delivery %(delivery)s first; the receipt %(receipt)s cannot be validated before the goods are shipped."
 msgstr "Önce %(delivery)s sevkiyatını onaylayın; mallar gönderilmeden %(receipt)s girişi onaylanamaz."
 

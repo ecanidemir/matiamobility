@@ -506,7 +506,9 @@ class StockPicking(models.Model):
 
         If the buyer already has a lot with the same name for the same product
         (shared, or owned by the buyer company), it is reused so no duplicate
-        lot is created. Otherwise the shipped lot is shared across companies.
+        lot is created. Otherwise the shipped lot is shared across companies:
+        the share is posted once on the receipt, so the widened visibility
+        is explicit instead of silent.
         """
         lot = source_line.lot_id.sudo()
         if not lot.company_id:
@@ -527,7 +529,19 @@ class StockPicking(models.Model):
         )
         if existing:
             return existing
+        owner = lot.company_id.display_name or ""
         lot.company_id = False
+        dest_move.picking_id.message_post(
+            body=self.env._(
+                "Lot %(lot)s of %(product)s was shared across companies "
+                "for this receipt (was owned by %(company)s)."
+            )
+            % {
+                "lot": lot.name,
+                "product": source_line.product_id.display_name,
+                "company": owner,
+            }
+        )
         return lot
 
     def _clear_intercompany_sync_warnings(self, dest_picking, purchase):

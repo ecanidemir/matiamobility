@@ -644,6 +644,12 @@ msgid "Deactivate the plan instead of deleting it."
 msgstr "Planı silmek yerine pasif yapın."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Inactive plan revisions are frozen; open a new revision to change the inspection."
+msgstr "Pasif plan revizyonları dondurulmuştur; kontrolü değiştirmek için yeni bir revizyon açın."
+
+#. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
 msgid ""
 "Deactivating a plan freezes it: past checks keep this revision, new checks "

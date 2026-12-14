@@ -121,6 +121,8 @@ class QcPlan(models.Model):
 
         A new instruction or new criteria means a new review is needed;
         the stamp drops so the revision cannot be used as approved.
+        Inactive revisions are frozen: only (de)activation itself may
+        touch them, never content.
 
         :param vals: values to write.
         :return: True.
@@ -128,6 +130,17 @@ class QcPlan(models.Model):
         if "html_instruction" in vals or "line_ids" in vals:
             vals["reviewed_by"] = False
             vals["review_date"] = False
+        if set(vals) & {"html_instruction", "line_ids"} and not vals.get(
+            "active"
+        ):
+            frozen = self.filtered(lambda plan: not plan.active)
+            if frozen:
+                raise UserError(
+                    self.env._(
+                        "Inactive plan revisions are frozen; open a new "
+                        "revision to change the inspection."
+                    )
+                )
         return super().write(vals)
 
     def action_approve(self):
