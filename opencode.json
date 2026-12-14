@@ -39,6 +39,8 @@
     { "action": "edit", "resource": "$HOME/.config/cortexkit/**", "effect": "allow" },
     // Iki Odoo projesi birlikte yonetiliyor: kardes proje de duzenlenebilir.
     { "action": "edit", "resource": "C:/work/20-projects/odoo/argerobotik/**", "effect": "allow" },
+    // CI workflow duzenlemesi kullanici onayiyla (pylint adimini bloklayici yapmak icin).
+    { "action": "edit", "resource": ".github/**", "effect": "allow" },
     // Prod yazma: yalnizca kullanici onayi ile (ask). Okuma serbest.
     { "action": "odoo_19_execute_approved_write", "resource": "*", "effect": "ask" },
     { "action": "odoo_19_execute_method", "resource": "*", "effect": "ask" },

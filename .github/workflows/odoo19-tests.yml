@@ -154,9 +154,10 @@ jobs:
 
       - name: pylint-odoo (selected Odoo 19 checks)
         run: |
+          set -o pipefail
           pylint --load-plugins=pylint_odoo --disable=all \
             --enable=deprecated-self-cr,prefer-env-translation,attribute-deprecated \
-            matiamobility_* 2>&1 | tee pylint.txt || true
+            matiamobility_* 2>&1 | tee pylint.txt
 
       - name: Upload reports
         uses: actions/upload-artifact@v7
