@@ -98,7 +98,9 @@ class PurchaseMoveWizard(models.TransientModel):
         if not target.partner_id:
             self.price_unit = 0.0
             return
-        info = find_supplierinfo(self.env, target.partner_id, line.product_id)
+        info = find_supplierinfo(
+            self.env, target.partner_id, line.product_id, target.company_id
+        )
         self.price_unit = info.price if info else 0.0
 
     def action_confirm_mo(self):

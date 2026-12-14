@@ -163,7 +163,9 @@ class MrpProduction(models.Model):
                 )
         if not prev or not prev.partner_id:
             return False, 0.0
-        info = find_supplierinfo(self.env, prev.partner_id, finished)
+        info = find_supplierinfo(
+            self.env, prev.partner_id, finished, self.company_id
+        )
         return prev.partner_id, info.price if info else 0.0
 
     def _convert_to_subcontract_po(self, partner, price_unit, date_planned):
