@@ -149,19 +149,8 @@ class MatiamobilityPlanningTree(models.Model):
                     variant_bom_by_pid.setdefault(b.product_id.id, b)
                 else:
                     bom_by_tmpl.setdefault(b.product_tmpl_id.id, b)
-        missing_tmpls = set()
-        for kit in kit_cfgs:
-            for bl in kit['bom'].bom_line_ids:
-                _t = bl.product_id.product_tmpl_id.id
-                if bl.product_id.id not in variant_bom_by_pid \
-                        and _t not in bom_by_tmpl:
-                    missing_tmpls.add(_t)
-        extra_bom_tmpls = set()
-        if missing_tmpls:
-            for b in env_sudo['mrp.bom'].search(
-                    [('active', '=', True),
-                     ('product_tmpl_id', 'in', list(missing_tmpls))]):
-                extra_bom_tmpls.add(b.product_tmpl_id.id)
+        # NOTE: every kit line's template is already in tmpl_ids above,
+        # so the bulk search saw all of them; no second search needed.
         tree_groups = []
         _lineless_pids = set()
         for _kit in kit_cfgs:
@@ -183,8 +172,7 @@ class MatiamobilityPlanningTree(models.Model):
                 line = line_by_pid.get(pid)
                 tmpl_id = bl.product_id.product_tmpl_id.id
                 has_bom = pid in variant_bom_by_pid \
-                    or tmpl_id in bom_by_tmpl \
-                    or tmpl_id in extra_bom_tmpls
+                    or tmpl_id in bom_by_tmpl
                 if line:
                     a_tr = line.avail_tr
                     a_us = line.avail_us

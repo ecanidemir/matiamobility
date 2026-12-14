@@ -862,9 +862,6 @@ class MatiamobilityPlanningExplode(models.Model):
             lb = last_buy.get(pid, {})
             vals = self._last_buy_vals(
                 env_sudo, plan, usd, lb, order_dates, line)
-            if line.route_type not in ('buy', 'subcontract'):
-                self._planning_write_if_changed(line, vals)
-                continue
             pick = self._planning_pick_seller(
                 env_sudo, plan, line, data)
             seller_pid = pick['seller_pid']
@@ -883,8 +880,7 @@ class MatiamobilityPlanningExplode(models.Model):
                 'unit_price': price,
                 'min_qty_warn': warn,
             })
-            if line.route_type in ('buy', 'subcontract'):
-                vals['subtotal'] = price * float(line.order_qty or 0.0)
+            vals['subtotal'] = price * float(line.order_qty or 0.0)
             self._planning_write_if_changed(line, vals)
         plan.state = 'supplier_review'
         rollup = self._compute_rollup(env_sudo, plan)
