@@ -1092,22 +1092,37 @@ class ManufacturingProduceWizard(models.TransientModel):
                 )
             )
 
-    def _check_consumed_lot_availability(self, move, lot):
-        """Block when the chosen lot itself cannot cover the move.
+    def _check_consumed_lot_availability(
+        self, move, lot, need=None, reserved=None
+    ):
+        """Block when the chosen lot itself cannot cover the need.
 
         Product-level availability may pass on other lots; this checks the
         lot the user picked: that lot's quants net of reservations, plus
         this run's own reserved share of the same lot. Lot-less quants
         never cover a lot-specific move.
 
+        The check runs after ``set_qty_producing`` rewrites the component
+        lines into picked plan lines, so the live unpicked share no longer
+        reflects the reservation. The caller therefore passes the
+        pre-rewrite snapshot; the cap at the lot's total reserved keeps
+        manual inflation (which is never extra stock) blocked while a
+        genuine reservation still counts.
+
         @param move: ``stock.move`` (single, quantity already set).
         @param lot: chosen ``stock.lot``.
-        @raises ValidationError: when the lot cannot cover the move.
+        @param need: quantity to cover in the product UoM (defaults to the
+            whole move quantity).
+        @param reserved: this move's lot share in the move UoM, snapshotted
+            before ``set_qty_producing`` rewrote the lines (defaults to the
+            live unpicked share, which is only truthful before the rewrite).
+        @raises ValidationError: when the lot cannot cover the need.
         """
         product = move.product_id
-        need = move.product_uom._compute_quantity(
-            move.quantity, product.uom_id, rounding_method="HALF-UP"
-        )
+        if need is None:
+            need = move.product_uom._compute_quantity(
+                move.quantity, product.uom_id, rounding_method="HALF-UP"
+            )
         if product.uom_id.compare(need, 0.0) <= 0:
             return
         quant_model = self.env["stock.quant"].sudo()
@@ -1116,14 +1131,24 @@ class ManufacturingProduceWizard(models.TransientModel):
             ("location_id", "child_of", move.location_id.id),
         ]
         lot_quants = quant_model.search(domain + [("lot_id", "=", lot.id)])
-        usable = sum(lot_quants.mapped("quantity")) - sum(
-            lot_quants.mapped("reserved_quantity")
-        )
-        usable += move.product_uom._compute_quantity(
-            move._matia_own_reserved_qty(lot=lot),
-            product.uom_id,
-            rounding_method="HALF-UP",
-        )
+        held = sum(lot_quants.mapped("reserved_quantity"))
+        usable = sum(lot_quants.mapped("quantity")) - held
+        if reserved is None:
+            usable += move.product_uom._compute_quantity(
+                move._matia_own_reserved_qty(lot=lot),
+                product.uom_id,
+                rounding_method="HALF-UP",
+            )
+        else:
+            # This move cannot own more of the lot than is reserved in
+            # total: caps self-referential inflation (a manually inflated
+            # line is never extra stock).
+            usable += min(
+                move.product_uom._compute_quantity(
+                    reserved, product.uom_id, rounding_method="HALF-UP"
+                ),
+                held,
+            )
         if product.uom_id.compare(usable - need, 0.0) < 0:
             raise ValidationError(
                 self.env._(
@@ -1138,13 +1163,16 @@ class ManufacturingProduceWizard(models.TransientModel):
                 )
             )
 
-    def _assign_consumed_lots(self, mo):
+    def _assign_consumed_lots(self, mo, reserved_snap=None):
         """Write consumed lots onto move lines (presence enforced).
 
         Consumed lots keep supplier values: format is NOT validated here,
         only presence. Serial moves are normalized to one line per unit.
 
         @param mo: the manufacturing order (single).
+        @param reserved_snap: pre-``set_qty_producing`` reservation snapshot
+            from :meth:`_snapshot_reserved_lots` (or None for the live
+            unpicked share, only truthful before the rewrite).
         @raises ValidationError: on missing lots or count mismatch.
         """
         for line in self.consumed_line_ids:
@@ -1167,7 +1195,12 @@ class ManufacturingProduceWizard(models.TransientModel):
                         self.env._("Lot %(lot)s belongs to another product.",
                           lot=line.lot_id.display_name)
                     )
-                self._check_consumed_lot_availability(move, line.lot_id)
+                snap = (
+                    reserved_snap.get(move.id, {}) if reserved_snap else {}
+                )
+                self._check_consumed_lot_availability(
+                    move, line.lot_id, reserved=snap.get(line.lot_id.id)
+                )
                 for move_line in move.move_line_ids:
                     if not move_line.lot_id and move_line.product_uom_id.compare(
                         move_line.quantity, 0.0
@@ -1256,6 +1289,38 @@ class ManufacturingProduceWizard(models.TransientModel):
                 lots[serial] = lot
             for move_line, serial in zip(open_lines, free_serials):
                 move_line.lot_id = lots[serial].id
+
+    def _snapshot_reserved_lots(self, mo):
+        """Snapshot the run's unpicked lot reservation per move and lot.
+
+        Captured after the pre-window-equivalent guards and before
+        ``set_qty_producing`` rewrites the component lines into picked plan
+        lines. Unpicked lines with a lot are this run's reservation truth;
+        picked lines are explicit plan, never proof of stock. The snapshot
+        lets :meth:`_check_consumed_lot_availability` credit the genuine
+        reservation after the rewrite (capped at the lot's total reserved,
+        so manual inflation stays blocked).
+
+        @param mo: the manufacturing order (single).
+        @return: ``{move id: {lot id: qty in the move UoM}}``.
+        """
+        snap = {}
+        for move in mo.move_raw_ids.filtered(
+            lambda m: m.state not in ("done", "cancel")
+        ):
+            per_lot = {}
+            for line in move.move_line_ids:
+                if not line.lot_id or line.picked:
+                    continue
+                if line.product_uom_id.compare(line.quantity, 0.0) <= 0:
+                    continue
+                qty = line.product_uom_id._compute_quantity(
+                    line.quantity, move.product_uom, rounding_method="HALF-UP"
+                )
+                per_lot[line.lot_id.id] = per_lot.get(line.lot_id.id, 0.0) + qty
+            if per_lot:
+                snap[move.id] = per_lot
+        return snap
 
     def _check_serial_availability(self, move, lot, needed):
         """Block when the typed serial itself has no stock to consume.
@@ -1400,6 +1465,7 @@ class ManufacturingProduceWizard(models.TransientModel):
             mo.workorder_ids.filtered(lambda w: w.state not in ("done", "cancel"))
         )
         self._write_workorder_times()
+        reserved_snap = self._snapshot_reserved_lots(mo)
         mo.write({"qty_producing": self.qty_producing})
         mo.set_qty_producing()
         if not had_workorders:
@@ -1408,7 +1474,7 @@ class ManufacturingProduceWizard(models.TransientModel):
                     self.env._("Enter the total time (min, above one minute).")
                 )
             mo.write({"manual_duration": self.manual_duration})
-        self._assign_consumed_lots(mo)
+        self._assign_consumed_lots(mo, reserved_snap)
         self._apply_byproducts(mo)
         mo.message_post(
             body=self.env._(

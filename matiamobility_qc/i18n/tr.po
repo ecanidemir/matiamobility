@@ -1556,8 +1556,8 @@ msgstr "NCR kopyalanamaz; yenisini açın."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
-msgid "NCRs from %(source)s"
-msgstr "%(source)s kaynağından NCR'ler"
+msgid "NCRs from %(origin)s"
+msgstr "%(origin)s kaynağından NCR'ler"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -1790,8 +1790,8 @@ msgstr "NCR Aç"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
-msgid "Opened from %(source)s with %(count)d batch(es). Stock stays on the shelf until Submit segregates it to %(loc)s."
-msgstr "%(source)s kaynağından %(count)d parti ile açıldı. Stok, Gönder ile %(loc)s alanına ayrılana kadar rafta kalır."
+msgid "Opened from %(origin)s with %(count)d batch(es). Stock stays on the shelf until Submit segregates it to %(loc)s."
+msgstr "%(origin)s kaynağından %(count)d parti ile açıldı. Stok, Gönder ile %(loc)s alanına ayrılana kadar rafta kalır."
 
 #. module: matiamobility_qc
 #: model:res.groups,comment:matiamobility_qc.group_ncr_user

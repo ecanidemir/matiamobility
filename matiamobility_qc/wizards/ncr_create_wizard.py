@@ -866,10 +866,10 @@ class NcrCreateWizard(models.TransientModel):
                 )
                 ncr.message_post(
                     body=self.env._(
-                        "Opened from %(source)s with %(count)d batch(es). "
+                        "Opened from %(origin)s with %(count)d batch(es). "
                         "Stock stays on the shelf until Submit segregates "
                         "it to %(loc)s.",
-                        source=ncr.picking_id.display_name
+                        origin=ncr.picking_id.display_name
                         or ncr.production_id.display_name
                         or self.env._("standalone"),
                         count=len(ncr.line_ids),
@@ -906,7 +906,7 @@ class NcrCreateWizard(models.TransientModel):
         )
         return {
             "type": "ir.actions.act_window",
-            "name": self.env._("NCRs from %(source)s", source=source),
+            "name": self.env._("NCRs from %(origin)s", origin=source),
             "res_model": "matiamobility.ncr",
             "view_mode": "list,form",
             "domain": [("id", "in", ncrs.ids)],

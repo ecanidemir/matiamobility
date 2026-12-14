@@ -606,7 +606,7 @@ class PurchaseOrder(models.Model):
             po_line = d["line"]
             if "new_price" in d:
                 new_price = d["new_price"]
-                if self.currency_id.compare(
+                if self.currency_id.compare_amounts(
                     new_price, po_line.price_unit
                 ) != 0:
                     po_line.write({"price_unit": new_price})
@@ -632,7 +632,7 @@ class PurchaseOrder(models.Model):
                         "product": po_line.product_id.display_name,
                     }
                 )
-            if self.currency_id.compare(new_price, po_line.price_unit) != 0:
+            if self.currency_id.compare_amounts(new_price, po_line.price_unit) != 0:
                 po_line.write({"price_unit": new_price})
 
     def action_apply_bill_price(self):
@@ -712,7 +712,7 @@ class PurchaseOrder(models.Model):
                         "product": po_line.product_id.display_name,
                     }
                 )
-            if order_currency.compare(new_price, po_line.price_unit) != 0:
+            if order_currency.compare_amounts(new_price, po_line.price_unit) != 0:
                 syncs.append((po_line, new_price, real))
             if company_currency.is_zero(real - estimated):
                 continue
@@ -819,7 +819,7 @@ class PurchaseOrder(models.Model):
         if uncovered:
             live = []
             for d in uncovered:
-                if company_currency.compare(
+                if company_currency.compare_amounts(
                     self._pp04_line_estimated(d["line"]), d["estimated"]
                 ) != 0:
                     continue
