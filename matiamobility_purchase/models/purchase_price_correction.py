@@ -416,6 +416,10 @@ class PurchaseOrder(models.Model):
     def _pp04_line_latest_bill(self, po_line, bill_lines):
         """Latest bill feeding one PO line (by date, then id).
 
+        Vendor invoices win over refunds: the landed cost links
+        ``vendor_bill_id`` to an invoice, so the guard and the creation
+        must agree on the same "latest" or re-runs draft duplicates.
+
         @param po_line: ``purchase.order.line`` (single).
         @param bill_lines: this order's bill lines.
         @return: ``account.move`` (single, maybe empty).
@@ -423,9 +427,11 @@ class PurchaseOrder(models.Model):
         bills = bill_lines.filtered(
             lambda l: l.purchase_line_id.id == po_line.id
         ).mapped("move_id")
-        if not bills:
+        invoices = bills.filtered(lambda b: b.move_type == "in_invoice")
+        pool = invoices or bills
+        if not pool:
             return self.env["account.move"].browse()
-        return bills.sorted(
+        return pool.sorted(
             lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
         )[-1:]
 
@@ -789,12 +795,11 @@ class PurchaseOrder(models.Model):
             line_bills = bill_lines.filtered(
                 lambda l, ln=line: l.purchase_line_id.id == ln.id
             ).mapped("move_id")
-            line_invoices = line_bills.filtered(
-                lambda b: b.move_type == "in_invoice"
-            )
-            latest_bill = (line_invoices or line_bills).sorted(
-                lambda b: (b.date or b.invoice_date or _dt.date.min, b.id)
-            )[-1:]
+            # Same "latest" definition as the covered-guard above
+            # (invoice preferred): otherwise a partial refund makes
+            # guard and creation disagree and every re-run drafts
+            # another duplicate landed cost.
+            latest_bill = self._pp04_line_latest_bill(line, bill_lines)
             cost_lines = [
                 (
                     0,

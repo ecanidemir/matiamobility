@@ -266,13 +266,11 @@ class PurchaseOrder(models.Model):
             return 0.0
         target = set(pickings.ids)
         ppv = self._pp04_ppv_product()
-        order_name = self.name
-        product_name = po_line.product_id.display_name
-        want_names = {
-            "Price difference %s %s" % (order_name, product_name),
-            self.env._("Price difference %(order)s %(product)s")
-            % {"order": order_name, "product": product_name},
-        }
+        # Language-invariant match: booked lines were named in the UI
+        # language of their run ("Price difference ..." / "Fiyat farkı ..."),
+        # but every translation keeps "%(order)s %(product)s" trailing in
+        # the same order, so match the invariant tail instead of names.
+        tail = "%s %s" % (self.name, po_line.product_id.display_name)
         booked = 0.0
         candidates = self.env["stock.landed.cost"].search(
             [
@@ -288,7 +286,8 @@ class PurchaseOrder(models.Model):
             if parse_tag_order(lc.description or "") != self.name:
                 continue
             for cl in lc.cost_lines.filtered(
-                lambda l: l.product_id.id == ppv.id and l.name in want_names
+                lambda l: l.product_id.id == ppv.id
+                and (l.name or "").endswith(tail)
             ):
                 booked += cl.price_unit
         return booked
@@ -1080,18 +1079,17 @@ class PurchaseOrder(models.Model):
     def _pp05_mo_booked(self, mo, product):
         """Pool already booked on one MO by this flow (exact MO match).
 
-        Both the English and the translated cost-line label count, so a
-        re-run in another UI language still sees the booked pool.
+        Language-invariant match (see ``_pp05_receipt_booked``): the
+        "%(order)s %(product)s" tail is matched instead of the
+        translated label, so a re-run in another UI language still
+        sees the booked pool.
 
         @param mo: ``mrp.production`` (single).
         @param product: consumed ``product.product`` (label part).
         @return: booked pool (company currency, 0.0 when none).
         """
         ppv = self._pp04_ppv_product()
-        want_names = {
-            "Price cascade %s %s" % (self.name, product.display_name),
-            self.env._("Price cascade %s %s") % (self.name, product.display_name),
-        }
+        tail = "%s %s" % (self.name, product.display_name)
         booked = 0.0
         for lc in self.env["stock.landed.cost"].search(
             [
@@ -1106,7 +1104,8 @@ class PurchaseOrder(models.Model):
             if parse_tag_order(lc.description or "") != self.name:
                 continue
             for cl in lc.cost_lines.filtered(
-                lambda l: l.product_id.id == ppv.id and l.name in want_names
+                lambda l: l.product_id.id == ppv.id
+                and (l.name or "").endswith(tail)
             ):
                 booked += cl.price_unit
         return booked

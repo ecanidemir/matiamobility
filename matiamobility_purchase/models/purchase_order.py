@@ -137,13 +137,19 @@ class PurchaseOrder(models.Model):
 
         Picking = self.env["stock.picking"]
         # Standard Odoo merges origins ("PO-name,MO-name") on shared
-        # pickings, so match those too; returns carry their own origin
-        # and are reconciled separately via origin_returned_move_id.
+        # pickings, so match those too — at the start, middle, or end
+        # (same 4-pattern as the receipt gate's _sent_net); returns
+        # carry their own origin and are reconciled separately via
+        # origin_returned_move_id.
         res_pickings = Picking.search(
             [
                 "|",
+                "|",
+                "|",
                 ("origin", "=", self.name),
                 ("origin", "=like", self.name + ",%"),
+                ("origin", "=like", "%," + self.name),
+                ("origin", "=like", "%," + self.name + ",%"),
                 ("company_id", "=", self.company_id.id),
             ]
         )
@@ -622,8 +628,12 @@ class PurchaseOrderLine(models.Model):
             res_pickings = self.env["stock.picking"].search(
                 [
                     "|",
+                    "|",
+                    "|",
                     ("origin", "=", order.name),
                     ("origin", "=like", order.name + ",%"),
+                    ("origin", "=like", "%," + order.name),
+                    ("origin", "=like", "%," + order.name + ",%"),
                     ("company_id", "=", order.company_id.id),
                 ]
             ).filtered(
