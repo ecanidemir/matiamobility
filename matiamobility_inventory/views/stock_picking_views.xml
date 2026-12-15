@@ -38,13 +38,12 @@
         <field name="arch" type="xml">
             <!-- The lot tags are the fastest way back to a serial: clicking
                  one opens the lot form in a dialog, where its Description
-                 can be filled in. `edit_tags` is the core option that turns
-                 the tag click into "open the record" (the same widget would
-                 otherwise only offer the color picker, and lot_ids has no
-                 color field). The create option is kept verbatim. -->
+                 can be filled in. The custom widget is needed because this
+                 field lives in an embedded list: the form-only `edit_tags`
+                 option (form.many2many_tags) is never applied there. -->
             <xpath expr="//field[@name='move_ids']/list/field[@name='lot_ids']"
                    position="attributes">
-                <attribute name="options">{'edit_tags': True, 'create': [('parent.use_create_lots', '=', True)]}</attribute>
+                <attribute name="widget">lot_tags_open</attribute>
             </xpath>
         </field>
     </record>

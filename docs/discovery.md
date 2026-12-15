@@ -1233,3 +1233,10 @@ reassigns by hand.
 - Lot formu: mevcut lotta `display_complete=True` (id var) -> "Description" grubu gorunur, `note` duzenlenebilir; stock user `stock.lot` uzerinde write yetkili (ACL 1,1,1,1).
 - Schema YOK (stored alan yok); bump yalniz staging auto-upgrade'i tetiklemek icin (19.0.1.2.22 -> 19.0.1.2.23).
 - Kapi: XML parse OK; `lint_i18n --strict` 0 hata/0 uyari; `check_manifest_bump` temiz (models/ degismedi). Staging upgrade sonrasi arch teyidi yapilacak.
+
+## IN lot etiketi duzeltmesi: gomulu listede form.many2many_tags uygulanmaz (2026-12-15, matiamobility_inventory 19.0.1.2.24)
+
+- Ilk deneme (`edit_tags` options) sahada ETKISIZDI (kullanici: "nerede ben goremedim"): gomulu `<list>` alt gorunumundeki alanlar list ArchParser ile `viewType="list"` cozulur; `form.many2many_tags` (Many2ManyTagsFieldColorEditable) yalniz form baglaminda secilir. Listede duz `many2many_tags` kullanilir: `edit_tags` yok sayilir, etiket tiklama yalniz renk popover'ini dener, `color_field` yoksa hicbir sey olmaz.
+- Cozum: `lot_tags_open` alan widget'i (`Many2ManyTagsField` alt sinifi; `getTagProps` -> `onClick` -> `useOpenMany2XRecord` ile `stock.lot` formu dialogu). `lot_ids` widget'i buna cevrildi; `create` options aynen durur. Yeni alan/şema YOK, i18n metni YOK (dialog basligi cekirdekten).
+- Ders: form view'a yazilan widget ozellestirmesi gomulu list/kanban alt gorunumlerinde gecerli DEGIL; orada kullanilacak widget ayrica kaydedilmeli.
+- Kapi: node syntax OK, XML parse OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Staging `-u` + restart sonrasi kullanici Ctrl+F5 ile teyit edecek.
