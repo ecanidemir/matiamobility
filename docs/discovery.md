@@ -1225,3 +1225,11 @@ reassigns by hand.
 - Dogrulama (run 47308407917, workflow_dispatch): billing 0-step fail YOK; lint-report success, planning success, test 297 test kostu (0 failed, 13 error). Kredi engeli kalkti.
 - ACIK (ayri biletlik): test job'i 13 pre-existing error ile kirmizi — quarantine_submit 2 (stok yok), reporter_pool 3 (stock.move create AccessError), rework_lot_close 7, clear_quantities setUpClass 1. Public cevirmeyle ilgili DEGIL, main'deki kod/test sorunu. Merge kapisi (`wait_ci`) yesil verene kadar `main` push'lari staging'e bozuk kod cekmez ama CI kirmizi kalir.
 - Stok hareketi YOK, 15'e yazma YOK, prod'a DOKUNULMADI (sunucuya hic girilmedi).
+
+## IN transferinde lot etiketinden lot formuna gecis (2026-12-15, matiamobility_inventory 19.0.1.2.23)
+
+- Istek (kullanici): IN transferinde seri/lot no'lari tıklanabilir olsun, lot sayfasi acilsin, aciklama hizlica girilebilsin. Netlestirme (kullanici): hedef Operasyonlar sekmesindeki lot etiketleri; acilis pop-up.
+- Cozum (yalniz view, yeni JS/Python YOK): `stock.view_picking_form` inherit'inde `move_ids` listesindeki `lot_ids` alanina `options="{'edit_tags': True, 'create': [('parent.use_create_lots', '=', True)]}"` eklendi. Formda `widget="many2many_tags"` cekirdekte `form.many2many_tags` (Many2ManyTagsFieldColorEditable) olarak cozulur; `edit_tags` secenegi etiket tiklamasini cekirdek `openMany2xRecord` ile lot formu dialoguna cevirir. `color_field` verilmedigi icin mevcut tiklama zaten renk secici acmiyordu -> davranis kaybi yok.
+- Lot formu: mevcut lotta `display_complete=True` (id var) -> "Description" grubu gorunur, `note` duzenlenebilir; stock user `stock.lot` uzerinde write yetkili (ACL 1,1,1,1).
+- Schema YOK (stored alan yok); bump yalniz staging auto-upgrade'i tetiklemek icin (19.0.1.2.22 -> 19.0.1.2.23).
+- Kapi: XML parse OK; `lint_i18n --strict` 0 hata/0 uyari; `check_manifest_bump` temiz (models/ degismedi). Staging upgrade sonrasi arch teyidi yapilacak.

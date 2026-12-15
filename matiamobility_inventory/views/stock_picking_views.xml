@@ -30,4 +30,22 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_picking_form_lot_tags_open" model="ir.ui.view">
+        <field name="name">stock.picking.form.lot.tags.open</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <!-- The lot tags are the fastest way back to a serial: clicking
+                 one opens the lot form in a dialog, where its Description
+                 can be filled in. `edit_tags` is the core option that turns
+                 the tag click into "open the record" (the same widget would
+                 otherwise only offer the color picker, and lot_ids has no
+                 color field). The create option is kept verbatim. -->
+            <xpath expr="//field[@name='move_ids']/list/field[@name='lot_ids']"
+                   position="attributes">
+                <attribute name="options">{'edit_tags': True, 'create': [('parent.use_create_lots', '=', True)]}</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>
