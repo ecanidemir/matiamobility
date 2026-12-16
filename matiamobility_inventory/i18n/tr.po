@@ -851,7 +851,6 @@ msgstr "%(file)s dosyasından %(doc)s belgesine %(added)s satır eklendi."
 #. odoo-python
 #: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_line_import_wizard__sale_order_id
-#: selection:ir.model.fields,selection:matiamobility_inventory.selection__matiamobility_line_import_wizard__target__sale
 msgid "Sales Order"
 msgstr "Satış Siparişi"
 
@@ -859,7 +858,6 @@ msgstr "Satış Siparişi"
 #. odoo-python
 #: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_line_import_wizard__purchase_order_id
-#: selection:ir.model.fields,selection:matiamobility_inventory.selection__matiamobility_line_import_wizard__target__purchase
 msgid "Purchase Order"
 msgstr "Satınalma Siparişi"
 
@@ -867,7 +865,6 @@ msgstr "Satınalma Siparişi"
 #. odoo-python
 #: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
 #: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_line_import_wizard__picking_id
-#: selection:ir.model.fields,selection:matiamobility_inventory.selection__matiamobility_line_import_wizard__target__picking
 msgid "Internal Transfer"
 msgstr "Dahili Transfer"
 
@@ -911,3 +908,9 @@ msgstr "İki kolonlu .xlsx dosyası yükleyin: parça kodu (İç Referans) ve mi
 #: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_line_import_wizard_form
 msgid "Import Lines"
 msgstr "Satırları İçe Aktar"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Too many rows in %(file)s (maximum %(limit)s). Split the file and try again."
+msgstr "%(file)s içinde çok fazla satır var (en fazla %(limit)s). Dosyayı bölüp tekrar deneyin."

@@ -28,9 +28,9 @@ def _normalize_header(value):
 
 CODE_KEYS = frozenset({
     "kod", "code", "defaultcode", "internalreference", "internalref",
+    "partcode", "productcode", "itemcode", "stockcode",
     "urunkodu", "parcakodu", "stokkodu", "malzemekodu",
     "urun", "parca", "malzeme", "product", "part", "item",
-    "stockcode", "itemcode",
 })
 
 QTY_KEYS = frozenset({
@@ -62,13 +62,20 @@ def _parse_quantity(value):
 def _looks_like_header(first_cell, second_cell):
     """Decide whether the first non-empty row is a header row.
 
+    Both conditions must hold: the first cell matches a known header
+    keyword AND the second cell is not a valid quantity. This keeps
+    fail-fast intact — a broken first data row (bad quantity, empty code)
+    is reported as an error, never silently skipped — while a product code
+    that happens to equal a keyword (e.g. "PART") still imports when its
+    quantity is numeric.
+
     @param first_cell: raw value of column A.
     @param second_cell: raw value of column B.
     @return: True when the row should be skipped as a header.
     """
     key = _normalize_header(first_cell)
-    if key in CODE_KEYS or key in QTY_KEYS:
-        return True
+    if key not in CODE_KEYS and key not in QTY_KEYS:
+        return False
     try:
         _parse_quantity(second_cell)
     except (TypeError, ValueError):

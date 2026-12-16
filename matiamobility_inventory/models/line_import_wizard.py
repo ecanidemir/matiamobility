@@ -2,10 +2,14 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Import sale/purchase/internal-transfer lines from a two-column Excel file."""
 
+from openpyxl.utils.exceptions import InvalidFileException
+
 from odoo import _, fields, models
 from odoo.exceptions import UserError
 
 from .line_import_parser import parse_code_qty_file
+
+MAX_IMPORT_ROWS = 1000
 
 
 class LineImportWizard(models.TransientModel):
@@ -50,7 +54,7 @@ class LineImportWizard(models.TransientModel):
         self._check_extension()
         try:
             rows, errors, header_skipped = parse_code_qty_file(self.file or b"")
-        except Exception:
+        except (ValueError, KeyError, InvalidFileException):
             raise UserError(
                 self.env._(
                     "Cannot read %(file)s. Only .xlsx files with two columns "
@@ -58,6 +62,15 @@ class LineImportWizard(models.TransientModel):
                     file=self.filename or "",
                 )
             ) from None
+        if len(rows) > MAX_IMPORT_ROWS:
+            raise UserError(
+                self.env._(
+                    "Too many rows in %(file)s (maximum %(limit)s). Split the "
+                    "file and try again.",
+                    file=self.filename or "",
+                    limit=MAX_IMPORT_ROWS,
+                )
+            )
         if errors:
             raise UserError(self._format_row_errors(errors))
         if not rows:
