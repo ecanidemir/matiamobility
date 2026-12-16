@@ -40,6 +40,18 @@ msgstr "%(product)s ürünü %(location)s konumunda %(shortage)s %(uom)s eksiye 
 
 #. module: matiamobility_inventory
 #. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_move.py:0
+msgid "Sufficient stock available at %(location)s: %(qty)s %(uom)s."
+msgstr "%(location)s konumunda yeterli stok mevcut: %(qty)s %(uom)s."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/stock_scrap.py:0
+msgid "Scrap source had insufficient stock at %(old)s; moved to %(new)s."
+msgstr "Hurda kaynağında %(old)s konumunda yeterli stok yoktu; %(new)s konumuna taşındı."
+
+#. module: matiamobility_inventory
+#. odoo-python
 #: code:addons/matiamobility_inventory/models/stock_picking.py:0
 msgid "There are no open lines to clear."
 msgstr "Sıfırlanacak açık satır yok."

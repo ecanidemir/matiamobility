@@ -126,6 +126,83 @@ class StockMove(models.Model):
             "target": "new",
         }
 
+    @api.model
+    def _find_matiamobility_available_location(
+        self,
+        product,
+        location,
+        demand,
+        lot=False,
+        company_ids=None,
+        skip_ids=None,
+    ):
+        """Find an internal location holding enough of the product.
+
+        Candidates are the requested location's stocked descendants
+        first, then the sibling locations under the same parent (same
+        warehouse by construction). Only ``internal`` locations whose
+        on-hand covers ``demand`` qualify; lot-filtered when ``lot`` is
+        given. Other companies' quants never count, shared
+        (company-less) quants always count.
+
+        @param product: ``product.product`` record.
+        @param location: ``stock.location`` the user asked for.
+        @param demand: needed quantity in the product UoM.
+        @param lot: ``stock.lot`` record or False.
+        @param company_ids: company ids allowed to consume the stock.
+        @param skip_ids: location ids to exclude (source, fason).
+        @return: ``stock.location`` record or False.
+        """
+        if not product or not location:
+            return False
+        Location = self.env["stock.location"]
+        skip = set(skip_ids or []) | {location.id}
+        candidate_ids = []
+        domains = [
+            [("id", "child_of", location.id), ("usage", "=", "internal")]
+        ]
+        if location.location_id:
+            domains.append(
+                [
+                    ("location_id", "=", location.location_id.id),
+                    ("usage", "=", "internal"),
+                ]
+            )
+        for domain in domains:
+            for loc in Location.search(domain):
+                if loc.id not in skip and loc.id not in candidate_ids:
+                    candidate_ids.append(loc.id)
+        if not candidate_ids:
+            return False
+        quant_domain = [
+            ("product_id", "=", product.id),
+            ("location_id", "in", candidate_ids),
+        ]
+        if lot:
+            quant_domain.append(("lot_id", "=", lot.id))
+        allowed = set(company_ids or [])
+        onhand_by_loc = defaultdict(float)
+        for quant in self.env["stock.quant"].sudo().search(quant_domain):
+            if (
+                allowed
+                and quant.company_id
+                and quant.company_id.id not in allowed
+            ):
+                continue
+            onhand_by_loc[quant.location_id.id] += quant.quantity or 0.0
+        best_id = False
+        best_qty = 0.0
+        for loc_id, qty in onhand_by_loc.items():
+            if (
+                product.uom_id.compare(qty - demand, 0.0) >= 0
+                and qty > best_qty
+            ):
+                best_id = loc_id
+                best_qty = qty
+        if not best_id:
+            return False
+        return Location.browse(best_id)
+
     def _action_done(self, cancel_backorder=False):
         """Validate stock availability before marking moves done.
 
@@ -138,15 +215,20 @@ class StockMove(models.Model):
     def _check_matiamobility_no_negative_stock(self):
         """Raise if any checked move would drive its source quant negative.
 
-        Groups demand per (product, location) so multi-line pickings and MOs
-        are judged as a whole. On-hand covers the whole subtree
-        (``child_of``), so demand is rolled up the same way: each
-        topmost location in the demand set is checked against the
-        combined demand of itself and its demanded descendants.
+        Demand is judged at the EXACT location Odoo deducts from: when a
+        move already carries detailed lines, each line's own location
+        counts; otherwise the move's source location counts. Quant
+        searches use ``=`` on purpose -- a parent location's demand is
+        never covered by its children's stock, because Odoo deducts from
+        the exact location and would otherwise leave the parent negative
+        (e.g. scrap from WHTR/Stock while the product sits in
+        WHTR/Stock/OTS Storage/7D).
         For tracked products with lot-specific lines, an additional
         per-lot check runs on lot quants only: lot-less rows are the
         stray rows the quant cleanup deletes, they cannot cover a
-        lot-specific demand. Other companies' quants never count.
+        lot-specific demand. Other companies' quants never count. When a
+        location falls short, the error suggests a stocked alternative
+        found by ``_find_matiamobility_available_location``.
 
         @return: None.
         """
@@ -155,9 +237,12 @@ class StockMove(models.Model):
             return
 
         Quant = self.env["stock.quant"].sudo()
-        demand_total = defaultdict(float)
-        meta_total = {}
-        co_total = defaultdict(set)
+        demand_exact = defaultdict(float)
+        meta_exact = {}
+        co_exact = defaultdict(set)
+        demand_line = defaultdict(float)
+        meta_line = {}
+        co_line = defaultdict(set)
         demand_lot = defaultdict(float)
         meta_lot = {}
         co_lot = defaultdict(set)
@@ -187,86 +272,56 @@ class StockMove(models.Model):
                 continue
             if move.location_id.id in sub_locs:
                 continue
-            qty_done = move.quantity or 0.0
-            if qty_done <= 0:
-                continue
             if move.picking_id and not move.picked:
                 continue
             product = move.product_id
+            lines = move.move_line_ids.filtered(
+                lambda ml: (ml.quantity or 0.0) > 0 and ml.state != "cancel"
+            )
+            if lines:
+                for ml in lines:
+                    ml_loc = ml.location_id or move.location_id
+                    if not ml_loc or ml_loc.usage != "internal":
+                        continue
+                    if ml_loc.id in sub_locs:
+                        continue
+                    ml_qty = ml.product_uom_id._compute_quantity(
+                        ml.quantity,
+                        product.uom_id,
+                        rounding_method="HALF-UP",
+                    )
+                    if product.uom_id.compare(ml_qty, 0.0) <= 0:
+                        continue
+                    key = (product.id, ml_loc.id)
+                    demand_line[key] += ml_qty
+                    if key not in meta_line:
+                        meta_line[key] = (product, ml_loc)
+                    if move.company_id:
+                        co_line[key].add(move.company_id.id)
+                    lot_id = ml.lot_id.id if ml.lot_id else False
+                    if not lot_id:
+                        continue
+                    lkey = (product.id, ml_loc.id, lot_id)
+                    demand_lot[lkey] += ml_qty
+                    if lkey not in meta_lot:
+                        meta_lot[lkey] = (product, ml_loc, ml.lot_id)
+                    if move.company_id:
+                        co_lot[lkey].add(move.company_id.id)
+                continue
+            qty_done = move.quantity or 0.0
+            if qty_done <= 0:
+                continue
             demand = move.product_uom._compute_quantity(
                 qty_done, product.uom_id, rounding_method="HALF-UP"
             )
             if product.uom_id.compare(demand, 0.0) <= 0:
                 continue
             key = (product.id, move.location_id.id)
-            demand_total[key] += demand
-            if key not in meta_total:
-                meta_total[key] = (product, move.location_id)
+            demand_exact[key] += demand
+            if key not in meta_exact:
+                meta_exact[key] = (product, move.location_id)
             if move.company_id:
-                co_total[key].add(move.company_id.id)
-
-            if product.tracking == "none":
-                continue
-            lines = move.move_line_ids.filtered(lambda ml: ml.quantity and ml.quantity > 0)
-            for ml in lines:
-                ml_loc = ml.location_id or move.location_id
-                if ml_loc.usage != "internal":
-                    continue
-                if ml_loc.id in sub_locs:
-                    continue
-                ml_qty = ml.product_uom_id._compute_quantity(
-                    ml.quantity, product.uom_id, rounding_method="HALF-UP"
-                )
-                if product.uom_id.compare(ml_qty, 0.0) <= 0:
-                    continue
-                lot_id = ml.lot_id.id if ml.lot_id else False
-                if not lot_id:
-                    continue
-                lkey = (product.id, ml_loc.id, lot_id)
-                demand_lot[lkey] += ml_qty
-                if lkey not in meta_lot:
-                    meta_lot[lkey] = (product, ml_loc, ml.lot_id)
-                if move.company_id:
-                    co_lot[lkey].add(move.company_id.id)
-
-        def _roots_and_subtree(loc_demands, loc_of):
-            """Topmost locations and their rolled-up demand.
-
-            ``loc_demands`` maps location id to its own demand;
-            ``loc_of`` maps location id to the record. A location
-            whose ancestor is also demanded is folded into that
-            ancestor (``parent_path`` prefixing is segment-safe:
-            paths end with "/"). Returns [(record, subtree_demand)].
-
-            @param loc_demands: {location id: demand}.
-            @param loc_of: {location id: record}.
-            @return: list of (record, subtree demand).
-            """
-            paths = {
-                lid: (loc_of[lid].parent_path or "") for lid in loc_demands
-            }
-            out = []
-            for lid, _own in loc_demands.items():
-                if paths[lid] and any(
-                    l2 != lid
-                    and paths[l2]
-                    and paths[lid].startswith(paths[l2])
-                    for l2 in loc_demands
-                ):
-                    continue
-                base = paths[lid]
-                if not base:
-                    # No hierarchy info: judge the location on its own
-                    # demand (previous behavior) instead of guessing.
-                    sub = loc_demands[lid]
-                else:
-                    sub = sum(
-                        dem
-                        for l2, dem in loc_demands.items()
-                        if paths[l2].startswith(base)
-                    )
-                out.append((loc_of[lid], sub))
-            return out
+                co_exact[key].add(move.company_id.id)
 
         def _own_quants(quants, allowed):
             """Drop other companies' quants (shared rows always count).
@@ -281,80 +336,139 @@ class StockMove(models.Model):
                 lambda q: not q.company_id or q.company_id.id in allowed
             )
 
-        errors = []
-        by_product = defaultdict(dict)
-        for (product_id, location_id), demand in demand_total.items():
-            by_product[product_id][location_id] = demand
-        for product_id, loc_demands in by_product.items():
-            product = meta_total[(product_id, next(iter(loc_demands)))][0]
-            loc_of = {
-                lid: meta_total[(product_id, lid)][1] for lid in loc_demands
-            }
-            for location, demand in _roots_and_subtree(loc_demands, loc_of):
-                quants = _own_quants(
-                    Quant.search(
-                        [
-                            ("product_id", "=", product_id),
-                            ("location_id", "child_of", location.id),
-                        ]
-                    ),
-                    co_total[(product_id, location.id)],
+        def _suggest_alternative(product, location, demand, lot, allowed):
+            """Suggest a stocked location when the exact source is short.
+
+            Never raises: any lookup failure means no suggestion.
+
+            @param product: ``product.product`` record.
+            @param location: exact ``stock.location`` that fell short.
+            @param demand: needed quantity in the product UoM.
+            @param lot: ``stock.lot`` record or False.
+            @param allowed: company ids of the demanding moves.
+            @return: extra message sentence or "".
+            """
+            try:
+                alternative = self._find_matiamobility_available_location(
+                    product,
+                    location,
+                    demand,
+                    lot=lot,
+                    company_ids=set(allowed),
+                    skip_ids=sub_locs,
                 )
-                onhand = sum(quants.mapped("quantity"))
-                if product.uom_id.compare(onhand - demand, 0.0) < 0:
-                    shortage = demand - onhand
-                    errors.append(
-                        self.env._(
-                            "Product %(product)s at location %(location)s would go negative by "
-                            "%(shortage)s %(uom)s, which is not allowed. "
-                            "(On Hand: %(onhand)s, Demand: %(demand)s)",
-                            product=product.display_name,
-                            location=location.complete_name,
-                            shortage=("%g" % shortage),
-                            uom=product.uom_id.name,
-                            onhand=("%g" % onhand),
-                            demand=("%g" % demand),
+            except Exception:
+                return ""
+            if not alternative:
+                return ""
+            try:
+                available = sum(
+                    quant.quantity or 0.0
+                    for quant in Quant.search(
+                        [
+                            ("product_id", "=", product.id),
+                            ("location_id", "=", alternative.id),
+                        ]
+                        + (
+                            [("lot_id", "=", lot.id)]
+                            if lot
+                            else []
                         )
                     )
+                    if not allowed
+                    or not quant.company_id
+                    or quant.company_id.id in allowed
+                )
+            except Exception:
+                return ""
+            return " " + self.env._(
+                "Sufficient stock available at %(location)s: %(qty)s %(uom)s.",
+                location=alternative.display_name,
+                qty=("%g" % available),
+                uom=product.uom_id.name,
+            )
 
+        def _check_bucket(demands, meta, co_map, lot=False):
+            """Check one demand bucket against exact-location quants.
+
+            @param demands: {(product id, location id): demand}.
+            @param meta: {(product id, location id): (product, location)}.
+            @param co_map: {(product id, location id): {company ids}}.
+            @param lot: ``stock.lot`` record or False (lot bucket).
+            @return: None (appends to errors).
+            """
+            for (product_id, location_id), demand in demands.items():
+                product, location = meta[(product_id, location_id)]
+                domain = [
+                    ("product_id", "=", product_id),
+                    ("location_id", "=", location_id),
+                ]
+                if lot:
+                    domain.append(("lot_id", "=", lot.id))
+                quants = _own_quants(
+                    Quant.search(domain),
+                    co_map[(product_id, location_id)],
+                )
+                onhand = sum(quants.mapped("quantity"))
+                if product.uom_id.compare(onhand - demand, 0.0) >= 0:
+                    continue
+                shortage = demand - onhand
+                allowed = co_map[(product_id, location_id)]
+                if lot:
+                    message = self.env._(
+                        "Product %(product)s at location %(location)s for lot %(lot)s "
+                        "would go negative by %(shortage)s %(uom)s, which is not allowed. "
+                        "(On Hand: %(onhand)s, Demand: %(demand)s)",
+                        product=product.display_name,
+                        location=location.complete_name,
+                        lot=lot.name,
+                        shortage=("%g" % shortage),
+                        uom=product.uom_id.name,
+                        onhand=("%g" % onhand),
+                        demand=("%g" % demand),
+                    )
+                else:
+                    message = self.env._(
+                        "Product %(product)s at location %(location)s would go negative by "
+                        "%(shortage)s %(uom)s, which is not allowed. "
+                        "(On Hand: %(onhand)s, Demand: %(demand)s)",
+                        product=product.display_name,
+                        location=location.complete_name,
+                        shortage=("%g" % shortage),
+                        uom=product.uom_id.name,
+                        onhand=("%g" % onhand),
+                        demand=("%g" % demand),
+                    )
+                errors.append(
+                    message
+                    + _suggest_alternative(
+                        product, location, demand, lot, allowed
+                    )
+                )
+
+        errors = []
+        _check_bucket(demand_exact, meta_exact, co_exact)
+        _check_bucket(demand_line, meta_line, co_line)
         by_lot = defaultdict(dict)
         for (product_id, _location_id, lot_id), demand in demand_lot.items():
             by_lot[(product_id, lot_id)][_location_id] = demand
         for (product_id, lot_id), loc_demands in by_lot.items():
             sample_lid = next(iter(loc_demands))
-            product, _loc, lot = meta_lot[(product_id, sample_lid, lot_id)]
-            loc_of = {
-                lid: meta_lot[(product_id, lid, lot_id)][1]
+            _product, _loc, lot = meta_lot[(product_id, sample_lid, lot_id)]
+            bucket = {
+                (product_id, lid): demand
+                for lid, demand in loc_demands.items()
+            }
+            meta = {
+                (product_id, lid): (meta_lot[(product_id, lid, lot_id)][0],
+                                    meta_lot[(product_id, lid, lot_id)][1])
                 for lid in loc_demands
             }
-            for location, demand in _roots_and_subtree(loc_demands, loc_of):
-                lot_quants = _own_quants(
-                    Quant.search(
-                        [
-                            ("product_id", "=", product_id),
-                            ("location_id", "child_of", location.id),
-                            ("lot_id", "=", lot_id),
-                        ]
-                    ),
-                    co_lot[(product_id, location.id, lot_id)],
-                )
-                usable = sum(lot_quants.mapped("quantity"))
-                if product.uom_id.compare(usable - demand, 0.0) < 0:
-                    shortage = demand - usable
-                    errors.append(
-                        self.env._(
-                            "Product %(product)s at location %(location)s for lot %(lot)s "
-                            "would go negative by %(shortage)s %(uom)s, which is not allowed. "
-                            "(On Hand: %(onhand)s, Demand: %(demand)s)",
-                            product=product.display_name,
-                            location=location.complete_name,
-                            lot=lot.name,
-                            shortage=("%g" % shortage),
-                            uom=product.uom_id.name,
-                            onhand=("%g" % usable),
-                            demand=("%g" % demand),
-                        )
-                    )
+            co = {
+                (product_id, lid): co_lot[(product_id, lid, lot_id)]
+                for lid in loc_demands
+            }
+            _check_bucket(bucket, meta, co, lot=lot)
 
         if errors:
             raise ValidationError(

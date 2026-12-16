@@ -1,0 +1,142 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Exact-location negative-stock block and scrap auto-location.
+
+A parent location with no stock of its own must not be validated from
+while its child holds the goods: the block stops the validation (or
+the scrap is redirected to the stocked child first). Regression test
+for the WHTR/Stock (-2) vs WHTR/Stock/OTS Storage/7D case.
+"""
+
+from odoo.exceptions import ValidationError
+from odoo.tests import tagged
+from odoo.tests.common import TransactionCase
+
+
+@tagged("post_install", "-at_install")
+class TestNegativeStockExact(TransactionCase):
+    """Parent demand is never covered by child stock."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Create a stocked child under an empty parent location.
+
+        @return: None.
+        """
+        super().setUpClass()
+        cls.company = cls.env.company
+        cls.product = cls.env["product.product"].create(
+            {"name": "TEST NEG EXACT PRODUCT", "is_storable": True}
+        )
+        cls.picking_type = cls.env["stock.picking.type"].search(
+            [("code", "=", "internal")], limit=1
+        )
+        assert cls.picking_type, "internal picking type not found"
+        cls.dest = cls.picking_type.default_location_dest_id
+        assert cls.dest, "internal picking dest missing"
+        Location = cls.env["stock.location"]
+        cls.parent = Location.create(
+            {
+                "name": "TEST NEG EXACT PARENT",
+                "usage": "internal",
+                "location_id": cls.dest.id,
+            }
+        )
+        cls.child = Location.create(
+            {
+                "name": "TEST NEG EXACT CHILD",
+                "usage": "internal",
+                "location_id": cls.parent.id,
+            }
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.child, 339.0
+        )
+        cls.scrap_location = cls.env["stock.location"].search(
+            [("usage", "=", "inventory")], limit=1
+        )
+        assert cls.scrap_location, "inventory loss location not found"
+
+    def _make_move(self, location, quantity):
+        """Create, confirm and prepare an internal move for validation.
+
+        @param location: source ``stock.location`` record.
+        @param quantity: done quantity to validate.
+        @return: ``stock.move`` record ready for ``_action_done``.
+        """
+        move = self.env["stock.move"].create(
+            {
+                "product_id": self.product.id,
+                "product_uom_qty": quantity,
+                "product_uom": self.product.uom_id.id,
+                "location_id": location.id,
+                "location_dest_id": self.dest.id,
+                "company_id": self.company.id,
+            }
+        )
+        move.action_confirm()
+        move.quantity = quantity
+        return move
+
+    def test_parent_move_blocked_child_stock_ignored(self):
+        """A stockless parent is blocked even when its child is stocked."""
+        move = self._make_move(self.parent, 2.0)
+        with self.assertRaises(ValidationError):
+            move._action_done()
+
+    def test_child_move_passes(self):
+        """A stocked child location validates normally."""
+        move = self._make_move(self.child, 2.0)
+        move._action_done()
+        self.assertEqual(move.state, "done")
+
+    def test_helper_finds_stocked_child(self):
+        """The helper prefers the stocked child over the empty parent."""
+        found = self.env[
+            "stock.move"
+        ]._find_matiamobility_available_location(
+            self.product, self.parent, 2.0
+        )
+        self.assertTrue(found)
+        self.assertEqual(found.id, self.child.id)
+
+    def test_helper_empty_when_nowhere_stocked(self):
+        """No location qualifies when the demand exceeds every stock."""
+        found = self.env[
+            "stock.move"
+        ]._find_matiamobility_available_location(
+            self.product, self.parent, 100000.0
+        )
+        self.assertFalse(found)
+
+    def _make_scrap(self, location, quantity):
+        """Create a draft scrap order.
+
+        @param location: source ``stock.location`` record.
+        @param quantity: scrap quantity.
+        @return: draft ``stock.scrap`` record.
+        """
+        return self.env["stock.scrap"].create(
+            {
+                "product_id": self.product.id,
+                "product_uom_id": self.product.uom_id.id,
+                "scrap_qty": quantity,
+                "location_id": location.id,
+                "scrap_location_id": self.scrap_location.id,
+                "company_id": self.company.id,
+            }
+        )
+
+    def test_scrap_redirects_to_stocked_child(self):
+        """A parent scrap moves to the stocked child and validates."""
+        scrap = self._make_scrap(self.parent, 2.0)
+        scrap.do_scrap()
+        self.assertEqual(scrap.state, "done")
+        self.assertEqual(scrap.location_id.id, self.child.id)
+
+    def test_scrap_blocked_when_nowhere_stocked(self):
+        """A scrap with no stocked alternative is blocked, not moved."""
+        scrap = self._make_scrap(self.parent, 100000.0)
+        with self.assertRaises(ValidationError):
+            scrap.do_scrap()
+        self.assertEqual(scrap.location_id.id, self.parent.id)
