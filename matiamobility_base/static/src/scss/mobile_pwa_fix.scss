@@ -1,4 +1,9 @@
-/* Fix app drawer z-index & background over Discuss in PWA / web_responsive */
+/* Fix stacking context: ensure navbar (and its app drawer) sits above Discuss / action manager */
+header.o_navbar,
+.o_main_navbar {
+    z-index: 1050 !important;
+}
+
 .o_burger_menu,
 .o_burger_menu_content,
 .o_mobile_menu,
