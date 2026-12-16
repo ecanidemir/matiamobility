@@ -48,6 +48,16 @@ class StockScrap(models.Model):
         @return: None.
         """
         Move = self.env["stock.move"]
+        # Quarantine integrity: NCR-linked scraps must stay where the
+        # stock was segregated. Collected once for the whole batch.
+        NcrLine = self.env.get("matiamobility.ncr.line")
+        ncr_scrap_ids = set()
+        if NcrLine is not None:
+            ncr_scrap_ids = set(
+                NcrLine.search([("scrap_id", "in", self.ids)]).mapped(
+                    "scrap_id.id"
+                )
+            )
         for scrap in self:
             if scrap.state != "draft":
                 continue
@@ -67,12 +77,9 @@ class StockScrap(models.Model):
                 sub_ids.add(company.subcontracting_location_id.id)
             if location.id in sub_ids:
                 continue
-            # Quarantine integrity: an NCR scrap must stay where the
-            # stock was segregated, even when that location is short.
-            NcrLine = self.env.get("matiamobility.ncr.line")
-            if NcrLine is not None and NcrLine.search(
-                [("scrap_id", "=", scrap.id)], limit=1
-            ):
+            # An NCR scrap must stay where the stock was segregated,
+            # even when that location is short.
+            if scrap.id in ncr_scrap_ids:
                 continue
             demand = scrap.product_uom_id._compute_quantity(
                 scrap.scrap_qty or 0.0,

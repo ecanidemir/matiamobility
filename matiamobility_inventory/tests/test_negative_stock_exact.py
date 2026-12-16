@@ -12,6 +12,8 @@ from odoo.exceptions import ValidationError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
+from unittest import mock
+
 
 @tagged("post_install", "-at_install")
 class TestNegativeStockExact(TransactionCase):
@@ -51,6 +53,27 @@ class TestNegativeStockExact(TransactionCase):
         )
         cls.env["stock.quant"]._update_available_quantity(
             cls.product, cls.child, 339.0
+        )
+        cls.lot_product = cls.env["product.product"].create(
+            {"name": "TEST NEG EXACT LOT PRODUCT", "is_storable": True,
+             "tracking": "lot"}
+        )
+        cls.lot_a = cls.env["stock.lot"].create(
+            {
+                "name": "TEST NEG EXACT LOT A",
+                "product_id": cls.lot_product.id,
+                "company_id": cls.company.id,
+            }
+        )
+        cls.lot_b = cls.env["stock.lot"].create(
+            {
+                "name": "TEST NEG EXACT LOT B",
+                "product_id": cls.lot_product.id,
+                "company_id": cls.company.id,
+            }
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.lot_product, cls.child, 10.0, lot_id=cls.lot_a
         )
         cls.scrap_location = cls.env["stock.location"].search(
             [("usage", "=", "inventory")], limit=1
@@ -139,4 +162,101 @@ class TestNegativeStockExact(TransactionCase):
         scrap = self._make_scrap(self.parent, 100000.0)
         with self.assertRaises(ValidationError):
             scrap.do_scrap()
+        self.assertEqual(scrap.location_id.id, self.parent.id)
+
+    def test_line_location_decides_not_move_source(self):
+        """Detailed lines are judged at their own location.
+
+        A parent-sourced move whose lines sit in the stocked child
+        passes; a child-sourced move whose lines sit in the empty
+        parent is blocked.
+        """
+        move = self._make_move(self.parent, 2.0)
+        move.move_line_ids.location_id = self.child.id
+        move._action_done()
+        self.assertEqual(move.state, "done")
+
+        move = self._make_move(self.child, 2.0)
+        move.move_line_ids.location_id = self.parent.id
+        with self.assertRaises(ValidationError):
+            move._action_done()
+
+    def _make_lot_move(self, location, lot, quantity):
+        """Create a confirmed lot-tracked move ready for validation.
+
+        @param location: source ``stock.location`` record.
+        @param lot: ``stock.lot`` record pinned on the lines.
+        @param quantity: done quantity to validate.
+        @return: ``stock.move`` record ready for ``_action_done``.
+        """
+        move = self.env["stock.move"].create(
+            {
+                "product_id": self.lot_product.id,
+                "product_uom_qty": quantity,
+                "product_uom": self.lot_product.uom_id.id,
+                "location_id": location.id,
+                "location_dest_id": self.dest.id,
+                "company_id": self.company.id,
+            }
+        )
+        move.action_confirm()
+        move.quantity = quantity
+        move.move_line_ids.lot_id = lot.id
+        return move
+
+    def test_lot_bucket_blocks_unstocked_lot(self):
+        """The lot bucket stops an unstocked lot on stocked ground.
+
+        Lot B has no stock at the child: blocked even though the
+        product-level bucket at the same location would pass.
+        """
+        move = self._make_lot_move(self.child, self.lot_b, 2.0)
+        with self.assertRaises(ValidationError):
+            move._action_done()
+
+    def test_lot_bucket_passes_stocked_lot(self):
+        """A stocked lot validates normally."""
+        move = self._make_lot_move(self.child, self.lot_a, 2.0)
+        move._action_done()
+        self.assertEqual(move.state, "done")
+
+    def test_scrap_ncr_linked_not_redirected(self):
+        """An NCR-linked scrap stays in quarantine and is blocked.
+
+        The NCR guard is faked so this runs without the QC module: any
+        truthy ``search`` result must skip the redirect.
+        """
+
+        class FakeNcrLine:
+            """Stand-in answering like an NCR line recordset."""
+
+            @staticmethod
+            def search(domain, limit=None):
+                """Pretend the scrap is quarantine-linked.
+
+                @param domain: ignored search domain.
+                @param limit: ignored limit.
+                @return: non-empty list (truthy link).
+                """
+                return [object()]
+
+        real_get = type(self.env).get
+        env = self.env
+
+        def fake_get(self_env, name, default=None):
+            """Answer the NCR model with the fake, delegate the rest.
+
+            @param self_env: environment (unused).
+            @param name: requested model name.
+            @param default: fallback for unknown models.
+            @return: fake NCR line model or the real lookup.
+            """
+            if name == "matiamobility.ncr.line":
+                return FakeNcrLine
+            return real_get(env, name, default)
+
+        scrap = self._make_scrap(self.parent, 2.0)
+        with mock.patch.object(type(self.env), "get", fake_get):
+            with self.assertRaises(ValidationError):
+                scrap.do_scrap()
         self.assertEqual(scrap.location_id.id, self.parent.id)
