@@ -9,6 +9,7 @@ KIT_BOM_PRODUCT_NAMES = (
     "TekRMD Outdoor Parts",
     "TekRMD Seat Parts",
 )
+ROOT_BOM_CODE = "TEKRMD02"
 
 
 class ProductDocument(models.Model):
@@ -86,9 +87,13 @@ class ProductTemplate(models.Model):
 
     @api.depends("bom_ids", "bom_ids.type", "bom_ids.active", "purchase_ok")
     def _compute_qc_doc_group(self):
-        """Compute product group dynamically from TekRMD kit BoMs and BoM types."""
+        """Compute product group dynamically from TEKRMD02 tree, kit BoMs, and BoM types."""
+        tree_tmpl_ids = self._get_tekrmd02_tree_template_ids()
         kit_tmpl_ids = self._get_kit_component_template_ids()
         for tmpl in self:
+            if tree_tmpl_ids and tmpl.id not in tree_tmpl_ids:
+                tmpl.qc_doc_group = "other"
+                continue
             if tmpl.id in kit_tmpl_ids:
                 tmpl.qc_doc_group = "kit"
                 continue
@@ -106,6 +111,27 @@ class ProductTemplate(models.Model):
                 tmpl.qc_doc_group = "purchased"
             else:
                 tmpl.qc_doc_group = "other"
+
+    @api.model
+    def _get_tekrmd02_tree_template_ids(self):
+        """Return all product.template IDs in the TEKRMD02 BoM hierarchy."""
+        root_tmpls = self.env["product.template"].search(
+            [("default_code", "=", ROOT_BOM_CODE)]
+        )
+        if not root_tmpls:
+            return set()
+        visited = set(root_tmpls.ids)
+        queue = list(root_tmpls.ids)
+        while queue:
+            boms = self.env["mrp.bom"].search(
+                [("active", "=", True), ("product_tmpl_id", "in", queue)]
+            )
+            next_ids = set(
+                boms.mapped("bom_line_ids.product_id.product_tmpl_id").ids
+            ) - visited
+            visited |= next_ids
+            queue = list(next_ids)
+        return visited
 
     @api.model
     def _get_kit_component_template_ids(self):
