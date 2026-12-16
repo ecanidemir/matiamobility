@@ -8,6 +8,7 @@ KIT_BOM_PRODUCT_NAMES = (
     "TekRMD Common Parts v2",
     "TekRMD Outdoor Parts",
     "TekRMD Seat Parts",
+    "TekRMD Common Screws",
 )
 ROOT_BOM_CODE = "TEKRMD02"
 
@@ -43,16 +44,28 @@ class ProductTemplate(models.Model):
     qc_doc_group = fields.Selection(
         string="QC Product Group",
         selection=[
-            ("kit", "Main Kit Component"),
-            ("subcontract_manufactured", "Subcontract & Manufactured"),
-            ("subcontract", "Subcontracted"),
             ("manufactured", "Manufactured"),
             ("purchased", "Purchased"),
+            ("subcontract", "Subcontracted"),
+            ("subcontract_manufactured", "Subcontract & Manufactured"),
             ("other", "Other"),
         ],
         compute="_compute_qc_doc_group",
         store=True,
-        help="Automatically derived from TekRMD kit BoMs, BoM types, and purchaseability.",
+        help="Automatically derived from TEKRMD02 tree, BoM types, and purchaseability.",
+    )
+    qc_is_kit_component = fields.Boolean(
+        string="Main Kit",
+        compute="_compute_qc_doc_group",
+        store=True,
+        help="True when this product is used in TekRMD kit or Common Screws BoMs.",
+    )
+    qc_workcenter_id = fields.Many2one(
+        string="Work Center",
+        comodel_name="mrp.workcenter",
+        compute="_compute_qc_doc_group",
+        store=True,
+        help="Primary work center from the product's active manufacturing BoM.",
     )
     qc_has_plan = fields.Boolean(
         string="Has QC Plan",
@@ -85,17 +98,22 @@ class ProductTemplate(models.Model):
         help="True when a product photo is uploaded.",
     )
 
-    @api.depends("bom_ids", "bom_ids.type", "bom_ids.active", "purchase_ok")
+    @api.depends(
+        "bom_ids",
+        "bom_ids.type",
+        "bom_ids.active",
+        "bom_ids.operation_ids.workcenter_id",
+        "purchase_ok",
+    )
     def _compute_qc_doc_group(self):
-        """Compute product group dynamically from TEKRMD02 tree, kit BoMs, and BoM types."""
+        """Compute product group, kit flag, and primary work center."""
         tree_tmpl_ids = self._get_tekrmd02_tree_template_ids()
         kit_tmpl_ids = self._get_kit_component_template_ids()
         for tmpl in self:
+            tmpl.qc_is_kit_component = tmpl.id in kit_tmpl_ids
             if tree_tmpl_ids and tmpl.id not in tree_tmpl_ids:
                 tmpl.qc_doc_group = "other"
-                continue
-            if tmpl.id in kit_tmpl_ids:
-                tmpl.qc_doc_group = "kit"
+                tmpl.qc_workcenter_id = False
                 continue
             active_boms = tmpl.bom_ids.filtered(lambda b: b.active)
             bom_types = set(active_boms.mapped("type"))
@@ -111,6 +129,10 @@ class ProductTemplate(models.Model):
                 tmpl.qc_doc_group = "purchased"
             else:
                 tmpl.qc_doc_group = "other"
+
+            mfg_boms = active_boms.filtered(lambda b: b.type == "normal")
+            workcenters = mfg_boms.mapped("operation_ids.workcenter_id")
+            tmpl.qc_workcenter_id = workcenters[:1].id if workcenters else False
 
     @api.model
     def _get_tekrmd02_tree_template_ids(self):

@@ -6579,3 +6579,33 @@ msgstr "Dokümanlar"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
 msgid "Product Group"
 msgstr "Ürün Grubu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_doc_group
+msgid "Automatically derived from TEKRMD02 tree, BoM types, and purchaseability."
+msgstr "TEKRMD02 ağacı, reçete tipleri ve satın alınabilirlikten otomatik türetilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_is_kit_component
+msgid "Main Kit"
+msgstr "Ana Kit"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_is_kit_component
+msgid "True when this product is used in TekRMD kit or Common Screws BoMs."
+msgstr "Bu ürün TekRMD kit veya Common Screws reçetelerinde kullanılıyorsa işaretlidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_workcenter_id
+msgid "Work Center"
+msgstr "İş Merkezi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_workcenter_id
+msgid "Primary work center from the product's active manufacturing BoM."
+msgstr "Ürünün aktif üretim reçetesindeki birincil iş merkezi."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
+msgid "Product Category"
+msgstr "Ürün Kategorisi"
