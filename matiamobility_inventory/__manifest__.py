@@ -1,6 +1,6 @@
 {
     "name": "Matia Inventory",
-    "version": "19.0.1.2.24",
+    "version": "19.0.1.2.25",
     "category": "Matia",
     "summary": "Matia inventory extensions (negative stock block, clear quantities, putaway check).",
     "description": """
@@ -26,7 +26,8 @@ validation stops with ``ValidationError``.
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",
     "license": "AGPL-3",
-    "depends": ["stock"],
+    "depends": ["stock", "sale", "purchase"],
+    "external_dependencies": {"python": ["openpyxl"]},
     "data": [
         "security/ir.model.access.csv",
         "security/inventory_security.xml",
@@ -38,6 +39,7 @@ validation stops with ``ValidationError``.
         "views/product_template_views.xml",
         "views/putaway_check_wizard_views.xml",
         "views/putaway_missing_wizard_views.xml",
+        "views/line_import_wizard_views.xml",
         "reports/stock_picking_compact.xml",
         "data/stock_quant_cleanup.xml",
         "data/putaway_check.xml",

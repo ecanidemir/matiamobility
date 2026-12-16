@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_line_import_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.line.import.wizard.form</field>
+        <field name="model">matiamobility.line.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Lines from Excel">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        <p>Upload a two-column .xlsx file: part code (Internal Reference) and quantity. Existing lines are kept; new lines are appended. Unknown codes stop the whole import with zero writes.</p>
+                    </div>
+                    <group>
+                        <field name="target" readonly="1"/>
+                        <field name="file" filename="filename"/>
+                        <field name="filename" invisible="1"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button
+                        name="action_import"
+                        string="Import Lines"
+                        type="object"
+                        class="btn-primary"
+                    />
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_line_import_sale" model="ir.actions.act_window">
+        <field name="name">Import Lines from Excel</field>
+        <field name="res_model">matiamobility.line.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{"default_target": "sale", "default_sale_order_id": active_id}</field>
+    </record>
+
+    <record id="action_line_import_purchase" model="ir.actions.act_window">
+        <field name="name">Import Lines from Excel</field>
+        <field name="res_model">matiamobility.line.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{"default_target": "purchase", "default_purchase_order_id": active_id}</field>
+    </record>
+
+    <record id="action_line_import_picking" model="ir.actions.act_window">
+        <field name="name">Import Lines from Excel</field>
+        <field name="res_model">matiamobility.line.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{"default_target": "picking", "default_picking_id": active_id}</field>
+    </record>
+
+    <record id="view_order_form_line_import" model="ir.ui.view">
+        <field name="name">sale.order.form.line.import</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button
+                    name="%(action_line_import_sale)d"
+                    string="Import Lines from Excel"
+                    type="action"
+                    icon="fa-upload"
+                    invisible="state not in ('draft', 'sent')"
+                />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_form_line_import" model="ir.ui.view">
+        <field name="name">purchase.order.form.line.import</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button
+                    name="%(action_line_import_purchase)d"
+                    string="Import Lines from Excel"
+                    type="action"
+                    icon="fa-upload"
+                    invisible="state not in ('draft', 'sent')"
+                />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_picking_form_line_import" model="ir.ui.view">
+        <field name="name">stock.picking.form.line.import</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button
+                    name="%(action_line_import_picking)d"
+                    string="Import Lines from Excel"
+                    type="action"
+                    icon="fa-upload"
+                    invisible="state != 'draft'"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

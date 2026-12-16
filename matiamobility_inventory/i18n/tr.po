@@ -756,3 +756,158 @@ msgstr "Operatör"
 #: code:addons/matiamobility_inventory/models/stock_quant.py:0
 msgid "Only inventory managers can clean up empty lines."
 msgstr "Boş satırları yalnızca envanter yöneticileri temizleyebilir."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Cannot read %(file)s. Only .xlsx files with two columns (part code, quantity) are supported."
+msgstr "%(file)s okunamadı. Yalnızca iki kolonlu (parça kodu, miktar) .xlsx dosyaları desteklenir."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "No data rows found in %(file)s."
+msgstr "%(file)s içinde veri satırı bulunamadı."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Only .xlsx files are supported (got %(file)s)."
+msgstr "Yalnızca .xlsx dosyaları desteklenir (gelen: %(file)s)."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Row %(row)s: empty product code."
+msgstr "Satır %(row)s: ürün kodu boş."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Row %(row)s: quantity must be a positive number."
+msgstr "Satır %(row)s: miktar pozitif sayı olmalı."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Cannot import %(file)s. Fix these rows and try again: %(details)s"
+msgstr "%(file)s içe aktarılamadı. Bu satırları düzeltip tekrar deneyin: %(details)s"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "These product codes were not found (nothing was added): %(codes)s."
+msgstr "Bu ürün kodları bulunamadı (hiçbir şey eklenmedi): %(codes)s."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "These product codes match more than one product (nothing was added): %(codes)s."
+msgstr "Bu ürün kodları birden fazla ürünle eşleşiyor (hiçbir şey eklenmedi): %(codes)s."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "This action is only available on draft or sent quotations."
+msgstr "Bu işlem yalnızca taslak veya gönderilmiş tekliflerde kullanılabilir."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "This action is only available on draft RFQs."
+msgstr "Bu işlem yalnızca taslak RFQ'larda kullanılabilir."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "This action is only available on draft internal transfers."
+msgstr "Bu işlem yalnızca taslak dahili transferlerde kullanılabilir."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Lines Imported"
+msgstr "Satırlar İçe Aktarıldı"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Added %(added)s lines to %(doc)s."
+msgstr "%(doc)s belgesine %(added)s satır eklendi."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Added %(added)s lines to %(doc)s from %(file)s. First row treated as header and skipped."
+msgstr "%(file)s dosyasından %(doc)s belgesine %(added)s satır eklendi. İlk satır başlık sayılıp atlandı."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+msgid "Added %(added)s lines to %(doc)s from %(file)s."
+msgstr "%(file)s dosyasından %(doc)s belgesine %(added)s satır eklendi."
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_line_import_wizard__sale_order_id
+#: selection:ir.model.fields,selection:matiamobility_inventory.selection__matiamobility_line_import_wizard__target__sale
+msgid "Sales Order"
+msgstr "Satış Siparişi"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_line_import_wizard__purchase_order_id
+#: selection:ir.model.fields,selection:matiamobility_inventory.selection__matiamobility_line_import_wizard__target__purchase
+msgid "Purchase Order"
+msgstr "Satınalma Siparişi"
+
+#. module: matiamobility_inventory
+#. odoo-python
+#: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_line_import_wizard__picking_id
+#: selection:ir.model.fields,selection:matiamobility_inventory.selection__matiamobility_line_import_wizard__target__picking
+msgid "Internal Transfer"
+msgstr "Dahili Transfer"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_line_import_wizard__target
+msgid "Target"
+msgstr "Hedef"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_line_import_wizard__file
+msgid "Excel File"
+msgstr "Excel Dosyası"
+
+#. module: matiamobility_inventory
+#: model:ir.model.fields,field_description:matiamobility_inventory.field_matiamobility_line_import_wizard__filename
+msgid "File Name"
+msgstr "Dosya Adı"
+
+#. module: matiamobility_inventory
+#: model:ir.model,name:matiamobility_inventory.model_matiamobility_line_import_wizard
+msgid "Import Document Lines from Excel"
+msgstr "Excel'den Belge Satırı İçe Aktarma"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_line_import_wizard_form
+#: model:ir.actions.act_window,name:matiamobility_inventory.action_line_import_sale
+#: model:ir.actions.act_window,name:matiamobility_inventory.action_line_import_purchase
+#: model:ir.actions.act_window,name:matiamobility_inventory.action_line_import_picking
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_order_form_line_import
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_purchase_order_form_line_import
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_picking_form_line_import
+msgid "Import Lines from Excel"
+msgstr "Excel'den Satır İçe Aktar"
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_line_import_wizard_form
+msgid "Upload a two-column .xlsx file: part code (Internal Reference) and quantity. Existing lines are kept; new lines are appended. Unknown codes stop the whole import with zero writes."
+msgstr "İki kolonlu .xlsx dosyası yükleyin: parça kodu (İç Referans) ve miktar. Mevcut satırlar korunur; yeniler eklenir. Bilinmeyen kodlar tüm içe aktarmayı sıfır kayıtla durdurur."
+
+#. module: matiamobility_inventory
+#: model_terms:ir.ui.view,arch_db:matiamobility_inventory.view_line_import_wizard_form
+msgid "Import Lines"
+msgstr "Satırları İçe Aktar"

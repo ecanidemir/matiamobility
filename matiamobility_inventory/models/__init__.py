@@ -10,6 +10,8 @@ from . import stock_picking
 from . import stock_putaway_rule
 from . import putaway_check_wizard
 from . import putaway_missing_wizard
+from . import line_import_parser
+from . import line_import_wizard
 from . import product_template
 from . import product_product
 from . import product_document
