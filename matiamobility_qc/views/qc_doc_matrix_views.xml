@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Extend product.document form with QMS type and revision -->
+    <record id="view_product_document_form_qc" model="ir.ui.view">
+        <field name="name">product.document.form.qc</field>
+        <field name="model">product.document</field>
+        <field name="inherit_id" ref="product.product_document_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='type']" position="after">
+                <field name="qc_doc_type"/>
+                <field name="qc_revision"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Document Tracking Matrix list view -->
+    <record id="view_qc_doc_matrix_list" model="ir.ui.view">
+        <field name="name">product.template.qc.doc.matrix.list</field>
+        <field name="model">product.template</field>
+        <field name="arch" type="xml">
+            <list string="Document Tracking" create="false" edit="false" delete="false">
+                <field name="default_code" string="Code"/>
+                <field name="name" string="Product"/>
+                <field name="qc_doc_group" string="Group" optional="hide"/>
+                <field name="qc_has_plan" string="QC Plan" widget="boolean"/>
+                <field name="qc_plan_version" string="Plan Rev"/>
+                <field name="qc_has_instruction" string="Instruction" widget="boolean"/>
+                <field name="qc_instruction_rev" string="Instr. Rev"/>
+                <field name="qc_has_drawing" string="Drawing (PDF)" widget="boolean"/>
+                <field name="qc_has_image" string="Photo" widget="boolean"/>
+                <button name="action_open_qc_plans" type="object" string="Plans" icon="fa-check-square-o"/>
+                <button name="action_open_product_documents" type="object" string="Docs" icon="fa-folder-open-o"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Document Tracking Matrix search view -->
+    <record id="view_qc_doc_matrix_search" model="ir.ui.view">
+        <field name="name">product.template.qc.doc.matrix.search</field>
+        <field name="model">product.template</field>
+        <field name="arch" type="xml">
+            <search string="Document Tracking">
+                <field name="name" string="Product" filter_domain="['|', ('name', 'ilike', self), ('default_code', 'ilike', self)]"/>
+                <field name="default_code" string="Code"/>
+                <filter name="filter_kit" string="Main Kit Component" domain="[('qc_doc_group', '=', 'kit')]"/>
+                <filter name="filter_subcontract" string="Subcontracted" domain="[('qc_doc_group', 'in', ('subcontract', 'subcontract_manufactured'))]"/>
+                <filter name="filter_manufactured" string="Manufactured" domain="[('qc_doc_group', 'in', ('manufactured', 'subcontract_manufactured'))]"/>
+                <filter name="filter_purchased" string="Purchased" domain="[('qc_doc_group', '=', 'purchased')]"/>
+                <separator/>
+                <filter name="group_qc_doc_group" string="Product Group" context="{'group_by': 'qc_doc_group'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_qc_doc_matrix" model="ir.actions.act_window">
+        <field name="name">Document Tracking</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_qc_doc_matrix_list"/>
+        <field name="search_view_id" ref="view_qc_doc_matrix_search"/>
+        <field name="domain">[('qc_doc_group', '!=', 'other')]</field>
+        <field name="context">{'group_by': 'qc_doc_group'}</field>
+    </record>
+</odoo>

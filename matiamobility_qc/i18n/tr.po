@@ -6404,3 +6404,178 @@ msgstr "Yalnız incelenen kayıtlar taslağa alınabilir (geçerli: %(state)s)."
 msgid "Sent back to draft by %(user)s for correction; segregated stock stays in the NCR location."
 msgstr "%(user)s tarafından düzeltme için taslağa alındı; ayrılmış stok NCR alanında kalır."
 
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_document__qc_doc_type
+msgid "QMS Document Type"
+msgstr "QMS Doküman Tipi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_document__qc_doc_type
+msgid "Classification of this document for QC readiness tracking."
+msgstr "Kalite kontrol hazırlık takibi için bu dokümanın sınıflandırması."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_document__qc_doc_type__gkk
+msgid "Incoming QC Form"
+msgstr "Giriş Kalite Kontrol Formu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_document__qc_doc_type__instruction
+msgid "Production Instruction"
+msgstr "Üretim Talimatı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_document__qc_doc_type__drawing
+msgid "Technical Drawing"
+msgstr "Teknik Resim"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_document__qc_doc_type__final
+msgid "Final QC Form"
+msgstr "Üretim Sonrası Kontrol Formu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_document__qc_doc_type__other
+msgid "Other"
+msgstr "Diğer"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_document__qc_revision
+msgid "Document revision number (e.g. 00, 01, 02)."
+msgstr "Doküman revizyon numarası (ör. 00, 01, 02)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_doc_group
+msgid "QC Product Group"
+msgstr "KK Ürün Grubu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_doc_group
+msgid "Automatically derived from TekRMD kit BoMs, BoM types, and purchaseability."
+msgstr "TekRMD kit reçeteleri, reçete tipleri ve satın alınabilirlikten otomatik türetilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_template__qc_doc_group__kit
+msgid "Main Kit Component"
+msgstr "Ana Kit Bileşeni"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_template__qc_doc_group__subcontract_manufactured
+msgid "Subcontract & Manufactured"
+msgstr "Fason & Üretim"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_template__qc_doc_group__subcontract
+msgid "Subcontracted"
+msgstr "Fason"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_template__qc_doc_group__manufactured
+msgid "Manufactured"
+msgstr "Üretilen"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_template__qc_doc_group__purchased
+msgid "Purchased"
+msgstr "Satın Alınan"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_has_plan
+msgid "True when an active QC inspection plan exists."
+msgstr "Aktif bir kalite kontrol planı varsa işaretlidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_plan_version
+msgid "Plan Rev"
+msgstr "Plan Rev."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_plan_version
+msgid "Active QC plan revision number."
+msgstr "Aktif kalite kontrol planı revizyon numarası."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_has_instruction
+msgid "Has Instruction"
+msgstr "Talimat Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_has_instruction
+msgid "True when a Production Instruction document is attached."
+msgstr "Üretim Talimatı dokümanı ekliyse işaretlidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_instruction_rev
+msgid "Instruction Rev"
+msgstr "Talimat Rev."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_instruction_rev
+msgid "Latest Production Instruction revision."
+msgstr "Güncel Üretim Talimatı revizyonu."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_has_drawing
+msgid "Has Drawing (PDF)"
+msgstr "Teknik Resim (PDF) Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_has_drawing
+msgid "True when a Technical Drawing PDF is attached."
+msgstr "Teknik Resim PDF'i ekliyse işaretlidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_has_image
+msgid "Has Photo"
+msgstr "Fotoğraf Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_has_image
+msgid "True when a product photo is uploaded."
+msgstr "Ürün fotoğrafı yüklüyse işaretlidir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
+msgid "Documents"
+msgstr "Dokümanlar"
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_doc_matrix
+msgid "Document Tracking"
+msgstr "Doküman Takibi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
+msgid "Group"
+msgstr "Grup"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
+msgid "QC Plan"
+msgstr "Kontrol Planı"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
+msgid "Instr. Rev"
+msgstr "Talimat Rev."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
+msgid "Drawing (PDF)"
+msgstr "Teknik Resim (PDF)"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
+msgid "Plans"
+msgstr "Planlar"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
+msgid "Docs"
+msgstr "Dokümanlar"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
+msgid "Product Group"
+msgstr "Ürün Grubu"

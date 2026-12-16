@@ -1,0 +1,201 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Document & QC readiness matrix on product.template and product.document."""
+
+from odoo import api, fields, models
+
+KIT_BOM_PRODUCT_NAMES = (
+    "TekRMD Common Parts v2",
+    "TekRMD Outdoor Parts",
+    "TekRMD Seat Parts",
+)
+
+
+class ProductDocument(models.Model):
+    """Extend product.document with QMS document type and revision."""
+
+    _inherit = "product.document"
+
+    qc_doc_type = fields.Selection(
+        string="QMS Document Type",
+        selection=[
+            ("gkk", "Incoming QC Form"),
+            ("instruction", "Production Instruction"),
+            ("drawing", "Technical Drawing"),
+            ("final", "Final QC Form"),
+            ("other", "Other"),
+        ],
+        default="other",
+        help="Classification of this document for QC readiness tracking.",
+    )
+    qc_revision = fields.Char(
+        string="Revision",
+        help="Document revision number (e.g. 00, 01, 02).",
+    )
+
+
+class ProductTemplate(models.Model):
+    """Dynamic QC & document readiness fields for the Document Tracking matrix."""
+
+    _inherit = "product.template"
+
+    qc_doc_group = fields.Selection(
+        string="QC Product Group",
+        selection=[
+            ("kit", "Main Kit Component"),
+            ("subcontract_manufactured", "Subcontract & Manufactured"),
+            ("subcontract", "Subcontracted"),
+            ("manufactured", "Manufactured"),
+            ("purchased", "Purchased"),
+            ("other", "Other"),
+        ],
+        compute="_compute_qc_doc_group",
+        store=True,
+        help="Automatically derived from TekRMD kit BoMs, BoM types, and purchaseability.",
+    )
+    qc_has_plan = fields.Boolean(
+        string="Has QC Plan",
+        compute="_compute_qc_doc_status",
+        help="True when an active QC inspection plan exists.",
+    )
+    qc_plan_version = fields.Integer(
+        string="Plan Rev",
+        compute="_compute_qc_doc_status",
+        help="Active QC plan revision number.",
+    )
+    qc_has_instruction = fields.Boolean(
+        string="Has Instruction",
+        compute="_compute_qc_doc_status",
+        help="True when a Production Instruction document is attached.",
+    )
+    qc_instruction_rev = fields.Char(
+        string="Instruction Rev",
+        compute="_compute_qc_doc_status",
+        help="Latest Production Instruction revision.",
+    )
+    qc_has_drawing = fields.Boolean(
+        string="Has Drawing (PDF)",
+        compute="_compute_qc_doc_status",
+        help="True when a Technical Drawing PDF is attached.",
+    )
+    qc_has_image = fields.Boolean(
+        string="Has Photo",
+        compute="_compute_qc_doc_status",
+        help="True when a product photo is uploaded.",
+    )
+
+    @api.depends("bom_ids", "bom_ids.type", "bom_ids.active", "purchase_ok")
+    def _compute_qc_doc_group(self):
+        """Compute product group dynamically from TekRMD kit BoMs and BoM types."""
+        kit_tmpl_ids = self._get_kit_component_template_ids()
+        for tmpl in self:
+            if tmpl.id in kit_tmpl_ids:
+                tmpl.qc_doc_group = "kit"
+                continue
+            active_boms = tmpl.bom_ids.filtered(lambda b: b.active)
+            bom_types = set(active_boms.mapped("type"))
+            has_sub = "subcontract" in bom_types
+            has_mfg = "normal" in bom_types
+            if has_sub and has_mfg:
+                tmpl.qc_doc_group = "subcontract_manufactured"
+            elif has_sub:
+                tmpl.qc_doc_group = "subcontract"
+            elif has_mfg:
+                tmpl.qc_doc_group = "manufactured"
+            elif tmpl.purchase_ok:
+                tmpl.qc_doc_group = "purchased"
+            else:
+                tmpl.qc_doc_group = "other"
+
+    @api.model
+    def _get_kit_component_template_ids(self):
+        """Return set of product.template IDs used in TekRMD kit BoMs."""
+        kit_boms = self.env["mrp.bom"].search(
+            [
+                ("active", "=", True),
+                ("product_tmpl_id.name", "in", KIT_BOM_PRODUCT_NAMES),
+            ]
+        )
+        return set(kit_boms.mapped("bom_line_ids.product_id.product_tmpl_id").ids)
+
+    def _compute_qc_doc_status(self):
+        """Batch-compute plan, instruction, drawing, and photo status."""
+        if not self:
+            return
+        plans = self.env["matiamobility.qc.plan"].search(
+            [("product_tmpl_id", "in", self.ids), ("active", "=", True)]
+        )
+        plan_map = {p.product_tmpl_id.id: p.version for p in plans}
+
+        docs = self.env["product.document"].search(
+            [
+                ("res_model", "=", "product.template"),
+                ("res_id", "in", self.ids),
+                ("active", "=", True),
+            ]
+        )
+        instr_map = {}
+        drawing_set = set()
+        for doc in docs:
+            if doc.qc_doc_type == "instruction":
+                instr_map[doc.res_id] = doc.qc_revision or "00"
+            elif doc.qc_doc_type == "drawing" or (
+                doc.mimetype == "application/pdf"
+                and doc.qc_doc_type == "other"
+            ):
+                drawing_set.add(doc.res_id)
+
+        for tmpl in self:
+            plan_ver = plan_map.get(tmpl.id, 0)
+            tmpl.qc_has_plan = bool(plan_ver)
+            tmpl.qc_plan_version = plan_ver
+            instr_rev = instr_map.get(tmpl.id, "")
+            tmpl.qc_has_instruction = bool(instr_rev)
+            tmpl.qc_instruction_rev = instr_rev
+            tmpl.qc_has_drawing = tmpl.id in drawing_set
+            tmpl.qc_has_image = bool(tmpl.image_128)
+
+    def action_open_qc_plans(self):
+        """Open QC inspection plans for this product template."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Inspection Plans"),
+            "res_model": "matiamobility.qc.plan",
+            "view_mode": "list,form",
+            "domain": [("product_tmpl_id", "=", self.id)],
+            "context": {"default_product_tmpl_id": self.id},
+        }
+
+    def action_open_product_documents(self):
+        """Open attached documents for this product template."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Documents"),
+            "res_model": "product.document",
+            "view_mode": "kanban,list,form",
+            "domain": [
+                ("res_model", "=", "product.template"),
+                ("res_id", "=", self.id),
+            ],
+            "context": {
+                "default_res_model": "product.template",
+                "default_res_id": self.id,
+            },
+        }
+
+
+class MrpBom(models.Model):
+    """Recompute qc_doc_group on kit components when TekRMD kit BoMs change."""
+
+    _inherit = "mrp.bom"
+
+    def write(self, vals):
+        """Trigger qc_doc_group recompute when kit BoM lines change."""
+        affected_tmpls = self.mapped("bom_line_ids.product_id.product_tmpl_id")
+        res = super().write(vals)
+        if "bom_line_ids" in vals or "active" in vals:
+            new_tmpls = self.mapped("bom_line_ids.product_id.product_tmpl_id")
+            (affected_tmpls | new_tmpls)._compute_qc_doc_group()
+        return res
