@@ -230,15 +230,30 @@ class TestNegativeStockExact(TransactionCase):
         class FakeNcrLine:
             """Stand-in answering like an NCR line recordset."""
 
-            @staticmethod
-            def search(domain, limit=None):
-                """Pretend the scrap is quarantine-linked.
+            linked = []
+
+            @classmethod
+            def search(cls, domain, limit=None):
+                """Pretend the linked scraps are quarantine-linked.
 
                 @param domain: ignored search domain.
                 @param limit: ignored limit.
-                @return: non-empty list (truthy link).
+                @return: list-like with a ``mapped`` method.
                 """
-                return [object()]
+
+                class FakeResult(list):
+                    """Minimal recordset stand-in with mapped()."""
+
+                    def mapped(self, field):
+                        """Return linked scrap ids for the scrap field.
+
+                        @param field: field path (only scrap link).
+                        @return: linked scrap ids.
+                        """
+                        assert field == "scrap_id.id"
+                        return list(self)
+
+                return FakeResult(cls.linked)
 
         real_get = type(self.env).get
         env = self.env
@@ -256,6 +271,7 @@ class TestNegativeStockExact(TransactionCase):
             return real_get(env, name, default)
 
         scrap = self._make_scrap(self.parent, 2.0)
+        FakeNcrLine.linked = [scrap.id]
         with mock.patch.object(type(self.env), "get", fake_get):
             with self.assertRaises(ValidationError):
                 scrap.do_scrap()
