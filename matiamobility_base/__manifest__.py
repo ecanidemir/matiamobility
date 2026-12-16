@@ -35,6 +35,11 @@ noupdate="0" records only):
         "data/module_update.xml",
         "data/menu_access.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "matiamobility_base/static/src/scss/mobile_pwa_fix.scss",
+        ],
+    },
     "installable": True,
     "application": False,
     "auto_install": False,

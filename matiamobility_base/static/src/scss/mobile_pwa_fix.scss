@@ -1,0 +1,10 @@
+/* Fix transparent mobile app drawer / burger menu in PWA mode */
+@media (max-width: 767.98px) {
+    .o_burger_menu,
+    .o_burger_menu_content,
+    .o_mobile_menu,
+    .o_home_menu {
+        background-color: var(--o-view-background-color, #ffffff) !important;
+        opacity: 1 !important;
+    }
+}
