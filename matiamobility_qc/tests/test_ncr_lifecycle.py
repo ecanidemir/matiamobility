@@ -3607,6 +3607,40 @@ class TestQcDeep09Harden(TransactionCase):
                 ncr_finish=True
             )._mirror_rework_verification(job)
 
+    def test_reporter_claims_unassigned_job_by_start(self):
+        """A reporter may start an open job with no technician yet.
+
+        ``action_start`` defaults the technician to whoever starts the
+        job, so the write gate must let the caller name themselves as
+        the operator of an unassigned open job. A job already assigned
+        to another technician stays closed to other reporters.
+        """
+        ncr = self._decided_rework_ncr()
+        job = ncr.rework_job_ids[:1]
+        self.assertTrue(job, "Deciding rework must open a repair job.")
+        self.assertEqual(job.state, "open")
+        self.assertFalse(job.operator_id)
+        job.with_user(self.technician).action_start()
+        self.assertEqual(job.state, "in_progress")
+        self.assertEqual(job.operator_id, self.technician)
+        with self.assertRaisesRegex(UserError, "technician or a manager"):
+            job.with_user(self.outsider).action_start()
+        with self.assertRaisesRegex(UserError, "technician or a manager"):
+            job.with_user(self.outsider).write(
+                {"operator_id": self.outsider.id}
+            )
+        # An open job a manager already assigned stays closed to others.
+        other_ncr = self._decided_rework_ncr()
+        assigned = other_ncr.rework_job_ids[:1]
+        assigned.write({"operator_id": self.technician.id})
+        self.assertEqual(assigned.state, "open")
+        with self.assertRaisesRegex(UserError, "technician or a manager"):
+            assigned.with_user(self.outsider).action_start()
+        with self.assertRaisesRegex(UserError, "technician or a manager"):
+            assigned.with_user(self.outsider).write(
+                {"operator_id": self.outsider.id}
+            )
+
     def test_rework_round_forged_value_rejected(self):
         """Only the round reset may touch the round number.
 

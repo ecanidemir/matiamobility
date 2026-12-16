@@ -580,6 +580,16 @@ class NcrRework(models.Model):
         manager_or_admin = self.env.user._is_ncr_manager_or_admin()
         target = vals.get("state")
         for job in self:
+            # An open job with no technician may be claimed by its starter:
+            # action_start writes the caller as operator (Technician field
+            # defaults to who starts the job). A job already assigned to
+            # someone else stays theirs and managers'; nobody can take it
+            # over.
+            self_claim = (
+                job.state == "open"
+                and not job.operator_id
+                and vals.get("operator_id") == self.env.user.id
+            )
             if job.state in ("done", "cancelled"):
                 if set(vals) == {"active"} and manager_or_admin:
                     continue
@@ -603,7 +613,11 @@ class NcrRework(models.Model):
                         job=job.name,
                     )
                 )
-            if not manager_or_admin and job.operator_id != self.env.user:
+            if (
+                not manager_or_admin
+                and job.operator_id != self.env.user
+                and not self_claim
+            ):
                 raise UserError(
                     self.env._(
                         "Only the technician or a manager can change %(job)s.",
