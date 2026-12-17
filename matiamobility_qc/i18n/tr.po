@@ -1089,6 +1089,7 @@ msgstr "Denetçi"
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__html_instruction
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
 msgid "Instruction"
 msgstr "Talimat"
 

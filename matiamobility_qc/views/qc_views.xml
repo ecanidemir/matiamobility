@@ -49,8 +49,8 @@
                             <field name="line_ids">
                                 <list string="Criteria" editable="bottom">
                                     <field name="sequence" optional="hide"/>
-                                    <field name="criterion_id"/>
-                                    <field name="name"/>
+                                    <field name="criterion_id" string="Criterion"/>
+                                    <field name="name" optional="hide"/>
                                     <field name="target_value" optional="show"/>
                                     <field name="tolerance" optional="hide"/>
                                     <field name="equipment" optional="hide"/>
