@@ -166,6 +166,9 @@ class TestProduceWizard(TransactionCase):
             comp, mo.location_src_id, 2.0
         )
         mo.action_confirm()
+        # A configured warehouse may reserve manually (reservation_method
+        # 'manual'), so reserve explicitly before opening the wizard.
+        mo.action_assign()
         open_wos = mo.workorder_ids.filtered(
             lambda w: w.state not in ("done", "cancel")
         )
@@ -295,11 +298,11 @@ class TestProduceWizard(TransactionCase):
         wiz = self._produce_wizard(mo, manual_duration=5.0)
         # One reserved serial removed: the run is short and blocks.
         spare_line = move.move_line_ids.sorted(lambda ml: ml.lot_id.name)[1]
-        spare_lot = spare_line.lot_id
-        spare_line.lot_id = False
+        spare_qty = spare_line.quantity
+        spare_line.quantity = 0.0
         with self.assertRaises(ValidationError):
             wiz.action_confirm()
-        spare_line.lot_id = spare_lot
+        spare_line.quantity = spare_qty
         self._close_backorder(wiz.action_confirm())
         self.assertEqual(mo.state, "done")
         lotted = move.move_line_ids.filtered(lambda ml: ml.lot_id)
@@ -315,7 +318,7 @@ class TestProduceWizard(TransactionCase):
             {"name": "265105", "product_id": comp.id}
         )
         self.env["stock.quant"]._update_available_quantity(
-            comp, mo.location_src_id, 3.0, lot_id=lot_a
+            comp, mo.location_src_id, 5.0, lot_id=lot_a
         )
         self.env["stock.quant"]._update_available_quantity(
             comp, mo.location_src_id, 5.0, lot_id=lot_b
@@ -325,11 +328,17 @@ class TestProduceWizard(TransactionCase):
         move.move_line_ids.write({"lot_id": lot_a.id})
         # Force more on the first line than the picked lot holds.
         move.move_line_ids[0].write({"quantity": 4.0})
+        # The shelf shrinks below the picked quantity (write-time guard
+        # already blocks over-reserving; the wizard check stays a second
+        # layer and is exercised directly).
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, -2.0, lot_id=lot_a
+        )
         wiz = self._produce_wizard(mo, manual_duration=5.0)
         with self.assertRaisesRegex(
             ValidationError, "holds .* but .* is needed"
         ):
-            wiz.action_confirm()
+            wiz._check_form_lot_stock(mo)
 
     def _make_mo(self):
         """Create and confirm a simple order (no tracking, no work orders).
@@ -429,6 +438,9 @@ class TestProduceWizard(TransactionCase):
                 comp, mo.location_src_id, 1.0, lot_id=lot
             )
         mo.action_confirm()
+        # A configured warehouse may reserve manually: assign explicitly so
+        # the test does not depend on the picking type's reservation method.
+        mo.action_assign()
         self.assertEqual(len(mo.move_raw_ids.move_line_ids), 5)
         wiz = (
             self.env["matiamobility.manufacturing.produce.wizard"]
@@ -817,8 +829,11 @@ class TestProduceWizard(TransactionCase):
         mo.action_confirm()
         mo.write({"product_qty": 4.0})
         mo._update_raw_moves(4.0)
+        lot = self.env["stock.lot"].create(
+            {"name": "265300", "product_id": comp.id}
+        )
         self.env["stock.quant"]._update_available_quantity(
-            comp, mo.location_src_id, 4.0
+            comp, mo.location_src_id, 4.0, lot_id=lot
         )
         mo.action_assign()
         mo.write({"qty_producing": 2.0})

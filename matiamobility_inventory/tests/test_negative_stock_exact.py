@@ -97,7 +97,7 @@ class TestNegativeStockExact(TransactionCase):
                 "company_id": self.company.id,
             }
         )
-        move.action_confirm()
+        move._action_confirm()
         move.quantity = quantity
         return move
 
@@ -199,7 +199,7 @@ class TestNegativeStockExact(TransactionCase):
                 "company_id": self.company.id,
             }
         )
-        move.action_confirm()
+        move._action_confirm()
         move.quantity = quantity
         move.move_line_ids.lot_id = lot.id
         return move
