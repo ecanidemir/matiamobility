@@ -20,10 +20,12 @@ class QcCriterion(models.Model):
     name = fields.Char(
         string="Criterion",
         required=True,
+        translate=True,
         help="Criterion wording copied into plan lines that pick this entry.",
     )
     target_value = fields.Char(
         string="Target Value",
+        translate=True,
         help="Default target copied into the plan line; leave empty when "
         "the target is product-specific (e.g. supplier part number).",
     )
