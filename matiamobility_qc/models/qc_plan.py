@@ -33,6 +33,35 @@ class QcPlan(models.Model):
         readonly=True,
         help="Product photo from the template, shown for recognition.",
     )
+    # Selection mirrors product.template.qc_doc_group (qc_doc_matrix);
+    # keep the two lists in sync. Only used to show/hide the Purchase tab.
+    qc_group = fields.Selection(
+        string="QC Product Group",
+        selection=[
+            ("manufactured", "Manufactured"),
+            ("purchased", "Purchased"),
+            ("subcontract", "Subcontracted"),
+            ("subcontract_manufactured", "Subcontract & Manufactured"),
+            ("other", "Other"),
+        ],
+        related="product_tmpl_id.qc_doc_group",
+        readonly=True,
+    )
+    purchase_description = fields.Text(
+        string="Purchase Description",
+        related="product_tmpl_id.description_purchase",
+        readonly=False,
+        help="Purchase description of the template; editable here and "
+        "kept in sync with the product.",
+    )
+    product_seller_ids = fields.One2many(
+        string="Suppliers",
+        comodel_name="product.supplierinfo",
+        inverse_name="product_tmpl_id",
+        related="product_tmpl_id.seller_ids",
+        readonly=False,
+        help="Registered suppliers of the template; add or remove lines here.",
+    )
     version = fields.Integer(
         string="Revision",
         required=True,

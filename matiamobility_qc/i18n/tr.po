@@ -6447,6 +6447,7 @@ msgstr "Doküman revizyon numarası (ör. 00, 01, 02)."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_doc_group
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__qc_group
 msgid "QC Product Group"
 msgstr "KK Ürün Grubu"
 
@@ -6620,3 +6621,29 @@ msgstr "Ürün Resmi"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__product_image_1920
 msgid "Product photo from the template, shown for recognition."
 msgstr "Şablondaki ürün fotoğrafı; tanımayı kolaylaştırmak için gösterilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__purchase_description
+msgid "Purchase Description"
+msgstr "Satınalma Açıklaması"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__purchase_description
+msgid "Purchase description of the template; editable here and kept in sync with the product."
+msgstr "Şablonun satınalma açıklaması; buradan düzenlenebilir ve ürünle senkron tutulur."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__product_seller_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Suppliers"
+msgstr "Tedarikçiler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__product_seller_ids
+msgid "Registered suppliers of the template; add or remove lines here."
+msgstr "Şablonun kayıtlı tedarikçileri; satırlar buradan eklenip çıkarılabilir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Purchase"
+msgstr "Satın Alma"
