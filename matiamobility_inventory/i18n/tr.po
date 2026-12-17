@@ -919,3 +919,8 @@ msgstr "%(file)s içinde çok fazla satır var (en fazla %(limit)s). Dosyayı b�
 #: code:addons/matiamobility_inventory/models/stock_move_line.py:135
 msgid "Lot/Serial number is required for %(product)s when quantity is greater than zero."
 msgstr "%(product)s için miktar sıfırdan büyük olduğunda Lot/Seri numarası zorunludur."
+
+#. module: matiamobility_inventory
+#: code:addons/matiamobility_inventory/models/stock_move_line.py:157
+msgid "Not enough stock for %(product)s (lot %(lot)s) at %(location)s."
+msgstr "%(location)s konumunda %(product)s (lot %(lot)s) için yeterli stok yok."

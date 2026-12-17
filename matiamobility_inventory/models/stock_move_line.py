@@ -137,3 +137,28 @@ class StockMoveLine(models.Model):
                         product=line.product_id.display_name,
                     )
                 )
+            if (
+                line.state not in ("done", "cancel")
+                and line.product_id.is_storable
+                and line.location_id.usage == "internal"
+                and line.quantity > 0
+                and line.lot_id
+            ):
+                quants = self.env["stock.quant"]._gather(
+                    line.product_id,
+                    line.location_id,
+                    lot_id=line.lot_id,
+                    strict=True,
+                )
+                on_hand = sum(quants.mapped("quantity"))
+                reserved = sum(quants.mapped("reserved_quantity"))
+                if on_hand < line.quantity or (on_hand - reserved) < 0:
+                    raise ValidationError(
+                        self.env._(
+                            "Not enough stock for %(product)s (lot %(lot)s) "
+                            "at %(location)s.",
+                            product=line.product_id.display_name,
+                            lot=line.lot_id.name,
+                            location=line.location_id.display_name,
+                        )
+                    )
