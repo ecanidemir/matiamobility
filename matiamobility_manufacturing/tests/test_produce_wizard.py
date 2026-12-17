@@ -826,3 +826,53 @@ class TestProduceWizard(TransactionCase):
         self.assertEqual(mo.qty_producing, 2.0)
         move = mo.move_raw_ids
         self.assertEqual(move.quantity, 2.0)
+
+    def test_31_stale_manual_flags_recovered_by_assign(self):
+        """A deleted manual line must not block the partial-run rebuild.
+
+        Deleting the detailed operation line leaves ``picked`` and
+        ``manual_consumption`` on the move with no lines; Check
+        availability must clear them and reserve again
+        (WHTR/MO/26-00085, 2026-12-17).
+        """
+        mo = self._make_mo()
+        move = mo.move_raw_ids
+        self.env["stock.quant"]._update_available_quantity(
+            move.product_id, mo.location_src_id, 10.0
+        )
+        mo.write({"qty_producing": 1.0})
+        mo.set_qty_producing()
+        # Simulate the deleted manual line: lines gone, flags left behind.
+        move.move_line_ids.write({"picked": False})
+        move.write({"picked": False})
+        move._do_unreserve()
+        move.write({"picked": True, "manual_consumption": True})
+        self.assertFalse(move.move_line_ids)
+        mo.action_assign()
+        self.assertFalse(move.manual_consumption)
+        self.assertTrue(move.move_line_ids)
+        self.assertEqual(move.quantity, 1.0)
+
+    def test_32_picked_lot_cover_counts_own_reservation(self):
+        """A picked lot line must not count its own reservation as shortage.
+
+        WHTR/MO/26-00085: 15 selected from a 25-unit lot was reported as
+        only 10 available because the line's own reservation was
+        subtracted while picked lines were excluded from the own share.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=4.0)
+        lot = self.env["stock.lot"].create(
+            {"name": "265200", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 5.0, lot_id=lot
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        move.move_line_ids.write({"lot_id": lot.id, "picked": True})
+        quants = self.env["stock.quant"].search(
+            [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
+        )
+        self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
+        # Old code: 5 on hand - 4 held + 0 own share = 1 < 4 -> blocked.
+        self._produce_wizard(mo)._check_form_lot_stock(mo)

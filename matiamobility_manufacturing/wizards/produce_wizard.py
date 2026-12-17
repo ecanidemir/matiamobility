@@ -9,7 +9,7 @@ backorder wizards still chain afterwards.
 """
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -1012,10 +1012,16 @@ class ManufacturingProduceWizard(models.TransientModel):
 
         Product-level availability may pass on other lots; this checks
         the lot the user picked. Only that lot's quants count, net of
-        reservations, plus this run's own reserved share of the same
-        lot: lot-less quants never cover a lot-specific line, and other
-        orders' reservations never count. All shortfalls are collected
-        and reported in a single error; a single shortfall keeps the
+        reservations, plus this run's own share of the same lot:
+        lot-less quants never cover a lot-specific line, and other
+        orders' reservations never count. Own lines count whether picked
+        or not, capped at the lot's total reservation: a manually typed
+        line is a plan, not extra stock, but the reservation it holds
+        must not count against itself (WHTR/MO/26-00085: 15 selected
+        from a 25-unit lot was reported as only 10 available). Needs are
+        summed per lot so several lines of the same lot cannot each pass
+        on the same reservation. All shortfalls are collected and
+        reported in a single error; a single shortfall keeps the
         original message.
 
         @param mo: the manufacturing order (single).
@@ -1033,29 +1039,31 @@ class ManufacturingProduceWizard(models.TransientModel):
                 ("product_id", "=", product.id),
                 ("location_id", "child_of", move.location_id.id),
             ]
+            need_by_lot = defaultdict(float)
+            own_by_lot = defaultdict(float)
             for line in move.move_line_ids.filtered(
                 lambda ml: ml.product_uom_id.compare(ml.quantity, 0.0) > 0
                 and ml.lot_id
             ):
-                need = line.product_uom_id._compute_quantity(
+                qty = line.product_uom_id._compute_quantity(
                     line.quantity, product.uom_id, rounding_method="HALF-UP"
                 )
-                if product.uom_id.compare(need, 0.0) <= 0:
+                if product.uom_id.compare(qty, 0.0) <= 0:
                     continue
+                need_by_lot[line.lot_id] += qty
+                own_by_lot[line.lot_id] += qty
+            for lot, need in need_by_lot.items():
                 lot_quants = quant_model.search(
-                    domain + [("lot_id", "=", line.lot_id.id)]
+                    domain + [("lot_id", "=", lot.id)]
                 )
-                usable = sum(lot_quants.mapped("quantity")) - sum(
-                    lot_quants.mapped("reserved_quantity")
-                )
-                usable += move.product_uom._compute_quantity(
-                    move._matia_own_reserved_qty(lot=line.lot_id),
-                    product.uom_id,
-                    rounding_method="HALF-UP",
-                )
+                held = sum(lot_quants.mapped("reserved_quantity"))
+                usable = sum(lot_quants.mapped("quantity")) - held
+                # Own lines are a plan, never extra stock: credit them only
+                # up to the reservation actually held on the lot.
+                usable += min(own_by_lot[lot], held)
                 if product.uom_id.compare(usable - need, 0.0) < 0:
                     short.append(
-                        (line.lot_id, move.location_id, usable, need, product)
+                        (lot, move.location_id, usable, need, product)
                     )
         if len(short) == 1:
             lot, location, usable, need, product = short[0]

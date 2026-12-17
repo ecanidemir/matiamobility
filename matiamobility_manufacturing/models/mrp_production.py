@@ -803,13 +803,19 @@ class MrpProduction(models.Model):
         lines or top up to the full demand). Unpicking first is required
         because ``_do_unreserve`` skips picked moves and lines.
 
+        A manual consumption flag protects real manual work only while
+        its lines exist: deleting the manual line in Detailed Operations
+        leaves the flag behind, and treating it as protection would block
+        the rebuild forever (WHTR/MO/26-00085, 2026-12-17). Such a stale
+        flag is cleared here instead of skipped.
+
         @return: None.
         """
         self.ensure_one()
         move_model = self.env["stock.move"]
         for move in self.move_raw_ids.filtered(
             lambda m: m.state not in ("done", "cancel")
-            and not m.manual_consumption
+            and not (m.manual_consumption and m.move_line_ids)
             and not any(line.state == "done" for line in m.move_line_ids)
             and not any(line.lot_id for line in m.move_line_ids)
             and not move_model._matia_consume_guard_skips(m)
@@ -818,7 +824,7 @@ class MrpProduction(models.Model):
                 move.quantity, move._matia_covered_run_qty()
             ) == 0 and not any(line.picked for line in move.move_line_ids):
                 continue
-            move.write({"picked": False})
+            move.write({"picked": False, "manual_consumption": False})
             move.move_line_ids.write({"picked": False})
             move._do_unreserve()
             need = move._matia_needed_run_qty()
