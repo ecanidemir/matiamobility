@@ -10,4 +10,5 @@
     <menuitem id="menu_ncr_notify_rules" name="Notification Rules" parent="menu_qc_settings" action="action_ncr_notify_rules" sequence="20" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
     <menuitem id="menu_ncr_audit" name="NCR Location Audit" parent="menu_qc_settings" action="action_ncr_audit" sequence="30" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
     <menuitem id="menu_qc_doc_matrix" name="Document Tracking" parent="menu_qc_settings" action="action_qc_doc_matrix" sequence="40" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
+    <menuitem id="menu_qc_criterion" name="Criteria Library" parent="menu_qc_settings" action="action_qc_criterion" sequence="50" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
 </odoo>

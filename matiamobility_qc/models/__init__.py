@@ -5,6 +5,7 @@
 from . import product_pdf
 from . import ncr_pdf_preview
 from . import qc_plan
+from . import qc_criterion
 from . import qc_check
 from . import ncr
 from . import ncr_decision_history

@@ -6647,3 +6647,75 @@ msgstr "Şablonun kayıtlı tedarikçileri; satırlar buradan eklenip çıkarıl
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
 msgid "Purchase"
 msgstr "Satın Alma"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_qc_criterion
+msgid "QC Criterion Library"
+msgstr "KK Kriter Kütüphanesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__criterion_id
+msgid "Criterion Library"
+msgstr "Kriter Kütüphanesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__criterion_id
+msgid "Pick a standard criterion; its name and default target, tolerance, equipment, sample size and guidance are copied into this line and stay editable. Deactivating or deleting the library entry never changes this line."
+msgstr "Standart bir kriter seçin; adı ve default hedef, tolerans, ekipman, örneklem ve yönlendirme bu satıra kopyalanır ve düzenlenebilir kalır. Kütüphane kaydı pasifleşse veya silinse bile bu satır değişmez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion__name
+msgid "Criterion wording copied into plan lines that pick this entry."
+msgstr "Bu kaydı seçen plan satırlarına kopyalanan kriter ifadesi."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion__target_value
+msgid "Default target copied into the plan line; leave empty when the target is product-specific (e.g. supplier part number)."
+msgstr "Plan satırına kopyalanan default hedef; hedef ürüne özelse (örn. tedarikçi parça no) boş bırakın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion__tolerance
+msgid "Default allowed deviation around the target."
+msgstr "Hedef etrafındaki izin verilen default sapma."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion__equipment
+msgid "Default tool used for this criterion."
+msgstr "Bu kriter için kullanılan default ölçüm ekipmanı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion__equipment_other
+msgid "Free-text tool name when the equipment list has no match."
+msgstr "Ekipman listesinde karşılık yoksa serbest metin ekipman adı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion__sample_size
+msgid "Default number of pieces to inspect for this criterion."
+msgstr "Bu kriter için incelenecek default parça sayısı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion__note
+msgid "Default guidance on how to check this criterion."
+msgstr "Bu kriterin nasıl kontrol edileceğine dair default yönlendirme."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion__active
+msgid "Inactive entries disappear from the picking list but stay on existing plan lines that already use them."
+msgstr "Pasif kayıtlar seçim listesinden kaybolur ama kullanan mevcut plan satırlarında kalır."
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_criterion
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_criterion_list
+#: model:ir.actions.act_window,name:matiamobility_qc.action_qc_criterion
+msgid "Criteria Library"
+msgstr "Kriter Kütüphanesi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_criterion_form
+msgid "QC Criterion"
+msgstr "KK Kriteri"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_criterion_search
+msgid "Search Criteria"
+msgstr "Kriter Ara"

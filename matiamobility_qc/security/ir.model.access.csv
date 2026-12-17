@@ -62,6 +62,9 @@ access_ncr_verify_wizard_sysadmin,NCR Verify Wizard (system administrator),model
 access_ncr_concession_wizard_sysadmin,NCR Concession Wizard (system administrator),model_matiamobility_ncr_concession_wizard,base.group_system,1,1,1,0
 access_qc_plan_sysadmin,QC Plan (system administrator),model_matiamobility_qc_plan,base.group_system,1,1,1,1
 access_qc_plan_line_sysadmin,QC Plan Line (system administrator),model_matiamobility_qc_plan_line,base.group_system,1,1,1,1
+access_qc_criterion_user,QC Criterion (reporter),model_matiamobility_qc_criterion,matiamobility_qc.group_ncr_user,1,1,1,0
+access_qc_criterion_manager,QC Criterion (manager),model_matiamobility_qc_criterion,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_qc_criterion_sysadmin,QC Criterion (system administrator),model_matiamobility_qc_criterion,base.group_system,1,1,1,1
 access_qc_check_sysadmin,QC Check (system administrator),model_matiamobility_qc_check,base.group_system,1,1,1,1
 access_qc_check_line_sysadmin,QC Check Line (system administrator),model_matiamobility_qc_check_line,base.group_system,1,1,1,1
 access_ncr_containment_action_sysadmin,Containment Action (system administrator),model_matiamobility_ncr_containment_action,base.group_system,1,1,1,0

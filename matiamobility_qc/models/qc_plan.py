@@ -5,6 +5,23 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+EQUIPMENT_SELECTION = [
+    ("caliper", "Caliper"),
+    ("micrometer", "Micrometer"),
+    ("cmm", "CMM"),
+    ("gauge", "Gauge"),
+    ("other", "Other (see note)"),
+]
+
+SAMPLE_SIZE_SELECTION = [
+    ("full_100", "100% Inspection"),
+    ("per_lot_5", "5 per Lot"),
+    ("per_lot_10", "10 per Lot"),
+    ("aql", "AQL Plan"),
+    ("fai", "First Piece Approval"),
+    ("other", "Other (see note)"),
+]
+
 
 class QcPlan(models.Model):
     """Revisioned inspection plan: HTML instruction + PDF drawings + criteria."""
@@ -219,6 +236,15 @@ class QcPlanLine(models.Model):
         default=10,
         help="Line order in the plan.",
     )
+    criterion_id = fields.Many2one(
+        string="Criterion Library",
+        comodel_name="matiamobility.qc.criterion",
+        ondelete="set null",
+        help="Pick a standard criterion; its name and default target, "
+        "tolerance, equipment, sample size and guidance are copied into "
+        "this line and stay editable. Deactivating or deleting the "
+        "library entry never changes this line.",
+    )
     name = fields.Char(
         string="Criterion",
         required=True,
@@ -235,13 +261,7 @@ class QcPlanLine(models.Model):
     )
     equipment = fields.Selection(
         string="Measuring Equipment",
-        selection=[
-            ("caliper", "Caliper"),
-            ("micrometer", "Micrometer"),
-            ("cmm", "CMM"),
-            ("gauge", "Gauge"),
-            ("other", "Other (see note)"),
-        ],
+        selection=EQUIPMENT_SELECTION,
         help="Tool used for this criterion; choose Other and describe it in the note when it is not listed.",
     )
     equipment_other = fields.Char(
@@ -250,14 +270,7 @@ class QcPlanLine(models.Model):
     )
     sample_size = fields.Selection(
         string="Sample Size",
-        selection=[
-            ("full_100", "100% Inspection"),
-            ("per_lot_5", "5 per Lot"),
-            ("per_lot_10", "10 per Lot"),
-            ("aql", "AQL Plan"),
-            ("fai", "First Piece Approval"),
-            ("other", "Other (see note)"),
-        ],
+        selection=SAMPLE_SIZE_SELECTION,
         help="How many pieces to inspect; choose Other and describe it in the note when it is not listed.",
     )
     sample_size_other = fields.Char(
@@ -268,6 +281,23 @@ class QcPlanLine(models.Model):
         string="Guidance",
         help="How to check this criterion.",
     )
+
+    @api.onchange("criterion_id")
+    def _onchange_criterion_id(self):
+        """Copy the picked library entry's defaults into this line.
+
+        :return: None. Values stay editable afterwards; later library
+            edits do not propagate into existing plan lines.
+        """
+        if self.criterion_id:
+            self.name = self.criterion_id.name
+            self.target_value = self.criterion_id.target_value
+            self.tolerance = self.criterion_id.tolerance
+            self.equipment = self.criterion_id.equipment
+            self.equipment_other = self.criterion_id.equipment_other
+            self.sample_size = self.criterion_id.sample_size
+            self.sample_size_other = self.criterion_id.sample_size_other
+            self.note = self.criterion_id.note
 
     def _clear_parent_approval(self):
         """Drop the approval stamp of approved parent plans.
