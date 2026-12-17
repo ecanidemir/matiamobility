@@ -112,8 +112,15 @@ class TestNegativeStockExact(TransactionCase):
         return move
 
     def test_parent_move_blocked_child_stock_ignored(self):
-        """A stockless parent is blocked even when its child is stocked."""
+        """A stockless parent is blocked even when its child is stocked.
+
+        Assignment reserves at the real quant location, so the line lands
+        in the child; the guard judges the location Odoo deducts from.
+        Pin the line back to the empty parent (the original WHTR/Stock
+        case) to keep the parent-demand assertion.
+        """
         move = self._make_move(self.parent, 2.0)
+        move.move_line_ids.location_id = self.parent.id
         with self.assertRaises(ValidationError):
             move._action_done()
 
