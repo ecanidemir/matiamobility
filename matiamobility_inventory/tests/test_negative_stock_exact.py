@@ -106,6 +106,9 @@ class TestNegativeStockExact(TransactionCase):
         # A configured warehouse may reserve manually: assign explicitly.
         move._action_assign()
         move.quantity = quantity
+        # Core `_action_done` only validates picked moves: mark as the UI does.
+        move.move_line_ids.picked = True
+        move.picked = True
         return move
 
     def test_parent_move_blocked_child_stock_ignored(self):
@@ -211,6 +214,9 @@ class TestNegativeStockExact(TransactionCase):
         move._action_assign()
         move.quantity = quantity
         move.move_line_ids.lot_id = lot.id
+        # Core `_action_done` only validates picked moves: mark as the UI does.
+        move.move_line_ids.picked = True
+        move.picked = True
         return move
 
     def test_lot_bucket_blocks_unstocked_lot(self):
