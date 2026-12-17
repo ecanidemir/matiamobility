@@ -110,6 +110,34 @@ class StockMoveLine(models.Model):
             "target": "new",
         }
 
+    def _matia_subcontracting_source_ids(self):
+        """Locations feeding subcontracting receipts for this batch.
+
+        Mirrors the subcontracting exemption of the ``stock.move``
+        checks: the subcontracting location carries internal usage,
+        so receipt lines there look like internal reservations. Core
+        subcontracting sync writes quantity before the lot during
+        validation (e.g. ``sbc_move_line.quantity`` first, ``lot_id``
+        second), which this guard must never block — it targets
+        user-entered quantities on internal reservations only.
+
+        @return: set of ``stock.location`` ids.
+        """
+        source_ids = set()
+        Company = self.env["res.company"]
+        Partner = self.env["res.partner"]
+        if "subcontracting_location_id" in Company._fields:
+            source_ids.update(
+                self.mapped("company_id.subcontracting_location_id").ids
+            )
+        if "property_stock_subcontractor" in Partner._fields:
+            source_ids.update(
+                self.mapped(
+                    "picking_id.partner_id.property_stock_subcontractor"
+                ).ids
+            )
+        return source_ids
+
     @api.constrains(
         "quantity", "lot_id", "lot_name", "state", "product_id", "location_id"
     )
@@ -119,9 +147,15 @@ class StockMoveLine(models.Model):
         Prevents Odoo from creating lot-less (``lot_id=False``) quant
         reservations when a user enters a quantity on an open move line
         (e.g. MO component detailed operations or internal transfers)
-        without selecting a lot/serial number.
+        without selecting a lot/serial number. Subcontracting receipt
+        sources are exempt (see ``_matia_subcontracting_source_ids``).
+
+        @return: None (raises ``ValidationError`` on violation).
         """
+        sub_source_ids = self._matia_subcontracting_source_ids()
         for line in self:
+            if line.location_id.id in sub_source_ids:
+                continue
             if (
                 line.state not in ("done", "cancel")
                 and line.product_id.tracking != "none"

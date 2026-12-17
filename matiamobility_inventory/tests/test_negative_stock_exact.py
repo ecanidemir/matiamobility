@@ -243,6 +243,67 @@ class TestNegativeStockExact(TransactionCase):
         move._action_done()
         self.assertEqual(move.state, "done")
 
+    def _make_line(self, location, quantity, lot=False):
+        """Create one open lot-tracked move line at ``location``.
+
+        @param location: source ``stock.location`` record.
+        @param quantity: line quantity to write.
+        @param lot: ``stock.lot`` record or False for a lot-less line.
+        @return: the created ``stock.move.line`` record.
+        """
+        move = self.env["stock.move"].create(
+            {
+                "product_id": self.lot_product.id,
+                "product_uom_qty": quantity,
+                "product_uom": self.lot_product.uom_id.id,
+                "location_id": location.id,
+                "location_dest_id": self.dest.id,
+                "company_id": self.company.id,
+            }
+        )
+        return self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": self.lot_product.id,
+                "product_uom_id": self.lot_product.uom_id.id,
+                "location_id": location.id,
+                "location_dest_id": self.dest.id,
+                "company_id": self.company.id,
+                "lot_id": lot.id if lot else False,
+                "quantity": quantity,
+            }
+        )
+
+    def test_lot_guard_blocks_internal_source(self):
+        """Lot-less positive qty is blocked on an internal source."""
+        with self.assertRaises(ValidationError):
+            self._make_line(self.child, 2.0)
+
+    def test_lot_guard_skips_subcontracting_source(self):
+        """Subcontracting receipt lines pass the lot guard untouched.
+
+        Core subcontracting sync writes quantity before lot during
+        validation, and the subcontracting location carries internal
+        usage, so neither the lot-required branch nor the lot-stock
+        branch may fire on its lines (WHTR/IN/26-00296 regression:
+        the receipt was blocked although Bridge Support qty was 0).
+        """
+        if "subcontracting_location_id" not in self.env["res.company"]._fields:
+            self.skipTest("mrp_subcontracting is not installed")
+        sub_loc = self.env["stock.location"].create(
+            {
+                "name": "TEST NEG EXACT SUBCONTRACTING",
+                "usage": "internal",
+                "location_id": self.dest.id,
+                "company_id": self.company.id,
+            }
+        )
+        self.company.subcontracting_location_id = sub_loc.id
+        bare_line = self._make_line(sub_loc, 2.0)
+        self.assertEqual(bare_line.quantity, 2.0)
+        lot_line = self._make_line(sub_loc, 2.0, lot=self.lot_b)
+        self.assertEqual(lot_line.quantity, 2.0)
+
     def test_scrap_ncr_linked_not_redirected(self):
         """An NCR-linked scrap stays in quarantine and is blocked.
 
