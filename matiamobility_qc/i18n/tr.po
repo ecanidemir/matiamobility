@@ -6609,3 +6609,14 @@ msgstr "Ürünün aktif üretim reçetesindeki birincil iş merkezi."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
 msgid "Product Category"
 msgstr "Ürün Kategorisi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__product_image_1920
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Product Image"
+msgstr "Ürün Resmi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__product_image_1920
+msgid "Product photo from the template, shown for recognition."
+msgstr "Şablondaki ürün fotoğrafı; tanımayı kolaylaştırmak için gösterilir."

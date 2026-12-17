@@ -27,6 +27,12 @@ class QcPlan(models.Model):
         ondelete="cascade",
         help="Product template this plan inspects.",
     )
+    product_image_1920 = fields.Binary(
+        string="Product Image",
+        related="product_tmpl_id.image_1920",
+        readonly=True,
+        help="Product photo from the template, shown for recognition.",
+    )
     version = fields.Integer(
         string="Revision",
         required=True,

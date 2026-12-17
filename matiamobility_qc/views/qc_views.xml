@@ -26,6 +26,9 @@
                     <button name="action_approve" string="Approve" type="object" class="btn-primary" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
                 </header>
                 <sheet>
+                    <div class="oe_right" invisible="not product_image_1920">
+                        <field name="product_image_1920" widget="image" class="oe_picture oe_avatar" nolabel="1" readonly="1"/>
+                    </div>
                     <group>
                         <group>
                             <field name="product_tmpl_id"/>
@@ -40,23 +43,27 @@
                             <field name="review_date"/>
                         </group>
                     </group>
-                    <label for="html_instruction"/>
-                    <field name="html_instruction" nolabel="1"/>
-                    <separator string="Criteria"/>
-                    <field name="line_ids">
-                        <list string="Criteria" editable="bottom">
-                            <field name="sequence" optional="hide"/>
-                            <field name="name"/>
-                            <field name="target_value" optional="show"/>
-                            <field name="tolerance" optional="show"/>
-                            <field name="equipment" optional="hide"/>
-                            <field name="equipment_other" optional="show" invisible="equipment != 'other'"/>
-                            <field name="sample_size" optional="hide"/>
-                            <field name="sample_size_other" optional="show" invisible="sample_size != 'other'"/>
-                            <field name="note"/>
-                        </list>
-                    </field>
-                    <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>
+                    <notebook>
+                        <page string="Criteria" name="criteria">
+                            <field name="line_ids">
+                                <list string="Criteria" editable="bottom">
+                                    <field name="sequence" optional="hide"/>
+                                    <field name="name"/>
+                                    <field name="target_value" optional="show"/>
+                                    <field name="tolerance" optional="hide"/>
+                                    <field name="equipment" optional="hide"/>
+                                    <field name="equipment_other" optional="hide" invisible="equipment != 'other'"/>
+                                    <field name="sample_size" optional="hide"/>
+                                    <field name="sample_size_other" optional="hide" invisible="sample_size != 'other'"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>
+                        </page>
+                        <page string="Instruction" name="instruction">
+                            <field name="html_instruction" nolabel="1"/>
+                        </page>
+                    </notebook>
                 </sheet>
                 <chatter/>
             </form>
@@ -146,9 +153,9 @@
                                     <field name="sequence" optional="hide"/>
                                     <field name="criterion"/>
                                     <field name="target_value" optional="show"/>
-                                    <field name="tolerance" optional="show"/>
+                                    <field name="tolerance" optional="hide"/>
                                     <field name="result"/>
-                                    <field name="measured_value"/>
+                                    <field name="measured_value" optional="hide"/>
                                     <field name="note"/>
                                 </list>
                             </field>
