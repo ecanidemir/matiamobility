@@ -148,7 +148,6 @@ class StockMoveLine(models.Model):
                     line.product_id,
                     line.location_id,
                     lot_id=line.lot_id,
-                    strict=True,
                 )
                 on_hand = sum(quants.mapped("quantity"))
                 reserved = sum(quants.mapped("reserved_quantity"))

@@ -31,7 +31,8 @@ class TestNegativeStockExact(TransactionCase):
             {"name": "TEST NEG EXACT PRODUCT", "is_storable": True}
         )
         cls.picking_type = cls.env["stock.picking.type"].search(
-            [("code", "=", "internal")], limit=1
+            [("code", "=", "internal"), ("company_id", "=", cls.env.company.id)],
+            limit=1,
         )
         assert cls.picking_type, "internal picking type not found"
         cls.dest = cls.picking_type.default_location_dest_id
@@ -76,7 +77,11 @@ class TestNegativeStockExact(TransactionCase):
             cls.lot_product, cls.child, 10.0, lot_id=cls.lot_a
         )
         cls.scrap_location = cls.env["stock.location"].search(
-            [("usage", "=", "inventory")], limit=1
+            [
+                ("usage", "=", "inventory"),
+                ("company_id", "in", [cls.company.id, False]),
+            ],
+            limit=1,
         )
         assert cls.scrap_location, "inventory loss location not found"
 
@@ -98,6 +103,8 @@ class TestNegativeStockExact(TransactionCase):
             }
         )
         move._action_confirm()
+        # A configured warehouse may reserve manually: assign explicitly.
+        move._action_assign()
         move.quantity = quantity
         return move
 
@@ -200,6 +207,8 @@ class TestNegativeStockExact(TransactionCase):
             }
         )
         move._action_confirm()
+        # A configured warehouse may reserve manually: assign explicitly.
+        move._action_assign()
         move.quantity = quantity
         move.move_line_ids.lot_id = lot.id
         return move
@@ -208,11 +217,12 @@ class TestNegativeStockExact(TransactionCase):
         """The lot bucket stops an unstocked lot on stocked ground.
 
         Lot B has no stock at the child: blocked even though the
-        product-level bucket at the same location would pass.
+        product-level bucket at the same location would pass. The
+        move-line guard rejects the lot as soon as it is written, so the
+        error comes from the setup line, not from ``_action_done``.
         """
-        move = self._make_lot_move(self.child, self.lot_b, 2.0)
         with self.assertRaises(ValidationError):
-            move._action_done()
+            self._make_lot_move(self.child, self.lot_b, 2.0)
 
     def test_lot_bucket_passes_stocked_lot(self):
         """A stocked lot validates normally."""
