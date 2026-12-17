@@ -26,9 +26,6 @@
                     <button name="action_approve" string="Approve" type="object" class="btn-primary" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
                 </header>
                 <sheet>
-                    <div class="oe_right" invisible="not product_image_1920">
-                        <field name="product_image_1920" widget="image" class="oe_picture oe_avatar" nolabel="1" readonly="1"/>
-                    </div>
                     <group>
                         <group>
                             <field name="product_tmpl_id"/>
@@ -44,20 +41,17 @@
                         </group>
                     </group>
                     <field name="qc_group" invisible="1"/>
+                    <div class="text-center" invisible="not product_image_1920">
+                        <field name="product_image_1920" widget="image" class="qc_plan_product_image" nolabel="1" readonly="1"/>
+                    </div>
                     <notebook>
                         <page string="Criteria" name="criteria">
                             <field name="line_ids">
                                 <list string="Criteria" editable="bottom">
-                                    <field name="sequence" optional="hide"/>
+                                    <field name="sequence" invisible="1"/>
                                     <field name="criterion_id" string="Criterion"/>
-                                    <field name="name" optional="hide"/>
-                                    <field name="target_value" optional="show"/>
-                                    <field name="tolerance" optional="hide"/>
-                                    <field name="equipment" optional="hide"/>
-                                    <field name="equipment_other" optional="hide" invisible="equipment != 'other'"/>
-                                    <field name="sample_size" optional="hide"/>
-                                    <field name="sample_size_other" optional="hide" invisible="sample_size != 'other'"/>
-                                    <field name="note" optional="hide"/>
+                                    <field name="name" invisible="1"/>
+                                    <field name="target_value"/>
                                 </list>
                             </field>
                             <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>
@@ -66,6 +60,7 @@
                             <field name="html_instruction" nolabel="1"/>
                         </page>
                         <page string="Purchase" name="purchase" invisible="qc_group not in ('purchased', 'subcontract', 'subcontract_manufactured')">
+                            <label for="purchase_description"/>
                             <field name="purchase_description" nolabel="1" placeholder="Purchase description"/>
                             <separator string="Suppliers"/>
                             <field name="product_seller_ids">
@@ -166,12 +161,10 @@
                             <separator string="Criteria Results"/>
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list string="Results" editable="bottom">
-                                    <field name="sequence" optional="hide"/>
+                                    <field name="sequence" invisible="1"/>
                                     <field name="criterion"/>
-                                    <field name="target_value" optional="show"/>
-                                    <field name="tolerance" optional="hide"/>
+                                    <field name="target_value"/>
                                     <field name="result"/>
-                                    <field name="measured_value" optional="hide"/>
                                     <field name="note"/>
                                 </list>
                             </field>

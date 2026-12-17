@@ -295,9 +295,7 @@ class QcCheck(models.Model):
                 {
                     "sequence": line.sequence,
                     "criterion": line.name,
-                    "guidance": line.note,
                     "target_value": line.target_value,
-                    "tolerance": line.tolerance,
                 },
             )
             for line in plan.line_ids
@@ -474,20 +472,10 @@ class QcCheckLine(models.Model):
         readonly=True,
         help="Frozen from the plan revision.",
     )
-    guidance = fields.Char(
-        string="Guidance",
-        readonly=True,
-        help="How to check this criterion.",
-    )
     target_value = fields.Char(
         string="Target Value",
         readonly=True,
         help="Target value frozen from the plan revision.",
-    )
-    tolerance = fields.Char(
-        string="Tolerance",
-        readonly=True,
-        help="Tolerance frozen from the plan revision.",
     )
     result = fields.Selection(
         string="Result",
@@ -499,10 +487,6 @@ class QcCheckLine(models.Model):
         default="unset",
         required=True,
         help="Pass or fail for this criterion.",
-    )
-    measured_value = fields.Char(
-        string="Measured Value",
-        help="Measured reading written by the inspector (e.g. 42.03 mm).",
     )
     note = fields.Char(
         string="Note",

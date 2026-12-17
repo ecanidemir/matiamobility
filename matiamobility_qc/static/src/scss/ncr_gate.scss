@@ -35,3 +35,12 @@
         grid-template-columns: fit-content(260px) minmax(0, 1fr);
     }
 }
+
+// QC plan form product image: large, centered above the notebook tabs so
+// the inspector recognizes the part at a glance. The image widget's own
+// size options render small thumbnails; this rule is the display size.
+.qc_plan_product_image img {
+    width: 340px;
+    height: auto;
+    max-width: 100%;
+}

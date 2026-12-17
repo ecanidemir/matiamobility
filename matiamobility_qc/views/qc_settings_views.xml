@@ -93,10 +93,6 @@
             <list string="Criteria Library">
                 <field name="name"/>
                 <field name="target_value"/>
-                <field name="tolerance" optional="hide"/>
-                <field name="equipment" optional="hide"/>
-                <field name="sample_size" optional="hide"/>
-                <field name="note" optional="hide"/>
                 <field name="active"/>
             </list>
         </field>
@@ -112,14 +108,8 @@
                         <group>
                             <field name="name"/>
                             <field name="target_value"/>
-                            <field name="tolerance"/>
-                            <field name="note"/>
                         </group>
                         <group>
-                            <field name="equipment"/>
-                            <field name="equipment_other" invisible="equipment != 'other'"/>
-                            <field name="sample_size"/>
-                            <field name="sample_size_other" invisible="sample_size != 'other'"/>
                             <field name="active"/>
                         </group>
                     </group>

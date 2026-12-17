@@ -29,16 +29,14 @@
                         <div><span t-field="doc.plan_html"/></div>
                         <h4>Criteria Results</h4>
                         <table class="table table-sm">
-                            <thead><tr><th>Sequence</th><th>Criterion</th><th>Target Value</th><th>Tolerance</th><th>Result</th><th>Measured Value</th><th>Note</th></tr></thead>
+                            <thead><tr><th>Sequence</th><th>Criterion</th><th>Target Value</th><th>Result</th><th>Note</th></tr></thead>
                             <tbody>
                                 <t t-foreach="doc.line_ids" t-as="line">
                                     <tr>
                                         <td><span t-field="line.sequence"/></td>
                                         <td><span t-field="line.criterion"/></td>
                                         <td><span t-field="line.target_value"/></td>
-                                        <td><span t-field="line.tolerance"/></td>
                                         <td><span t-field="line.result"/></td>
-                                        <td><span t-field="line.measured_value"/></td>
                                         <td><span t-field="line.note"/></td>
                                     </tr>
                                 </t>

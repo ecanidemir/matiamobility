@@ -5,23 +5,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-EQUIPMENT_SELECTION = [
-    ("caliper", "Caliper"),
-    ("micrometer", "Micrometer"),
-    ("cmm", "CMM"),
-    ("gauge", "Gauge"),
-    ("other", "Other (see note)"),
-]
-
-SAMPLE_SIZE_SELECTION = [
-    ("full_100", "100% Inspection"),
-    ("per_lot_5", "5 per Lot"),
-    ("per_lot_10", "10 per Lot"),
-    ("aql", "AQL Plan"),
-    ("fai", "First Piece Approval"),
-    ("other", "Other (see note)"),
-]
-
 
 class QcPlan(models.Model):
     """Revisioned inspection plan: HTML instruction + PDF drawings + criteria."""
@@ -240,10 +223,9 @@ class QcPlanLine(models.Model):
         string="Criterion Library",
         comodel_name="matiamobility.qc.criterion",
         ondelete="set null",
-        help="Pick a standard criterion; its name and default target, "
-        "tolerance, equipment, sample size and guidance are copied into "
-        "this line and stay editable. Deactivating or deleting the "
-        "library entry never changes this line.",
+        help="Pick a standard criterion; its name and default target are "
+        "copied into this line and stay editable. Deactivating or "
+        "deleting the library entry never changes this line.",
     )
     name = fields.Char(
         string="Criterion",
@@ -255,33 +237,6 @@ class QcPlanLine(models.Model):
         help="Nominal value for numeric criteria "
         "(e.g. 42.0 mm). Leave empty for attribute checks.",
     )
-    tolerance = fields.Char(
-        string="Tolerance",
-        help="Allowed deviation around the target (e.g. +-0.1 mm).",
-    )
-    equipment = fields.Selection(
-        string="Measuring Equipment",
-        selection=EQUIPMENT_SELECTION,
-        help="Tool used for this criterion; choose Other and describe it in the note when it is not listed.",
-    )
-    equipment_other = fields.Char(
-        string="Other Equipment",
-        help="Free-text tool name when the equipment list has no match; filled automatically for migrated values.",
-    )
-    sample_size = fields.Selection(
-        string="Sample Size",
-        selection=SAMPLE_SIZE_SELECTION,
-        help="How many pieces to inspect; choose Other and describe it in the note when it is not listed.",
-    )
-    sample_size_other = fields.Char(
-        string="Other Sample Size",
-        help="Free-text sample description when the sample list has no match; filled automatically for migrated values.",
-    )
-    note = fields.Char(
-        string="Guidance",
-        help="How to check this criterion.",
-    )
-
     @api.onchange("criterion_id")
     def _onchange_criterion_id(self):
         """Copy the picked library entry's defaults into this line.
@@ -292,12 +247,6 @@ class QcPlanLine(models.Model):
         if self.criterion_id:
             self.name = self.criterion_id.name
             self.target_value = self.criterion_id.target_value
-            self.tolerance = self.criterion_id.tolerance
-            self.equipment = self.criterion_id.equipment
-            self.equipment_other = self.criterion_id.equipment_other
-            self.sample_size = self.criterion_id.sample_size
-            self.sample_size_other = self.criterion_id.sample_size_other
-            self.note = self.criterion_id.note
 
     def _clear_parent_approval(self):
         """Drop the approval stamp of approved parent plans.
