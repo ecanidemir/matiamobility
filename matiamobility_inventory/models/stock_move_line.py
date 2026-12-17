@@ -10,7 +10,7 @@ Same convention as the product form button: the
 from collections import defaultdict
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class StockMoveLine(models.Model):
@@ -109,3 +109,31 @@ class StockMoveLine(models.Model):
             ],
             "target": "new",
         }
+
+    @api.constrains(
+        "quantity", "lot_id", "lot_name", "state", "product_id", "location_id"
+    )
+    def _check_lot_required_for_positive_qty(self):
+        """Block reserving or entering positive qty without a lot on tracked products.
+
+        Prevents Odoo from creating lot-less (``lot_id=False``) quant
+        reservations when a user enters a quantity on an open move line
+        (e.g. MO component detailed operations or internal transfers)
+        without selecting a lot/serial number.
+        """
+        for line in self:
+            if (
+                line.state not in ("done", "cancel")
+                and line.product_id.tracking != "none"
+                and line.location_id.usage == "internal"
+                and line.quantity > 0
+                and not line.lot_id
+                and not line.lot_name
+            ):
+                raise ValidationError(
+                    self.env._(
+                        "Lot/Serial number is required for %(product)s when "
+                        "quantity is greater than zero.",
+                        product=line.product_id.display_name,
+                    )
+                )

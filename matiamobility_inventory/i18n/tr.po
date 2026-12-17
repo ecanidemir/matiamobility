@@ -914,3 +914,8 @@ msgstr "Satırları İçe Aktar"
 #: code:addons/matiamobility_inventory/models/line_import_wizard.py:0
 msgid "Too many rows in %(file)s (maximum %(limit)s). Split the file and try again."
 msgstr "%(file)s içinde çok fazla satır var (en fazla %(limit)s). Dosyayı bölüp tekrar deneyin."
+
+#. module: matiamobility_inventory
+#: code:addons/matiamobility_inventory/models/stock_move_line.py:135
+msgid "Lot/Serial number is required for %(product)s when quantity is greater than zero."
+msgstr "%(product)s için miktar sıfırdan büyük olduğunda Lot/Seri numarası zorunludur."
