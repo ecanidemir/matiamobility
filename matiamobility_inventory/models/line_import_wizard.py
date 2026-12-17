@@ -24,6 +24,9 @@ class LineImportWizard(models.TransientModel):
     _name = "matiamobility.line.import.wizard"
     _description = "Import Document Lines from Excel"
 
+    # Class-level selection labels: there is no record to read
+    # ``self.env._`` from, so the plain ``_`` is the only option here.
+    # pylint: disable=prefer-env-translation
     target = fields.Selection(
         selection=[
             ("sale", _("Sales Order")),
@@ -33,6 +36,7 @@ class LineImportWizard(models.TransientModel):
         string="Target",
         required=True,
     )
+    # pylint: enable=prefer-env-translation
     file = fields.Binary(string="Excel File", required=True)
     filename = fields.Char(string="File Name")
     sale_order_id = fields.Many2one(
