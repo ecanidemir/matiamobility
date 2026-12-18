@@ -104,7 +104,32 @@ class StockPicking(models.Model):
         )
         for delivery in deliveries:
             delivery._sync_intercompany_receipt()
+        done_receipts = self.filtered(
+            lambda picking: picking.state == "done"
+            and picking._is_intercompany_receipt()
+        )
+        for receipt in done_receipts:
+            receipt._stamp_intercompany_sale_delivery_date()
         return res
+
+    def _stamp_intercompany_sale_delivery_date(self):
+        """Stamp the linked sale order once this receipt completes its purchase.
+
+        A failure here must never roll back the receipt validation, so
+        the work runs in a savepoint and is only logged.
+        """
+        self.ensure_one()
+        try:
+            with self.env.cr.savepoint():
+                purchase = self.purchase_id.sudo()
+                if purchase:
+                    purchase._stamp_intercompany_sale_delivery_date()
+        except Exception:  # noqa: BLE001 - logged, never raised
+            _logger.warning(
+                "Intercompany sale delivery date stamp failed for receipt %s",
+                self.name,
+                exc_info=True,
+            )
 
     def _check_intercompany_delivery_done(self):
         """Block receipt validation while the linked delivery is open.

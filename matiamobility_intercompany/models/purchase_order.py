@@ -1,6 +1,7 @@
 import logging
 
 from odoo import api, fields, models
+from odoo.tools import float_compare
 
 _logger = logging.getLogger(__name__)
 
@@ -71,6 +72,69 @@ class PurchaseOrder(models.Model):
             return legacy
         linked = self.sudo().x_intercompany_sale_ids[:1]
         return linked or self.env["sale.order"]
+
+    def _get_intercompany_completion_date(self):
+        """Return the last done receipt date once this purchase is fully received.
+
+        Receivable lines are the product lines that arrive through stock:
+        section/note lines never create a receipt, and only storable
+        products carry a tracked ``qty_received`` (service and
+        non-storable lines stay at zero), so non-storable lines cannot
+        block completion. The purchase is complete when at
+        least one receivable line exists, every receivable line has
+        ``qty_received >= product_qty``, and at least one done incoming
+        picking (not a return) carries a ``date_done``.
+
+        @return: the ``date_done`` of the last done incoming picking, or
+            ``False`` while the purchase is not fully received.
+        """
+        self.ensure_one()
+        receivable = self.sudo().order_line.filtered(
+            lambda line: not line.display_type
+            and line.product_id
+            and line.is_storable
+        )
+        if not receivable:
+            return False
+        for line in receivable:
+            if (
+                float_compare(
+                    line.qty_received,
+                    line.product_qty,
+                    precision_rounding=line.product_uom_id.rounding,
+                )
+                < 0
+            ):
+                return False
+        receipts = self.sudo().picking_ids.filtered(
+            lambda picking: picking.state == "done"
+            and not picking.return_id
+            and picking.picking_type_id.code == "incoming"
+            and picking.date_done
+        )
+        if not receipts:
+            return False
+        return max(receipts.mapped("date_done"))
+
+    def _stamp_intercompany_sale_delivery_date(self, sale=None):
+        """Write the completion date to the linked sale order when empty.
+
+        A manually entered ``commitment_date`` is a promise to the
+        customer and is never overwritten.
+
+        @param sale: the linked sale order when the caller already
+            resolved it (migration loop), else None to resolve it here.
+        @return: True when the sale order was stamped, False otherwise.
+        """
+        self.ensure_one()
+        sale = sale or self._get_intercompany_sale()
+        if not sale or sale.commitment_date:
+            return False
+        completion_date = self._get_intercompany_completion_date()
+        if not completion_date:
+            return False
+        sale.sudo().write({"commitment_date": completion_date})
+        return True
 
     def button_confirm(self):
         """Confirm the order, then pull already validated deliveries.
