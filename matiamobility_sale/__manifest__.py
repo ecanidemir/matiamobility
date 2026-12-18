@@ -1,10 +1,9 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Matia Sale manifest."""
 
 {
     "name": "Matia Sale",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Matia",
     "summary": "Apply sales order prices to product sales prices and pricelists.",
     "description": """
