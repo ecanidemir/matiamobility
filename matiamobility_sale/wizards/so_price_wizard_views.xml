@@ -20,7 +20,7 @@
                             <field name="new_pricelist_display"/>
                             <field name="current_sales_price" widget="monetary" options="{'currency_field': 'tmpl_currency_id'}"/>
                             <field name="target_price" widget="monetary" options="{'currency_field': 'tmpl_currency_id'}"/>
-                            <field name="tmpl_currency_id" invisible="1"/>
+                            <field name="tmpl_currency_id" column_invisible="1"/>
                         </list>
                     </field>
                 </sheet>
