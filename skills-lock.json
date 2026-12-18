@@ -1,12 +1,6 @@
 {
   "version": 1,
   "skills": {
-    "ai-vibe-slides": {
-      "source": "unclecatvn/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/slide/SKILL.md",
-      "computedHash": "c306e13f6fbaf190b9a6da7ca97bf4c3f58576a63e003e660419eabffab6804e"
-    },
     "brainstorming": {
       "source": "unclecatvn/agent-skills",
       "sourceType": "github",
@@ -19,17 +13,17 @@
       "skillPath": "skills/code-review/SKILL.md",
       "computedHash": "afd3255c87492a5ce746b8e05d83ba6fc07d82b20aad0d5c"
     },
-    "dtg-base": {
-      "source": "unclecatvn/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/dtg-base/SKILL.md",
-      "computedHash": "3e097332606f840e4dc2e5aa91bee7dc58d86c42ae9d7b934"
-    },
     "mcp-builder": {
       "source": "unclecatvn/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/mcp-builder/SKILL.md",
       "computedHash": "f25f53e86f652148f04b85c3103b7f148b3c43127fb3bb3fb"
+    },
+    "modul-gelistirme": {
+      "source": "./local",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/modul-gelistirme/SKILL.md",
+      "computedHash": ""
     },
     "odoo-19": {
       "source": "unclecatvn/agent-skills",
@@ -150,18 +144,6 @@
       "sourceType": "github",
       "skillPath": "odoo/19.0/odoo-web-guidelines/SKILL.md",
       "computedHash": "cd9706dbba541a473a52aacbaeab9f96dc5438a8a3080002612128796de30b77"
-    },
-    "payment-integration": {
-      "source": "unclecatvn/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/payment-integration/SKILL.md",
-      "computedHash": "532b0c1eda4e0fbab532e3cab05d437b3b7cab827d760b3d"
-    },
-    "writing-skills": {
-      "source": "unclecatvn/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/writing-skills/SKILL.md",
-      "computedHash": "12ad0c1e07a1b8fb00b0adcb1c0672de59d5e58effe0f7a4"
     }
   }
 }
