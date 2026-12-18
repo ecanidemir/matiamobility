@@ -102,6 +102,9 @@
         <field name="name">Inspection Plans</field>
         <field name="res_model">matiamobility.qc.plan</field>
         <field name="view_mode">list,form</field>
+        <!-- Show archived (inactive) revisions too: past revisions stay
+             viewable for change tracking. -->
+        <field name="context">{"active_test": False}</field>
     </record>
 
     <!-- Check list/form -->
