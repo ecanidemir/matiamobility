@@ -205,11 +205,11 @@ class TestSoPriceApply(TransactionCase):
                 "value_ids": [(6, 0, attribute.value_ids.ids)],
             })],
         })
-        large_ptav = template.attribute_line_ids.value_ids.filtered(
-            lambda v: v.product_attribute_value_id.name == "L")
-        large_ptav.write({"price_extra": 50.0})
         large = template.product_variant_ids.filtered(
             lambda variant: variant.product_template_attribute_value_ids.product_attribute_value_id.name == "L")
+        large_ptav = large.product_template_attribute_value_ids.filtered(
+            lambda v: v.product_attribute_value_id.name == "L")
+        large_ptav.write({"price_extra": 50.0})
         self.assertEqual(len(large), 1)
         self.assertAlmostEqual(large.list_price, 150.0, places=2)
         order = self._make_order([(large, 550.0, 0.0)], self.pricelist)
