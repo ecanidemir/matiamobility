@@ -207,9 +207,14 @@ class TestSoPriceApply(TransactionCase):
         })
         large = template.product_variant_ids.filtered(
             lambda variant: variant.product_template_attribute_value_ids.product_attribute_value_id.name == "L")
-        large_ptav = large.product_template_attribute_value_ids.filtered(
-            lambda v: v.product_attribute_value_id.name == "L")
+        large_value = attribute.value_ids.filtered(lambda v: v.name == "L")
+        large_ptav = self.env["product.template.attribute.value"].search([
+            ("product_tmpl_id", "=", template.id),
+            ("product_attribute_value_id", "=", large_value.id),
+        ])
+        self.assertEqual(len(large_ptav), 1)
         large_ptav.write({"price_extra": 50.0})
+        large.invalidate_recordset(["list_price"])
         self.assertEqual(len(large), 1)
         self.assertAlmostEqual(large.list_price, 150.0, places=2)
         order = self._make_order([(large, 550.0, 0.0)], self.pricelist)
