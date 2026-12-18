@@ -206,14 +206,14 @@ class TestSoPriceApply(TransactionCase):
             })],
         })
         large = template.product_variant_ids.filtered(
-            lambda variant: variant.attribute_value_ids.name == "L")
+            lambda variant: variant.product_template_attribute_value_ids.product_attribute_value_id.name == "L")
         self.assertEqual(len(large), 1)
         self.assertAlmostEqual(large.list_price, 150.0, places=2)
         order = self._make_order([(large, 550.0, 0.0)], self.pricelist)
         self._apply(order)
         self.assertAlmostEqual(template.list_price, 500.0, places=2)
         small = template.product_variant_ids.filtered(
-            lambda variant: variant.attribute_value_ids.name == "S")
+            lambda variant: variant.product_template_attribute_value_ids.product_attribute_value_id.name == "S")
         self.assertAlmostEqual(small.list_price, 500.0, places=2)
 
     def test_dozen_line_converts_to_unit_price(self):
