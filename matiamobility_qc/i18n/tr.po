@@ -6726,3 +6726,43 @@ msgstr "Kriter Ara"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__criterion_id
 msgid "Pick a standard criterion; its name and default target are copied into this line and stay editable. Deactivating or deleting the library entry never changes this line."
 msgstr "Standart bir kriter seçin; adı ve default hedefi bu satıra kopyalanır ve düzenlenebilir kalır. Kütüphane kaydı pasifleşse veya silinse bile bu satır değişmez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__version
+msgid "Revision number, assigned automatically: 0 for the first revision. Quality managers reopen an approved revision with the Edit button, which archives it and starts the next number. Cannot be entered manually."
+msgstr "Revizyon numarası otomatik atanır: ilk revizyon 0. Kalite yöneticileri onaylı revizyonu Düzenle butonuyla yeniden açar; bu, revizyonu arşivler ve sonraki numarayı başlatır. Elle girilemez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__has_drawing_pdf
+msgid "Has Technical Drawing"
+msgstr "Teknik Resim Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__has_drawing_pdf
+msgid "True when a <Internal Reference>.pdf drawing is attached to the product template."
+msgstr "Ürün şablonuna <Dahili Referans>.pdf teknik resmi ekliyse işaretlidir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Only an approved revision can be reopened for editing."
+msgstr "Yalnızca onaylanmış bir revizyon düzenlemeye yeniden açılabilir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Only quality managers can reopen an approved revision."
+msgstr "Onaylanmış bir revizyonu yalnızca kalite yöneticileri yeniden açabilir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "This revision is approved and locked. A quality manager can reopen it with the Edit button, which archives this revision and starts the next one."
+msgstr "Bu revizyon onaylı ve kilitlidir. Kalite yöneticisi Düzenle butonuyla yeniden açabilir; bu işlem revizyonu arşivler ve yenisini başlatır."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Edit"
+msgstr "Düzenle"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Archive this approved revision and start the next revision for editing?"
+msgstr "Bu onaylı revizyon arşivlensin ve sonraki revizyon düzenlemeye açılsın mı?"

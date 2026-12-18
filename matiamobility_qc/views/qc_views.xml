@@ -24,6 +24,7 @@
             <form string="Inspection Plan">
                 <header>
                     <button name="action_approve" string="Approve" type="object" class="btn-primary" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
+                    <button name="action_edit_revision" string="Edit" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager" invisible="not reviewed_by" confirm="Archive this approved revision and start the next revision for editing?"/>
                 </header>
                 <sheet>
                     <group>
@@ -41,8 +42,10 @@
                         </group>
                     </group>
                     <field name="qc_group" invisible="1"/>
-                    <div invisible="not product_image_1920">
+                    <field name="has_drawing_pdf" invisible="1"/>
+                    <div class="d-flex align-items-start gap-3" invisible="not product_image_1920 and not has_drawing_pdf">
                         <field name="product_image_1920" widget="image" class="qc_plan_product_image" nolabel="1" readonly="1"/>
+                        <button name="action_open_product_pdf" string="Drawing" type="object" icon="fa-file-pdf-o" class="btn btn-outline-danger mt-2" invisible="not has_drawing_pdf"/>
                     </div>
                     <notebook>
                         <page string="Criteria" name="criteria">

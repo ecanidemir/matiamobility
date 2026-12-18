@@ -5,6 +5,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from . import product_pdf as pdf_helper
+
 
 class QcPlan(models.Model):
     """Revisioned inspection plan: HTML instruction + PDF drawings + criteria."""
@@ -65,8 +67,13 @@ class QcPlan(models.Model):
     version = fields.Integer(
         string="Revision",
         required=True,
-        default=1,
-        help="Revision number; every change opens a new revision.",
+        default=0,
+        readonly=True,
+        copy=False,
+        help="Revision number, assigned automatically: 0 for the first "
+        "revision. Quality managers reopen an approved revision with "
+        "the Edit button, which archives it and starts the next number. "
+        "Cannot be entered manually.",
     )
     active = fields.Boolean(
         string="Active",
@@ -108,6 +115,12 @@ class QcPlan(models.Model):
         comodel_name="matiamobility.qc.plan.line",
         inverse_name="plan_id",
         help="Inspection criteria of this revision.",
+    )
+    has_drawing_pdf = fields.Boolean(
+        string="Has Technical Drawing",
+        compute="_compute_has_drawing_pdf",
+        help="True when a <Internal Reference>.pdf drawing is attached "
+        "to the product template.",
     )
 
     _name_version_unique = models.Constraint(
@@ -151,25 +164,41 @@ class QcPlan(models.Model):
                     )
                 )
 
-    def write(self, vals):
-        """Clear the approval when the revision content changes.
+    @api.depends("product_tmpl_id")
+    def _compute_has_drawing_pdf(self):
+        """Pick the template's convention-named drawing PDF, if any.
 
-        A new instruction or new criteria means a new review is needed;
-        the stamp drops so the revision cannot be used as approved.
-        Inactive revisions are frozen: only (de)activation itself may
-        touch them, never content.
+        :return: None (writes computed field).
+        """
+        pdf_map = pdf_helper.compute_pdf_map(self.env, self.product_tmpl_id)
+        for plan in self:
+            plan.has_drawing_pdf = bool(
+                plan.product_tmpl_id
+            ) and pdf_map.get(plan.product_tmpl_id.id) is not None
+
+    def write(self, vals):
+        """Lock approved revisions and freeze inactive ones.
+
+        Content (instruction, criteria, product template) of an approved
+        revision cannot change; quality managers reopen it through
+        :meth:`action_edit_revision`, which archives the approved state
+        and starts the next revision. Inactive revisions are frozen:
+        only (de)activation itself may touch them, never content.
 
         :param vals: values to write.
         :return: True.
+        :raises UserError: on content changes to approved/inactive plans.
         """
-        if "html_instruction" in vals or "line_ids" in vals:
-            vals["reviewed_by"] = False
-            vals["review_date"] = False
-        if set(vals) & {"html_instruction", "line_ids"} and not vals.get(
-            "active"
-        ):
-            frozen = self.filtered(lambda plan: not plan.active)
-            if frozen:
+        if set(vals) & {"html_instruction", "line_ids", "product_tmpl_id"}:
+            if self.filtered("reviewed_by"):
+                raise UserError(
+                    self.env._(
+                        "This revision is approved and locked. A quality "
+                        "manager can reopen it with the Edit button, which "
+                        "archives this revision and starts the next one."
+                    )
+                )
+            if self.filtered(lambda plan: not plan.active):
                 raise UserError(
                     self.env._(
                         "Inactive plan revisions are frozen; open a new "
@@ -198,6 +227,79 @@ class QcPlan(models.Model):
             }
         )
         return True
+
+    def action_edit_revision(self):
+        """Reopen an approved revision as the next revision (managers only).
+
+        The currently approved content is archived as an inactive copy
+        keeping the old revision number and approval stamp, so past
+        revisions stay viewable and changes remain trackable. This record
+        then moves to the next revision number with the stamp cleared
+        and the editor as preparer, ready to edit and approve again
+        (the revision number does not change on that approval).
+
+        :return: True.
+        :raises UserError: when not approved or not a quality manager.
+        """
+        self.ensure_one()
+        if not self.reviewed_by:
+            raise UserError(
+                self.env._("Only an approved revision can be reopened for editing.")
+            )
+        if not (
+            self.env.user.has_group("matiamobility_qc.group_ncr_manager")
+            or self.env.user.has_group("base.group_system")
+        ):
+            raise UserError(
+                self.env._(
+                    "Only quality managers can reopen an approved revision."
+                )
+            )
+        old_version = self.version
+        old_preparer = self.prepared_by
+        old_prepare_date = self.prepare_date
+        old_reviewer = self.reviewed_by
+        old_review_date = self.review_date
+        # Bump first so the archive copy can keep the old (unique) number.
+        self.write(
+            {
+                "version": old_version + 1,
+                "reviewed_by": False,
+                "review_date": False,
+                "prepared_by": self.env.user.id,
+                "prepare_date": fields.Date.context_today(self),
+            }
+        )
+        # The archive is created inactive (frozen); the context flag lets
+        # its criteria be copied in the same operation.
+        self.with_context(qc_allow_frozen_lines=True).copy(
+            {
+                "active": False,
+                "version": old_version,
+                "prepared_by": old_preparer.id if old_preparer else False,
+                "prepare_date": old_prepare_date,
+                "reviewed_by": old_reviewer.id if old_reviewer else False,
+                "review_date": old_review_date,
+            }
+        )
+        return True
+
+    def action_open_product_pdf(self):
+        """Open the template's technical drawing PDF in a large popup.
+
+        Same convention and popup as the NCR/product buttons: the
+        ``<Internal Reference>.pdf`` document rendered inline. The
+        button is visible only when such a PDF exists; the error below
+        serves direct RPC callers.
+
+        :return: ``ir.actions.act_window`` dict.
+        """
+        self.ensure_one()
+        return pdf_helper.open_product_pdf_action(
+            self.env,
+            self.product_tmpl_id,
+            self.product_tmpl_id.display_name,
+        )
 
 
 class QcPlanLine(models.Model):
@@ -248,65 +350,61 @@ class QcPlanLine(models.Model):
             self.name = self.criterion_id.name
             self.target_value = self.criterion_id.target_value
 
-    def _clear_parent_approval(self):
-        """Drop the approval stamp of approved parent plans.
+    def _check_plan_editable(self, plans):
+        """Raise when any given parent plan is locked or frozen.
 
-        Criteria edits mean a new review is needed; the stamp drops so
-        the revision cannot be used as approved.
+        Approved revisions are locked (managers reopen them through the
+        plan's Edit button); inactive revisions are frozen. The internal
+        ``qc_allow_frozen_lines`` context, used only by the Edit action
+        while archiving the approved copy, bypasses both guards.
 
-        :return: None.
+        :param plans: parent plan recordset to check.
+        :raises UserError: on the first locked/frozen plan found.
         """
-        approved = self.mapped("plan_id").filtered("reviewed_by")
-        if approved:
-            approved.write({"reviewed_by": False, "review_date": False})
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        """Block criteria changes on inactive plans.
-
-        :param vals_list: list of value dicts.
-        :raises UserError: when the parent plan is inactive.
-        :return: created recordset.
-        """
-        for vals in vals_list:
-            if not vals.get("plan_id"):
-                continue
-            plan = self.env["matiamobility.qc.plan"].browse(
-                vals.get("plan_id")
-            )
-            if not plan.exists():
-                continue
-            if not plan.active:
-                raise UserError(
-                    self.env._("Criteria of an inactive plan cannot change.")
+        if self.env.context.get("qc_allow_frozen_lines"):
+            return
+        if plans.filtered("reviewed_by"):
+            raise UserError(
+                self.env._(
+                    "This revision is approved and locked. A quality "
+                    "manager can reopen it with the Edit button, which "
+                    "archives this revision and starts the next one."
                 )
-        records = super().create(vals_list)
-        records._clear_parent_approval()
-        return records
-
-    def write(self, vals):
-        """Block criteria changes on inactive plans.
-
-        :param vals: values to write.
-        :raises UserError: when the parent plan is inactive.
-        :return: True.
-        """
-        if any(not line.plan_id.active for line in self):
+            )
+        if plans.filtered(lambda plan: not plan.active):
             raise UserError(
                 self.env._("Criteria of an inactive plan cannot change.")
             )
-        res = super().write(vals)
-        self._clear_parent_approval()
-        return res
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Block criteria changes on locked or inactive plans.
+
+        :param vals_list: list of value dicts.
+        :raises UserError: when the parent plan is approved or inactive.
+        :return: created recordset.
+        """
+        plans = self.env["matiamobility.qc.plan"]
+        for vals in vals_list:
+            if vals.get("plan_id"):
+                plans |= self.env["matiamobility.qc.plan"].browse(vals["plan_id"])
+        self._check_plan_editable(plans.exists())
+        return super().create(vals_list)
+
+    def write(self, vals):
+        """Block criteria changes on locked or inactive plans.
+
+        :param vals: values to write.
+        :raises UserError: when the parent plan is approved or inactive.
+        :return: True.
+        """
+        self._check_plan_editable(self.mapped("plan_id"))
+        return super().write(vals)
 
     @api.ondelete(at_uninstall=False)
     def _unlink_if_plan_inactive(self):
-        """Block deletion from inactive plans.
+        """Block deletion from locked or inactive plans.
 
-        :raises UserError: when the parent plan is inactive.
+        :raises UserError: when the parent plan is approved or inactive.
         """
-        if any(not line.plan_id.active for line in self):
-            raise UserError(
-                self.env._("Criteria of an inactive plan cannot be deleted.")
-            )
-        self._clear_parent_approval()
+        self._check_plan_editable(self.mapped("plan_id"))
