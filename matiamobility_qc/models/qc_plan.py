@@ -270,16 +270,37 @@ class QcPlan(models.Model):
                 "prepare_date": fields.Date.context_today(self),
             }
         )
-        # The archive is created inactive (frozen); the context flag lets
-        # its criteria be copied in the same operation.
-        self.with_context(qc_allow_frozen_lines=True).copy(
+        # The archive is created inactive (frozen) with the old revision
+        # number and approval stamp; the context flag lets its criteria
+        # be copied in the same operation. Manual create (not copy()) so
+        # the archived number/stamp are exact.
+        line_vals = [
+            (
+                0,
+                0,
+                {
+                    "sequence": line.sequence,
+                    "criterion_id": line.criterion_id.id or False,
+                    "name": line.name,
+                    "target_value": line.target_value,
+                },
+            )
+            for line in self.line_ids
+        ]
+        self.env["matiamobility.qc.plan"].with_context(
+            qc_allow_frozen_lines=True
+        ).create(
             {
+                "name": self.name,
+                "product_tmpl_id": self.product_tmpl_id.id,
                 "active": False,
                 "version": old_version,
+                "html_instruction": self.html_instruction,
                 "prepared_by": old_preparer.id if old_preparer else False,
                 "prepare_date": old_prepare_date,
                 "reviewed_by": old_reviewer.id if old_reviewer else False,
                 "review_date": old_review_date,
+                "line_ids": line_vals,
             }
         )
         return True
