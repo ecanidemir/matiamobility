@@ -10,6 +10,7 @@
     "matiamobility_planning",
     "matiamobility_purchase",
     "matiamobility_qc",
+    "matiamobility_sale",
     "scripts"
   ],
   "exclude": [
