@@ -216,7 +216,7 @@ class TestSoPriceApply(TransactionCase):
         large_ptav.write({"price_extra": 50.0})
         large.invalidate_recordset(["list_price"])
         self.assertEqual(len(large), 1)
-        self.assertAlmostEqual(large.list_price, 150.0, places=2)
+        self.assertAlmostEqual(large.lst_price, 150.0, places=2)
         order = self._make_order([(large, 550.0, 0.0)], self.pricelist)
         self._apply(order)
         self.assertAlmostEqual(template.list_price, 500.0, places=2)

@@ -102,9 +102,12 @@ class SoPriceWizard(models.TransientModel):
                     effective, product.uom_id)
             so_currency = sale_order.currency_id
             tmpl_currency = template.currency_id
+            # Variant extra price: lst_price includes PTAV price_extra on top
+            # of the delegated template list_price (product.list_price alone
+            # always equals template.list_price in 19.0).
             target = self._convert_amount(
                 effective, so_currency, tmpl_currency, sale_order,
-            ) - (product.list_price - template.list_price)
+            ) - (product.lst_price - product.list_price)
             target = tmpl_currency.round(target)
             pricelist_price = 0.0
             pricelist = sale_order.pricelist_id
