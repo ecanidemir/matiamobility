@@ -4,7 +4,7 @@
 
 {
     "name": "Matia Sale",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Matia",
     "summary": "Apply sales order prices to product sales prices and pricelists.",
     "description": """
