@@ -369,3 +369,32 @@ class TestSoPriceApply(TransactionCase):
         self.assertEqual(line.current_pricelist_display, "N/A")
         self.assertEqual(line.new_pricelist_display, "N/A")
         self.assertAlmostEqual(line.current_sales_price, 100.0, places=2)
+
+    def test_current_pricelist_resolved_at_line_quantity(self):
+        """A min_quantity=10 rule applies to a 12-unit order line."""
+        template = self._make_template()
+        self.env["product.pricelist.item"].create({
+            "pricelist_id": self.pricelist.id,
+            "applied_on": "1_product",
+            "product_tmpl_id": template.id,
+            "compute_price": "fixed",
+            "fixed_price": 111.0,
+            "min_quantity": 10.0,
+        })
+        order = self.env["sale.order"].create({
+            "partner_id": self.partner.id,
+            "pricelist_id": self.pricelist.id,
+            "order_line": [(0, 0, {
+                "product_id": template.product_variant_id.id,
+                "product_uom_qty": 12.0,
+                "price_unit": 500.0,
+            })],
+        })
+        action = order.action_open_so_price_apply_wizard()
+        wizard = self.env["matiamobility.sale.so.price.wizard"].browse(
+            action["res_id"])
+        line = wizard.line_ids
+        self.assertEqual(len(line), 1)
+        self.assertAlmostEqual(
+            line.current_pricelist_price, 111.0, places=2)
+        self.assertEqual(line.current_pricelist_display, "111.00 TRY")

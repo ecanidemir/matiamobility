@@ -123,8 +123,11 @@ class SoPriceWizard(models.TransientModel):
                 order_date = (
                     sale_order.date_order.date()
                     if sale_order.date_order else None)
+                qty_in_product_uom = line.product_uom_id._compute_quantity(
+                    line.product_uom_qty, product.uom_id,
+                    rounding_method="HALF-UP")
                 rule_price, rule_id = pricelist._get_product_price_rule(
-                    product, 1.0, date=order_date)
+                    product, qty_in_product_uom, date=order_date)
                 if rule_id:
                     current_pricelist_price = rule_price
                     current_pricelist_display = self._format_amount(
