@@ -193,8 +193,8 @@ class TestSoPriceApply(TransactionCase):
         attribute = self.env["product.attribute"].create({
             "name": "Size",
             "value_ids": [
-                (0, 0, {"name": "S", "price_extra": 0.0}),
-                (0, 0, {"name": "L", "price_extra": 50.0}),
+                (0, 0, {"name": "S", "default_extra_price": 0.0}),
+                (0, 0, {"name": "L", "default_extra_price": 50.0}),
             ],
         })
         template = self.env["product.template"].create({
