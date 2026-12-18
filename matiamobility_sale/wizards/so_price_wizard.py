@@ -110,6 +110,9 @@ class SoPriceWizard(models.TransientModel):
             ) - (product.lst_price - product.list_price)
             target = tmpl_currency.round(target)
             pricelist_price = 0.0
+            current_pricelist_price = 0.0
+            current_pricelist_display = self.env._("N/A")
+            new_pricelist_display = self.env._("N/A")
             pricelist = sale_order.pricelist_id
             if pricelist:
                 pricelist_price = self._convert_amount(
@@ -117,6 +120,17 @@ class SoPriceWizard(models.TransientModel):
                     sale_order,
                 )
                 pricelist_price = pricelist.currency_id.round(pricelist_price)
+                order_date = (
+                    sale_order.date_order.date()
+                    if sale_order.date_order else None)
+                rule_price, rule_id = pricelist._get_product_price_rule(
+                    product, 1.0, date=order_date)
+                if rule_id:
+                    current_pricelist_price = rule_price
+                    current_pricelist_display = self._format_amount(
+                        rule_price, pricelist.currency_id)
+                new_pricelist_display = self._format_amount(
+                    pricelist_price, pricelist.currency_id)
             vals_list.append({
                 "sale_line_id": line.id,
                 "product_id": product.id,
@@ -124,8 +138,12 @@ class SoPriceWizard(models.TransientModel):
                 "effective_price": effective,
                 "so_currency_id": so_currency.id,
                 "target_price": target,
+                "current_sales_price": template.list_price,
                 "tmpl_currency_id": tmpl_currency.id,
                 "pricelist_price": pricelist_price,
+                "current_pricelist_price": current_pricelist_price,
+                "current_pricelist_display": current_pricelist_display,
+                "new_pricelist_display": new_pricelist_display,
                 "conflict": False,
             })
         self._mark_conflicts(vals_list)
@@ -262,12 +280,14 @@ class SoPriceWizard(models.TransientModel):
         fresh_vals = self._prepare_line_vals(sale_order)
         recorded = {
             (line.sale_line_id.id, line.product_tmpl_id.id,
-             line.target_price, line.pricelist_price)
+             line.target_price, line.pricelist_price,
+             line.current_pricelist_price)
             for line in self.line_ids
         }
         fresh = {
             (vals["sale_line_id"], vals["product_tmpl_id"],
-             vals["target_price"], vals["pricelist_price"])
+             vals["target_price"], vals["pricelist_price"],
+             vals["current_pricelist_price"])
             for vals in fresh_vals
         }
         if recorded != fresh:
@@ -398,10 +418,29 @@ class SoPriceWizardLine(models.TransientModel):
         readonly=True,
     )
     target_price = fields.Float(
-        string="Target Sales Price",
+        string="New Sales Price",
         readonly=True,
         help="Price written on the product template (template "
         "currency); variant attribute differences are deducted.",
+    )
+    current_sales_price = fields.Float(
+        string="Current Sales Price",
+        readonly=True,
+        help="Current template sales price (template currency).",
+    )
+    current_pricelist_price = fields.Float(
+        string="Current Pricelist Price",
+        readonly=True,
+        help="Price currently resolved by the order pricelist "
+        "(pricelist currency); 0 when no rule applies.",
+    )
+    current_pricelist_display = fields.Char(
+        string="Current Pricelist",
+        readonly=True,
+    )
+    new_pricelist_display = fields.Char(
+        string="New Pricelist",
+        readonly=True,
     )
     tmpl_currency_id = fields.Many2one(
         string="Template Currency",

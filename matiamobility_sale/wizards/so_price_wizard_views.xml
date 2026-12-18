@@ -12,20 +12,15 @@
                     <group>
                         <field name="sale_order_id" readonly="1"/>
                         <field name="pricelist_id" readonly="1"/>
-                        <field name="so_currency_id" readonly="1"/>
                     </group>
                     <field name="line_ids">
-                        <list decoration-danger="conflict">
-                            <field name="sale_line_id" invisible="1"/>
-                            <field name="product_tmpl_id" invisible="1"/>
+                        <list>
                             <field name="product_id"/>
-                            <field name="effective_price" widget="monetary" options="{'currency_field': 'so_currency_id'}"/>
-                            <field name="so_currency_id" invisible="1"/>
+                            <field name="current_pricelist_display"/>
+                            <field name="new_pricelist_display"/>
+                            <field name="current_sales_price" widget="monetary" options="{'currency_field': 'tmpl_currency_id'}"/>
                             <field name="target_price" widget="monetary" options="{'currency_field': 'tmpl_currency_id'}"/>
                             <field name="tmpl_currency_id" invisible="1"/>
-                            <field name="pricelist_price" widget="monetary" options="{'currency_field': 'pricelist_currency_id'}" invisible="not pricelist_currency_id"/>
-                            <field name="pricelist_currency_id" invisible="1"/>
-                            <field name="conflict"/>
                         </list>
                     </field>
                 </sheet>

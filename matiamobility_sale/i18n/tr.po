@@ -29,8 +29,43 @@ msgstr "Sipariş Fiyatlarını Ürünlere Uygula"
 
 #. module: matiamobility_sale
 #: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__target_price
-msgid "Target Sales Price"
-msgstr "Hedef Satış Fiyatı"
+msgid "New Sales Price"
+msgstr "Yeni Satış Fiyatı"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__current_sales_price
+msgid "Current Sales Price"
+msgstr "Mevcut Satış Fiyatı"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,help:matiamobility_sale.field_matia_sale_so_price_wizard_line__current_sales_price
+msgid "Current template sales price (template currency)."
+msgstr "Şablonun mevcut satış fiyatı (şablon para biriminde)."
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__current_pricelist_price
+msgid "Current Pricelist Price"
+msgstr "Mevcut Fiyat Listesi Fiyatı"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,help:matiamobility_sale.field_matia_sale_so_price_wizard_line__current_pricelist_price
+msgid "Price currently resolved by the order pricelist (pricelist currency); 0 when no rule applies."
+msgstr "Sipariş fiyat listesinin şu anda çözdüğü fiyat (fiyat listesi para biriminde); kural yoksa 0."
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__current_pricelist_display
+msgid "Current Pricelist"
+msgstr "Mevcut Fiyat Listesi"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__new_pricelist_display
+msgid "New Pricelist"
+msgstr "Yeni Fiyat Listesi"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "N/A"
+msgstr "Yok"
 
 #. module: matiamobility_sale
 #: code:addons/matiamobility_sale/wizards/so_price_wizard_views.xml:0

@@ -319,3 +319,53 @@ class TestSoPriceApply(TransactionCase):
         with self.assertRaises(UserError):
             wizard.action_apply()
         self.assertAlmostEqual(template.list_price, 100.0, places=2)
+
+    def test_current_values_shown_with_existing_rule(self):
+        """Preview shows the old template and pricelist prices."""
+        template = self._make_template()
+        self.env["product.pricelist.item"].create({
+            "pricelist_id": self.pricelist.id,
+            "applied_on": "1_product",
+            "product_tmpl_id": template.id,
+            "compute_price": "fixed",
+            "fixed_price": 111.0,
+            "min_quantity": 0.0,
+        })
+        order = self._make_order(
+            [(template.product_variant_id, 500.0, 0.0)], self.pricelist)
+        action = order.action_open_so_price_apply_wizard()
+        wizard = self.env["matiamobility.sale.so.price.wizard"].browse(
+            action["res_id"])
+        line = wizard.line_ids
+        self.assertEqual(len(line), 1)
+        self.assertAlmostEqual(line.current_sales_price, 100.0, places=2)
+        self.assertAlmostEqual(
+            line.current_pricelist_price, 111.0, places=2)
+        self.assertEqual(line.current_pricelist_display, "111.00 TRY")
+        self.assertEqual(line.new_pricelist_display, "500.00 TRY")
+
+    def test_current_pricelist_na_without_rule(self):
+        """Without a rule the current pricelist cell shows N/A."""
+        template = self._make_template()
+        order = self._make_order(
+            [(template.product_variant_id, 500.0, 0.0)], self.pricelist)
+        action = order.action_open_so_price_apply_wizard()
+        wizard = self.env["matiamobility.sale.so.price.wizard"].browse(
+            action["res_id"])
+        line = wizard.line_ids
+        self.assertEqual(line.current_pricelist_display, "N/A")
+        self.assertAlmostEqual(line.current_pricelist_price, 0.0, places=2)
+        self.assertEqual(line.new_pricelist_display, "500.00 TRY")
+
+    def test_no_pricelist_displays_na(self):
+        """Without a pricelist both pricelist cells show N/A."""
+        template = self._make_template()
+        order = self._make_order([(template.product_variant_id, 777.0, 0.0)])
+        self.assertFalse(order.pricelist_id)
+        action = order.action_open_so_price_apply_wizard()
+        wizard = self.env["matiamobility.sale.so.price.wizard"].browse(
+            action["res_id"])
+        line = wizard.line_ids
+        self.assertEqual(line.current_pricelist_display, "N/A")
+        self.assertEqual(line.new_pricelist_display, "N/A")
+        self.assertAlmostEqual(line.current_sales_price, 100.0, places=2)
