@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Manifest version bump gate (matiamobility).
 
-Kural (AGENTS.md / rules.md 4): stored alan, alan silme veya migration iceren
-degisikliklerde `__manifest__.py` `version` alani artirilmalidir. Aksi halde
-staging `auto_upgrade ON` iken `-u` sirasinda migration sessizce atlanir.
+Kural (.agents/rules.md 4): `matiamobility_<mod>/` altinda kod/asset degisen
+HER commit ayni commit'te `__manifest__.py` `version` artirir (schema/data
+degisikliginden bagimsiz; yalniz Python/view/asset degisikligi de dahil).
+Aksi halde staging `auto_upgrade ON` iken `-u` calismaz ve degisiklik
+sessizce atlanir.
 
-Bu script `models/` veya `migrations/` altinda degisiklik varken manifest
-version'un ayni kaldigini gorurse sifir disi doner.
+Bu script modul altinda `.py/.xml/.js/.css/.scss/.csv` staged degisimi
+varken manifest version'un ayni kaldigini gorurse sifir disi doner.
 
 Atlama (yalnizca acil durum): SKIP_MANIFEST_BUMP=1 git commit ...
 """
@@ -19,7 +21,7 @@ import re
 import subprocess
 import sys
 
-SCHEMA_PREFIXES = ("models/", "migrations/")
+CODE_SUFFIXES = (".py", ".xml", ".js", ".css", ".scss", ".csv")
 VERSION_RE = re.compile(r"""["']version["']\s*:\s*["']([^"']+)["']""")
 
 
@@ -56,11 +58,11 @@ def main() -> int:
 
     for path in changed_files():
         parts = path.split("/")
-        if len(parts) < 3 or not parts[0].startswith("matiamobility_"):
+        if len(parts) < 2 or not parts[0].startswith("matiamobility_"):
             continue
         module = parts[0]
         relative = "/".join(parts[1:])
-        if not relative.startswith(SCHEMA_PREFIXES):
+        if not relative.lower().endswith(CODE_SUFFIXES):
             continue
 
         manifest = f"{module}/__manifest__.py"
@@ -88,18 +90,18 @@ def main() -> int:
             continue
         seen.add(module)
         print(
-            f"check_manifest_bump: {module} -> models/ veya migrations/ degisti "
+            f"check_manifest_bump: {module} -> kod/asset degisti "
             f"ama manifest version hala {version}",
             file=sys.stderr,
         )
 
     print(
-        "check_manifest_bump: schema/migration degisikligi var, "
+        "check_manifest_bump: modul altinda kod/asset degisikligi var, "
         "__manifest__.py version artirin (ornek: 19.0.1.0.12 -> 19.0.1.0.13).",
         file=sys.stderr,
     )
     print(
-        "check_manifest_bump: yalnizca kod/view degisikligiyse SKIP_MANIFEST_BUMP=1 kullanin.",
+        "check_manifest_bump: yalnizca acil durumda SKIP_MANIFEST_BUMP=1 kullanin.",
         file=sys.stderr,
     )
     return 1
