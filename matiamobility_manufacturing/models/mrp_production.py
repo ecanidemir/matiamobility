@@ -623,11 +623,15 @@ class MrpProduction(models.Model):
         ``quantity`` is computed from the lines, so no explicit write is
         needed). The path is idempotent: moves already showing shelf
         truth are left alone, so repeated presses cause no line churn.
-        Moves with done lines, manual lines or lots are left untouched to
-        protect real work and selections, as are full runs; Produce still
-        blocks on any shortfall. A cleared run (Quantity Producing set back
-        to zero after a partial reservation) is rebuilt too: the smaller
-        reservation stays flagged ``assigned``, which core assign skips.
+        Moves with done lines, manual lines or lot lines only are left
+        untouched to protect real work and selections, as are full runs;
+        Produce still blocks on any shortfall. Mixed moves — lot lines
+        plus lot-less positive plan lines left by Quantity Producing —
+        are rebuilt too, so the plan placeholders are dropped and the
+        shelf truth is reserved for the run. A cleared run (Quantity
+        Producing set back to zero after a partial reservation) is
+        rebuilt too: the smaller reservation stays flagged
+        ``assigned``, which core assign skips.
 
         @return: the standard action result.
         """
@@ -654,9 +658,22 @@ class MrpProduction(models.Model):
         demand (To Consume) side is relaxed; Consumed quantity keeps its
         own producing-flow guard.
 
+        Writes carrying ``qty_producing`` also run under the
+        ``matia_allow_lotless_planning`` flag: the MO form save writes
+        the component lines in the same call, and core ``write`` does
+        not route through ``_set_qty_producing``, so those plan lines
+        would otherwise hit the lot guard. Planning only — lots stay
+        mandatory at Produce, and writes without ``qty_producing``
+        stay blocked as before.
+
         @param vals: write values.
         @return: super result.
         """
+        planning_context = (
+            {"matia_allow_lotless_planning": True}
+            if "qty_producing" in vals
+            else {}
+        )
         if "product_qty" in vals and "product_uom_id" not in vals:
             try:
                 new_qty = float(vals["product_qty"] or 0.0)
@@ -674,17 +691,25 @@ class MrpProduction(models.Model):
                     return super(
                         MrpProduction,
                         increased.with_context(
-                            matia_allow_demand_increase=True
+                            matia_allow_demand_increase=True,
+                            **planning_context,
                         ),
                     ).write(vals)
                 if increased and rest:
                     super(
                         MrpProduction,
                         increased.with_context(
-                            matia_allow_demand_increase=True
+                            matia_allow_demand_increase=True,
+                            **planning_context,
                         ),
                     ).write(vals)
-                    return super(MrpProduction, rest).write(vals)
+                    return super(
+                        MrpProduction, rest.with_context(**planning_context)
+                    ).write(vals)
+        if planning_context:
+            return super(
+                MrpProduction, self.with_context(**planning_context)
+            ).write(vals)
         return super().write(vals)
 
     def _set_qty_producing(self, pick_manual_consumption_moves=True):
@@ -702,18 +727,22 @@ class MrpProduction(models.Model):
         ``addons/mrp/models/mrp_production.py::_set_qty_producing``,
         verified against the staging server copy); only the serial snap
         block is dropped. Re-check this method on every Odoo upgrade.
+        The whole run executes under the ``matia_allow_lotless_planning``
+        context flag, so the lot guard does not block the lot-less plan
+        lines written here (planning only; Produce still gates lots).
 
         @param pick_manual_consumption_moves: core flag, passed through.
         @return: None.
         """
+        flagged = self.with_context(matia_allow_lotless_planning=True)
         for move in (
-            self.move_raw_ids
-            | self.move_finished_ids.filtered(
-                lambda m: m.product_id != self.product_id
+            flagged.move_raw_ids
+            | flagged.move_finished_ids.filtered(
+                lambda m: m.product_id != flagged.product_id
                 or m.product_id.tracking == "serial"
             )
         ):
-            is_byproduct = move in self.move_byproduct_ids
+            is_byproduct = move in flagged.move_byproduct_ids
             # Never update already produced by-product moves.
             if move.picked and (is_byproduct or move.manual_consumption):
                 continue
@@ -723,7 +752,8 @@ class MrpProduction(models.Model):
                 continue
 
             new_qty = move.product_uom.round(
-                (self.qty_producing - self.qty_produced) * move.unit_factor
+                (flagged.qty_producing - flagged.qty_produced)
+                * move.unit_factor
             )
             if move.has_tracking != "none":
                 relevant_orig_ids = set()
@@ -809,6 +839,15 @@ class MrpProduction(models.Model):
         the rebuild forever (WHTR/MO/26-00085, 2026-12-17). Such a stale
         flag is cleared here instead of skipped.
 
+        Mixed moves are rebuilt too: a move holding lot lines plus
+        lot-less positive plan lines (left by Quantity Producing)
+        drops every line and re-reserves from the shelf, so the plan
+        placeholders never survive an availability check. Pure lot
+        moves (lot lines only) stay protected, and moves already
+        showing shelf truth (no lot-less plan lines on tracked
+        products) are left alone by the early continue below, so
+        repeated presses stay idempotent.
+
         @return: None.
         """
         self.ensure_one()
@@ -817,12 +856,33 @@ class MrpProduction(models.Model):
             lambda m: m.state not in ("done", "cancel")
             and not (m.manual_consumption and m.move_line_ids)
             and not any(line.state == "done" for line in m.move_line_ids)
-            and not any(line.lot_id for line in m.move_line_ids)
+            and not (
+                any(line.lot_id for line in m.move_line_ids)
+                and not any(
+                    (not line.lot_id)
+                    and line.state not in ("done", "cancel")
+                    and line.product_uom_id.compare(line.quantity, 0.0) > 0
+                    for line in m.move_line_ids
+                )
+            )
             and not move_model._matia_consume_guard_skips(m)
         ):
-            if move.product_uom.compare(
-                move.quantity, move._matia_covered_run_qty()
-            ) == 0 and not any(line.picked for line in move.move_line_ids):
+            # A tracked move still carrying lot-less plan lines is
+            # not shelf truth yet, even when quantity matches cover.
+            has_lotless_plan_line = move.product_id.tracking != "none" and any(
+                (not line.lot_id)
+                and line.state not in ("done", "cancel")
+                and line.product_uom_id.compare(line.quantity, 0.0) > 0
+                for line in move.move_line_ids
+            )
+            if (
+                not has_lotless_plan_line
+                and move.product_uom.compare(
+                    move.quantity, move._matia_covered_run_qty()
+                )
+                == 0
+                and not any(line.picked for line in move.move_line_ids)
+            ):
                 continue
             move.write({"picked": False, "manual_consumption": False})
             move.move_line_ids.write({"picked": False})

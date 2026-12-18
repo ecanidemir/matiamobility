@@ -243,12 +243,13 @@ class TestNegativeStockExact(TransactionCase):
         move._action_done()
         self.assertEqual(move.state, "done")
 
-    def _make_line(self, location, quantity, lot=False):
+    def _make_line(self, location, quantity, lot=False, planning_flag=False):
         """Create one open lot-tracked move line at ``location``.
 
         @param location: source ``stock.location`` record.
         @param quantity: line quantity to write.
         @param lot: ``stock.lot`` record or False for a lot-less line.
+        @param planning_flag: set the lot-less planning context flag.
         @return: the created ``stock.move.line`` record.
         """
         move = self.env["stock.move"].create(
@@ -261,7 +262,12 @@ class TestNegativeStockExact(TransactionCase):
                 "company_id": self.company.id,
             }
         )
-        return self.env["stock.move.line"].create(
+        line_model = self.env["stock.move.line"]
+        if planning_flag:
+            line_model = line_model.with_context(
+                matia_allow_lotless_planning=True
+            )
+        return line_model.create(
             {
                 "move_id": move.id,
                 "product_id": self.lot_product.id,
@@ -302,6 +308,24 @@ class TestNegativeStockExact(TransactionCase):
         bare_line = self._make_line(sub_loc, 2.0)
         self.assertEqual(bare_line.quantity, 2.0)
         lot_line = self._make_line(sub_loc, 2.0, lot=self.lot_b)
+        self.assertEqual(lot_line.quantity, 2.0)
+
+    def test_lot_guard_skips_planning_flag(self):
+        """MO planning flag lets lot-less plan lines pass the guard.
+
+        Partial-run planning writes lot-less picked plan lines at
+        internal locations (lots become mandatory only at Produce),
+        so under ``matia_allow_lotless_planning`` neither branch may
+        fire: the lot-less line stays, and the unstocked-lot line
+        passes too. Unflagged manual entry stays blocked (see
+        ``test_lot_guard_blocks_internal_source``).
+        """
+        bare_line = self._make_line(self.child, 2.0, planning_flag=True)
+        self.assertEqual(bare_line.quantity, 2.0)
+        self.assertFalse(bare_line.lot_id)
+        lot_line = self._make_line(
+            self.child, 2.0, lot=self.lot_b, planning_flag=True
+        )
         self.assertEqual(lot_line.quantity, 2.0)
 
     def test_scrap_ncr_linked_not_redirected(self):

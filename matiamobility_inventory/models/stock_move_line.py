@@ -149,9 +149,18 @@ class StockMoveLine(models.Model):
         (e.g. MO component detailed operations or internal transfers)
         without selecting a lot/serial number. Subcontracting receipt
         sources are exempt (see ``_matia_subcontracting_source_ids``).
+        MO partial-run planning is exempt too: the
+        ``matia_allow_lotless_planning`` context flag is set only by the
+        manufacturing planning writes (``_set_qty_producing`` and the
+        Quantity Producing form save), whose lot-less picked lines are
+        plan placeholders, not reservations. Lots stay mandatory at
+        Produce time (the wizard gates are unchanged), and unflagged
+        manual lot-less entry stays blocked.
 
         @return: None (raises ``ValidationError`` on violation).
         """
+        if self.env.context.get("matia_allow_lotless_planning"):
+            return
         sub_source_ids = self._matia_subcontracting_source_ids()
         for line in self:
             if line.location_id.id in sub_source_ids:

@@ -891,3 +891,121 @@ class TestProduceWizard(TransactionCase):
         self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
         # Old code: 5 on hand - 4 held + 0 own share = 1 < 4 -> blocked.
         self._produce_wizard(mo)._check_form_lot_stock(mo)
+
+    def test_33_lot_guard_allows_planning_quantities(self):
+        """Partial-run planning quantities pass the lot guard.
+
+        Regression (WHTR/MO/26-00082): Quantity Producing rewrites
+        lot-less plan lines on a lot-tracked component, and the lot
+        guard blocked that rewrite, so the quantity could not be
+        lowered at all. Planning writes must pass — both the direct
+        ``set_qty_producing`` path and the MO form save, which writes
+        ``qty_producing`` and the component lines in a single
+        ``write`` (core ``write`` never routes through
+        ``_set_qty_producing``). A component write without
+        ``qty_producing`` in the same call stays blocked by the lot
+        guard. Check availability afterwards drops the placeholders
+        and reserves the found lot stock, while Produce still gates
+        lots.
+        """
+        comp = self.env["product.product"].create(
+            {
+                "name": "TEST LOTGUARD COMP",
+                "tracking": "lot",
+                "is_storable": True,
+            }
+        )
+        finished = self.env["product.product"].create(
+            {"name": "TEST LOTGUARD FG", "is_storable": True}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": comp.id, "product_qty": 1.0})
+                ],
+            }
+        )
+        mo = self.env["mrp.production"].create(
+            {
+                "product_id": finished.id,
+                "product_qty": 4.0,
+                "bom_id": bom.id,
+            }
+        )
+        mo.action_confirm()
+        lot = self.env["stock.lot"].create(
+            {"name": "265330", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 1.0, lot_id=lot
+        )
+        # Explicit assign: a configured warehouse may reserve manually.
+        mo.action_assign()
+        move = mo.move_raw_ids
+        self.assertAlmostEqual(move.quantity, 1.0)
+        # Form save: Quantity Producing and the component quantity in
+        # one write (core ``write`` bypasses ``_set_qty_producing``).
+        mo.write(
+            {
+                "qty_producing": 2.0,
+                "move_raw_ids": [(1, move.id, {"quantity": 2.0})],
+            }
+        )
+        self.assertEqual(mo.qty_producing, 2.0)
+        self.assertAlmostEqual(move.quantity, 2.0)
+        self.assertTrue(
+            move.move_line_ids.filtered(
+                lambda ml: not ml.lot_id
+                and ml.product_uom_id.compare(ml.quantity, 0.0) > 0
+            )
+        )
+        # Form-save decrease mirrors the blocked 22 -> 14 change.
+        mo.write(
+            {
+                "qty_producing": 1.0,
+                "move_raw_ids": [(1, move.id, {"quantity": 1.0})],
+            }
+        )
+        self.assertEqual(mo.qty_producing, 1.0)
+        self.assertAlmostEqual(move.quantity, 1.0)
+        # Isolated negative: bump the field only, then write the
+        # component quantity without ``qty_producing`` in the same
+        # call — the lot guard must still block it (quantity 2 is
+        # within the producing-derived amount, so only the lot
+        # guard can raise here).
+        mo.write({"qty_producing": 2.0})
+        self.assertAlmostEqual(move.quantity, 1.0)
+        with self.assertRaises(ValidationError) as cm:
+            mo.write({"move_raw_ids": [(1, move.id, {"quantity": 2.0})]})
+        self.assertIn("Lot/Serial", str(cm.exception))
+        # Refresh after the failed write before continuing.
+        mo.invalidate_recordset()
+        move.invalidate_recordset()
+        move = mo.move_raw_ids
+        # Restore through the direct ``set_qty_producing`` path.
+        mo.set_qty_producing()
+        self.assertEqual(mo.qty_producing, 2.0)
+        self.assertAlmostEqual(move.quantity, 2.0)
+        self.assertTrue(
+            move.move_line_ids.filtered(
+                lambda ml: not ml.lot_id
+                and ml.product_uom_id.compare(ml.quantity, 0.0) > 0
+            )
+        )
+        # Check availability rebuilds the mixed move.
+        mo.action_assign()
+        self.assertFalse(
+            move.move_line_ids.filtered(
+                lambda ml: not ml.lot_id
+                and ml.product_uom_id.compare(ml.quantity, 0.0) > 0
+            )
+        )
+        self.assertTrue(move.move_line_ids)
+        self.assertTrue(
+            all(line.lot_id == lot for line in move.move_line_ids)
+        )
+        self.assertAlmostEqual(move.quantity, 1.0)
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 2.0)
+        self.assertAlmostEqual(move._matia_open_run_qty(), 1.0)
