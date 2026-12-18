@@ -261,6 +261,8 @@ class QcPlan(models.Model):
         old_reviewer = self.reviewed_by
         old_review_date = self.review_date
         # Bump first so the archive copy can keep the old (unique) number.
+        # Flush explicitly: the archive INSERT below must see the bumped
+        # number in the database, not only in this recordset's cache.
         self.write(
             {
                 "version": old_version + 1,
@@ -269,6 +271,9 @@ class QcPlan(models.Model):
                 "prepared_by": self.env.user.id,
                 "prepare_date": fields.Date.context_today(self),
             }
+        )
+        self.flush_recordset(
+            ["version", "reviewed_by", "review_date", "prepared_by", "prepare_date"]
         )
         # The archive is created inactive (frozen) with the old revision
         # number and approval stamp; the context flag lets its criteria
