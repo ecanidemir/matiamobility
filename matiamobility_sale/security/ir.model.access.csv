@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_matiamobility_sale_so_price_wizard_sales,Order Price Apply Wizard (Sales),model_matiamobility_sale_so_price_wizard,sales_team.group_sale_salesman,1,1,1,0
+access_matiamobility_sale_so_price_wizard_line_sales,Order Price Apply Wizard Line (Sales),model_matiamobility_sale_so_price_wizard_line,sales_team.group_sale_salesman,1,1,1,1

@@ -1,0 +1,206 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* matiamobility_sale
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-18 12:00+0000\n"
+"PO-Revision-Date: 2026-12-18 12:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/models/sale_order.py:0
+#: code:addons/matiamobility_sale/views/sale_order_views.xml:0
+msgid "Apply Order Prices"
+msgstr "Sipariş Fiyatlarını Uygula"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+#: code:addons/matiamobility_sale/wizards/so_price_wizard_views.xml:0
+msgid "Apply Order Prices to Products"
+msgstr "Sipariş Fiyatlarını Ürünlere Uygula"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__target_price
+msgid "Target Sales Price"
+msgstr "Hedef Satış Fiyatı"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard_views.xml:0
+msgid "Review the prices below. Applying writes the target sales price on each product template and, when the order has a pricelist, a fixed-price rule on it. Nothing is written if you cancel."
+msgstr "Aşağıdaki fiyatları gözden geçirin. Uygulama, hedef satış fiyatını her ürün şablonuna ve siparişte fiyat listesi varsa ona sabit fiyat kuralı olarak yazar. Vazgeçerseniz hiçbir şey yazılmaz."
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard_views.xml:0
+msgid "Apply"
+msgstr "Uygula"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard_views.xml:0
+msgid "Cancel"
+msgstr "İptal"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard__sale_order_id
+msgid "Sales Order"
+msgstr "Satış Siparişi"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,help:matiamobility_sale.field_matia_sale_so_price_wizard__sale_order_id
+msgid "Sales order whose line prices are applied."
+msgstr "Fiyatları uygulanacak satış siparişi."
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard__pricelist_id
+msgid "Pricelist"
+msgstr "Fiyat Listesi"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard__so_currency_id
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__so_currency_id
+msgid "Order Currency"
+msgstr "Sipariş Para Birimi"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard__line_ids
+msgid "Products"
+msgstr "Ürünler"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__wizard_id
+msgid "Wizard"
+msgstr "Sihirbaz"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__sale_line_id
+msgid "Order Line"
+msgstr "Sipariş Satırı"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__product_id
+msgid "Product"
+msgstr "Ürün"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__product_tmpl_id
+msgid "Product Template"
+msgstr "Ürün Şablonu"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__effective_price
+msgid "Order Unit Price"
+msgstr "Sipariş Birim Fiyatı"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,help:matiamobility_sale.field_matia_sale_so_price_wizard_line__effective_price
+msgid "Net unit price from the order line after discount, in the product unit of measure."
+msgstr "İndirim sonrası sipariş satırından net birim fiyat (ürün ölçü biriminde)."
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,help:matiamobility_sale.field_matia_sale_so_price_wizard_line__target_price
+msgid "Price written on the product template (template currency); variant attribute differences are deducted."
+msgstr "Ürün şablonuna yazılacak fiyat (şablon para biriminde); varyant özellik farkları düşülür."
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__tmpl_currency_id
+msgid "Template Currency"
+msgstr "Şablon Para Birimi"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__pricelist_price
+msgid "Pricelist Fixed Price"
+msgstr "Fiyat Listesi Sabit Fiyatı"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,help:matiamobility_sale.field_matia_sale_so_price_wizard_line__pricelist_price
+msgid "Fixed price written on the order pricelist rule (pricelist currency)."
+msgstr "Sipariş fiyat listesi kuralına yazılacak sabit fiyat (fiyat listesi para biriminde)."
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__conflict
+msgid "Conflicting Price"
+msgstr "Çakışan Fiyat"
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,help:matiamobility_sale.field_matia_sale_so_price_wizard_line__conflict
+msgid "Another line targets a different price for this template; applying is blocked."
+msgstr "Başka bir satır bu şablon için farklı bir hedef fiyat veriyor; uygulama engellendi."
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "Order Price Apply Line"
+msgstr "Sipariş Fiyat Uygulama Satırı"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/models/sale_order.py:0
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "Prices can only be applied from a draft or confirmed sales order. Current status: %(state)s."
+msgstr "Fiyatlar yalnızca taslak veya onaylanmış satış siparişinden uygulanabilir. Geçerli durum: %(state)s."
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/models/sale_order.py:0
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "Only sales users can apply order prices to products."
+msgstr "Sipariş fiyatlarını yalnızca satış kullanıcıları uygulayabilir."
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "No exchange rate found to convert %(amount)s %(from_currency)s to %(to_currency)s. Add the rate first."
+msgstr "%(amount)s %(from_currency)s için %(to_currency)s kuruna çevirecek kur bulunamadı. Önce kuru ekleyin."
+
+#. module: matiamobility_sale
+#: model:ir.model.fields,field_description:matiamobility_sale.field_matia_sale_so_price_wizard_line__pricelist_currency_id
+msgid "Pricelist Currency"
+msgstr "Fiyat Listesi Para Birimi"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "This order has no product lines to apply."
+msgstr "Bu siparişte uygulanacak ürün satırı yok."
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "The order changed since the preview. Nothing was written. Close the wizard and reopen it."
+msgstr "Sipariş, önizlemeden sonra değişti. Hiçbir şey yazılmadı. Sihirbazı kapatıp yeniden açın."
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "%(name)s: sales price %(targets)s; pricelist fixed price %(prices)s"
+msgstr "%(name)s: satış fiyatı %(targets)s; fiyat listesi sabit fiyatı %(prices)s"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "%(name)s: sales price %(targets)s"
+msgstr "%(name)s: satış fiyatı %(targets)s"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "Conflicting target prices for the same product template. Nothing was written: %(details)s"
+msgstr "Aynı ürün şablonu için çakışan hedef fiyatlar var. Hiçbir şey yazılmadı: %(details)s"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "Order prices applied to products."
+msgstr "Sipariş fiyatları ürünlere uygulandı."
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "%(name)s: sales price %(price)s"
+msgstr "%(name)s: satış fiyatı %(price)s"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "%(name)s: pricelist fixed price %(price)s"
+msgstr "%(name)s: fiyat listesi sabit fiyatı %(price)s"
+
+#. module: matiamobility_sale
+#: code:addons/matiamobility_sale/wizards/so_price_wizard.py:0
+msgid "No pricelist on this order; the pricelist step was skipped."
+msgstr "Bu siparişte fiyat listesi yok; fiyat listesi adımı atlandı."
