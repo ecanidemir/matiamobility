@@ -8,13 +8,21 @@
 // client-side save validation hangs on it, so Pick Stock keeps
 // working while the fields are still empty (the server finish
 // guards remain the enforcing checks).
-.o_matia_rework_required .o_field_widget.o_required_modifier {
-    .o_input,
-    .o_select_menu_toggler,
-    .o_select_menu_trigger,
-    input,
-    textarea,
-    select {
-        border-bottom-color: #dc3545 !important;
+//
+// The Removed Part Decision cell joins in via decoration-danger:
+// while a changed quantity is entered and no decision is chosen,
+// core puts text-danger on its widget wrapper, and the same rule
+// paints its border red. Scoped to this form via its root class.
+.o_matia_rework_required {
+    .o_field_widget.o_required_modifier,
+    .o_field_widget.text-danger {
+        .o_input,
+        .o_select_menu_toggler,
+        .o_select_menu_trigger,
+        input,
+        textarea,
+        select {
+            border-bottom-color: #dc3545 !important;
+        }
     }
 }

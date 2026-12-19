@@ -250,6 +250,10 @@ class TestReworkOverusePicker(TransactionCase):
         self.assertNotIn("action_open_product_pdf", list_view.arch_db)
         self.assertIn('name="selected_source" readonly="1"', arch)
         self.assertIn('name="removed_mode" placeholder="Please Select"', arch)
+        self.assertIn(
+            'decoration-danger="product_uom_qty > 0 and not removed_mode"',
+            arch,
+        )
         self.assertNotIn('name="source_location_id" readonly="1"', arch)
         self.assertNotIn('name="lot_id" readonly="1"', arch)
         self.assertNotIn("required=\"state ==", arch)
@@ -283,6 +287,15 @@ class TestReworkOverusePicker(TransactionCase):
         )
         self.assertFalse(created.source_location_id)
         self.assertFalse(created.removed_mode)
+        onchange_line = self._make_line(2.0)
+        onchange_line.write(
+            {"source_location_id": self.warehouse.lot_stock_id.id}
+        )
+        onchange_line.product_uom_qty = 0.0
+        onchange_line._onchange_product_uom_qty()
+        self.assertFalse(onchange_line.source_location_id)
+        self.assertFalse(onchange_line.removed_mode)
+        self.assertFalse(onchange_line.selected_source)
 
     def test_picker_without_selection_raises(self):
         """Confirming the picker with no row selected is an error."""

@@ -1561,6 +1561,21 @@ class NcrReworkLine(models.Model):
             )
         return vals
 
+    @api.onchange("product_uom_qty")
+    def _onchange_product_uom_qty(self):
+        """Clear source, lot and decision the moment quantity hits zero.
+
+        :return: None (updates the client record via onchange).
+        """
+        if not self.product_uom_qty:
+            self.source_location_id = False
+            self.lot_id = False
+            self.removed_mode = False
+            self.removed_product_id = False
+            self.removed_product_uom_qty = 0.0
+            self.removed_uom_id = False
+            self.removed_lot_id = False
+
     @api.model_create_multi
     def create(self, vals_list):
         """Block lines on finished jobs, and off-BOM rows.
