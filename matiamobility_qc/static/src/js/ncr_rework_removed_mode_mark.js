@@ -1,3 +1,4 @@
+import { useBus } from "@odoo/owl";
 import { patch } from "@web/core/utils/patch";
 import { ListRenderer } from "@web/views/list/list_renderer";
 
@@ -7,10 +8,33 @@ import { ListRenderer } from "@web/views/list/list_renderer";
 // Pick Stock button. Instead, mark the decision cell with the core
 // required-modifier class (red border via ncr_rework_required.scss)
 // exactly while quantity > 0 and no decision is chosen, by toggling
-// the class on the rendered cell after each list render. Scoped to
-// repair consumption lines; defensive — any failure simply skips
-// the marking and leaves standard rendering untouched.
+// the class on the rendered cell after each list render and after
+// every record update on the list model bus (typing a quantity only
+// re-renders that cell, not the whole list, so mounted/updated alone
+// miss it). Scoped to repair consumption lines; defensive — any
+// failure simply skips the marking and leaves rendering untouched.
 patch(ListRenderer.prototype, {
+    setup() {
+        super.setup();
+        try {
+            const bus =
+                this.props && this.props.list && this.props.list.model &&
+                this.props.list.model.bus;
+            if (bus) {
+                useBus(bus, "update", () => {
+                    const mark = () => this._markRemovedModeRequired();
+                    if (typeof requestAnimationFrame === "function") {
+                        requestAnimationFrame(mark);
+                    } else {
+                        setTimeout(mark, 0);
+                    }
+                });
+            }
+        } catch {
+            // Bus listening is an enhancement only; mounted/updated
+            // marking below still applies on full list renders.
+        }
+    },
     mounted() {
         super.mounted();
         this._markRemovedModeRequired();
