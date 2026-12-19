@@ -36,4 +36,18 @@
     .o_field_widget.text-danger {
         box-shadow: inset 0 -2px 0 #dc3545;
     }
+    // In display mode an empty selection renders as a plain empty
+    // span that swallows the placeholder (placeholders only show in
+    // edit mode). Paint the hint text itself onto that empty span:
+    // the decision cell reads "Please Select" until a value exists.
+    .o_field_widget.text-danger > span::after {
+        content: "Please Select";
+        color: #6c757d;
+    }
+}
+
+[lang^="tr"] .o_matia_rework_required {
+    .o_field_widget.text-danger > span::after {
+        content: "Lütfen Seçin";
+    }
 }
