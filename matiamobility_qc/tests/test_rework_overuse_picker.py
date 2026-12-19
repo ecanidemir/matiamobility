@@ -249,6 +249,7 @@ class TestReworkOverusePicker(TransactionCase):
         self.assertTrue(list_view, "Repair job list view must exist.")
         self.assertNotIn("action_open_product_pdf", list_view.arch_db)
         self.assertIn('name="selected_source" readonly="1"', arch)
+        self.assertIn('name="removed_mode" placeholder="Please Select"', arch)
         self.assertNotIn('name="source_location_id" readonly="1"', arch)
         self.assertNotIn('name="lot_id" readonly="1"', arch)
         self.assertNotIn("required=\"state ==", arch)

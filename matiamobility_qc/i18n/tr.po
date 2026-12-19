@@ -6941,3 +6941,8 @@ msgstr "Seçili Kaynak"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__selected_source
 msgid "Picked source location, with the lot or serial appended after a dash when one is picked."
 msgstr "Seçili kaynak lokasyon; lot/seri seçildiyse tire ile sonuna eklenir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "Please Select"
+msgstr "Lütfen Seçin"
