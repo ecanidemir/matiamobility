@@ -1,0 +1,20 @@
+// Core red marking for finish-mandatory fields on the repair job form.
+//
+// The fields carry class="o_required_modifier" in the view arch (the
+// same class core adds for required fields), but unlike a real
+// `required` expression that class alone did not paint the border in
+// this form's group rendering. Force the core danger color on the
+// inputs inside the marked widget wrappers. This is visual only: no
+// client-side save validation hangs on it, so Pick Stock keeps
+// working while the fields are still empty (the server finish
+// guards remain the enforcing checks).
+.o_matia_rework_required .o_field_widget.o_required_modifier {
+    .o_input,
+    .o_select_menu_toggler,
+    .o_select_menu_trigger,
+    input,
+    textarea,
+    select {
+        border-bottom-color: #dc3545 !important;
+    }
+}
