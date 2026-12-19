@@ -27,6 +27,12 @@ access_mrp_bom_ncr_user,BOM (NCR read),mrp.model_mrp_bom,matiamobility_qc.group_
 access_mrp_bom_line_ncr_user,BOM Line (NCR read),mrp.model_mrp_bom_line,matiamobility_qc.group_ncr_user,1,0,0,0
 access_ncr_consume_wizard_user,NCR Consume Wizard (reporter),model_matiamobility_ncr_rework_consume_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_consume_wizard_manager,NCR Consume Wizard (manager),model_matiamobility_ncr_rework_consume_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_overuse_wizard_user,NCR Overuse Wizard (reporter),model_matiamobility_ncr_rework_overuse_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_overuse_wizard_manager,NCR Overuse Wizard (manager),model_matiamobility_ncr_rework_overuse_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_pick_wizard_user,NCR Pick Wizard (reporter),model_matiamobility_ncr_rework_pick_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_pick_wizard_manager,NCR Pick Wizard (manager),model_matiamobility_ncr_rework_pick_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_pick_line_user,NCR Pick Line (reporter),model_matiamobility_ncr_rework_pick_line,matiamobility_qc.group_ncr_user,1,1,1,1
+access_ncr_pick_line_manager,NCR Pick Line (manager),model_matiamobility_ncr_rework_pick_line,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_ncr_verify_wizard_manager,NCR Verify Wizard (manager),model_matiamobility_ncr_verify_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_concession_wizard_manager,NCR Concession Wizard (manager),model_matiamobility_ncr_concession_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_qc_plan_user,QC Plan (reporter),model_matiamobility_qc_plan,matiamobility_qc.group_ncr_user,1,1,1,0
@@ -58,6 +64,9 @@ access_ncr_rework_sysadmin,Repair Job (system administrator),model_matiamobility
 access_ncr_rework_line_sysadmin,Consumed Part (system administrator),model_matiamobility_ncr_rework_line,base.group_system,1,1,1,1
 access_ncr_decision_history_sysadmin,Decision History (system administrator),model_matiamobility_ncr_decision_history,base.group_system,1,0,0,0
 access_ncr_consume_wizard_sysadmin,NCR Consume Wizard (system administrator),model_matiamobility_ncr_rework_consume_wizard,base.group_system,1,1,1,0
+access_ncr_overuse_wizard_sysadmin,NCR Overuse Wizard (system administrator),model_matiamobility_ncr_rework_overuse_wizard,base.group_system,1,1,1,0
+access_ncr_pick_wizard_sysadmin,NCR Pick Wizard (system administrator),model_matiamobility_ncr_rework_pick_wizard,base.group_system,1,1,1,0
+access_ncr_pick_line_sysadmin,NCR Pick Line (system administrator),model_matiamobility_ncr_rework_pick_line,base.group_system,1,1,1,1
 access_ncr_verify_wizard_sysadmin,NCR Verify Wizard (system administrator),model_matiamobility_ncr_verify_wizard,base.group_system,1,1,1,0
 access_ncr_concession_wizard_sysadmin,NCR Concession Wizard (system administrator),model_matiamobility_ncr_concession_wizard,base.group_system,1,1,1,0
 access_qc_plan_sysadmin,QC Plan (system administrator),model_matiamobility_qc_plan,base.group_system,1,1,1,1

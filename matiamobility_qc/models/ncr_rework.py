@@ -828,7 +828,8 @@ class NcrRework(models.Model):
         same transaction. Everything runs in one transaction, so a
         failure rolls back consumption and closing together.
 
-        :return: True.
+        :return: True, or the overuse confirmation wizard action when
+            consumption exceeds the BOM quantity and was not confirmed.
         :raises UserError: on missing data or insufficient stock.
         """
         self.ensure_one()
@@ -849,6 +850,9 @@ class NcrRework(models.Model):
         for line in self.consumption_ids:
             line._check_complete()
         self._check_consumption_stock()
+        overuse = self._overuse_lines()
+        if overuse and not self.env.context.get("ncr_overuse_confirmed"):
+            return self._overuse_wizard_action(overuse)
         for line in self.consumption_ids:
             line._execute()
         self.with_context(ncr_job_button="finish").write({"state": "done"})
@@ -869,6 +873,83 @@ class NcrRework(models.Model):
             {"state": "cancelled"}
         )
         return True
+
+    def _overuse_lines(self):
+        """List consumption above the BOM quantity for the repaired amount.
+
+        The BOM quantity of a row counts per BOM unit, so the expected
+        changed quantity scales with the repaired quantity of the job
+        and converts from the BOM line unit into the line unit. Rows
+        without a BOM line (or jobs without a usable BOM) never count
+        as overuse; the completeness check owns those gaps.
+
+        :return: list of ``(line, expected_qty)`` tuples with
+            ``expected_qty`` in the line unit.
+        """
+        self.ensure_one()
+        bom = resolve_job_bom(self.env, self.product_id, self.company_id)
+        if not bom or not bom.product_qty:
+            return []
+        job_qty_bom_uom = self.uom_id._compute_quantity(
+            self.product_uom_qty, bom.product_uom_id
+        )
+        ratio = job_qty_bom_uom / bom.product_qty
+        overuse = []
+        for line in self.consumption_ids:
+            if not line.product_uom_qty or not line.bom_line_id:
+                continue
+            bom_line = line.bom_line_id.sudo()
+            if not bom_line.exists():
+                continue
+            expected = bom_line.product_uom_id._compute_quantity(
+                bom_line.product_qty * ratio, line.uom_id
+            )
+            if line.product_uom_qty - expected > 1e-6:
+                overuse.append((line, expected))
+        return overuse
+
+    def _overuse_wizard_action(self, overuse):
+        """Open the BOM overuse confirmation wizard for this job.
+
+        :param overuse: ``(line, expected_qty)`` tuples from
+            :meth:`_overuse_lines`.
+        :return: ``act_window`` dict opening the wizard in a modal.
+        """
+        self.ensure_one()
+
+        def _fmt_qty(value):
+            return ("%f" % value).rstrip("0").rstrip(".") or "0"
+
+        # pylint: disable-next=prefer-env-translation
+        lines_text = "\n".join(
+            _(
+                "%(product)s: entered %(entered)s %(uom)s, "
+                "BOM quantity for the repaired amount: %(expected)s %(uom)s.",
+                product=line.product_id.display_name,
+                entered=_fmt_qty(line.product_uom_qty),
+                expected=_fmt_qty(expected),
+                uom=line.uom_id.name,
+            )
+            for line, expected in overuse
+        )
+        message = _(
+            "Changed quantity exceeds the BOM quantity for the repaired "
+            "amount. Did extra scrap or a follow-up NCR situation occur "
+            "during the repair? Choose Finish Anyway only if the extra "
+            "consumption really happened; otherwise cancel and correct "
+            "the quantities.\n\n%(lines)s",
+            lines=lines_text,
+        )
+        wizard = self.env["matiamobility.ncr.rework.overuse.wizard"].create(
+            {"job_id": self.id, "message": message}
+        )
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "matiamobility.ncr.rework.overuse.wizard",
+            "view_mode": "form",
+            "res_id": wizard.id,
+            "target": "new",
+        }
 
     def _check_consumption_stock(self):
         """Verify every consumed part is available in its source.
@@ -1169,6 +1250,27 @@ class NcrReworkLine(models.Model):
             "active_id": self.product_id.id,
         }
         return action
+
+    def action_open_stock_picker(self):
+        """Open the free-stock picker for this consumed part.
+
+        The wizard lists the component's free stock rows (source
+        location, lot, free quantity) in the NCR warehouse scope;
+        picking one writes source and lot back to this line.
+
+        :return: ``act_window`` dict opening the picker in a modal.
+        """
+        self.ensure_one()
+        wizard = self.env["matiamobility.ncr.rework.pick.wizard"].create(
+            {"line_id": self.id}
+        )
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "matiamobility.ncr.rework.pick.wizard",
+            "view_mode": "form",
+            "res_id": wizard.id,
+            "target": "new",
+        }
 
     @api.depends("product_id")
     def _compute_has_product_pdf(self):

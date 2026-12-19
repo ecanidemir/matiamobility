@@ -14,3 +14,4 @@ from . import test_ncr_quarantine_submit
 from . import test_ncr_reporter_pool
 from . import test_rework_lot_close
 from . import test_rework_cross_company_bom
+from . import test_rework_overuse_picker

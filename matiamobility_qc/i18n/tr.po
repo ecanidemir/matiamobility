@@ -697,6 +697,8 @@ msgstr "Tespit Aşaması"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_consume_wizard_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_finish_wizard_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_overuse_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_pick_wizard_form
 msgid "Discard"
 msgstr "Vazgeç"
 
@@ -1938,6 +1940,7 @@ msgstr "Uygunsuzluğun bulunduğu proses aşaması."
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__product_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__product_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__product_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_pick_wizard__product_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
 msgid "Product"
 msgstr "Ürün"
@@ -2377,6 +2380,7 @@ msgstr "Kaynak"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__source_location_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__source_location_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__source_location_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_pick_line__location_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Source Location"
 msgstr "Kaynak Lokasyon"
@@ -2545,6 +2549,7 @@ msgstr "İncelemede"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__uom_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__uom_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__uom_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_pick_line__uom_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
 msgid "Unit"
 msgstr "Birim"
@@ -3353,6 +3358,7 @@ msgstr "NCR Tamir İşi"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__job_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__job_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_finish_wizard__job_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_overuse_wizard__job_id
 msgid "Repair Job"
 msgstr "Tamir İşi"
 
@@ -4393,6 +4399,7 @@ msgstr "Değişen Miktar"
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__lot_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__lot_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_pick_line__lot_id
 msgid "Consumed Lot"
 msgstr "Tüketilen Lot"
 
@@ -6766,3 +6773,123 @@ msgstr "Düzenle"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
 msgid "Archive this approved revision and start the next revision for editing?"
 msgstr "Bu onaylı revizyon arşivlensin ve sonraki revizyon düzenlemeye açılsın mı?"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_rework_pick_wizard.py:0
+msgid "Pick exactly one stock row."
+msgstr "Tam olarak bir stok satırı seçin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "%(product)s: entered %(entered)s %(uom)s, BOM quantity for the repaired amount: %(expected)s %(uom)s."
+msgstr "%(product)s: girilen %(entered)s %(uom)s, tamir edilen miktar için BOM değeri: %(expected)s %(uom)s."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Changed quantity exceeds the BOM quantity for the repaired amount. Did extra scrap or a follow-up NCR situation occur during the repair? Choose Finish Anyway only if the extra consumption really happened; otherwise cancel and correct the quantities.\n\n%(lines)s"
+msgstr "Değişen miktar, tamir edilen miktar için BOM değerini aşıyor. Tamir sırasında fazladan hurda veya takip NCR durumu oluştu mu? Fazladan tüketim gerçekten olduysa Yine de Bitir seçeneğini seçin; olmadıysa iptal edip miktarları düzeltin.\n\n%(lines)s"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_overuse_wizard_form
+msgid "Changed Quantity Exceeds BOM Quantity"
+msgstr "Değişen Miktar BOM Değerini Aşıyor"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_overuse_wizard_form
+msgid "Finish Anyway"
+msgstr "Yine de Bitir"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_pick_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
+msgid "Pick Stock"
+msgstr "Stok Seç"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_pick_wizard_form
+msgid "Use Selection"
+msgstr "Seçimi Kullan"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_pick_wizard_form
+msgid "Clear Pick"
+msgstr "Seçimi Temizle"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_pick_wizard__line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_pick_wizard_form
+msgid "Stock Rows"
+msgstr "Stok Satırları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_pick_line__free_qty
+msgid "Free Quantity"
+msgstr "Serbest Miktar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_pick_line__selected
+msgid "Selected"
+msgstr "Seçildi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_overuse_wizard__message
+msgid "Message"
+msgstr "Mesaj"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_pick_wizard__line_id
+msgid "Consumed Part"
+msgstr "Tüketilen Parça"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_pick_line__wizard_id
+msgid "Pick Wizard"
+msgstr "Stok Seçim Penceresi"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_overuse_wizard
+msgid "NCR Repair BOM Overuse Confirmation"
+msgstr "NCR Tamir BOM Aşım Onayı"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_pick_wizard
+msgid "NCR Repair Pick Stock"
+msgstr "NCR Tamir Stok Seçimi"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_pick_line
+msgid "NCR Repair Pick Stock Row"
+msgstr "NCR Tamir Stok Seçim Satırı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_overuse_wizard__job_id
+msgid "Job whose finish is being confirmed."
+msgstr "Bitirisi onaylanan iş."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_overuse_wizard__message
+msgid "Consumed parts above the BOM quantity for this job."
+msgstr "Bu işte BOM değerinin üzerindeki tüketilen parçalar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_pick_wizard__line_id
+msgid "Consumed part row receiving the picked source and lot."
+msgstr "Seçilen kaynak ve lotu alacak tüketilen parça satırı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_pick_wizard__line_ids
+msgid "Free stock of the component in the warehouse scope."
+msgstr "Parçanın depo kapsamındaki serbest stoğu."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_pick_line__free_qty
+msgid "On-hand minus reserved, in the line unit."
+msgstr "Eldeki eksi rezerve, satır biriminde."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_pick_line__selected
+msgid "Pick this stock row for the consumed part."
+msgstr "Bu stok satırını tüketilen parça için seçin."

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_ncr_rework_overuse_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.rework.overuse.wizard.form</field>
+        <field name="model">matiamobility.ncr.rework.overuse.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Changed Quantity Exceeds BOM Quantity">
+                <field name="job_id" invisible="1"/>
+                <field name="message" nolabel="1" readonly="1"/>
+                <footer>
+                    <button name="action_confirm" string="Finish Anyway" type="object" class="btn-primary"/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

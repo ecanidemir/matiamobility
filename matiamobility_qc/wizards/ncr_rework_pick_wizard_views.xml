@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_ncr_rework_pick_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.ncr.rework.pick.wizard.form</field>
+        <field name="model">matiamobility.ncr.rework.pick.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Pick Stock">
+                <field name="line_id" invisible="1"/>
+                <field name="product_id" nolabel="1" readonly="1"/>
+                <field name="line_ids">
+                    <list string="Stock Rows" editable="bottom">
+                        <field name="selected"/>
+                        <field name="location_id" readonly="1"/>
+                        <field name="lot_id" readonly="1"/>
+                        <field name="free_qty" readonly="1"/>
+                        <field name="uom_id" readonly="1"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" string="Use Selection" type="object" class="btn-primary"/>
+                    <button name="action_clear" string="Clear Pick" type="object" class="btn-secondary"/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
