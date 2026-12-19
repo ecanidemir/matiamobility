@@ -250,10 +250,7 @@ class TestReworkOverusePicker(TransactionCase):
         self.assertNotIn("action_open_product_pdf", list_view.arch_db)
         self.assertIn('name="selected_source" readonly="1"', arch)
         self.assertIn('name="removed_mode" placeholder="Please Select"', arch)
-        self.assertIn(
-            'decoration-danger="product_uom_qty > 0 and not removed_mode"',
-            arch,
-        )
+        self.assertNotIn("decoration-danger", arch)
         self.assertNotIn('name="source_location_id" readonly="1"', arch)
         self.assertNotIn('name="lot_id" readonly="1"', arch)
         self.assertNotIn("required=\"state ==", arch)

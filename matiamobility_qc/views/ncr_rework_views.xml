@@ -78,7 +78,7 @@
                             <field name="job_is_open" column_invisible="1"/>
                             <button name="action_open_stock_picker" string="Pick Stock" type="object" icon="fa-cubes" invisible="not job_is_open or not product_uom_qty"/>
                             <field name="selected_source" readonly="1"/>
-                            <field name="removed_mode" placeholder="Please Select" decoration-danger="product_uom_qty > 0 and not removed_mode" readonly="product_uom_qty == 0 and not removed_mode"/>
+                            <field name="removed_mode" placeholder="Please Select" readonly="product_uom_qty == 0 and not removed_mode"/>
                         </list>
                     </field>
                     <separator string="Repaired Lot" invisible="not repaired_lot_id"/>

@@ -9,13 +9,9 @@
 // working while the fields are still empty (the server finish
 // guards remain the enforcing checks).
 //
-// The Removed Part Decision cell joins in via decoration-danger:
-// while a changed quantity is entered and no decision is chosen,
-// core puts text-danger on its widget wrapper, and the same rule
-// paints its border red. Scoped to this form via its root class.
+// Scoped to this form via its root class.
 .o_matia_rework_required {
-    .o_field_widget.o_required_modifier,
-    .o_field_widget.text-danger {
+    .o_field_widget.o_required_modifier {
         .o_input,
         .o_select_menu_toggler,
         .o_select_menu_trigger,
@@ -24,30 +20,5 @@
         select {
             border-bottom-color: #dc3545 !important;
         }
-    }
-    // Display mode (row not in edition) renders selection fields as a
-    // plain empty span with no input element and no box to paint, so
-    // the red underline goes on the table cell itself (full cell
-    // dimensions regardless of content). This covers the decision
-    // cell after leaving the row: empty value, red marked.
-    td:has(.o_field_widget.text-danger) {
-        box-shadow: inset 0 -2px 0 #dc3545;
-    }
-    .o_field_widget.text-danger {
-        box-shadow: inset 0 -2px 0 #dc3545;
-    }
-    // In display mode an empty selection renders as a plain empty
-    // span that swallows the placeholder (placeholders only show in
-    // edit mode). Paint the hint text itself onto that empty span:
-    // the decision cell reads "Please Select" until a value exists.
-    .o_field_widget.text-danger > span::after {
-        content: "Please Select";
-        color: #6c757d;
-    }
-}
-
-[lang^="tr"] .o_matia_rework_required {
-    .o_field_widget.text-danger > span::after {
-        content: "Lütfen Seçin";
     }
 }
