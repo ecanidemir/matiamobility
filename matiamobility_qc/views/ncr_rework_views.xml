@@ -71,14 +71,14 @@
                     <field name="consumption_ids" readonly="state not in ('open', 'in_progress')" invisible="not bom_name">
                         <list string="Consumed Parts" editable="bottom" create="0" delete="0">
                             <field name="product_id" readonly="1"/>
-                            <field name="bom_qty" readonly="1"/>
-                            <field name="available_qty" readonly="1"/>
-                            <field name="product_uom_qty"/>
-                            <field name="uom_id" readonly="1"/>
+                            <field name="bom_qty" readonly="1" width="85px"/>
+                            <field name="available_qty" readonly="1" width="95px"/>
+                            <field name="product_uom_qty" width="115px"/>
+                            <field name="uom_id" readonly="1" width="70px"/>
                             <field name="job_is_open" column_invisible="1"/>
-                            <button name="action_open_stock_picker" string="Pick Stock" type="object" icon="fa-cubes" invisible="not job_is_open or not product_uom_qty"/>
+                            <button name="action_open_stock_picker" string="Pick Stock" type="object" icon="fa-cubes" width="115px" invisible="not job_is_open or not product_uom_qty"/>
                             <field name="selected_source" readonly="1"/>
-                            <field name="removed_mode" placeholder="Please Select" readonly="product_uom_qty == 0 and not removed_mode"/>
+                            <field name="removed_mode" placeholder="Please Select" width="165px" readonly="product_uom_qty == 0 and not removed_mode"/>
                         </list>
                     </field>
                     <separator string="Repaired Lot" invisible="not repaired_lot_id"/>
