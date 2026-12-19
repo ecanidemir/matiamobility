@@ -1,7 +1,7 @@
 #!/bin/sh
 # matiamobility pre-commit: iki kapi.
 #  1) Cift dil (EN kaynak + TR ceviri): python scripts/lint_i18n.py --strict
-#  2) Schema/migration degisikliginde manifest version bump: scripts/check_manifest_bump.py
+#  2) Kod/asset (tests/ dahil) staged degisikliginde manifest version bump: scripts/check_manifest_bump.py
 # Herhangi biri sifir disinda cikarsa commit durur.
 # Atlatma (yalnizca acil durum): git commit --no-verify
 # (kural push oncesi denetimde gecerli kalir, lint yine kosmalidir).
@@ -25,7 +25,7 @@ if [ $status -ne 0 ]; then
     exit 1
 fi
 
-# Kapi 2: schema degisikliginde __manifest__.py version bump zorunlu.
+# Kapi 2: kod/asset (tests/ dahil) staged degisikliginde index manifestinde bump zorunlu.
 python "$repo_root/scripts/check_manifest_bump.py"
 status=$?
 if [ $status -ne 0 ]; then
