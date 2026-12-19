@@ -25,4 +25,15 @@
             border-bottom-color: #dc3545 !important;
         }
     }
+    // Display mode (row not in edition) renders selection fields as a
+    // plain empty span with no input element and no box to paint, so
+    // the red underline goes on the table cell itself (full cell
+    // dimensions regardless of content). This covers the decision
+    // cell after leaving the row: empty value, red marked.
+    td:has(.o_field_widget.text-danger) {
+        box-shadow: inset 0 -2px 0 #dc3545;
+    }
+    .o_field_widget.text-danger {
+        box-shadow: inset 0 -2px 0 #dc3545;
+    }
 }
