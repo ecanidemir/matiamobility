@@ -922,9 +922,8 @@ class NcrRework(models.Model):
         def _fmt_qty(value):
             return ("%f" % value).rstrip("0").rstrip(".") or "0"
 
-        # pylint: disable-next=prefer-env-translation
         lines_text = "\n".join(
-            _(
+            self.env._(
                 "%(product)s: entered %(entered)s %(uom)s, "
                 "BOM quantity for the repaired amount: %(expected)s %(uom)s.",
                 product=line.product_id.display_name,
@@ -934,7 +933,7 @@ class NcrRework(models.Model):
             )
             for line, expected in overuse
         )
-        message = _(
+        message = self.env._(
             "Changed quantity exceeds the BOM quantity for the repaired "
             "amount. Did extra scrap or a follow-up NCR situation occur "
             "during the repair? Choose Finish Anyway only if the extra "
@@ -959,7 +958,7 @@ class NcrRework(models.Model):
         :return: ``act_window`` dict opening the wizard in a modal.
         """
         self.ensure_one()
-        message = _(
+        message = self.env._(
             "No part was changed: every changed quantity is 0. Did you "
             "forget to enter the consumed parts? Choose Finish Anyway "
             "only if the repair really used no material; otherwise "

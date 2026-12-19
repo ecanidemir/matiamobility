@@ -13,7 +13,7 @@ materialized at wizard creation (transient records), with the
 currently stored source/lot preselected.
 """
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from ..ncr_stock import (
@@ -133,7 +133,7 @@ class NcrReworkPickWizard(models.TransientModel):
         self.ensure_one()
         chosen = self.line_ids.filtered("selected")
         if len(chosen) != 1:
-            raise UserError(_("Pick exactly one stock row."))
+            raise UserError(self.env._("Pick exactly one stock row."))
         row = chosen[0]
         self.line_id.write(
             {

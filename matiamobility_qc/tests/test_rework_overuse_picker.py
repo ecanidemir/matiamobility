@@ -21,16 +21,6 @@ class TestReworkOverusePicker(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        # Finishing a job mirrors verification onto its (draft) NCR,
-        # which only the manager group may edit; the direct-record
-        # fixture skips the submit/decide flow other suites use.
-        cls.env.user.write(
-            {
-                "group_ids": [
-                    (4, cls.env.ref("matiamobility_qc.group_ncr_manager").id)
-                ]
-            }
-        )
         cls.warehouse = cls.env["stock.warehouse"].search(
             [("company_id", "=", cls.env.company.id)], limit=1
         )
@@ -71,7 +61,12 @@ class TestReworkOverusePicker(TransactionCase):
         cls.bom_line = cls.bom.bom_line_ids.filtered(
             lambda line: line.product_id.id == cls.component.id
         )[:1]
-        ncr = cls.env["matiamobility.ncr"].create(
+        # Full lifecycle flow (submit -> decide rework): finishing a
+        # job mirrors verification onto the NCR, which the write guard
+        # only allows from the decided/rework state.
+        ncr = cls.env["matiamobility.ncr"].with_context(
+            ncr_migration=True
+        ).create(
             {
                 "warehouse_id": cls.warehouse.id,
                 "company_id": cls.env.company.id,
@@ -79,6 +74,7 @@ class TestReworkOverusePicker(TransactionCase):
                 "source_type": "standalone",
                 "reporter_id": cls.env.user.id,
                 "report_date": fields.Date.today(),
+                "track_stock": False,
                 "line_ids": [
                     (
                         0,
@@ -93,21 +89,23 @@ class TestReworkOverusePicker(TransactionCase):
                 ],
             }
         )
-        cls.job = cls.env["matiamobility.ncr.rework"].with_context(
-            ncr_migration=True
-        ).create(
+        ncr.action_submit()
+        tag = cls.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        ncr.write(
             {
-                "name": "TEST-OVERUSE-R1",
-                "ncr_id": ncr.id,
-                "product_id": cls.repaired.id,
-                "product_uom_qty": 1.0,
-                "uom_id": cls.repaired.uom_id.id,
-                "round": 1,
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+                "containment_actions": [(6, 0, tag.ids)],
             }
         )
-        cls.job.with_context(ncr_migration=True).write(
-            {"operator_id": cls.env.user.id}
-        )
+        ncr.action_decide()
+        cls.job = ncr.rework_job_ids[:1]
+        assert cls.job, "Deciding rework must open a repair job."
 
     def _make_line(self, qty):
         """Create one consumed-part line on the class job.
