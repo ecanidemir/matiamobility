@@ -202,6 +202,28 @@ class TestReworkOverusePicker(TransactionCase):
         self.assertFalse(line.source_location_id)
         self.assertFalse(line.lot_id)
 
+    def test_form_arch_surfaces(self):
+        """Form arch: picker surfaces present, drill-down buttons gone.
+
+        The consumption list keeps Pick Stock with readonly source/lot
+        display, no Drawing/Forecast buttons (product name click opens
+        the product instead, see ncr_rework_product_open.js), and the
+        finish-mandatory job fields carry the core required visual
+        class instead of a blocking required expression.
+        """
+        view = self.env["ir.ui.view"].search(
+            [("name", "=", "matiamobility.ncr.rework.form")], limit=1
+        )
+        self.assertTrue(view, "Repair job form view must exist.")
+        arch = view.arch_db
+        self.assertIn("action_open_stock_picker", arch)
+        self.assertNotIn("action_open_product_forecast", arch)
+        self.assertIn('name="source_location_id" readonly="1"', arch)
+        self.assertIn('name="lot_id" readonly="1"', arch)
+        self.assertNotIn("required=\"state ==", arch)
+        self.assertNotIn('required="product_uom_qty', arch)
+        self.assertGreaterEqual(arch.count("o_required_modifier"), 5)
+
     def test_picker_without_selection_raises(self):
         """Confirming the picker with no row selected is an error."""
         line = self._make_line(1.0)

@@ -44,8 +44,8 @@
                             <field name="ncr_id"/>
                             <field name="ncr_line_id"/>
                             <field name="round"/>
-                            <field name="operator_id" required="state == 'in_progress'" readonly="state not in ('open', 'in_progress')" invisible="not operator_id and state not in ('open', 'in_progress')"/>
-                            <field name="labor_hours" required="state == 'in_progress'" readonly="state not in ('open', 'in_progress')" invisible="not labor_hours and state not in ('open', 'in_progress')"/>
+                            <field name="operator_id" class="o_required_modifier" readonly="state not in ('open', 'in_progress')" invisible="not operator_id and state not in ('open', 'in_progress')"/>
+                            <field name="labor_hours" class="o_required_modifier" readonly="state not in ('open', 'in_progress')" invisible="not labor_hours and state not in ('open', 'in_progress')"/>
                         </group>
                         <group>
                             <field name="product_id"/>
@@ -66,7 +66,7 @@
                     <label for="rework_instructions" invisible="not rework_instructions"/>
                     <field name="rework_instructions" nolabel="1" readonly="1" invisible="not rework_instructions"/>
                     <label for="work_note" invisible="not work_note and state not in ('open', 'in_progress')"/>
-                    <field name="work_note" nolabel="1" required="state == 'in_progress'" placeholder="What was done: ... / Result: ..." readonly="state not in ('open', 'in_progress')" invisible="not work_note and state not in ('open', 'in_progress')"/>
+                    <field name="work_note" nolabel="1" class="o_required_modifier" placeholder="What was done: ... / Result: ..." readonly="state not in ('open', 'in_progress')" invisible="not work_note and state not in ('open', 'in_progress')"/>
                     <separator string="Consumed Parts" invisible="not bom_name"/>
                     <field name="bom_name" readonly="1" invisible="not bom_name"/>
                     <field name="bom_product_ids" invisible="1"/>
@@ -75,27 +75,20 @@
                         <list string="Consumed Parts" editable="bottom" create="0" delete="0">
                             <field name="product_id" readonly="1"/>
                             <field name="bom_qty" readonly="1"/>
-                            <field name="has_product_pdf" column_invisible="1"/>
-                            <button
-                                name="action_open_product_pdf"
-                                string="Drawing"
-                                type="object"
-                                icon="fa-file-pdf-o"
-                                invisible="not has_product_pdf"
-                            />
-                            <button name="action_open_product_forecast" string="Forecast" type="object" icon="fa-area-chart"/>
                             <button name="action_open_stock_picker" string="Pick Stock" type="object" icon="fa-cubes"/>
+                            <field name="source_location_id" readonly="1"/>
+                            <field name="lot_id" readonly="1"/>
                             <field name="product_uom_qty"/>
                             <field name="available_qty" readonly="1"/>
                             <field name="uom_id" readonly="1"/>
-                            <field name="removed_mode" required="product_uom_qty > 0" readonly="product_uom_qty == 0 and not removed_mode"/>
+                            <field name="removed_mode" readonly="product_uom_qty == 0 and not removed_mode"/>
                         </list>
                     </field>
                     <separator string="Verification"/>
                     <label for="verify_note"/>
-                    <field name="verify_note" nolabel="1" required="state == 'in_progress'" placeholder="Criterion: ... / Measured: ... / Result: ..." readonly="state not in ('open', 'in_progress')"/>
+                    <field name="verify_note" nolabel="1" class="o_required_modifier" placeholder="Criterion: ... / Measured: ... / Result: ..." readonly="state not in ('open', 'in_progress')"/>
                     <label for="verify_verdict"/>
-                    <field name="verify_verdict" nolabel="1" required="state == 'in_progress'" readonly="state not in ('open', 'in_progress')"/>
+                    <field name="verify_verdict" nolabel="1" class="o_required_modifier" readonly="state not in ('open', 'in_progress')"/>
                     <separator string="Repaired Lot" invisible="not repaired_lot_id"/>
                     <group invisible="not repaired_lot_id">
                         <field name="repaired_lot_id"/>
