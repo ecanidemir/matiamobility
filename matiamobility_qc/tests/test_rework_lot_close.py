@@ -60,7 +60,11 @@ class TestReworkLotClose(TransactionCase):
             {"name": "Rework Lot Part", "is_storable": True, "tracking": "lot"}
         )
         cls.old_lot = cls.env["stock.lot"].create(
-            {"name": "RWLOT-1", "product_id": cls.product.id}
+            {
+                "name": "RWLOT-1",
+                "product_id": cls.product.id,
+                "note": "<p>Factory note stays.</p>",
+            }
         )
         cls.env["stock.quant"]._update_available_quantity(
             cls.product, cls.warehouse.lot_stock_id, 1.0, lot_id=cls.old_lot
@@ -222,6 +226,11 @@ class TestReworkLotClose(TransactionCase):
             1.0,
         )
         self.assertIn(ncr.name, new_lot.note or "")
+        self.assertIn("Factory note stays.", new_lot.note or "")
+        self.assertLess(
+            (new_lot.note or "").index("Factory note stays."),
+            (new_lot.note or "").index(ncr.name),
+        )
         move_lines = ncr.return_picking_id.move_ids.mapped("move_line_ids")
         self.assertTrue(move_lines)
         self.assertEqual(move_lines.mapped("lot_id").ids, [new_lot.id])

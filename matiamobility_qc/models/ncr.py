@@ -5435,6 +5435,7 @@ class Ncr(models.Model):
                         "name": new_name,
                         "product_id": line.product_id.id,
                         "company_id": self.company_id.id,
+                        "note": line.lot_id.note or False,
                     }
                 )
                 qty = line.uom_id._compute_quantity(
