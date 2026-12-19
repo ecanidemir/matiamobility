@@ -4434,8 +4434,8 @@ msgstr "Yok — parça üst NCR içinde izlenir"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
-msgid "One row per BOM row: enter the changed quantity and the consumed lot, then record what happens to the replaced part. Leave the source empty to take stock automatically from the warehouse. Executed when the job finishes; rows without a quantity are ignored."
-msgstr "Ürün ağacı satırı başına bir satır: değişen miktarı ve tüketilen lotu girin, sonra değiştirilen parçaya ne olacağını kaydedin. Stoğu depodan otomatik almak için kaynağı boş bırakın. İş bitince yürütülür; miktarsız satırlar yok sayılır."
+msgid "One row per BOM row: enter the changed quantity, pick the source and lot with Pick Stock when needed, then record what happens to the replaced part. Leave Pick Stock unused to take stock automatically from the warehouse. Executed when the job finishes; rows without a quantity are ignored."
+msgstr "Ürün ağacı satırı başına bir satır: değişen miktarı girin, gerekirse kaynak ve lotu Stok Seç ile seçin, sonra değiştirilen parçaya ne olacağını kaydedin. Stoğu depodan otomatik almak için Stok Seç'i boş bırakın. İş bitince yürütülür; miktarsız satırlar yok sayılır."
 
 #. module: matiamobility_qc
 #. odoo-python
