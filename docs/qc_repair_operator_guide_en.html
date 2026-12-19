@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Complete a Quality Repair Job — Operator Guide</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; max-width: 880px; margin: 32px auto; padding: 0 20px; color: #222; line-height: 1.65; }
+  h1 { font-size: 26px; border-bottom: 3px solid #222; padding-bottom: 8px; }
+  h2 { font-size: 19px; margin-top: 34px; color: #111; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  p, li { font-size: 14.5px; }
+  .simple { background: #f6f8fa; border-left: 4px solid #2a7d4f; padding: 10px 14px; margin: 16px 0; }
+  .example { background: #fff8e6; border-left: 4px solid #d9a400; padding: 10px 14px; margin: 16px 0; }
+  .warn { background: #fef2f2; border-left: 4px solid #c0392b; padding: 10px 14px; margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f0f0f0; }
+  .shot { border: 2px dashed #999; background: #fafafa; padding: 18px; text-align: center; color: #666; margin: 12px 0; font-size: 14px; }
+  .shot b { display: block; margin-bottom: 4px; color: #444; }
+  .stepno { display: inline-block; background: #222; color: #fff; width: 26px; height: 26px; text-align: center; border-radius: 50%; font-size: 15px; line-height: 26px; margin-right: 6px; }
+  .footer { margin-top: 40px; font-size: 13px; color: #666; border-top: 1px solid #ddd; padding-top: 12px; }
+  @media print { body { max-width: 100%; margin: 0; } .shot { break-inside: avoid; } h2 { break-after: avoid; } }
+</style>
+</head>
+<body>
+
+<h1>How to Complete a Quality Repair Job</h1>
+<p><b>System:</b> Matia Odoo 19 &nbsp;|&nbsp; <b>Example in this guide:</b> NCRxxxx-R1 — job number format (your NCR name + round)</p>
+
+<div class="simple">
+<b>What is a Repair Job?</b> A Repair Job is an NCR line sent back to a technician to fix. The parts used, the labor time, and the verification result are recorded on the job. The job is not the end of the NCR: after the job is Done, the NCR Manager records a new decision; execution in Inventory follows, and only then can the NCR be closed.<br>
+Follow the steps <b>in this order</b>. Each step prepares the next one.
+</div>
+
+<div class="example">
+<b>Example number — format only (not a real record): NCRxxxx-R1</b><br>
+Job number format: the first job of a round is <b>{NCR name}-R{round}</b>. For example, <b>NCRxxxx-R1</b> means the first Repair Job for NCR “NCRxxxx”, round 1. A later repair round on the same NCR would be <b>NCRxxxx-R2</b>. Second and later jobs of the same round get “-2”, “-3”, … appended (for example NCRxxxx-R1-2).<br>
+<b>Round</b> tells you how many repair attempts this NCR has had. <b>Lot/Serial</b> on the job is the lot or serial number of the defective product being repaired.
+</div>
+
+<h2><span class="stepno">1</span>Open the Repair Job</h2>
+<ol>
+  <li>Go to <b>Quality → Repair Jobs</b>.</li>
+  <li>Open your job. Check the header: <b>NCR</b> link, <b>Product</b>, <b>Quantity</b>, <b>Lot/Serial</b>, <b>Round</b>, and <b>State = Open</b>.</li>
+  <li>Read the <b>Repair Instructions</b> on the job. They are copied from the NCR — this is your repair task.</li>
+  <li>There is one job per NCR line per round. Its number is the NCR name plus the round, for example NCRxxxx-R1 (format example) for the first job of the round, plus ‘-2’, ‘-3’, … for further jobs of the same round.</li>
+</ol>
+<div class="warn">
+<b>You cannot create a Repair Job by hand.</b> There is no “New” Repair Job button — by design. A job is opened automatically, only when the NCR Manager records the decision <b>Repair</b> on an NCR. If your job is missing, ask the NCR Manager to record the Repair decision.
+</div>
+<div class="shot"><b>[Screen layout — Repair Job form header]</b>
+<table style="background:#fff; text-align:left;">
+<tr><th colspan="3">Buttons</th></tr>
+<tr><td><b>Start</b></td><td><b>Finish</b></td><td><b>Cancel</b></td></tr>
+<tr><th>Field</th><th>What you check</th><th>Example value</th></tr>
+<tr><td>NCR</td><td>The NCR this job belongs to</td><td>NCRxxxx (format)</td></tr>
+<tr><td>Product / Quantity</td><td>The defective product and how many pieces</td><td>—</td></tr>
+<tr><td>Lot/Serial</td><td>Lot or serial being repaired, if tracked</td><td>—</td></tr>
+<tr><td>Round</td><td>Repair round number</td><td>1</td></tr>
+<tr><td>State</td><td>Open / In Progress / Done / Cancelled</td><td>Open</td></tr>
+</table>
+Look for the <b>Start</b> button at the top and <b>State = Open</b> in the status bar — then read the Repair Instructions below the header fields.
+</div>
+
+<h2><span class="stepno">2</span>Start the job</h2>
+<ol>
+  <li>Press <b>Start</b>. The State changes to <b>In Progress</b>.</li>
+  <li>If no Technician is assigned, <b>you become the Technician</b> (self-claim): your name is filled into the <b>Technician</b> field automatically.</li>
+  <li>If a Technician is already assigned, that name stays. Work only on jobs assigned to you, or ask the Manager to reassign.</li>
+</ol>
+<p>After Start, the scope fields — product, quantity, and lot/serial — are <b>locked</b>. You cannot change what is being repaired. If the scope is wrong, stop and ask the NCR Manager before you continue.</p>
+<div class="shot"><b>[Screen layout — after Start]</b>
+<table style="background:#fff; text-align:left;">
+<tr><th>Field</th><th>After Start</th></tr>
+<tr><td>Technician</td><td>Your name (self-claimed if it was empty)</td></tr>
+<tr><td>State</td><td>In Progress</td></tr>
+<tr><td>Product / Quantity / Lot/Serial</td><td>Locked (greyed) — scope cannot be changed</td></tr>
+</table>
+Look for your name in <b>Technician</b> and <b>State = In Progress</b>. The <b>Finish</b> button is now available.
+</div>
+
+<h2><span class="stepno">3</span>Do the repair</h2>
+<ol>
+  <li>Follow the <b>Repair Instructions</b> on the job, step by step.</li>
+  <li>When you finish the hands-on work, write what you did in <b>Work Performed &amp; Result</b> (the work note): what was replaced or adjusted, and the result.</li>
+  <li>Enter your hands-on time in <b>Labor Duration (min)</b>. <b>Enter minutes</b> — for example, 90 means 90 minutes, not 90 hours.</li>
+</ol>
+<p>Keep the note short and factual: what was done, what was measured or checked, and the result. The Manager reads this note when deciding the next step.</p>
+<div class="shot"><b>[Screen layout — work note and labor]</b>
+<table style="background:#fff; text-align:left;">
+<tr><th>Field</th><th>You enter</th></tr>
+<tr><td>Work Performed &amp; Result</td><td>What was done / Result: …</td></tr>
+<tr><td>Labor Duration (min)</td><td>Minutes, e.g. 45</td></tr>
+</table>
+Look for <b>Work Performed &amp; Result</b> and <b>Labor Duration (min)</b> below the header fields. Both are required before Finish (Step 5).
+</div>
+
+<h2><span class="stepno">4</span>Record consumed parts</h2>
+<ol>
+  <li>Open the <b>Consumed Parts</b> table. The rows are prefilled from the product BOM (level 1) with quantity <b>0</b> — one row per BOM part.</li>
+  <li>For each part you actually used, enter the actual <b>Quantity</b>.</li>
+  <li>Enter the <b>Lot/Serial</b>. This is <b>required for lot-tracked and serial-tracked parts</b> — Finish is blocked without it. For a serial-tracked part the quantity must be exactly <b>1</b> (one serial number per piece).</li>
+  <li>Check the <b>Source location</b> (shelf) the part is taken from. Leave it empty only if stock should be taken automatically from the warehouse.</li>
+  <li>Rows left at quantity 0 are ignored — no stock is taken for them.</li>
+</ol>
+<p><b>Removed defective part:</b> a consumed quantity always replaces a removed part, so the <b>Removed Part Decision</b> is <b>mandatory on every Consumed Parts row with quantity &gt; 0</b> — Finish is blocked without it. When you take a defective part out of the unit, set the Removed Part Decision on that row:</p>
+<ul>
+  <li><b>Scrap</b> — document only, no stock move. The removed part is recorded as scrap on paper.</li>
+  <li><b>Open Follow-up NCR</b> — the system opens a child NCR for that removed part (no stock move). The follow-up NCR is handled like any other NCR.</li>
+</ul>
+<div class="shot"><b>[Screen layout — Consumed Parts table]</b>
+<table style="background:#fff; text-align:left;">
+<tr><th>Product</th><th>Source location</th><th>Lot/Serial</th><th>Quantity</th><th>Removed Part Decision</th></tr>
+<tr><td>(from BOM)</td><td>Shelf / warehouse</td><td>Required if lot- or serial-tracked (serial qty = 1)</td><td>Actual used (0 = ignored)</td><td>Required if qty &gt; 0: Scrap / Open Follow-up NCR</td></tr>
+</table>
+Look for the <b>Consumed Parts</b> table heading. Rows are prefilled from the BOM at quantity 0 — change only the quantities you actually used.
+</div>
+
+<h2><span class="stepno">5</span>Verify and Finish</h2>
+<ol>
+  <li>In the <b>Verification</b> section, fill in <b>Verification Findings</b>: the acceptance criterion, what you measured, and the result.</li>
+  <li>Set <b>Verification Verdict</b> to <b>Pass</b> or <b>Fail</b>.</li>
+  <li>Check everything once more: Technician, Labor Duration (min), Work Performed &amp; Result, consumed parts quantities and lots.</li>
+  <li>Press <b>Finish</b>.</li>
+</ol>
+<p><b>Finish is blocked</b> when any of these is missing: Technician, labor time, work note, verification findings, verification verdict, a lot/serial for a lot- or serial-tracked consumed part (serial quantity must be exactly 1), a Removed Part Decision on any row with quantity &gt; 0, or enough stock for a consumed part. Fix the missing item and press Finish again.</p>
+<p>On Finish, the system creates stock moves from the source location to the <b>Production location</b> for the consumed parts, marks each line and part done, sets the job <b>State = Done</b>, and locks the job. A Repair Job <b>never creates an MO</b> (manufacturing order).</p>
+<div class="warn">
+<b>Check parts BEFORE Finish.</b> Finish moves stock immediately and locks the job. After Finish you cannot change quantities, lots, or notes. If the stock is not there, Finish is blocked with a message of the form “Only X available for Y in Z.” (X = available quantity, Y = part, Z = location) — resolve the stock first (see troubleshooting table below).
+</div>
+<div class="shot"><b>[Screen layout — Verification and Finish]</b>
+<table style="background:#fff; text-align:left;">
+<tr><th>Field / Button</th><th>Required before Finish</th></tr>
+<tr><td>Verification Findings</td><td>Criterion / Measured / Result</td></tr>
+<tr><td>Verification Verdict</td><td>Pass or Fail</td></tr>
+<tr><td>Finish button</td><td>Creates stock moves, sets State = Done, locks the job</td></tr>
+</table>
+Look for the <b>Verification</b> heading with <b>Verification Findings</b> and <b>Verification Verdict</b>, then the <b>Finish</b> button at the top.
+</div>
+
+<h2><span class="stepno">6</span>Pass or Fail does not close the NCR</h2>
+<p>Your verdict is mirrored to the NCR: if any job in this round is <b>Fail</b>, the round verdict is Fail; if all jobs are <b>Pass</b>, the round verdict is Pass.</p>
+<p><b>Both go to “Awaiting Decision.”</b> The NCR stays open either way. Job State = Done does <b>not</b> mean the NCR is closed — closing needs the Manager’s new decision and its execution in Inventory (Step 7).</p>
+
+<h2><span class="stepno">7</span>Manager records a new decision</h2>
+<ol>
+  <li>The <b>NCR Manager</b> opens the NCR and records the new decision. The decision itself does <b>not</b> close the NCR — it only prepares the execution document. The warehouse user then validates the execution transfer in Inventory, and only after that validation can the NCR be closed:</li>
+  <li><b>Conditional Acceptance</b> — returns the repaired material to stock. The decision prepares the execution document: for a <b>lot-tracked</b> product a new repaired lot is created by advancing the lot letter; a <b>serial-tracked</b> product keeps its lot/serial and only gets an NCR note. The warehouse user then validates the execution transfer in Inventory — only after that validation can the NCR be closed.</li>
+  <li><b>Scrap</b> — the decision prepares/documents the scrap execution in Inventory; the defective stock is scrapped there, and only then can the NCR be closed.</li>
+  <li><b>Return to Vendor</b> — the decision prepares/documents the vendor-return execution in Inventory; the stock goes back to the vendor there, and only then can the NCR be closed.</li>
+  <li><b>Repair</b> — Round +1, and new Repair Jobs are opened for the next attempt.</li>
+</ol>
+<p>As the technician, your part ends when your job is Done. Do not validate transfers or change the NCR decision yourself — the warehouse user validates the execution picking in Inventory (for example for Conditional Acceptance), and the NCR can be closed only after that validation.</p>
+<div class="shot"><b>[Screen layout — NCR awaiting the Manager’s new decision]</b>
+<table style="background:#fff; text-align:left;">
+<tr><th>NCR state after your Finish</th><th>Next owner</th><th>Possible new decision</th></tr>
+<tr><td>Awaiting Decision (open)</td><td>NCR Manager</td><td>Conditional Acceptance / Scrap / Return to Vendor / Repair</td></tr>
+</table>
+Look for the NCR still <b>open</b> (Awaiting Decision) after a Pass. The Manager’s new decision plus its validated execution in Inventory — not your verdict — is what closes it.
+</div>
+
+<h2><span class="stepno">8</span>Cancel a job (when you must stop)</h2>
+<ol>
+  <li><b>Cancel</b> works only while the job is <b>Open</b> or <b>In Progress</b>, and only before Finish — no stock moves exist yet, so nothing to undo in stock.</li>
+  <li>Press <b>Cancel</b> and confirm. The State becomes <b>Cancelled</b> and the job locks.</li>
+  <li><b>Done</b> and <b>Cancelled</b> jobs are locked forever. If a Done job is wrong, tell the NCR Manager — a new decision or a new round is the way forward, not editing the locked job.</li>
+</ol>
+
+<h2>If something goes wrong — read this table</h2>
+<table>
+<tr><th>Message / Situation</th><th>Meaning</th><th>What to do</th></tr>
+<tr><td>Finish blocked: labor time or work note missing</td><td><b>Labor Duration (min)</b> or <b>Work Performed &amp; Result</b> is empty.</td><td>Enter the minutes in Labor Duration (min) and describe the work in Work Performed &amp; Result, then press Finish again.</td></tr>
+<tr><td>Finish blocked: verification note or verdict missing</td><td><b>Verification Findings</b> is empty, or <b>Verification Verdict</b> (Pass/Fail) is not set.</td><td>Fill in Verification Findings (criterion, measured, result) and set the Verdict, then press Finish again.</td></tr>
+<tr><td>“Only X available for Y in Z.” for a consumed part</td><td>Not enough stock: the source location does not hold the quantity you entered for a consumed part at Finish (X = available, Y = part, Z = location).</td><td>Check the quantity and the source location on that row. Get the part into stock (or correct the source shelf), then Finish again. Do not force a wrong quantity.</td></tr>
+<tr><td>Lot/serial-tracked part without a lot/serial, or serial quantity not exactly 1</td><td>A consumed part is lot- or serial-tracked but its Lot/Serial cell is empty — or a serial-tracked part has a quantity other than 1.</td><td>Enter the Lot/Serial of the part you used, and for a serial-tracked part set the quantity to exactly 1 (one serial number per piece). Finish stays blocked until this is filled.</td></tr>
+<tr><td>Finish blocked: Removed Part Decision missing</td><td>A Consumed Parts row has quantity &gt; 0 but no <b>Removed Part Decision</b>. A consumed quantity always replaces a removed part, so the decision is mandatory on every such row.</td><td>Set <b>Scrap</b> (document only, no stock move) or <b>Open Follow-up NCR</b> (system opens a child NCR, no stock move) on that row, then press Finish again.</td></tr>
+<tr><td>Fields greyed / locked</td><td>Either the scope fields locked after Start, or the job is Done/Cancelled.</td><td>After Start, product/quantity/lot scope is locked by design — if it is wrong, ask the Manager. Done/Cancelled jobs are locked forever; ask the Manager for a new decision or a new round.</td></tr>
+<tr><td>NCR still open after a Pass</td><td>Pass only mirrors the verdict to the NCR. Both Pass and Fail go to “Awaiting Decision.”</td><td>Nothing is wrong. Tell the NCR Manager to record the new decision (<b>Conditional Acceptance</b> returns the repaired material to stock; after the warehouse validates the execution transfer in Inventory, the NCR can be closed).</td></tr>
+<tr><td>No “New Repair Job” button</td><td>By design — jobs are never created by hand.</td><td>Ask the NCR Manager to record the <b>Repair</b> decision on the NCR. The system opens the job automatically (one per NCR line per round).</td></tr>
+</table>
+
+<h2>Rules on this form (why things are locked)</h2>
+<ul>
+  <li><b>Pass does not close the NCR.</b> Pass and Fail both send the NCR to “Awaiting Decision.” Only the Manager’s new decision, executed and validated in Inventory, lets it close.</li>
+  <li><b>Finish moves stock.</b> Check parts, quantities, and lots BEFORE Finish. Finish creates the stock moves and locks the job.</li>
+  <li><b>One job per NCR line per round.</b> Job number = NCR name + round (for example NCRxxxx-R1, format example) for the first job of the round, plus ‘-2’, ‘-3’, … for further jobs of the same round. A new round creates new jobs.</li>
+  <li><b>Scrap removed-part = paper only.</b> <b>Open Follow-up NCR</b> removed-part opens a child NCR. Neither creates a stock move.</li>
+  <li><b>A Repair Job never creates an MO.</b> Consumed parts come from the product BOM (level 1), prefilled at quantity 0.</li>
+  <li><b>Labor is entered in minutes.</b> The field is <b>Labor Duration (min)</b> — enter minutes, not hours.</li>
+</ul>
+
+<div class="footer">Matia Robotics · Quality · Operator Guide · Odoo 19 · Example: NCRxxxx-R1 (number format) · Follow steps 1→8 in order.</div>
+
+</body>
+</html>
