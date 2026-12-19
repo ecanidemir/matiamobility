@@ -6558,6 +6558,8 @@ class Ncr(models.Model):
                     {
                         "job_id": job.id,
                         "bom_line_id": bom_line.id,
+                        "product_id": bom_line.product_id.id,
+                        "uom_id": bom_line.product_id.uom_id.id,
                         "product_uom_qty": 0.0,
                     }
                 )
