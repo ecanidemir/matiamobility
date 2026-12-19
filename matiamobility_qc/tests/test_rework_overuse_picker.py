@@ -21,6 +21,16 @@ class TestReworkOverusePicker(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # Finishing a job mirrors verification onto its (draft) NCR,
+        # which only the manager group may edit; the direct-record
+        # fixture skips the submit/decide flow other suites use.
+        cls.env.user.write(
+            {
+                "group_ids": [
+                    (4, cls.env.ref("matiamobility_qc.group_ncr_manager").id)
+                ]
+            }
+        )
         cls.warehouse = cls.env["stock.warehouse"].search(
             [("company_id", "=", cls.env.company.id)], limit=1
         )
