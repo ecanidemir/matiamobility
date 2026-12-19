@@ -1147,6 +1147,13 @@ class NcrReworkLine(models.Model):
         help="Whether the <Internal Reference>.pdf document is attached "
         "to this part's product. The drawing icon opens that file.",
     )
+    job_is_open = fields.Boolean(
+        string="Job Is Open",
+        compute="_compute_job_is_open",
+        store=False,
+        help="Whether the parent repair job is still open; the stock "
+        "picker button hides on finished jobs.",
+    )
     product_uom_qty = fields.Float(
         string="Changed Quantity",
         required=True,
@@ -1317,6 +1324,15 @@ class NcrReworkLine(models.Model):
             line.has_product_pdf = (
                 bool(template) and pdf_map.get(template.id) is not None
             )
+
+    @api.depends("job_id.state")
+    def _compute_job_is_open(self):
+        """Flag lines whose parent job can still be edited.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            line.job_is_open = line.job_id.state in ("open", "in_progress")
 
     def action_open_product_pdf(self):
         """Open this part's product PDF directly in a popup.

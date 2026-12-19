@@ -6921,3 +6921,13 @@ msgstr "Hiçbir parça değişmedi: değişen miktarların hepsi 0. Tüketilen p
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_nomaterial_wizard__message
 msgid "All changed quantities of this job are zero."
 msgstr "Bu işin değişen miktarlarının hepsi sıfır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__job_is_open
+msgid "Job Is Open"
+msgstr "İş Açık"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__job_is_open
+msgid "Whether the parent repair job is still open; the stock picker button hides on finished jobs."
+msgstr "Üst tamir işinin hâlâ açık olup olmadığı; stok seçici butonu bitmiş işlerde gizlenir."

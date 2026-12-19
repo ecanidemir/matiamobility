@@ -8,14 +8,6 @@
                 <field name="name"/>
                 <field name="ncr_id"/>
                 <field name="product_id"/>
-                <field name="has_product_pdf" column_invisible="1"/>
-                <button
-                    name="action_open_product_pdf"
-                    string="Drawing"
-                    type="object"
-                    icon="fa-file-pdf-o"
-                    invisible="not has_product_pdf"
-                />
                 <field name="product_uom_qty"/>
                 <field name="state" decoration-info="state == 'in_progress'" decoration-success="state == 'done'" decoration-muted="state == 'cancelled'"/>
                 <field name="operator_id"/>
@@ -80,7 +72,8 @@
                         <list string="Consumed Parts" editable="bottom" create="0" delete="0">
                             <field name="product_id" readonly="1"/>
                             <field name="bom_qty" readonly="1"/>
-                            <button name="action_open_stock_picker" string="Pick Stock" type="object" icon="fa-cubes"/>
+                            <field name="job_is_open" column_invisible="1"/>
+                            <button name="action_open_stock_picker" string="Pick Stock" type="object" icon="fa-cubes" invisible="not job_is_open or not product_uom_qty"/>
                             <field name="source_location_id" readonly="1"/>
                             <field name="lot_id" readonly="1"/>
                             <field name="product_uom_qty"/>
