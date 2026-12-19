@@ -255,6 +255,34 @@ class TestReworkOverusePicker(TransactionCase):
         self.assertNotIn('required="product_uom_qty', arch)
         self.assertGreaterEqual(arch.count("o_required_modifier"), 5)
 
+    def test_zero_quantity_clears_source_and_decision(self):
+        """Zeroing the changed quantity drops source, lot and decision."""
+        line = self._make_line(2.0)
+        line.write(
+            {"source_location_id": self.warehouse.lot_stock_id.id}
+        )
+        self.assertTrue(line.source_location_id)
+        self.assertTrue(line.selected_source)
+        line.write({"product_uom_qty": 0.0})
+        self.assertFalse(line.source_location_id)
+        self.assertFalse(line.lot_id)
+        self.assertFalse(line.removed_mode)
+        self.assertFalse(line.removed_product_id)
+        self.assertFalse(line.selected_source)
+        created = self.env["matiamobility.ncr.rework.line"].create(
+            {
+                "job_id": self.job.id,
+                "bom_line_id": self.bom_line.id,
+                "product_id": self.component.id,
+                "product_uom_qty": 0.0,
+                "uom_id": self.component.uom_id.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "removed_mode": "scrap",
+            }
+        )
+        self.assertFalse(created.source_location_id)
+        self.assertFalse(created.removed_mode)
+
     def test_picker_without_selection_raises(self):
         """Confirming the picker with no row selected is an error."""
         line = self._make_line(1.0)

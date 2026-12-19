@@ -1535,6 +1535,32 @@ class NcrReworkLine(models.Model):
             return bom_line.product_id
         return env["product.product"].browse()
 
+    @staticmethod
+    def _clear_zero_qty_data(vals):
+        """Drop source, lot and removed-part data when quantity is zero.
+
+        A zero changed quantity consumes nothing, so a picked source,
+        a consumed lot and the removed-part decision must not linger:
+        they would only fail the finish completeness check (or worse,
+        silently imply a consumption that never happens).
+
+        :param vals: values being written/created (mutated in place).
+        :return: the same dict, cleared when quantity is explicitly 0.
+        """
+        if "product_uom_qty" in vals and not vals.get("product_uom_qty"):
+            vals.update(
+                {
+                    "source_location_id": False,
+                    "lot_id": False,
+                    "removed_mode": False,
+                    "removed_product_id": False,
+                    "removed_product_uom_qty": 0.0,
+                    "removed_uom_id": False,
+                    "removed_lot_id": False,
+                }
+            )
+        return vals
+
     @api.model_create_multi
     def create(self, vals_list):
         """Block lines on finished jobs, and off-BOM rows.
@@ -1550,6 +1576,7 @@ class NcrReworkLine(models.Model):
         if is_trusted_migration(self.env):
             return super().create(vals_list)
         for vals in vals_list:
+            self._clear_zero_qty_data(vals)
             job = self.env["matiamobility.ncr.rework"].browse(
                 vals.get("job_id")
             )
@@ -1614,6 +1641,7 @@ class NcrReworkLine(models.Model):
         if is_trusted_migration(self.env):
             return super().write(vals)
         self._check_job_open()
+        vals = self._clear_zero_qty_data(dict(vals))
         if "product_id" in vals and "bom_line_id" not in vals:
             for line in self:
                 job = (
