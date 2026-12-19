@@ -1,5 +1,5 @@
-import { useBus } from "@odoo/owl";
 import { patch } from "@web/core/utils/patch";
+import { useBus } from "@web/core/utils/hooks";
 import { ListRenderer } from "@web/views/list/list_renderer";
 
 // Consumed Parts rows: the Removed Part Decision is mandatory once a
