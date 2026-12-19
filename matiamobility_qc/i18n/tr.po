@@ -699,6 +699,7 @@ msgstr "Tespit Aşaması"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_overuse_wizard_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_pick_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_nomaterial_wizard_form
 msgid "Discard"
 msgstr "Vazgeç"
 
@@ -2199,6 +2200,7 @@ msgstr "Olası Olumsuz Etkinin Değerlendirmesi"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__rework_instructions
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__rework_instructions
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 msgid "Repair Instructions"
 msgstr "Tamir Talimatı"
 
@@ -3359,6 +3361,7 @@ msgstr "NCR Tamir İşi"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_consume_wizard__job_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_finish_wizard__job_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_overuse_wizard__job_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_nomaterial_wizard__job_id
 msgid "Repair Job"
 msgstr "Tamir İşi"
 
@@ -3410,6 +3413,7 @@ msgstr "Dakika olarak fiili tamir süresi."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__work_note
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 msgid "Work Performed & Result"
 msgstr "Yapılan İş ve Sonuç"
 
@@ -6799,6 +6803,7 @@ msgstr "Değişen Miktar BOM Değerini Aşıyor"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_overuse_wizard_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_nomaterial_wizard_form
 msgid "Finish Anyway"
 msgstr "Yine de Bitir"
 
@@ -6836,6 +6841,7 @@ msgstr "Seçildi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_overuse_wizard__message
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_nomaterial_wizard__message
 msgid "Message"
 msgstr "Mesaj"
 
@@ -6866,6 +6872,7 @@ msgstr "NCR Tamir Stok Seçim Satırı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_overuse_wizard__job_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_nomaterial_wizard__job_id
 msgid "Job whose finish is being confirmed."
 msgstr "Bitirisi onaylanan iş."
 
@@ -6893,3 +6900,24 @@ msgstr "Eldeki eksi rezerve, satır biriminde."
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_pick_line__selected
 msgid "Pick this stock row for the consumed part."
 msgstr "Bu stok satırını tüketilen parça için seçin."
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_rework_nomaterial_wizard
+msgid "NCR Repair No Material Confirmation"
+msgstr "NCR Tamir Malzemesiz Onayı"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_nomaterial_wizard_form
+msgid "No Part Changed"
+msgstr "Parça Değişmedi"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "No part was changed: every changed quantity is 0. Did you forget to enter the consumed parts? Choose Finish Anyway only if the repair really used no material; otherwise cancel and enter the quantities."
+msgstr "Hiçbir parça değişmedi: değişen miktarların hepsi 0. Tüketilen parçaları girmeyi unuttunuz mu? Tamir gerçekten malzemesiz yapıldıysa Yine de Bitir seçeneğini seçin; değilse iptal edip miktarları girin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_nomaterial_wizard__message
+msgid "All changed quantities of this job are zero."
+msgstr "Bu işin değişen miktarlarının hepsi sıfır."

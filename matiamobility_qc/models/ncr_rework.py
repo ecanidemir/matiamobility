@@ -828,8 +828,9 @@ class NcrRework(models.Model):
         same transaction. Everything runs in one transaction, so a
         failure rolls back consumption and closing together.
 
-        :return: True, or the overuse confirmation wizard action when
-            consumption exceeds the BOM quantity and was not confirmed.
+        :return: True, or a confirmation wizard action when consumption
+            exceeds the BOM quantity, or when every changed quantity
+            is zero, and the finish was not already confirmed.
         :raises UserError: on missing data or insufficient stock.
         """
         self.ensure_one()
@@ -853,6 +854,12 @@ class NcrRework(models.Model):
         overuse = self._overuse_lines()
         if overuse and not self.env.context.get("ncr_overuse_confirmed"):
             return self._overuse_wizard_action(overuse)
+        if (
+            not self.env.context.get("ncr_nomaterial_confirmed")
+            and self.consumption_ids
+            and not any(self.consumption_ids.mapped("product_uom_qty"))
+        ):
+            return self._nomaterial_wizard_action()
         for line in self.consumption_ids:
             line._execute()
         self.with_context(ncr_job_button="finish").write({"state": "done"})
@@ -946,6 +953,29 @@ class NcrRework(models.Model):
         return {
             "type": "ir.actions.act_window",
             "res_model": "matiamobility.ncr.rework.overuse.wizard",
+            "view_mode": "form",
+            "res_id": wizard.id,
+            "target": "new",
+        }
+
+    def _nomaterial_wizard_action(self):
+        """Open the no-material confirmation wizard for this job.
+
+        :return: ``act_window`` dict opening the wizard in a modal.
+        """
+        self.ensure_one()
+        message = _(
+            "No part was changed: every changed quantity is 0. Did you "
+            "forget to enter the consumed parts? Choose Finish Anyway "
+            "only if the repair really used no material; otherwise "
+            "cancel and enter the quantities."
+        )
+        wizard = self.env[
+            "matiamobility.ncr.rework.nomaterial.wizard"
+        ].create({"job_id": self.id, "message": message})
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "matiamobility.ncr.rework.nomaterial.wizard",
             "view_mode": "form",
             "res_id": wizard.id,
             "target": "new",

@@ -167,6 +167,24 @@ class TestReworkOverusePicker(TransactionCase):
         self.assertTrue(result)
         self.assertEqual(self.job.state, "done")
 
+    def test_all_zero_finish_asks_then_confirms(self):
+        """All-zero quantities ask before finishing without material."""
+        self._make_line(0.0)
+        self._start_filled()
+        result = self.job.action_finish()
+        self.assertIsInstance(result, dict)
+        self.assertEqual(
+            result.get("res_model"),
+            "matiamobility.ncr.rework.nomaterial.wizard",
+        )
+        self.assertEqual(self.job.state, "in_progress")
+        wizard = self.env[
+            "matiamobility.ncr.rework.nomaterial.wizard"
+        ].browse(result["res_id"])
+        self.assertIn("No part was changed", wizard.message)
+        wizard.action_confirm()
+        self.assertEqual(self.job.state, "done")
+
     def test_picker_confirm_and_clear(self):
         """Picking writes source and lot; clearing empties both."""
         line = self._make_line(1.0)
