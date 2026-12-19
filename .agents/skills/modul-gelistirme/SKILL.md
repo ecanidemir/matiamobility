@@ -33,9 +33,9 @@ Kullanici komut adi vermez. Istegi okundugunda **hangi yola girilecegine sen kar
    `search_read`) ile dogrula; sonucu plana ekle. `aggregate_records` kullanma.
 3. Degisikligi ilgili modulun `models/`, `views/`, `wizards/`, `data/` altinda yap;
    `__init__.py` ve `__manifest__.py` `data` listesini guncelle.
-4. **Schema degisikligi varsa** (yeni/silinen stored alan, data migration):
+4. **Modul altinda kod/asset degisikligi varsa** (.py/.xml/.js/.css/.scss/.csv,
+   tests/ dahil; schema/data'dan bagimsiz):
    `__manifest__.py` `version` artir (ornek `19.0.1.3.121` -> `19.0.1.3.122`).
-   Sadece Python/view/asset ise bump gerekmez.
 5. Kullaniciya gorunen her yeni metin: kaynak Ingilizce + `i18n/tr.po` Turkce.
 6. Etkilenen akis icin test ekle veya guncelle (`tests/`).
 7. Kapi: `python scripts/lint_i18n.py --strict` ve `python scripts/check_manifest_bump.py` -> 0 hata.
@@ -43,9 +43,8 @@ Kullanici komut adi vermez. Istegi okundugunda **hangi yola girilecegine sen kar
 ## Her iki yol icin
 
 - Degisiklikten sonra `docs/discovery.md` sonuna kalici bulgu ekle (overwrite yok).
-- Commit'ten once: i18n 0 hata, manifest bump (gerekiyorsa), testler yesil.
+- Commit'ten once: i18n 0 hata, manifest bump (her kod/asset degisikliginde), testler yesil.
 - Hand-off (son mesaj) TEK cumle: `Manifest X -> Y, commit + push edildi. Staging otomatik upgrade olur; prod'da Apps > <modul> > Upgrade.`
-  Schema degismediyse: `Kod degisikligi (schema yok), push edildi. Prod'da modul upgrade gerekmez.`
   Push edilmediyse: `Push edilmedi: <neden>.` Uzun deploy anlatimi / "panel Update now" / `odoo-bin -u` komutu YAZMA.
   gerektigini hatirlat; canli write/servis restart icin onay iste.
 - Kullaniciya komut adi sorma veya "su komutu calistir" deme; adimlari sen yurut.

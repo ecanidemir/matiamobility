@@ -10,7 +10,7 @@
 | Kapı | Nerede | Ne yapar |
 | --- | --- | --- |
 | i18n | pre-commit + CI | `scripts/lint_i18n.py --strict`: kaynak İngilizce, `i18n/tr.po` Türkçe tam |
-| Manifest bump | pre-commit | `scripts/check_manifest_bump.py`: `models/` değişip `__manifest__.py` version aynı kalırsa commit durur (`SKIP_MANIFEST_BUMP=1` acil kaçış) |
+| Manifest bump | pre-commit | `scripts/check_manifest_bump.py`: `matiamobility_<mod>/` altında kod/asset (tests/ dahil) staged değişip index'teki `__manifest__.py` version HEAD ile aynı kalırsa commit durur (`SKIP_MANIFEST_BUMP=1` acil kaçış) |
 | Convention testi | CI | `matiamobility_base/tests/test_conventions.py`: `<tree>`, `attrs=`, `states=`, gerçek `_sql_constraints`, `tr.po` varlığı |
 | Testler | CI | Odoo 19 + PostgreSQL 16, `--test-tags /matiamobility_base,/matiamobility_qc,/matiamobility_manufacturing`; `planning` ayrı job |
 

@@ -25,15 +25,14 @@ Kullanici "yeni modul", "ozellik ekle", "modulumuze ekle", "alan/wizard ekle" gi
 komut adi bekleme; `modul-gelistirme` skill'ini yukle ve uygula:
 - **Yeni modul** -> `.opencode/commands/new-module.md` kurallariyla iskelet.
 - **Mevcut modul** -> plan + `odoo_staging` (tercih) veya `odoo_19` MCP `fields_get` dogrulamasi + degisiklik.
-- Kapilar: `python scripts/lint_i18n.py --strict`, `python scripts/check_manifest_bump.py` (schema degisikliginde),
+- Kapilar: `python scripts/lint_i18n.py --strict`, `python scripts/check_manifest_bump.py` (modul altinda kod/asset - tests/ dahil - her staged degisiklikte),
   ilgili testler. Deploy: `git push main` -> webhook staging+prod'a otomatik pull; staging auto-upgrade ACIK (bump'li moduller otomatik `-u`), prod auto-upgrade KAPALI (modul upgrade'i Apps'ten manuel).
 
 ## Is bitisi raporu (KISA, sabit format)
 
 Is bitince deploy talimati YAZMA; tek cumle yeter. Su sablonlardan birini kullan:
 
-- Schema/data degisti: `Manifest 19.0.1.2.65 -> 19.0.1.2.66, commit + push edildi. Staging otomatik upgrade olur; prod'da Apps > <modul> > Upgrade.`
-- Sadece kod/view: `Kod degisikligi (schema yok), commit + push edildi. Prod'da modul upgrade gerekmez.`
+- Kod/asset degisti (bump ile): `Manifest 19.0.1.2.65 -> 19.0.1.2.66, commit + push edildi. Staging otomatik upgrade olur; prod'da Apps > <modul> > Upgrade.`
 - Push edilmedi: `Push edilmedi: <tek cumle neden>.`
 
 Yasak: "panel Update now", `odoo-bin -u ...` komutu, uzun deploy anlatimi, adim listesi. Kullanici sadece "push edildi mi, bump var mi" bilgisini ister.
@@ -47,7 +46,7 @@ Yasak: "panel Update now", `odoo-bin -u ...` komutu, uzun deploy anlatimi, adim 
   **staging ve prod'a otomatik pull** yapar. **Staging:** "Auto upgrade module(s) on update" AÇIK →
   manifest `version` bump'ı olan modüller otomatik upgrade edilir. **Prod:** auto-upgrade KAPALI →
   kod gelir, modül upgrade'i manuel (Odoo UI → Apps → Upgrade veya `odoo-bin -u <modül>`).
-  Bump yoksa staging `-u` çalışmaz: schema/data değişikliğinde version artırmak zorunlu.
+  Bump yoksa staging `-u` çalışmaz: kod/asset (tests/ dahil) değişikliğinde version artırmak zorunlu (kaçış yalnız `SKIP_MANIFEST_BUMP=1`).
 - **Memory ritüeli:** hata ayıklamadan önce `ctx_search` + `.agents/memory/HOT.md`;
   her düzeltilen hatayı `log_error` ile kaydet (secret asla). Kalıcı hafıza Magic Context'te oturumlar arası taşınır.
 - **Discovery (tasarruf kuralı):** `docs/discovery.md` (197 KB) otomatik context'e YÜKLENMEZ. İşe başlarken son 15 bölümün başlıklarını `grep -n "^## " docs/discovery.md` ile listele, ilgili olanları `read` ile oku; tam dosyayı asla context'e sokma. Kalıcı bulguyu dosyanın SONUNA ekle (overwrite YOK). Eski kayıtlar `docs/discovery/archive-<tarih aralığı>.md` altında (append-only).
