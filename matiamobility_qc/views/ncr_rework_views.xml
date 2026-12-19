@@ -47,14 +47,6 @@
                         </group>
                         <group>
                             <field name="product_id"/>
-                            <field name="has_product_pdf" invisible="1"/>
-                            <button
-                                name="action_open_product_pdf"
-                                string="Drawing"
-                                type="object"
-                                icon="fa-file-pdf-o"
-                                invisible="not has_product_pdf"
-                            />
                             <field name="product_uom_qty"/>
                             <field name="uom_id"/>
                             <field name="lot_id" invisible="not lot_id"/>
@@ -62,6 +54,16 @@
                             <field name="labor_hours" readonly="state not in ('open', 'in_progress')" invisible="not labor_hours and state not in ('open', 'in_progress')"/>
                         </group>
                     </group>
+                    <field name="has_product_pdf" invisible="1"/>
+                    <div invisible="not has_product_pdf">
+                        <button
+                            name="action_open_product_pdf"
+                            string="Drawing"
+                            type="object"
+                            icon="fa-file-pdf-o"
+                            invisible="not has_product_pdf"
+                        />
+                    </div>
                     <label for="rework_instructions" invisible="not rework_instructions"/>
                     <field name="rework_instructions" nolabel="1" readonly="1" invisible="not rework_instructions"/>
                     <label for="work_note" invisible="not work_note and state not in ('open', 'in_progress')"/>
