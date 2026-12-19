@@ -72,13 +72,12 @@
                         <list string="Consumed Parts" editable="bottom" create="0" delete="0">
                             <field name="product_id" readonly="1"/>
                             <field name="bom_qty" readonly="1"/>
+                            <field name="available_qty" readonly="1"/>
+                            <field name="product_uom_qty"/>
+                            <field name="uom_id" readonly="1"/>
                             <field name="job_is_open" column_invisible="1"/>
                             <button name="action_open_stock_picker" string="Pick Stock" type="object" icon="fa-cubes" invisible="not job_is_open or not product_uom_qty"/>
-                            <field name="source_location_id" readonly="1"/>
-                            <field name="lot_id" readonly="1"/>
-                            <field name="product_uom_qty"/>
-                            <field name="available_qty" readonly="1"/>
-                            <field name="uom_id" readonly="1"/>
+                            <field name="selected_source" readonly="1"/>
                             <field name="removed_mode" readonly="product_uom_qty == 0 and not removed_mode"/>
                         </list>
                     </field>

@@ -5436,8 +5436,8 @@ msgstr "Üretim Ürün Ağacı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__bom_name
-msgid "Bill of materials of the repaired product as plain text (name and owning company). The BOM is only a structure list; stock always leaves the job company."
-msgstr "Tamir edilen ürünün ürün ağacı, düz metin olarak (ad ve sahibi şirket). Ağaç yalnız yapı listesidir; stok her zaman işin şirketinden çıkar."
+msgid "Bill of materials of the repaired product as plain text. The BOM is only a structure list; stock always leaves the job company."
+msgstr "Tamir edilen ürünün ürün ağacı, düz metin olarak. Ağaç yalnız yapı listesidir; stok her zaman işin şirketinden çıkar."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__bom_line_ids
@@ -6931,3 +6931,13 @@ msgstr "İş Açık"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__job_is_open
 msgid "Whether the parent repair job is still open; the stock picker button hides on finished jobs."
 msgstr "Üst tamir işinin hâlâ açık olup olmadığı; stok seçici butonu bitmiş işlerde gizlenir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__selected_source
+msgid "Selected Source"
+msgstr "Seçili Kaynak"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__selected_source
+msgid "Picked source location, with the lot or serial appended after a dash when one is picked."
+msgstr "Seçili kaynak lokasyon; lot/seri seçildiyse tire ile sonuna eklenir."

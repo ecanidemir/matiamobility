@@ -207,6 +207,9 @@ class TestReworkOverusePicker(TransactionCase):
             line.source_location_id.id, self.warehouse.lot_stock_id.id
         )
         self.assertFalse(line.lot_id)
+        self.assertEqual(
+            line.selected_source, self.warehouse.lot_stock_id.complete_name
+        )
         wizard2 = self.env["matiamobility.ncr.rework.pick.wizard"].create(
             {"line_id": line.id}
         )
@@ -242,8 +245,9 @@ class TestReworkOverusePicker(TransactionCase):
         )
         self.assertTrue(list_view, "Repair job list view must exist.")
         self.assertNotIn("action_open_product_pdf", list_view.arch_db)
-        self.assertIn('name="source_location_id" readonly="1"', arch)
-        self.assertIn('name="lot_id" readonly="1"', arch)
+        self.assertIn('name="selected_source" readonly="1"', arch)
+        self.assertNotIn('name="source_location_id" readonly="1"', arch)
+        self.assertNotIn('name="lot_id" readonly="1"', arch)
         self.assertNotIn("required=\"state ==", arch)
         self.assertNotIn('required="product_uom_qty', arch)
         self.assertGreaterEqual(arch.count("o_required_modifier"), 5)

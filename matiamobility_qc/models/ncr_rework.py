@@ -376,9 +376,9 @@ class NcrRework(models.Model):
         compute_sudo=True,
         store=False,
         readonly=True,
-        help="Bill of materials of the repaired product as plain text "
-        "(name and owning company). The BOM is only a structure list; "
-        "stock always leaves the job company.",
+        help="Bill of materials of the repaired product as plain text. "
+        "The BOM is only a structure list; stock always leaves the "
+        "job company.",
     )
     bom_product_ids = fields.Many2many(
         string="BOM Products",
@@ -453,12 +453,7 @@ class NcrRework(models.Model):
             if not bom:
                 job.bom_name = False
                 continue
-            company = bom.company_id
-            job.bom_name = (
-                "%s (%s)" % (bom.display_name, company.display_name)
-                if company
-                else bom.display_name
-            )
+            job.bom_name = bom.display_name
 
     @api.depends("consumption_ids.product_uom_qty")
     def _compute_rework_type(self):
@@ -1154,6 +1149,13 @@ class NcrReworkLine(models.Model):
         help="Whether the parent repair job is still open; the stock "
         "picker button hides on finished jobs.",
     )
+    selected_source = fields.Char(
+        string="Selected Source",
+        compute="_compute_selected_source",
+        store=False,
+        help="Picked source location, with the lot or serial appended "
+        "after a dash when one is picked.",
+    )
     product_uom_qty = fields.Float(
         string="Changed Quantity",
         required=True,
@@ -1324,6 +1326,24 @@ class NcrReworkLine(models.Model):
             line.has_product_pdf = (
                 bool(template) and pdf_map.get(template.id) is not None
             )
+
+    @api.depends("source_location_id", "lot_id")
+    def _compute_selected_source(self):
+        """Render the picked source with its lot in one display value.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            location_name = (
+                line.source_location_id.complete_name
+                if line.source_location_id
+                else ""
+            )
+            lot_name = line.lot_id.name if line.lot_id else ""
+            if location_name and lot_name:
+                line.selected_source = "%s - %s" % (location_name, lot_name)
+            else:
+                line.selected_source = location_name or lot_name
 
     @api.depends("job_id.state")
     def _compute_job_is_open(self):
