@@ -1292,7 +1292,9 @@ class TestNcrManagerOnlyGates(TransactionCase):
         ncr = self._decided_stockfree_rework()
         self._finish_job(ncr, "pass")
         with self.assertRaisesRegex(UserError, "Decision Justification"):
-            ncr.with_context(ncr_concession=True).write(
+            ncr.with_context(
+                ncr_concession=True, ncr_migration=False
+            ).write(
                 {
                     "decision_note": "   ",
                     "rework_verdict": "conditional",
