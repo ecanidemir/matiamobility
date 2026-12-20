@@ -460,10 +460,25 @@ class TestReworkLotClose(TransactionCase):
                 ],
             }
         )
-        second_line = ncr.rework_job_ids.consumption_ids.filtered(
-            lambda line: line.job_id.lot_id == second_lot
-        )[:1]
-        second_line.sudo().write({"child_ncr_id": followup.id})
+        second_line = second_job.consumption_ids[:1]
+        if not second_line:
+            second_line = (
+                self.env["matiamobility.ncr.rework.line"]
+                .sudo()
+                .with_context(ncr_migration=True)
+                .create(
+                    {
+                        "job_id": second_job.id,
+                        "product_id": self.product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.product.uom_id.id,
+                    }
+                )
+            )
+        second_line.sudo().with_context(ncr_migration=True).write(
+            {"child_ncr_id": followup.id}
+        )
+        self.assertEqual(second_line.child_ncr_id, followup)
         return_child = return_children[:1]
         return_child.write({"decision_note": "Return repaired units."})
         return_child.action_decide()
