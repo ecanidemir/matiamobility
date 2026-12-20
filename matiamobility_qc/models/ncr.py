@@ -4369,16 +4369,30 @@ class Ncr(models.Model):
     def action_open_linked_records(self):
         """Open the linked-records wizard (jobs, transfers, scraps).
 
-        :return: wizard window action.
+        The wizard (and its lines) is created server-side first:
+        rows that only exist as unsaved client defaults count as new
+        x2many records, and core refuses to run their buttons
+        ("Please save your changes first").
+
+        :return: wizard window action for the created record.
         """
         self.ensure_one()
+        wizard_model = self.env["matiamobility.ncr.linked.wizard"]
+        wizard = wizard_model.create(
+            {
+                "ncr_id": self.id,
+                "line_ids": [
+                    (0, 0, row) for row in wizard_model._linked_rows(self)
+                ],
+            }
+        )
         return {
             "name": self.env._("Linked Records"),
             "type": "ir.actions.act_window",
             "res_model": "matiamobility.ncr.linked.wizard",
+            "res_id": wizard.id,
             "view_mode": "form",
             "target": "new",
-            "context": {"default_ncr_id": self.id},
         }
 
     def action_open_return_picking(self):

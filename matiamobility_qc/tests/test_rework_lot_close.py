@@ -444,12 +444,12 @@ class TestReworkLotClose(TransactionCase):
         scrap_child.line_ids.scrap_id.action_validate()
         scrap_child.action_close()
         self.assertEqual(scrap_child.state, "closed")
-        ncr.action_close()
+        # Split parents close automatically with their last child.
         self.assertEqual(ncr.state, "closed")
         self.assertEqual(ncr.linked_count, 2)
-        wizard = self.env["matiamobility.ncr.linked.wizard"].with_context(
-            default_ncr_id=ncr.id
-        ).create({})
+        wizard = self.env["matiamobility.ncr.linked.wizard"].browse(
+            ncr.action_open_linked_records()["res_id"]
+        )
         self.assertEqual(wizard.line_ids.mapped("kind"), ["job", "job"])
         opened = wizard.line_ids[:1].action_open_record()
         self.assertEqual(opened["res_model"], "matiamobility.ncr.rework")
@@ -473,10 +473,13 @@ class TestReworkLotClose(TransactionCase):
         self.assertEqual(
             action["res_model"], "matiamobility.ncr.linked.wizard"
         )
-        wizard = self.env["matiamobility.ncr.linked.wizard"].with_context(
-            default_ncr_id=ncr.id
-        ).create({})
+        wizard = self.env["matiamobility.ncr.linked.wizard"].browse(
+            action["res_id"]
+        )
         self.assertEqual(wizard.line_ids.mapped("kind"), ["scrap"])
+        self.assertEqual(
+            wizard.line_ids.record_name, self.product.display_name
+        )
         opened = wizard.line_ids.action_open_record()
         self.assertEqual(opened["res_model"], "stock.scrap")
         self.assertEqual(opened["res_id"], scrap.id)

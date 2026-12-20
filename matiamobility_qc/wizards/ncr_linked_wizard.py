@@ -84,19 +84,12 @@ class NcrLinkedWizard(models.TransientModel):
         return selection.get(record.state, record.state or "")
 
     @api.model
-    def default_get(self, fields_list):
-        """Prefill rows: open jobs, done jobs, transfers, scraps.
+    def _linked_rows(self, ncr):
+        """Build the linked-record rows for one NCR.
 
-        :param fields_list: fields to compute defaults for.
-        :return: defaults dict with the built line commands.
+        :param ncr: NCR record.
+        :return: list of line value dicts (open jobs first).
         """
-        defaults = super().default_get(fields_list)
-        ncr = self.env["matiamobility.ncr"].browse(
-            defaults.get("ncr_id") or self.env.context.get("default_ncr_id")
-        )
-        if not ncr.exists():
-            return defaults
-        defaults["ncr_id"] = ncr.id
         rows = []
         state_rank = {"open": 0, "in_progress": 1, "done": 2, "cancelled": 3}
         jobs = sorted(
@@ -135,14 +128,39 @@ class NcrLinkedWizard(models.TransientModel):
         for scrap in sorted(
             ncr.line_ids.mapped("scrap_id"), key=lambda scrap: scrap.id
         ):
+            # Draft scraps carry the placeholder name ("New"); show
+            # the product instead so rows stay distinguishable.
+            label = (
+                scrap.product_id.display_name
+                if scrap.name in (False, "New", "Yeni")
+                else scrap.name
+            )
             rows.append(
                 {
                     "kind": "scrap",
-                    "record_name": scrap.name,
+                    "record_name": label,
                     "status": self._state_label(scrap),
                     "res_model": "stock.scrap",
                     "res_id": scrap.id,
                 }
             )
-        defaults["line_ids"] = [(0, 0, row) for row in rows]
+        return rows
+
+    @api.model
+    def default_get(self, fields_list):
+        """Prefill rows through :meth:`_linked_rows`.
+
+        :param fields_list: fields to compute defaults for.
+        :return: defaults dict with the built line commands.
+        """
+        defaults = super().default_get(fields_list)
+        ncr = self.env["matiamobility.ncr"].browse(
+            defaults.get("ncr_id") or self.env.context.get("default_ncr_id")
+        )
+        if not ncr.exists():
+            return defaults
+        defaults["ncr_id"] = ncr.id
+        defaults["line_ids"] = [
+            (0, 0, row) for row in self._linked_rows(ncr)
+        ]
         return defaults
