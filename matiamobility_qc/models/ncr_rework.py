@@ -1334,7 +1334,7 @@ class NcrReworkLine(models.Model):
                 bool(template) and pdf_map.get(template.id) is not None
             )
 
-    @api.depends("source_location_id", "lot_id")
+    @api.depends("source_location_id", "lot_id", "product_uom_qty")
     def _compute_selected_source(self):
         """Render the picked source with its lot in one display value.
 
@@ -1349,8 +1349,14 @@ class NcrReworkLine(models.Model):
             lot_name = line.lot_id.name if line.lot_id else ""
             if location_name and lot_name:
                 line.selected_source = "%s - %s" % (location_name, lot_name)
-            else:
+            elif location_name or lot_name:
                 line.selected_source = location_name or lot_name
+            elif line.product_uom_qty:
+                # Nothing picked: finish consumes automatically from
+                # the warehouse scope - say so instead of showing blank.
+                line.selected_source = self.env._("Auto — warehouse")
+            else:
+                line.selected_source = False
 
     @api.depends("job_id.state")
     def _compute_job_is_open(self):

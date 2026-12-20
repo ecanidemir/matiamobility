@@ -83,6 +83,27 @@ class TestNcrLifecycle(TransactionCase):
         self.assertTrue(ncr.track_stock, "Tracked stock is the default for new NCRs.")
         self.assertFalse(ncr.segregated, "Nothing is segregated before submit.")
 
+    def test_impact_progress_counts_answers(self):
+        """The impact progress aid counts risk plus the five answers."""
+        ncr = self.Ncr.create(self._ncr_values(line_ids=self._line_values()))
+        self.assertIn("0 of 6", ncr.x_impact_progress)
+        ncr.write(
+            {
+                "risk_assessment": "Low risk left.",
+                "distributed_affected": "no",
+                "supplier_notified": "no",
+            }
+        )
+        self.assertIn("3 of 6", ncr.x_impact_progress)
+        ncr.write(
+            {
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "capa_required": "no",
+            }
+        )
+        self.assertFalse(ncr.x_impact_progress)
+
     def test_resubmit_rejects_changed_segregation_link(self):
         """Qty edited while back in draft invalidates the stamped move."""
         ncr = self.Ncr.create(self._ncr_values(line_ids=self._line_values()))

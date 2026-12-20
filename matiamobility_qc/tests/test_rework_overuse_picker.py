@@ -285,6 +285,7 @@ class TestReworkOverusePicker(TransactionCase):
     def test_zero_quantity_clears_source_and_decision(self):
         """Zeroing the changed quantity drops source, lot and decision."""
         line = self._make_line(2.0)
+        self.assertIn("Auto", line.selected_source)
         line.write(
             {"source_location_id": self.warehouse.lot_stock_id.id}
         )

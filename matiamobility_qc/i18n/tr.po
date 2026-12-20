@@ -6979,6 +6979,28 @@ msgid "NCR whose linked records are listed."
 msgstr "Bağlı kayıtları listelenen NCR."
 
 #. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_impact_progress
+msgid "Impact Progress"
+msgstr "Etki İlerlemesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_impact_progress
+msgid "How many of the six close-required impact items are answered; empty when complete. View aid only."
+msgstr "Kapanışta zorunlu altı etki öğesinden kaçının cevaplandığını gösterir; tamamlanınca boştur. Yalnız görüntü yardımı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Impact: %(done)s of %(total)s answered"
+msgstr "Etki: %(total)s öğeden %(done)s cevaplandı"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Auto — warehouse"
+msgstr "Oto — depo"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__kind
 msgid "Type"
 msgstr "Tür"

@@ -305,6 +305,14 @@ class Ncr(models.Model):
         help="Names of the users who can do the current step. "
         "View aid only; never stored.",
     )
+    x_impact_progress = fields.Char(
+        string="Impact Progress",
+        compute="_compute_x_impact_progress",
+        store=False,
+        readonly=True,
+        help="How many of the six close-required impact items are "
+        "answered; empty when complete. View aid only.",
+    )
     execution_status = fields.Selection(
         string="Execution Status",
         selection=[
@@ -1179,6 +1187,43 @@ class Ncr(models.Model):
         "child_ids",
         "child_ids.state",
     )
+    @api.depends(
+        "risk_assessment",
+        "distributed_affected",
+        "customer_notification_required",
+        "advisory_required",
+        "supplier_notified",
+        "capa_required",
+    )
+    def _compute_x_impact_progress(self):
+        """Summarise answered close-required impact items (view aid).
+
+        Six items gate closing: the risk assessment plus the five
+        yes/no answers. Empty once all six are answered.
+
+        :return: None (writes computed fields).
+        """
+        yesno = (
+            "distributed_affected",
+            "customer_notification_required",
+            "advisory_required",
+            "supplier_notified",
+            "capa_required",
+        )
+        for rec in self:
+            done = sum(1 for name in yesno if rec[name] in ("yes", "no"))
+            if not rec._is_empty_text(rec.risk_assessment):
+                done += 1
+            rec.x_impact_progress = (
+                False
+                if done == 6
+                else self.env._(
+                    "Impact: %(done)s of %(total)s answered",
+                    done=done,
+                    total=6,
+                )
+            )
+
     def _compute_x_next_step(self):
         """Derive the single next-step hint plus who can do it (visibility only).
 

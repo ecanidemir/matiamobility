@@ -38,11 +38,10 @@ import { useService } from "@web/core/utils/hooks";
 // button falls through to the plain run: the gate never breaks the record.
 const GATE_BY_BUTTON = {
     action_submit: "submitted",
-    action_decide: "decided",
     action_close: "closed",
 };
 
-// Confirmation texts for the three phase buttons, resolved at click time
+// Confirmation texts for the gated phase buttons, resolved at click time
 // (per-user language). Identical to the former view `confirm=` attributes;
 // the view attributes were removed so the gate check runs first. The submit
 // text names the supplier answer explicitly so a forgotten tick is caught
@@ -74,11 +73,6 @@ function gateConfirmText(button, data) {
             "Submit for review? After submitting, 1. Report locks and cannot change. Supplier Related: No — continue only if the fault is really not supplier-related."
         );
     }
-    if (button === "action_decide") {
-        return _t(
-            "Record this decision? This creates the ready execution documents and locks 2. Decide."
-        );
-    }
     return _t(
         "Close this NCR? Closing verifies that the decision's documents are completed in Inventory (scrap order / decision transfer); it moves no stock. The record locks after closing."
     );
@@ -92,11 +86,6 @@ function gateConfirmText(button, data) {
 function gateMissingText(target, root, missing) {
     const names = missing.map((name) => fieldLabel(root, name));
     const fields = names.join(", ");
-    if (target === "decided") {
-        return _t("Before recording the decision, fill in: %(fields)s.", {
-            fields,
-        });
-    }
     if (target === "closed") {
         return _t("Before closing, fill in: %(fields)s.", { fields });
     }
@@ -219,35 +208,6 @@ function missingForSubmit(data) {
     return missing;
 }
 
-function missingForDecide(data) {
-    const missing = [];
-    if (!data.decision) {
-        missing.push("decision");
-    }
-    if (isBlank(data.decision_note)) {
-        missing.push("decision_note");
-    }
-    // Impact lives on its own tab and is completed after the
-    // decision; the decide hint never asks for it.
-    if (countX2many(data.containment_actions) === 0 && !data.segregated) {
-        missing.push("containment_actions");
-    }
-    // Return to stock needs no extra input: the decision rationale
-    // (checked above) is the concession record.
-    if (data.decision === "rework") {
-        if (isBlank(data.rework_instructions)) {
-            missing.push("rework_instructions");
-        }
-        if (isBlank(data.rework_adverse_effect)) {
-            missing.push("rework_adverse_effect");
-        }
-    }
-    if (data.decision === "vendor_return" && !data.vendor_id) {
-        missing.push("vendor_id");
-    }
-    return missing;
-}
-
 function missingForClose(data) {
     const missing = [];
     if (!data.decision) {
@@ -326,9 +286,6 @@ function missingForClose(data) {
 }
 
 function missingFor(target, data) {
-    if (target === "decided") {
-        return missingForDecide(data);
-    }
     if (target === "closed") {
         return missingForClose(data);
     }
@@ -390,32 +347,6 @@ export class MatiaNcrGateController extends FormController {
             return false;
         }
         return super.beforeExecuteActionButton(clickParams);
-    }
-
-    // Draft Save path: a draft missing any submit item cannot be saved, and
-    // the all-names message says what is missing. Only the draft state is
-    // intercepted; every other state keeps its core Save behavior untouched,
-    // and phase locks stay server-side.
-    async saveButtonClicked(params = {}) {
-        if (this.isNcrForm() && this.el) {
-            try {
-                const root = this.model && this.model.root;
-                const data = root && root.data;
-                if (data && (!data.state || data.state === "draft")) {
-                    const missing = missingForSubmit(data);
-                    if (missing.length) {
-                        this.notification.add(
-                            gateMissingText("submitted", root, missing),
-                            { type: "danger" }
-                        );
-                        return false;
-                    }
-                }
-            } catch {
-                // Gate aid only: a broken check must never stop the button.
-            }
-        }
-        return super.saveButtonClicked(params);
     }
 
     askGateConfirm(button, data) {
