@@ -431,7 +431,9 @@ class TestReworkLotClose(TransactionCase):
         )
         # A removed-part style follow-up also hangs off the parent;
         # it must not poison split coverage or the auto-close.
-        followup = self.env["matiamobility.ncr"].create(
+        followup = self.env["matiamobility.ncr"].with_context(
+            ncr_part=True
+        ).create(
             {
                 "parent_id": ncr.id,
                 "warehouse_id": self.warehouse.id,

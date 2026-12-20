@@ -85,8 +85,21 @@ class TestNcrLifecycle(TransactionCase):
 
     def test_impact_progress_counts_answers(self):
         """The impact progress aid counts risk plus the five answers."""
-        ncr = self.Ncr.create(self._ncr_values(line_ids=self._line_values()))
+        category = self.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Impact Category", "code": "impact_progress"})
+        ncr = self.Ncr.create(
+            self._ncr_values(
+                line_ids=self._line_values(),
+                defect_description="Impact progress fixture.",
+                requirement_category_ids=[(6, 0, category.ids)],
+                severity="critical",
+                corrective_proposal_preset="scrap",
+                supplier_related="no",
+            )
+        )
         self.assertIn("0 of 6", ncr.x_impact_progress)
+        ncr.action_submit()
         ncr.write(
             {
                 "risk_assessment": "Low risk left.",

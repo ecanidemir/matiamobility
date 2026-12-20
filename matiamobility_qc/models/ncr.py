@@ -1179,6 +1179,7 @@ class Ncr(models.Model):
         "rework_verification",
         "rework_verified_by",
         "rework_verify_date",
+        "rework_round",
         "rework_job_ids",
         "rework_job_ids.state",
         "rework_job_ids.operator_id",
@@ -1271,13 +1272,23 @@ class Ncr(models.Model):
             elif rec.state != "decided" or not rec.decision:
                 key = False
             elif rec.decision == "rework":
+                # Search the current round instead of trusting the
+                # cached o2m membership: a round reset followed by job
+                # creation inside one re-decide transaction can leave
+                # the recordset cache one step behind.
+                round_jobs = self.env["matiamobility.ncr.rework"].search(
+                    [
+                        ("ncr_id", "=", rec.id),
+                        ("round", "=", rec.rework_round),
+                    ]
+                )
                 jobs_open = any(
                     job.state in ("open", "in_progress")
-                    for job in rec.rework_job_ids
+                    for job in round_jobs
                 )
                 done_with_verdict = any(
                     job.state == "done" and job.verify_verdict
-                    for job in rec.rework_job_ids
+                    for job in round_jobs
                 )
                 if jobs_open or not rec.rework_job_ids:
                     key = "rework_jobs"
