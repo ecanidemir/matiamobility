@@ -70,8 +70,8 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_open_return_picking" type="object" class="oe_stat_button" icon="fa-truck" invisible="return_picking_count == 0">
-                            <field name="return_picking_count" widget="statinfo" string="Decision Transfer"/>
+                        <button name="action_open_linked_records" type="object" class="oe_stat_button" icon="fa-link" invisible="linked_count == 0">
+                            <field name="linked_count" widget="statinfo" string="Linked Records"/>
                         </button>
                     </div>
                     <field name="x_is_ncr_manager" invisible="1"/>

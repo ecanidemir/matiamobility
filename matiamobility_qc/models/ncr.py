@@ -753,6 +753,12 @@ class Ncr(models.Model):
         help="Linked decision transfer (1), or the receipt's return "
         "count for receipt-based vendor returns.",
     )
+    linked_count = fields.Integer(
+        string="Linked Records",
+        compute="_compute_linked_count",
+        help="Repair jobs, decision transfers and scrap orders linked "
+        "to this NCR.",
+    )
     close_date = fields.Date(
         string="Closing Date",
         readonly=True,
@@ -4339,6 +4345,41 @@ class Ncr(models.Model):
                 )
             else:
                 rec.return_picking_count = 0
+
+    @api.depends(
+        "rework_job_ids",
+        "line_ids.scrap_id",
+        "return_picking_id",
+        "picking_id",
+        "receipt_picking_id",
+        "state",
+    )
+    def _compute_linked_count(self):
+        """Count linked repair jobs, transfers and scrap orders.
+
+        :return: None (writes computed fields).
+        """
+        for rec in self:
+            rec.linked_count = (
+                len(rec.rework_job_ids)
+                + rec.return_picking_count
+                + len(rec.line_ids.mapped("scrap_id"))
+            )
+
+    def action_open_linked_records(self):
+        """Open the linked-records wizard (jobs, transfers, scraps).
+
+        :return: wizard window action.
+        """
+        self.ensure_one()
+        return {
+            "name": self.env._("Linked Records"),
+            "type": "ir.actions.act_window",
+            "res_model": "matiamobility.ncr.linked.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_ncr_id": self.id},
+        }
 
     def action_open_return_picking(self):
         """Open the linked vendor-return transfer(s).

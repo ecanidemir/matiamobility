@@ -35,6 +35,10 @@ access_ncr_pick_wizard_user,NCR Pick Wizard (reporter),model_matiamobility_ncr_r
 access_ncr_pick_wizard_manager,NCR Pick Wizard (manager),model_matiamobility_ncr_rework_pick_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_pick_line_user,NCR Pick Line (reporter),model_matiamobility_ncr_rework_pick_line,matiamobility_qc.group_ncr_user,1,1,1,1
 access_ncr_pick_line_manager,NCR Pick Line (manager),model_matiamobility_ncr_rework_pick_line,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_ncr_linked_wizard_user,NCR Linked Wizard (reporter),model_matiamobility_ncr_linked_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
+access_ncr_linked_wizard_manager,NCR Linked Wizard (manager),model_matiamobility_ncr_linked_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_linked_line_user,NCR Linked Line (reporter),model_matiamobility_ncr_linked_wizard_line,matiamobility_qc.group_ncr_user,1,1,1,1
+access_ncr_linked_line_manager,NCR Linked Line (manager),model_matiamobility_ncr_linked_wizard_line,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_ncr_verify_wizard_manager,NCR Verify Wizard (manager),model_matiamobility_ncr_verify_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_concession_wizard_manager,NCR Concession Wizard (manager),model_matiamobility_ncr_concession_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_qc_plan_user,QC Plan (reporter),model_matiamobility_qc_plan,matiamobility_qc.group_ncr_user,1,1,1,0
@@ -70,6 +74,8 @@ access_ncr_overuse_wizard_sysadmin,NCR Overuse Wizard (system administrator),mod
 access_ncr_nomaterial_wizard_sysadmin,NCR No Material Wizard (system administrator),model_matiamobility_ncr_rework_nomaterial_wizard,base.group_system,1,1,1,0
 access_ncr_pick_wizard_sysadmin,NCR Pick Wizard (system administrator),model_matiamobility_ncr_rework_pick_wizard,base.group_system,1,1,1,0
 access_ncr_pick_line_sysadmin,NCR Pick Line (system administrator),model_matiamobility_ncr_rework_pick_line,base.group_system,1,1,1,1
+access_ncr_linked_wizard_sysadmin,NCR Linked Wizard (system administrator),model_matiamobility_ncr_linked_wizard,base.group_system,1,1,1,0
+access_ncr_linked_line_sysadmin,NCR Linked Line (system administrator),model_matiamobility_ncr_linked_wizard_line,base.group_system,1,1,1,1
 access_ncr_verify_wizard_sysadmin,NCR Verify Wizard (system administrator),model_matiamobility_ncr_verify_wizard,base.group_system,1,1,1,0
 access_ncr_concession_wizard_sysadmin,NCR Concession Wizard (system administrator),model_matiamobility_ncr_concession_wizard,base.group_system,1,1,1,0
 access_qc_plan_sysadmin,QC Plan (system administrator),model_matiamobility_qc_plan,base.group_system,1,1,1,1

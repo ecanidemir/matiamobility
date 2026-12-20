@@ -435,7 +435,7 @@ class TestReworkLotClose(TransactionCase):
         picking = return_child.return_picking_id
         self.assertTrue(picking)
         for move_line in picking.move_ids.mapped("move_line_ids"):
-            move_line.quantity = move_line.product_uom_qty or 1.0
+            move_line.quantity = 1.0
         picking.button_validate()
         return_child.action_close()
         self.assertEqual(return_child.state, "closed")
@@ -446,6 +446,40 @@ class TestReworkLotClose(TransactionCase):
         self.assertEqual(scrap_child.state, "closed")
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
+        self.assertEqual(ncr.linked_count, 2)
+        wizard = self.env["matiamobility.ncr.linked.wizard"].with_context(
+            default_ncr_id=ncr.id
+        ).create({})
+        self.assertEqual(wizard.line_ids.mapped("kind"), ["job", "job"])
+        opened = wizard.line_ids[:1].action_open_record()
+        self.assertEqual(opened["res_model"], "matiamobility.ncr.rework")
+
+    def test_linked_wizard_lists_the_scrap_order(self):
+        """The linked-records wizard lists and opens the scrap order."""
+        ncr = self._draft_ncr(self.product, self.old_lot)
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Beyond repair.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        ncr.action_decide()
+        scrap = ncr.line_ids.scrap_id
+        self.assertTrue(scrap)
+        self.assertEqual(ncr.linked_count, 1)
+        action = ncr.action_open_linked_records()
+        self.assertEqual(
+            action["res_model"], "matiamobility.ncr.linked.wizard"
+        )
+        wizard = self.env["matiamobility.ncr.linked.wizard"].with_context(
+            default_ncr_id=ncr.id
+        ).create({})
+        self.assertEqual(wizard.line_ids.mapped("kind"), ["scrap"])
+        opened = wizard.line_ids.action_open_record()
+        self.assertEqual(opened["res_model"], "stock.scrap")
+        self.assertEqual(opened["res_id"], scrap.id)
 
     def test_second_ncr_steps_suffix_forward(self):
         """Repairing XA in a new NCR opens XB, not XAA."""

@@ -964,8 +964,9 @@ msgstr "Harici tarafa nasıl bildirildi."
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_stock_picking__id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__res_id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__activity_exception_icon
@@ -6947,3 +6948,47 @@ msgstr "Seçili kaynak lokasyon; lot/seri seçildiyse tire ile sonuna eklenir."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_form
 msgid "Please Select"
 msgstr "Lütfen Seçin"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_linked_wizard
+msgid "NCR Linked Records"
+msgstr "NCR Bağlı Kayıtları"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_linked_wizard_line
+msgid "NCR Linked Record"
+msgstr "NCR Bağlı Kaydı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__linked_count
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__wizard_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard__line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_linked_wizard_form
+msgid "Linked Records"
+msgstr "Bağlı Kayıtlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__linked_count
+msgid "Repair jobs, decision transfers and scrap orders linked to this NCR."
+msgstr "Bu NCR'a bağlı tamir işleri, karar transferleri ve hurda emirleri."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_linked_wizard__ncr_id
+msgid "NCR whose linked records are listed."
+msgstr "Bağlı kayıtları listelenen NCR."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__kind
+msgid "Type"
+msgstr "Tür"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__record_name
+msgid "Record"
+msgstr "Kayıt"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__res_model
+msgid "Model"
+msgstr "Model"
