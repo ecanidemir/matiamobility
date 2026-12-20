@@ -2210,6 +2210,9 @@ class Ncr(models.Model):
                 # line, on its still-open job, exactly once. Stock-free
                 # follow-ups must match the removed part exactly;
                 # tracked follow-ups must at least carry that product.
+                # The lineage stamp is written by direct UPDATE in the
+                # create post-hook, so drop any cached read first.
+                lineage.invalidate_recordset(["child_ncr_id"])
                 if (
                     lineage.job_id.state not in ("open", "in_progress")
                     or not lineage.product_uom_qty
@@ -2391,6 +2394,7 @@ class Ncr(models.Model):
             lineage = self.env["matiamobility.ncr.rework.line"].browse(
                 self.env.context.get("ncr_part_line_id")
             )
+            lineage.invalidate_recordset(["child_ncr_id"])
             if lineage.exists() and not lineage.child_ncr_id and records:
                 # Direct update: the stamp must land in the same
                 # transaction regardless of env/cache boundaries.
