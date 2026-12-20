@@ -461,6 +461,38 @@ class NcrSplitWizard(models.TransientModel):
                     )
                 )
             parent._check_vendor_return_eligible()
+        # Post-repair split: batches returning to stock must carry
+        # their repaired lot (rotation) into the children, or they
+        # would return under the original lot and lose the repair
+        # traceability. Rotate once here when a returning batch has
+        # finished jobs without a stamped repaired lot yet; batches
+        # without repair history are untouched by the rotation.
+        return_source_ids = {
+            source.id
+            for (pid, code), rows in distribution.items()
+            if code == "return_stock"
+            for source, qty in rows
+        }
+        if return_source_ids:
+            pending = parent.rework_job_ids.filtered(
+                lambda job: job.state == "done"
+                and job.ncr_line_id.id in return_source_ids
+                and not job.repaired_lot_id
+            )
+            if pending:
+                parent._rotate_repair_lots()
+        lot_by_source = {}
+        for parent_line in parent.line_ids:
+            repaired = self.env["matiamobility.ncr.rework"].search(
+                [
+                    ("ncr_line_id", "=", parent_line.id),
+                    ("state", "=", "done"),
+                    ("repaired_lot_id", "!=", False),
+                ],
+                order="id desc",
+                limit=1,
+            ).repaired_lot_id
+            lot_by_source[parent_line.id] = repaired or parent_line.lot_id
         splitter = self.env.user
         today = fields.Date.context_today(self)
         was_submitted = parent.state == "submitted"
@@ -551,7 +583,11 @@ class NcrSplitWizard(models.TransientModel):
                                 "product_id": source.product_id.id,
                                 "product_uom_qty": qty,
                                 "uom_id": source.uom_id.id,
-                                "lot_id": source.lot_id.id or False,
+                                "lot_id": (
+                                    lot_by_source.get(source.id).id
+                                    if lot_by_source.get(source.id)
+                                    else False
+                                ),
                                 "origin_location_id": source.origin_location_id.id,
                             },
                         )

@@ -2440,7 +2440,13 @@ class Ncr(models.Model):
     # carry their own decisions). All writes below run under the
     # ``ncr_redecide`` context and are re-verified in :meth:`write`, so a
     # forged context with invalid content is rejected the same way.
-    _REDECIDE_TARGETS = ("return_stock", "scrap", "vendor_return", "rework")
+    _REDECIDE_TARGETS = (
+        "return_stock",
+        "scrap",
+        "vendor_return",
+        "rework",
+        "split",
+    )
     # Fields the re-decision flow may write on a decided rework NCR
     # (manager only; stamps are verified against the actor in write()).
     _REDECIDE_WRITABLE = frozenset(
@@ -4834,7 +4840,10 @@ class Ncr(models.Model):
             )
         if new_decision not in self._REDECIDE_TARGETS:
             raise UserError(
-                self.env._("Split cannot be recorded as a new decision.")
+                self.env._(
+                    "Unknown new decision: %(decision)s.",
+                    decision=new_decision,
+                )
             )
         if new_decision in ("return_stock", "vendor_return") and not eff(
             "track_stock"

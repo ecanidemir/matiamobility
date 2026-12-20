@@ -318,6 +318,133 @@ class TestReworkLotClose(TransactionCase):
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
 
+    def test_redecide_split_carries_repaired_lots(self):
+        """Split after repair: return part rotates, scrap part follows."""
+        second_lot = self.env["stock.lot"].create(
+            {"name": "RWLOT-2", "product_id": self.product.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            self.product, self.warehouse.lot_stock_id, 2.0, lot_id=second_lot
+        )
+        line_values = []
+        for lot, qty in ((self.old_lot, 1.0), (second_lot, 2.0)):
+            line_values.append(
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.product.id,
+                        "product_uom_qty": qty,
+                        "uom_id": self.product.uom_id.id,
+                        "lot_id": lot.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            )
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Two batches to repair.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": line_values,
+            }
+        )
+        ncr.action_submit()
+        self._finish_repair(ncr)
+        for job in ncr.rework_job_ids.filtered(
+            lambda job: job.state == "open"
+        ):
+            job.write(
+                {
+                    "operator_id": self.env.user.id,
+                    "labor_hours": 30.0,
+                    "work_note": "Fixed.",
+                    "verify_note": "Criterion met, measured OK.",
+                    "verify_verdict": "pass",
+                }
+            )
+            job.action_start()
+            job.action_finish()
+        ncr.write(
+            {
+                "risk_assessment": "Impact: none delivered / "
+                "Likelihood: low / Rationale: test batches.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
+            }
+        )
+        ncr.action_redecide(
+            "split", {"decision_note": "Split by outcome after repair."}
+        )
+        self.assertEqual(ncr.decision, "split")
+        wizard = self.env["matiamobility.ncr.split.wizard"].create(
+            {
+                "ncr_id": ncr.id,
+                "line_ids": [
+                    (0, 0, {"qty_return_stock": 1.0}),
+                    (
+                        0,
+                        0,
+                        {"qty_return_stock": 1.0, "qty_scrap": 1.0},
+                    ),
+                ],
+            }
+        )
+        wizard.action_confirm_split()
+        self.assertTrue(ncr.child_ids)
+        for job in ncr.rework_job_ids:
+            self.assertTrue(
+                job.repaired_lot_id, "Split must rotate repaired lots."
+            )
+        return_children = ncr.child_ids.filtered(
+            lambda child: child.decision == "return_stock"
+        )
+        scrap_children = ncr.child_ids.filtered(
+            lambda child: child.decision == "scrap"
+        )
+        self.assertEqual(len(return_children), 1)
+        self.assertEqual(len(scrap_children), 1)
+        return_lots = return_children.line_ids.mapped("lot_id")
+        self.assertEqual(len(return_lots), 2)
+        self.assertNotIn(self.old_lot, return_lots)
+        self.assertNotIn(second_lot, return_lots)
+        scrap_child = scrap_children[:1]
+        second_job = ncr.rework_job_ids.filtered(
+            lambda job: job.lot_id == second_lot
+        )[:1]
+        self.assertTrue(second_job.repaired_lot_id)
+        self.assertEqual(
+            scrap_child.line_ids.lot_id, second_job.repaired_lot_id
+        )
+        return_child = return_children[:1]
+        return_child.action_decide()
+        picking = return_child.return_picking_id
+        self.assertTrue(picking)
+        for move_line in picking.move_ids.mapped("move_line_ids"):
+            move_line.quantity = move_line.product_uom_qty or 1.0
+        picking.button_validate()
+        return_child.action_close()
+        self.assertEqual(return_child.state, "closed")
+        scrap_child.action_decide()
+        scrap_child.line_ids.scrap_id.action_validate()
+        scrap_child.action_close()
+        self.assertEqual(scrap_child.state, "closed")
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
     def test_second_ncr_steps_suffix_forward(self):
         """Repairing XA in a new NCR opens XB, not XAA."""
         first = self._draft_ncr(self.product, self.old_lot)

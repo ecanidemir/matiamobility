@@ -35,11 +35,13 @@ class NcrRedecideWizard(models.TransientModel):
             ("scrap", "Scrap"),
             ("vendor_return", "Return to Vendor"),
             ("rework", "Repair"),
+            ("split", "Split into Child NCRs"),
         ],
         required=True,
         help="New decision for the decided NCR. Repair starts a fresh "
-        "round; any other decision rebuilds its ready execution "
-        "documents.",
+        "round; Split opens the split wizard so each batch (or part of "
+        "it) can end differently; any other decision rebuilds its "
+        "ready execution documents.",
     )
     decision_note = fields.Text(
         string="New Decision Justification",
@@ -197,6 +199,8 @@ class NcrRedecideWizard(models.TransientModel):
             options["rework_instructions"] = self.rework_instructions
             options["rework_adverse_effect"] = self.rework_adverse_effect
         self.ncr_id.action_redecide(self.new_decision, options)
+        if self.new_decision == "split":
+            return self.ncr_id.action_open_split()
         form = {
             "type": "ir.actions.act_window",
             "name": self.ncr_id.name,

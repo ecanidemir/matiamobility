@@ -2970,6 +2970,7 @@ msgstr "Eski not tablosu tanım alanına temizlendi."
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__decision__split
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decision_history__decision__split
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__decision__split
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_redecide_wizard__new_decision__split
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 msgid "Split into Child NCRs"
 msgstr "Alt NCR'lere Böl"
@@ -5523,8 +5524,8 @@ msgstr "Önceden %(decider)s tarafından %(date)s tarihinde karar verilmişti: %
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
-msgid "Split cannot be recorded as a new decision."
-msgstr "Bölme yeni karar olarak yazılamaz."
+msgid "Unknown new decision: %(decision)s."
+msgstr "Bilinmeyen yeni karar: %(decision)s."
 
 #. module: matiamobility_qc
 #. odoo-python
