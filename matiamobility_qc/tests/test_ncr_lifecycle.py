@@ -3416,8 +3416,19 @@ class TestQcDeep09Harden(TransactionCase):
 
         first = self.env["matiamobility.ncr"].create(values())
         second = self.env["matiamobility.ncr"].create(values())
+        reporter = self.env["res.users"].create(
+            {
+                "name": "Pool Reporter",
+                "login": "pool_reporter",
+                "group_ids": [
+                    (6, 0, [self.env.ref("matiamobility_qc.group_ncr_user").id])
+                ],
+            }
+        )
         with self.assertRaisesRegex(UserError, "stamped automatically"):
-            second.line_ids[:1].write({"segregate_move_id": 1})
+            second.line_ids[:1].with_user(reporter).write(
+                {"segregate_move_id": 1}
+            )
         first.action_submit()
         with self.assertRaises(UserError):
             second.action_submit()

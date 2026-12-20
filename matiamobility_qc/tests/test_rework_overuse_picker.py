@@ -356,7 +356,7 @@ class TestReworkOverusePicker(TransactionCase):
             }
         )
         foreign._action_done()
-        line.sudo().with_context(ncr_migration=True).write(
+        line.with_context(ncr_migration=True).write(
             {"move_id": foreign.id}
         )
         self._start_filled()
@@ -377,6 +377,7 @@ class TestReworkOverusePicker(TransactionCase):
         )
         self._start_filled()
         child = self.job._open_part_ncr(line)
+        line.invalidate_recordset(["child_ncr_id"])
         self.assertEqual(line.child_ncr_id, child)
         with self.assertRaises(UserError):
             self.job._open_part_ncr(line)

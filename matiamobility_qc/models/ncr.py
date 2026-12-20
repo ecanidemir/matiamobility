@@ -2206,20 +2206,17 @@ class Ncr(models.Model):
                             ncr=lineage.job_id.ncr_id.name,
                         )
                     )
-                # Content and uniqueness: exactly the removed part of
-                # this line, on its still-running job, once.
+                # Content and uniqueness: the removed part of this
+                # line, on its still-open job, exactly once. Stock-free
+                # follow-ups must match the removed part exactly;
+                # tracked follow-ups must at least carry that product.
                 if (
-                    lineage.job_id.state != "in_progress"
+                    lineage.job_id.state not in ("open", "in_progress")
                     or not lineage.product_uom_qty
                     or lineage.child_ncr_id
                 ):
                     raise UserError(lineage_msg)
                 line_commands = vals.get("line_ids") or []
-                expected = {
-                    "product_id": lineage.removed_product_id.id or False,
-                    "uom_id": lineage.removed_uom_id.id or False,
-                    "lot_id": lineage.removed_lot_id.id or False,
-                }
                 if not lineage.removed_product_id or len(line_commands) != 1:
                     raise UserError(lineage_msg)
                 command = line_commands[0]
@@ -2228,16 +2225,23 @@ class Ncr(models.Model):
                     if len(command) > 2 and isinstance(command[2], dict)
                     else {}
                 )
-                if any(
-                    payload.get(field) != value
-                    for field, value in expected.items()
-                ):
+                if payload.get("product_id") != lineage.removed_product_id.id:
                     raise UserError(lineage_msg)
-                if lineage.removed_uom_id.compare(
-                    payload.get("product_uom_qty") or 0.0,
-                    lineage.removed_product_uom_qty,
-                ) != 0:
-                    raise UserError(lineage_msg)
+                if vals.get("track_stock") is False:
+                    expected = {
+                        "uom_id": lineage.removed_uom_id.id or False,
+                        "lot_id": lineage.removed_lot_id.id or False,
+                    }
+                    if any(
+                        payload.get(field) != value
+                        for field, value in expected.items()
+                    ):
+                        raise UserError(lineage_msg)
+                    if lineage.removed_uom_id.compare(
+                        payload.get("product_uom_qty") or 0.0,
+                        lineage.removed_product_uom_qty,
+                    ) != 0:
+                        raise UserError(lineage_msg)
             elif vals.get("track_stock") is False and not migration:
                 raise UserError(
                     self.env._(
