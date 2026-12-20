@@ -2975,15 +2975,33 @@ class Ncr(models.Model):
             )
         if is_trusted_migration(self.env):
             return super().write(vals)
-        if set(vals) & {"parent_id", "child_ids"} and not self.env.context.get(
-            "ncr_split"
-        ):
-            raise UserError(
-                self.env._(
-                    "NCR links can only be created by splitting "
-                    "their parent."
+        if set(vals) & {"parent_id", "child_ids"}:
+            # The context alone is forgeable over RPC: splitting also
+            # requires a manager, an open phase, and a same-company
+            # parent link.
+            parent = self.env["matiamobility.ncr"].browse(
+                vals.get("parent_id")
+            )
+            allowed = (
+                self.env.context.get("ncr_split")
+                and self.env.user._is_ncr_manager_or_admin()
+                and all(
+                    rec.state in ("submitted", "decided") for rec in self
+                )
+                and all(
+                    not parent
+                    or not parent.company_id
+                    or parent.company_id in rec.company_ids
+                    for rec in self
                 )
             )
+            if not allowed:
+                raise UserError(
+                    self.env._(
+                        "NCR links can only be created by splitting "
+                        "their parent."
+                    )
+                )
         if "name" in vals:
             raise UserError(
                 self.env._(
@@ -3078,14 +3096,10 @@ class Ncr(models.Model):
                         )
                     )
                 if not rec.segregated and new_val:
-                    if rec.state == "draft" and self.env.context.get(
-                        "ncr_segregate"
-                    ):
-                        # The submit flow stamps the flag right after
-                        # moving the batches (same transaction). A forged
-                        # draft write without that context is rejected, so
-                        # a hand-set flag can never skip the segregation.
-                        continue
+                    # Only the narrow sudo stamp inside _segregate_stock
+                    # (handled above) may set the flag. A forged
+                    # ncr_segregate context on a plain draft write must
+                    # not pass: the context alone proves nothing.
                     raise UserError(
                         self.env._(
                             "Segregation of %(ncr)s happens automatically "

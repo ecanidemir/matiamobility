@@ -8,7 +8,7 @@ manual NCR starts with, without touching stock.
 """
 
 from odoo import fields
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 
 from unittest import mock
@@ -5206,3 +5206,119 @@ class TestCloseIntReady(TransactionCase):
             decided.return_picking_id._qc_gate_is_execution_doc(),
             "A decided NCR must exempt its decision transfer.",
         )
+
+
+@tagged("standard", "at_install")
+class TestNcrContextForgery(TransactionCase):
+    """Forged internal contexts must not widen reporter rights."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        if not cls.warehouse:
+            cls.warehouse = cls.env["stock.warehouse"].create(
+                {"name": "Security Warehouse", "code": "NSEC"}
+            )
+        cls.product = cls.env["product.product"].create(
+            {"name": "Security Part", "is_storable": True}
+        )
+        cls.env["stock.quant"]._update_available_quantity(
+            cls.product, cls.warehouse.lot_stock_id, 5.0
+        )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Security Category", "code": "security_ctx"})
+        cls.reporter = cls.env["res.users"].create(
+            {
+                "name": "Security Reporter",
+                "login": "security_reporter",
+                "group_ids": [
+                    (6, 0, [cls.env.ref("matiamobility_qc.group_ncr_user").id])
+                ],
+            }
+        )
+
+    def _draft_ncr(self, qty=1.0):
+        """Create a tracked draft owned by the reporter user."""
+        return self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.reporter.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Security fixture batch.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": qty,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+
+    def test_forged_split_link_rejected(self):
+        """ncr_split context alone cannot forge a parent link."""
+        ncr = self._draft_ncr()
+        other = self._draft_ncr()
+        with self.assertRaises(UserError):
+            ncr.with_user(self.reporter).with_context(
+                ncr_split=True
+            ).write({"parent_id": other.id})
+        self.assertFalse(ncr.parent_id)
+
+    def test_forged_segregate_flag_rejected(self):
+        """ncr_segregate context alone cannot stamp segregation."""
+        ncr = self._draft_ncr()
+        with self.assertRaises(UserError):
+            ncr.with_user(self.reporter).with_context(
+                ncr_segregate=True
+            ).write({"segregated": True})
+        self.assertFalse(ncr.segregated)
+
+    def test_forged_part_context_still_checks_availability(self):
+        """ncr_part context cannot smuggle an over-quantity line."""
+        ncr = self._draft_ncr()
+        with self.assertRaises(UserError):
+            self.env["matiamobility.ncr.line"].with_user(
+                self.reporter
+            ).with_context(ncr_part=True, ncr_part_line_id=1).create(
+                {
+                    "ncr_id": ncr.id,
+                    "product_id": self.product.id,
+                    "product_uom_qty": 99.0,
+                    "uom_id": self.product.uom_id.id,
+                    "origin_location_id": self.warehouse.lot_stock_id.id,
+                }
+            )
+
+    def test_reporter_cannot_edit_frozen_plan_line(self):
+        """Frozen-plan context plus reporter ACL cannot edit criteria."""
+        plan = self.env["matiamobility.qc.plan"].create(
+            {
+                "name": "Security Plan",
+                "product_tmpl_id": self.product.product_tmpl_id.id,
+                "line_ids": [(0, 0, {"name": "Frozen criterion"})],
+            }
+        )
+        plan.write({"reviewed_by": self.env.user.id})
+        with self.assertRaises((UserError, AccessError)):
+            plan.line_ids.with_user(self.reporter).with_context(
+                qc_allow_frozen_lines=True
+            ).write({"name": "Forged criterion"})

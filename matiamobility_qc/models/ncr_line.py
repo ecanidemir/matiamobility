@@ -529,11 +529,15 @@ class NcrLine(models.Model):
                 if product.exists():
                     vals["uom_id"] = product.uom_id.id
         created = super().create(vals_list)
-        if plain:
-            for line in created:
+        # Availability is re-verified on every tracked creation: the
+        # ncr_part/ncr_from_button contexts skip only the unit fill
+        # above, never the stock proof (they are forgeable over RPC).
+        # Stock-free removed-part children carry no shelf stock.
+        for line in created:
+            if line.ncr_id.track_stock:
                 line._check_availability()
-            created.mapped("ncr_id")._sync_source_location()
-            created.mapped("ncr_id")._sync_plan()
+        created.mapped("ncr_id")._sync_source_location()
+        created.mapped("ncr_id")._sync_plan()
         return created
 
     def write(self, vals):

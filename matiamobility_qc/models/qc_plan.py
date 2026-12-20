@@ -387,7 +387,11 @@ class QcPlanLine(models.Model):
         :param plans: parent plan recordset to check.
         :raises UserError: on the first locked/frozen plan found.
         """
-        if self.env.context.get("qc_allow_frozen_lines"):
+        if self.env.context.get(
+            "qc_allow_frozen_lines"
+        ) and self.env.user._is_ncr_manager_or_admin():
+            # The context is forgeable over RPC; only the manager-driven
+            # archive flow (action_edit_revision) may unlock frozen lines.
             return
         if plans.filtered("reviewed_by"):
             raise UserError(

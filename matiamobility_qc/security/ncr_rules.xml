@@ -29,4 +29,19 @@
             <field name="model_id" ref="model_matiamobility_qc_check"/>
             <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         </record>
+        <record id="rule_ncr_rework_company" model="ir.rule">
+            <field name="name">Repair Job: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_ncr_rework"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_ncr_rework_line_company" model="ir.rule">
+            <field name="name">Consumed Part: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_ncr_rework_line"/>
+            <field name="domain_force">['|', ('job_id.company_id', '=', False), ('job_id.company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_qc_check_line_company" model="ir.rule">
+            <field name="name">QC Check Line: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_qc_check_line"/>
+            <field name="domain_force">['|', ('check_id.company_id', '=', False), ('check_id.company_id', 'in', company_ids)]</field>
+        </record>
 </odoo>
