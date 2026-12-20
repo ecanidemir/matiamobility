@@ -390,6 +390,63 @@ class TestReworkLotClose(TransactionCase):
             "split", {"decision_note": "Split by outcome after repair."}
         )
         self.assertEqual(ncr.decision, "split")
+        # A removed-part follow-up exists BEFORE the split confirm:
+        # it must not make the wizard report "already split".
+        followup = self.env["matiamobility.ncr"].with_context(
+            ncr_migration=True
+        ).create(
+            {
+                "parent_id": ncr.id,
+                "warehouse_id": self.warehouse.id,
+                "company_id": ncr.company_id.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "track_stock": False,
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.serial_product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.serial_product.uom_id.id,
+                            "lot_id": self.serial.id,
+                            "origin_location_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        # Link the follow-up to a consumption line BEFORE confirm:
+        # realtime _execute stamps child_ncr_id together with the
+        # follow-up creation, and only then is it excluded from
+        # _split_child_ids at confirm time.
+        pre_job = ncr.rework_job_ids.filtered(
+            lambda job: job.lot_id == second_lot
+        )[:1]
+        pre_line = pre_job.consumption_ids[:1]
+        if not pre_line:
+            pre_line = (
+                self.env["matiamobility.ncr.rework.line"]
+                .sudo()
+                .with_context(ncr_migration=True)
+                .create(
+                    {
+                        "job_id": pre_job.id,
+                        "product_id": self.serial_product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.serial_product.uom_id.id,
+                        "lot_id": self.serial.id,
+                    }
+                )
+            )
+        pre_line.sudo().with_context(ncr_migration=True).write(
+            {"child_ncr_id": followup.id}
+        )
         wizard = self.env["matiamobility.ncr.split.wizard"].create(
             {
                 "ncr_id": ncr.id,
@@ -429,57 +486,9 @@ class TestReworkLotClose(TransactionCase):
         self.assertEqual(
             scrap_child.line_ids.lot_id, second_job.repaired_lot_id
         )
-        # A removed-part style follow-up also hangs off the parent;
-        # it must not poison split coverage or the auto-close.
-        followup = self.env["matiamobility.ncr"].with_context(
-            ncr_migration=True
-        ).create(
-            {
-                "parent_id": ncr.id,
-                "warehouse_id": self.warehouse.id,
-                "company_id": ncr.company_id.id,
-                "source_location_id": self.warehouse.lot_stock_id.id,
-                "source_type": "standalone",
-                "reporter_id": self.env.user.id,
-                "report_date": fields.Date.today(),
-                "track_stock": False,
-                "line_ids": [
-                    (
-                        0,
-                        0,
-                        {
-                            "product_id": self.serial_product.id,
-                            "product_uom_qty": 1.0,
-                            "uom_id": self.serial_product.uom_id.id,
-                            "lot_id": self.serial.id,
-                            "origin_location_id": (
-                                self.warehouse.lot_stock_id.id
-                            ),
-                        },
-                    )
-                ],
-            }
-        )
-        second_line = second_job.consumption_ids[:1]
-        if not second_line:
-            second_line = (
-                self.env["matiamobility.ncr.rework.line"]
-                .sudo()
-                .with_context(ncr_migration=True)
-                .create(
-                    {
-                        "job_id": second_job.id,
-                        "product_id": self.serial_product.id,
-                        "product_uom_qty": 1.0,
-                        "uom_id": self.serial_product.uom_id.id,
-                        "lot_id": self.serial.id,
-                    }
-                )
-            )
-        second_line.sudo().with_context(ncr_migration=True).write(
-            {"child_ncr_id": followup.id}
-        )
-        self.assertEqual(second_line.child_ncr_id, followup)
+        # The follow-up linked before the split must not poison
+        # split coverage or the auto-close either.
+        self.assertEqual(pre_line.child_ncr_id, followup)
         return_child = return_children[:1]
         return_child.write({"decision_note": "Return repaired units."})
         return_child.action_decide()

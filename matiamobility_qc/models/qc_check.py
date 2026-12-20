@@ -235,15 +235,42 @@ class QcCheck(models.Model):
         :raises UserError: when the plan snapshot is touched outside freeze.
         :return: True.
         """
-        if not self.env.context.get("qc_freeze_plan") and any(
-            field in vals for field in ("plan_id", "plan_version", "plan_html")
-        ):
-            raise UserError(
-                self.env._(
-                    "The inspection plan is assigned automatically "
-                    "and cannot be changed."
+        freeze_fields = ("plan_id", "plan_version", "plan_html")
+        if any(field in vals for field in freeze_fields):
+            if not self.env.context.get("qc_freeze_plan"):
+                raise UserError(
+                    self.env._(
+                        "The inspection plan is assigned automatically "
+                        "and cannot be changed."
+                    )
                 )
-            )
+            # The context alone proves nothing: a freeze write must
+            # carry exactly the active template plan's snapshot.
+            for rec in self:
+                template = rec.product_id.product_tmpl_id
+                expected = self.env["matiamobility.qc.plan"].search(
+                    [
+                        ("product_tmpl_id", "=", template.id),
+                        ("active", "=", True),
+                    ],
+                    limit=1,
+                )
+                expected_vals = {
+                    "plan_id": expected.id or False,
+                    "plan_version": expected.version or 0,
+                    "plan_html": expected.html_instruction or False,
+                }
+                if not expected or any(
+                    vals.get(field, expected_vals[field])
+                    != expected_vals[field]
+                    for field in freeze_fields
+                ):
+                    raise UserError(
+                        self.env._(
+                            "The inspection plan is assigned automatically "
+                            "and cannot be changed."
+                        )
+                    )
         if any(rec.state == "done" for rec in self) and (
             set(vals) - {"state", "finished_by", "finish_date"}
         ):

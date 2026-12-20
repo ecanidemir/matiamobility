@@ -105,9 +105,9 @@
                             <field name="production_id" readonly="1"/>
                             <field name="qc_check_id" readonly="1"/>
                             <label for="supplier_related" class="matia-ncr-required"/>
-                            <field name="supplier_related" nolabel="1" required="1" readonly="state in ('closed', 'cancelled') or (state != 'draft' and not x_is_ncr_manager)"/>
+                            <field name="supplier_related" nolabel="1" required="state != 'draft'" readonly="state in ('closed', 'cancelled') or (state != 'draft' and not x_is_ncr_manager)"/>
                             <label for="vendor_id" invisible="supplier_related != 'yes'" class="matia-ncr-required"/>
-                            <field name="vendor_id" nolabel="1" invisible="supplier_related != 'yes'" required="supplier_related == 'yes'" readonly="state in ('closed', 'cancelled') or (state != 'draft' and not x_is_ncr_manager)"/>
+                            <field name="vendor_id" nolabel="1" invisible="supplier_related != 'yes'" required="state != 'draft' and supplier_related == 'yes'" readonly="state in ('closed', 'cancelled') or (state != 'draft' and not x_is_ncr_manager)"/>
                             <field name="available_product_ids" invisible="1"/>
                             <field name="parent_id" invisible="not parent_id"/>
                         </group>
@@ -174,10 +174,9 @@
                             <!-- Description: same submit-gate fields, now in the
                                  opening tab below the batch list. Gate-required
                                  labels carry a static `matia-ncr-required`
-                                 star (pure CSS, never red); the core
-                                 `required=` marks are gone on purpose. Draft
-                                 Save is blocked by the gate controller with an
-                                 all-names message (user decision). Enforcement
+                                 star (pure CSS, never red); core `required=`
+                                 marks are conditional on leaving draft, so
+                                 partial draft saves stay free. Enforcement
                                  is duplicated server-side (ncr.py
                                  _check_state_requirements) as the RPC
                                  fallback, naming one item per error. -->
@@ -312,7 +311,7 @@
                                     <field name="external_party_note" nolabel="1" invisible="supplier_notified != 'yes'" placeholder="Who: ... / Date: ... / Channel: ..." readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                                     <field name="capa_required" readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                                     <label for="capa_ref" invisible="capa_required != 'yes'" class="matia-ncr-required"/>
-                                    <field name="capa_ref" nolabel="1" invisible="capa_required != 'yes'" required="capa_required == 'yes'" placeholder="CAPA-... / link ..." readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
+                                    <field name="capa_ref" nolabel="1" invisible="capa_required != 'yes'" required="state != 'draft' and capa_required == 'yes'" placeholder="CAPA-... / link ..." readonly="state not in ('submitted', 'decided') or not x_is_ncr_manager"/>
                                 </group>
                             </group>
                         </page>

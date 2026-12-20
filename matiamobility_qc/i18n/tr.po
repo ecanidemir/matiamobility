@@ -7051,6 +7051,30 @@ msgid "New decision"
 msgstr "Yeni karar"
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "Execution stamps are set automatically at the decision step; they cannot be set by hand."
+msgstr "Yürütme damgaları karar adımında otomatik konur; elle ayarlanamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "A pass verdict needs every repair job of the current round finished without failure or cancellation on %(ncr)s."
+msgstr "Geçti kararı için bu turdaki her tamir işinin başarısızlık veya iptal olmadan bitmiş olması gerekir: %(ncr)s."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "The removed part already has a follow-up NCR; record the decision again."
+msgstr "Çıkarılan parçanın zaten bir takip NCR'ı var; kararı yeniden kaydedin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Scrap %(scrap)s is not the scrap order of %(product)s on %(ncr)s; record the decision again."
+msgstr "%(scrap)s hurda emri %(ncr)s üzerindeki %(product)s için değildir; kararı yeniden kaydedin."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__kind
 msgid "Type"
 msgstr "Tür"

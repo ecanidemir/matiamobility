@@ -13,18 +13,16 @@ import { useService } from "@web/core/utils/hooks";
 // (`o_field_invalid`) and the tab marks are gone on purpose: nothing is ever
 // painted, so there is no paint/clear/observer machinery in this file.
 //
-// Clicking Submit for Review / Record Decision / Close checks the phase-gate
-// fields first: when items are missing the click stops with NO side
-// effects (no Save, no RPC, no dialog) and a danger notification names EVERY
+// Clicking Submit for Review / Close checks the phase-gate fields
+// first: when items are missing the click stops with NO side effects
+// (no Save, no RPC, no dialog) and a danger notification names EVERY
 // missing item of that step, in the user's language (`root.fields[name]`
 // `.string`, raw name as fallback). Only a complete form gets the
 // confirmation dialog; enforcement stays server-side in `ncr.py`
 // (`_check_state_requirements`, RPC fallback naming the first item).
-//
-// Draft Save is gated the same way: a draft missing any submit item cannot
-// be saved, and the same all-names message says what is missing. Saving a
-// recorded (non-draft) NCR keeps its core behavior untouched; phase locks
-// stay server-side in `ncr.py`.
+// The decide wizard validates itself at submit; there is no JS decide
+// gate. Draft Save is NOT gated: partial drafts save freely, the
+// submit gate and server phase locks do the enforcing.
 //
 // The three confirmations live here, not as view `confirm=` attributes:
 // the view attribute would pop the dialog BEFORE the gate check. `_t()`

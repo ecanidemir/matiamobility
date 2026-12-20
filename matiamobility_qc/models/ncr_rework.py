@@ -598,10 +598,36 @@ class NcrRework(models.Model):
                 ):
                     # The return rotation stamps the repaired lot (and its
                     # documenting move) on finished jobs: filling empty
-                    # fields only, never changing a stamp. Forged
-                    # rewrites stay rejected; managers reach here only
-                    # through the return decision.
-                    continue
+                    # fields only, never changing a stamp. Content is
+                    # re-verified: the lot must be this job product's lot
+                    # in this company, the move this NCR's own internal
+                    # rename move. Forged rewrites stay rejected.
+                    lot = self.env["stock.lot"].browse(
+                        vals.get("repaired_lot_id")
+                    )
+                    move = self.env["stock.move"].browse(
+                        vals.get("lot_move_id")
+                    )
+                    ncr = job.ncr_id
+                    content_ok = (
+                        not lot
+                        or (
+                            lot.product_id.id == job.product_id.id
+                            and lot.company_id.id in (False, ncr.company_id.id)
+                        )
+                    ) and (
+                        not move
+                        or (
+                            move.product_id.id == job.product_id.id
+                            and move.location_id.id
+                            == ncr.ncr_location_id.id
+                            and move.location_dest_id.id
+                            == ncr.ncr_location_id.id
+                            and move.origin == ncr.name
+                        )
+                    )
+                    if content_ok:
+                        continue
                 raise UserError(
                     self.env._(
                         "Finished %(job)s cannot change.",
@@ -782,8 +808,20 @@ class NcrRework(models.Model):
                         job=self.name,
                     )
                 )
+            child_claimed_elsewhere = (
+                self.env["matiamobility.ncr.rework.line"].search(
+                    [
+                        ("child_ncr_id", "=", line.child_ncr_id.id),
+                        ("id", "!=", line.id),
+                    ],
+                    limit=1,
+                )
+                if line.child_ncr_id
+                else False
+            )
             if line.removed_mode == "ncr" and (
-                line.child_ncr_id.parent_id != self.ncr_id
+                child_claimed_elsewhere
+                or line.child_ncr_id.parent_id != self.ncr_id
                 or line.child_ncr_id.track_stock
             ):
                 raise UserError(

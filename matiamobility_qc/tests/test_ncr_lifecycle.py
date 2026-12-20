@@ -5508,6 +5508,31 @@ class TestNcrContextForgery(TransactionCase):
                 }
             )
 
+    def test_preseeded_execution_stamps_rejected_at_create(self):
+        """Hand-preseeded scrap/closing stamps cannot enter at create."""
+        ncr = self._draft_ncr()
+        scrap = self.env["stock.scrap"].create(
+            {
+                "product_id": self.product.id,
+                "product_uom_id": self.product.uom_id.id,
+                "scrap_qty": 1.0,
+                "location_id": self.warehouse.lot_stock_id.id,
+            }
+        )
+        with self.assertRaises(UserError):
+            self.env["matiamobility.ncr.line"].with_user(
+                self.reporter
+            ).create(
+                {
+                    "ncr_id": ncr.id,
+                    "product_id": self.product.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.product.uom_id.id,
+                    "origin_location_id": self.warehouse.lot_stock_id.id,
+                    "scrap_id": scrap.id,
+                }
+            )
+
     def test_reporter_cannot_edit_frozen_plan_line(self):
         """Frozen-plan context plus reporter ACL cannot edit criteria."""
         plan = self.env["matiamobility.qc.plan"].create(
@@ -5518,13 +5543,10 @@ class TestNcrContextForgery(TransactionCase):
             }
         )
         plan.write({"reviewed_by": self.env.user.id})
-        # Either the read-only reporter ACL or the approved-lock guard
-        # (now manager-gated) must stop the forged write.
-        try:
+        # The read-only reporter ACL alone must stop the forged write
+        # (post-303), and the criterion text stays untouched.
+        with self.assertRaises(AccessError):
             plan.line_ids.with_user(self.reporter).with_context(
                 qc_allow_frozen_lines=True
             ).write({"name": "Forged criterion"})
-        except (UserError, AccessError):
-            pass
-        else:
-            self.fail("Reporter forged a frozen plan line write.")
+        self.assertEqual(plan.line_ids[:1].name, "Frozen criterion")

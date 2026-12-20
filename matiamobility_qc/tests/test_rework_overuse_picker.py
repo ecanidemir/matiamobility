@@ -104,7 +104,7 @@ class TestReworkOverusePicker(TransactionCase):
             }
         )
         ncr.action_decide()
-        cls.job = ncr.rework_job_ids[:1]
+        cls.job = ncr.rework_job_ids[:1].with_context(ncr_migration=False)
         assert cls.job, "Deciding rework must open a repair job."
 
     def _make_line(self, qty):
@@ -154,6 +154,15 @@ class TestReworkOverusePicker(TransactionCase):
         self.job.action_finish()
         self.assertEqual(self.job.state, "done")
         self.assertEqual(line.move_id.state, "done")
+        self.assertEqual(
+            line.move_id.move_line_ids.mapped("quantity"), [2.0]
+        )
+        self.assertEqual(
+            self.env["stock.quant"]._get_available_quantity(
+                self.component, self.warehouse.lot_stock_id
+            ),
+            0.0,
+        )
 
     def test_overuse_expected_quantity(self):
         """Expected quantity scales the BOM row by the repaired amount."""

@@ -2160,6 +2160,10 @@ class Ncr(models.Model):
                 vals.pop("plan_id", None)
                 vals.pop("plan_version", None)
             if not trusted_migration:
+                # The decision transfer is created at the decision step;
+                # a preseeded link would skip its creation entirely.
+                vals.pop("return_picking_id", None)
+            if not trusted_migration:
                 self._check_create_lines_single_product(
                     vals.get("line_ids")
                 )
@@ -2453,12 +2457,23 @@ class Ncr(models.Model):
             lineage.invalidate_recordset(["child_ncr_id"])
             if lineage.exists() and not lineage.child_ncr_id and records:
                 # Direct update: the stamp must land in the same
-                # transaction regardless of env/cache boundaries.
+                # transaction regardless of env/cache boundaries. The
+                # IS NULL guard plus rowcount make concurrent stamps
+                # fail closed: the loser rolls back its duplicate
+                # follow-up instead of silently overwriting the link.
                 self.env.cr.execute(
                     "UPDATE matiamobility_ncr_rework_line "
-                    "SET child_ncr_id = %s WHERE id = %s",
+                    "SET child_ncr_id = %s "
+                    "WHERE id = %s AND child_ncr_id IS NULL",
                     (records[:1].id, lineage.id),
                 )
+                if not self.env.cr.rowcount:
+                    raise UserError(
+                        self.env._(
+                            "The removed part already has a follow-up "
+                            "NCR; record the decision again."
+                        )
+                    )
         if not trusted_migration and not self.env.context.get("ncr_split"):
             for record in records:
                 record._sync_plan()
@@ -2968,6 +2983,29 @@ class Ncr(models.Model):
             raise UserError(
                 self.env._("Invalid verification verdict on %(ncr)s.", ncr=self.name)
             )
+        if verdict == "pass":
+            # Same rule as the button mirror: a pass needs every
+            # current-round job done, none failed, none cancelled.
+            # A forged mirror context must not launder a cancelled or
+            # failed round into a passing verdict.
+            round_jobs = self.rework_job_ids.filtered(
+                lambda job: job.round == self.rework_round
+            )
+            if (
+                round_jobs.filtered(
+                    lambda job: job.state in ("open", "in_progress")
+                    or job.state == "cancelled"
+                    or job.verify_verdict == "fail"
+                )
+            ):
+                raise UserError(
+                    self.env._(
+                        "A pass verdict needs every repair job of the "
+                        "current round finished without failure or "
+                        "cancellation on %(ncr)s.",
+                        ncr=self.name,
+                    )
+                )
         if verdict:
             verifier_id = vals.get("rework_verified_by")
             if isinstance(verifier_id, models.Model):
@@ -3200,15 +3238,41 @@ class Ncr(models.Model):
             # (superuser carries no groups), hence this narrow
             # bypass; user input still uses the normal guards.
             return super().write(vals)
-        if set(vals) & {"plan_id", "plan_version"} and not self.env.context.get(
-            "ncr_sync_plan"
-        ):
-            raise UserError(
-                self.env._(
-                    "The inspection plan is assigned automatically "
-                    "and cannot be changed."
+        if set(vals) & {"plan_id", "plan_version"}:
+            if not self.env.context.get("ncr_sync_plan"):
+                raise UserError(
+                    self.env._(
+                        "The inspection plan is assigned automatically "
+                        "and cannot be changed."
+                    )
                 )
-            )
+            # The context alone proves nothing: a sync write must
+            # carry exactly what _sync_plan derives for the record.
+            for rec in self:
+                templates = rec.line_ids.product_id.product_tmpl_id
+                if len(set(templates.ids)) != 1:
+                    expected_plan, expected_version = False, 0
+                else:
+                    active = self.env["matiamobility.qc.plan"].search(
+                        [
+                            ("product_tmpl_id", "=", templates.id),
+                            ("active", "=", True),
+                        ],
+                        limit=1,
+                    )
+                    expected_plan = active.id or False
+                    expected_version = active.version or 0
+                if (
+                    vals.get("plan_id", expected_plan) != expected_plan
+                    or vals.get("plan_version", expected_version)
+                    != expected_version
+                ):
+                    raise UserError(
+                        self.env._(
+                            "The inspection plan is assigned automatically "
+                            "and cannot be changed."
+                        )
+                    )
         if "return_picking_id" in vals:
             if not (
                 self.env.context.get("ncr_execution")
@@ -3220,6 +3284,32 @@ class Ncr(models.Model):
                         "it cannot be changed by hand."
                     )
                 )
+            picking = (
+                self.env["stock.picking"].browse(vals["return_picking_id"])
+                if vals.get("return_picking_id")
+                else self.env["stock.picking"].browse()
+            )
+            for rec in self:
+                if not vals.get("return_picking_id"):
+                    # Clearing the stamp (re-decide away, cancelled
+                    # picking rescue) is already gated by the
+                    # context+manager check above; no content to verify.
+                    continue
+                receipt = rec._effective_return_receipt()
+                if (
+                    not picking.exists()
+                    or picking.company_id.id != rec.company_id.id
+                    or (
+                        picking.origin != rec.name
+                        and picking.return_id.id != receipt.id
+                    )
+                ):
+                    raise UserError(
+                        self.env._(
+                            "The decision transfer is created automatically; "
+                            "it cannot be changed by hand."
+                        )
+                    )
         if "rework_round" in vals:
             if not (
                 self.env.context.get("ncr_rework_round")
@@ -3257,10 +3347,19 @@ class Ncr(models.Model):
             for rec in self:
                 new_val = vals["segregated"]
                 if rec.segregated and not new_val:
-                    if self.env.context.get("ncr_execution"):
+                    receipt = rec._effective_return_receipt()
+                    if (
+                        self.env.context.get("ncr_execution")
+                        and rec.state == "decided"
+                        and rec.decision == "vendor_return"
+                        and receipt.exists()
+                        and receipt.state == "done"
+                        and receipt.picking_type_id.code == "incoming"
+                    ):
                         # Decision execution moved the quantity back to
                         # source (receipt-based vendor return); the flag
-                        # follows the stock.
+                        # follows the stock. The bare context never
+                        # suffices: the return receipt must really exist.
                         continue
                     raise UserError(
                         self.env._(
@@ -6213,6 +6312,37 @@ class Ncr(models.Model):
                     )
                 )
             seen.add(scrap.id)
+            # The linked scrap must be THIS batch's scrap: same
+            # product, scrapped from the NCR location, under the
+            # batch (or repaired) lot, and not claimed by another
+            # NCR's line. A foreign done scrap never closes this NCR.
+            expected_lots = self._repaired_lot_ids(line)
+            claimed_elsewhere = self.env["matiamobility.ncr.line"].search(
+                [("scrap_id", "=", scrap.id), ("id", "!=", line.id)],
+                limit=1,
+            )
+            lot_ok = (
+                scrap.lot_id.id in expected_lots
+                if expected_lots
+                else not scrap.lot_id
+            )
+            if (
+                claimed_elsewhere
+                or scrap.product_id.id != line.product_id.id
+                or scrap.location_id.id != self.ncr_location_id.id
+                or scrap.company_id.id != self.company_id.id
+                or not lot_ok
+            ):
+                raise UserError(
+                    self.env._(
+                        "Scrap %(scrap)s is not the scrap order of "
+                        "%(product)s on %(ncr)s; record the decision "
+                        "again.",
+                        scrap=scrap.name,
+                        product=line.product_id.display_name,
+                        ncr=self.name,
+                    )
+                )
             if scrap.state != "done":
                 raise UserError(
                     self.env._(

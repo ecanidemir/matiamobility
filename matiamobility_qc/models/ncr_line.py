@@ -485,16 +485,30 @@ class NcrLine(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().create(vals_list)
+        # Execution stamps are system-written only: a preseeded stamp
+        # could claim another NCR's document at closing. The split
+        # flow may carry the segregation stamp, but only for managers
+        # (same rule as the write guard).
+        split_ok = self.env.context.get(
+            "ncr_split"
+        ) and self.env.user._is_ncr_manager_or_admin()
         if any(vals.get("segregate_move_id") for vals in vals_list) and not (
-            self.env.su or self.env.context.get("ncr_split")
+            self.env.su or split_ok
         ):
-            # The segregation proof stamp is system-written only (the
-            # sudo stamp inside _segregate_stock); a hand-supplied move
-            # could otherwise be claimed by two NCRs at once.
             raise UserError(
                 self.env._(
                     "Segregation moves are stamped automatically on "
                     "submit; they cannot be set by hand."
+                )
+            )
+        if any(
+            vals.get("scrap_id") or vals.get("closing_move_id")
+            for vals in vals_list
+        ) and not self.env.su:
+            raise UserError(
+                self.env._(
+                    "Execution stamps are set automatically at the "
+                    "decision step; they cannot be set by hand."
                 )
             )
         self._check_single_product_create(vals_list)

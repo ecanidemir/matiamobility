@@ -359,7 +359,7 @@ class NcrSplitWizard(models.TransientModel):
         parent.invalidate_recordset()
         if parent.parent_id:
             raise UserError(self.env._("A child NCR cannot be split again."))
-        if parent.child_ids:
+        if parent._split_child_ids():
             raise UserError(
                 self.env._("NCR %(ncr)s is already split.", ncr=parent.name)
             )
