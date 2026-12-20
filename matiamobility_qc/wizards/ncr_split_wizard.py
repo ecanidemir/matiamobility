@@ -349,6 +349,14 @@ class NcrSplitWizard(models.TransientModel):
                 self.env._("Only the NCR Manager group can split an NCR.")
             )
         parent = self.ncr_id
+        # Serialize concurrent confirms on the parent row: without the
+        # lock two submits could both pass the child check below and
+        # create duplicate child sets doubling the split quantity.
+        self.env.cr.execute(
+            "SELECT id FROM matiamobility_ncr WHERE id = %s FOR UPDATE",
+            (parent.id,),
+        )
+        parent.invalidate_recordset()
         if parent.parent_id:
             raise UserError(self.env._("A child NCR cannot be split again."))
         if parent.child_ids:

@@ -45,8 +45,23 @@ class StockScrap(models.Model):
                         ("state", "=", "decided"),
                     ]
                 )
-                for ncr in ncrs:
+            except Exception:
+                _logger.warning(
+                    "NCR scrap notification skipped for %s",
+                    scrap.name,
+                    exc_info=True,
+                )
+                continue
+            for ncr in ncrs:
+                try:
                     ncr._compute_execution_status()
+                except Exception:
+                    _logger.warning(
+                        "NCR execution badge refresh skipped for %s",
+                        ncr.name,
+                        exc_info=True,
+                    )
+                try:
                     if self._ncr_scrap_ready(ncr):
                         ncr.message_post(
                             body=self.env._(
@@ -70,12 +85,12 @@ class StockScrap(models.Model):
                             ),
                             subtype_xmlid="mail.mt_note",
                         )
-            except Exception:
-                _logger.warning(
-                    "NCR scrap notification skipped for %s",
-                    scrap.name,
-                    exc_info=True,
-                )
+                except Exception:
+                    _logger.warning(
+                        "NCR scrap notification skipped for %s",
+                        ncr.name,
+                        exc_info=True,
+                    )
         return res
 
     def _ncr_scrap_ready(self, ncr):

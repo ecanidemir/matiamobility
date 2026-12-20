@@ -7019,6 +7019,12 @@ msgid "Execution stamps are set automatically when the job finishes; they cannot
 msgstr "Yürütme damgaları iş bitince otomatik konur; elle ayarlanamaz."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Could not allocate a repaired lot name for %(product)s."
+msgstr "%(product)s için tamir edilmiş lot adı ayrılamadı."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__kind
 msgid "Type"
 msgstr "Tür"

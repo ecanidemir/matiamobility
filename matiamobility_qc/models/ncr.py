@@ -19,6 +19,8 @@ import logging
 import re
 from html import escape
 
+from psycopg2 import IntegrityError
+
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare
@@ -1069,6 +1071,8 @@ class Ncr(models.Model):
         "receipt_picking_id",
         "picking_id.return_ids",
         "picking_id.return_ids.state",
+        "receipt_picking_id.return_ids",
+        "receipt_picking_id.return_ids.state",
     )
     def _compute_execution_status(self):
         """Derive the read-only execution badge (visibility only).
@@ -4467,7 +4471,12 @@ class Ncr(models.Model):
             self.production_id.message_post(body=body, subtype_xmlid="mail.mt_note")
 
     @api.depends(
-        "return_picking_id", "picking_id", "receipt_picking_id", "state"
+        "return_picking_id",
+        "picking_id",
+        "picking_id.return_ids",
+        "receipt_picking_id",
+        "receipt_picking_id.return_ids",
+        "state",
     )
     def _compute_return_picking_count(self):
         """Count the linked execution transfer for the stat button.
@@ -4495,8 +4504,11 @@ class Ncr(models.Model):
         "rework_job_ids",
         "line_ids.scrap_id",
         "return_picking_id",
+        "return_picking_count",
         "picking_id",
         "receipt_picking_id",
+        "receipt_picking_id.return_ids",
+        "receipt_picking_id.return_ids.state",
         "state",
     )
     def _compute_linked_count(self):
@@ -5710,17 +5722,36 @@ class Ncr(models.Model):
                     {"repaired_lot_id": new_lot.id}
                 )
             else:
-                new_name = self._next_repair_lot_name(
-                    line.product_id, line.lot_id
-                )
-                new_lot = self.env["stock.lot"].create(
-                    {
-                        "name": new_name,
-                        "product_id": line.product_id.id,
-                        "company_id": self.company_id.id,
-                        "note": line.lot_id.note or False,
-                    }
-                )
+                # Two concurrent rotations can pick the same free
+                # candidate; on the unique-name clash, step to the
+                # next candidate (savepoint-scoped retry) instead of
+                # surfacing a raw integrity error.
+                new_lot = False
+                for _attempt in range(10):
+                    new_name = self._next_repair_lot_name(
+                        line.product_id, line.lot_id
+                    )
+                    try:
+                        with self.env.cr.savepoint():
+                            new_lot = self.env["stock.lot"].create(
+                                {
+                                    "name": new_name,
+                                    "product_id": line.product_id.id,
+                                    "company_id": self.company_id.id,
+                                    "note": line.lot_id.note or False,
+                                }
+                            )
+                    except IntegrityError:
+                        continue
+                    break
+                if not new_lot:
+                    raise UserError(
+                        self.env._(
+                            "Could not allocate a repaired lot name "
+                            "for %(product)s.",
+                            product=line.product_id.display_name,
+                        )
+                    )
                 qty = line.uom_id._compute_quantity(
                     line.product_uom_qty, line.product_id.uom_id
                 )

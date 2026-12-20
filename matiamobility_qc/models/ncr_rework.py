@@ -877,6 +877,15 @@ class NcrRework(models.Model):
         :raises UserError: on missing data or insufficient stock.
         """
         self.ensure_one()
+        # Serialize concurrent finishes on this job row; re-read the
+        # state under the lock so a second finish cannot execute the
+        # same consumption twice.
+        self.env.cr.execute(
+            "SELECT state FROM matiamobility_ncr_rework "
+            "WHERE id = %s FOR UPDATE",
+            (self.id,),
+        )
+        self.invalidate_recordset(["state"])
         if self.state != "in_progress":
             raise UserError(
                 self.env._("Start %s before finishing it.", self.name)

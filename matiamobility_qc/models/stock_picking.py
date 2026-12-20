@@ -273,8 +273,23 @@ class StockPicking(models.Model):
                     ("state", "=", "decided"),
                 ]
             )
-            for ncr in ncrs:
+        except Exception:
+            _logger.warning(
+                "NCR decision transfer notification skipped for %s",
+                picking.name,
+                exc_info=True,
+            )
+            return
+        for ncr in ncrs:
+            try:
                 ncr._compute_execution_status()
+            except Exception:
+                _logger.warning(
+                    "NCR execution badge refresh skipped for %s",
+                    ncr.name,
+                    exc_info=True,
+                )
+            try:
                 if self._ncr_documents_done(ncr, "_check_close_execution"):
                     ncr.message_post(
                         body=self.env._(
@@ -298,12 +313,12 @@ class StockPicking(models.Model):
                         ),
                         subtype_xmlid="mail.mt_note",
                     )
-        except Exception:
-            _logger.warning(
-                "NCR decision transfer notification skipped for %s",
-                picking.name,
-                exc_info=True,
-            )
+            except Exception:
+                _logger.warning(
+                    "NCR decision transfer notification skipped for %s",
+                    ncr.name,
+                    exc_info=True,
+                )
 
     def _notify_receipt_return(self, picking):
         """Refresh the receipt-based vendor return NCRs.
@@ -331,12 +346,27 @@ class StockPicking(models.Model):
                     ("receipt_picking_id", "=", receipt.id),
                 ]
             )
-            for ncr in ncrs:
-                if ncr.return_picking_id:
-                    continue
-                if ncr._effective_return_receipt().id != receipt.id:
-                    continue
+        except Exception:
+            _logger.warning(
+                "NCR vendor return notification skipped for %s",
+                picking.name,
+                exc_info=True,
+            )
+            return
+        for ncr in ncrs:
+            if ncr.return_picking_id:
+                continue
+            if ncr._effective_return_receipt().id != receipt.id:
+                continue
+            try:
                 ncr._compute_execution_status()
+            except Exception:
+                _logger.warning(
+                    "NCR execution badge refresh skipped for %s",
+                    ncr.name,
+                    exc_info=True,
+                )
+            try:
                 if self._ncr_documents_done(ncr, "_receipt_return_coverage"):
                     ncr.message_post(
                         body=self.env._(
@@ -360,12 +390,12 @@ class StockPicking(models.Model):
                         ),
                         subtype_xmlid="mail.mt_note",
                     )
-        except Exception:
-            _logger.warning(
-                "NCR vendor return notification skipped for %s",
-                picking.name,
-                exc_info=True,
-            )
+            except Exception:
+                _logger.warning(
+                    "NCR vendor return notification skipped for %s",
+                    ncr.name,
+                    exc_info=True,
+                )
 
     def _ncr_documents_done(self, ncr, check_method):
         """Tell whether the NCR's closing coverage check would pass.
