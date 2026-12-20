@@ -740,7 +740,52 @@ class NcrRework(models.Model):
                         job=self.name,
                     )
                 )
+            # The done move must be THIS line's own execution: same
+            # product, exact quantity, production destination, lot
+            # coherence, and not claimed by another line. A hand-stamped
+            # foreign move must not satisfy the finish gate.
+            move = line.move_id
+            claimed_elsewhere = self.env[
+                "matiamobility.ncr.rework.line"
+            ].search(
+                [("move_id", "=", move.id), ("id", "!=", line.id)], limit=1
+            )
+            move_qty = move.product_uom._compute_quantity(
+                move.quantity, line.uom_id
+            )
+            if (
+                claimed_elsewhere
+                or move.product_id.id != line.product_id.id
+                or move.location_dest_id.id != self._production_location().id
+                or line.uom_id.compare(move_qty, line.product_uom_qty) != 0
+                or (
+                    line.lot_id
+                    and move.move_line_ids.mapped("lot_id").ids
+                    != [line.lot_id.id]
+                )
+            ):
+                raise UserError(
+                    self.env._(
+                        "Consumption of %(product)s is not executed yet; "
+                        "finish through the button of %(job)s.",
+                        product=line.product_id.display_name,
+                        job=self.name,
+                    )
+                )
             if line.removed_mode == "ncr" and not line.child_ncr_id:
+                raise UserError(
+                    self.env._(
+                        "The follow-up NCR for %(product)s is missing; "
+                        "finish through the button of %(job)s.",
+                        product=(line.removed_product_id.display_name
+                                 or line.product_id.display_name),
+                        job=self.name,
+                    )
+                )
+            if line.removed_mode == "ncr" and (
+                line.child_ncr_id.parent_id != self.ncr_id
+                or line.child_ncr_id.track_stock
+            ):
                 raise UserError(
                     self.env._(
                         "The follow-up NCR for %(product)s is missing; "
@@ -1603,6 +1648,18 @@ class NcrReworkLine(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().create(vals_list)
+        if any(
+            vals.get("move_id") or vals.get("child_ncr_id")
+            for vals in vals_list
+        ):
+            # Mirror of the write guard: execution stamps are only
+            # ever set by the finish execution itself.
+            raise UserError(
+                self.env._(
+                    "Execution stamps are set automatically when the "
+                    "job finishes; they cannot be set by hand."
+                )
+            )
         for vals in vals_list:
             self._clear_zero_qty_data(vals)
             job = self.env["matiamobility.ncr.rework"].browse(
@@ -1668,6 +1725,18 @@ class NcrReworkLine(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().write(vals)
+        if set(vals) & {"move_id", "child_ncr_id"} and not self.env.context.get(
+            "ncr_rework_execute"
+        ):
+            # Execution stamps are system-written during finish only;
+            # hand-stamping a foreign done move or any NCR would fake
+            # consumption / follow-up existence at the finish gate.
+            raise UserError(
+                self.env._(
+                    "Execution stamps are set automatically when the "
+                    "job finishes; they cannot be set by hand."
+                )
+            )
         self._check_job_open()
         vals = self._clear_zero_qty_data(dict(vals))
         if "product_id" in vals and "bom_line_id" not in vals:
@@ -1918,6 +1987,10 @@ class NcrReworkLine(models.Model):
             done, False for zero-quantity rows).
         """
         self.ensure_one()
+        # Internal execution stamps (move_id, child_ncr_id) are written
+        # under this context; user writes of those fields are rejected
+        # by the line write guard.
+        self = self.with_context(ncr_rework_execute=True)
         if not self.product_uom_qty:
             return False
         if self.move_id.exists() and self.move_id.state == "done":

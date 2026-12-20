@@ -320,6 +320,67 @@ class TestReworkOverusePicker(TransactionCase):
         self.assertFalse(onchange_line.removed_mode)
         self.assertFalse(onchange_line.selected_source)
 
+    def test_execution_stamps_cannot_be_hand_written(self):
+        """move_id / child_ncr_id stamps are system-written only."""
+        line = self._make_line(2.0)
+        with self.assertRaises(UserError):
+            line.write({"move_id": 1})
+        with self.assertRaises(UserError):
+            line.write({"child_ncr_id": 1})
+
+    def test_finish_rejects_foreign_done_move_stamp(self):
+        """A hand-stamped foreign done move does not satisfy finish."""
+        line = self._make_line(2.0)
+        dest = self.job._production_location()
+        foreign = self.env["stock.move"].create(
+            {
+                "product_id": self.component.id,
+                "product_uom_qty": 1.0,
+                "quantity": 1.0,
+                "product_uom": self.component.uom_id.id,
+                "location_id": self.warehouse.lot_stock_id.id,
+                "location_dest_id": dest.id,
+                "move_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.component.id,
+                            "product_uom_id": self.component.uom_id.id,
+                            "quantity": 1.0,
+                            "location_id": self.warehouse.lot_stock_id.id,
+                            "location_dest_id": dest.id,
+                        },
+                    )
+                ],
+            }
+        )
+        foreign._action_done()
+        line.sudo().with_context(ncr_migration=True).write(
+            {"move_id": foreign.id}
+        )
+        self._start_filled()
+        with self.assertRaises(UserError):
+            self.job.action_finish()
+        self.assertEqual(self.job.state, "in_progress")
+
+    def test_part_followup_created_once_per_line(self):
+        """The removed-part follow-up binds its line exactly once."""
+        line = self._make_line(1.0)
+        line.sudo().with_context(ncr_migration=True).write(
+            {
+                "removed_mode": "ncr",
+                "removed_product_id": self.component.id,
+                "removed_product_uom_qty": 1.0,
+                "removed_uom_id": self.component.uom_id.id,
+            }
+        )
+        self._start_filled()
+        child = self.job._open_part_ncr(line)
+        self.assertEqual(line.child_ncr_id, child)
+        with self.assertRaises(UserError):
+            self.job._open_part_ncr(line)
+
     def test_picker_without_selection_raises(self):
         """Confirming the picker with no row selected is an error."""
         line = self._make_line(1.0)

@@ -7001,6 +7001,24 @@ msgid "Auto — warehouse"
 msgstr "Oto — depo"
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "Segregation moves are stamped automatically on submit; they cannot be set by hand."
+msgstr "Ayrıştırma hareketleri submitte otomatik damgalanır; elle ayarlanamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_line.py:0
+msgid "Batch lines cannot move to another NCR by hand."
+msgstr "Parti satırları elle başka NCR'a taşınamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Execution stamps are set automatically when the job finishes; they cannot be set by hand."
+msgstr "Yürütme damgaları iş bitince otomatik konur; elle ayarlanamaz."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__kind
 msgid "Type"
 msgstr "Tür"

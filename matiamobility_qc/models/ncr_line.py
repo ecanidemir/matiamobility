@@ -485,6 +485,18 @@ class NcrLine(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().create(vals_list)
+        if any(vals.get("segregate_move_id") for vals in vals_list) and not (
+            self.env.su or self.env.context.get("ncr_split")
+        ):
+            # The segregation proof stamp is system-written only (the
+            # sudo stamp inside _segregate_stock); a hand-supplied move
+            # could otherwise be claimed by two NCRs at once.
+            raise UserError(
+                self.env._(
+                    "Segregation moves are stamped automatically on "
+                    "submit; they cannot be set by hand."
+                )
+            )
         self._check_single_product_create(vals_list)
         if self._is_split_create():
             # Split children are born submitted with a locked description;
@@ -553,6 +565,25 @@ class NcrLine(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().write(vals)
+        if "segregate_move_id" in vals and not self.env.su:
+            # Only the internal sudo stamp in _segregate_stock may set
+            # or clear the proof; hand-stamping a foreign (or another
+            # NCR's legitimate) done move would fake segregation.
+            raise UserError(
+                self.env._(
+                    "Segregation moves are stamped automatically on "
+                    "submit; they cannot be set by hand."
+                )
+            )
+        if "ncr_id" in vals:
+            # Batch lines never change parent by hand: re-parenting into
+            # a submitted NCR would smuggle an unsegregated batch past
+            # every submit check of the target.
+            raise UserError(
+                self.env._(
+                    "Batch lines cannot move to another NCR by hand."
+                )
+            )
         for line in self:
             if line.ncr_id.state == "draft":
                 continue

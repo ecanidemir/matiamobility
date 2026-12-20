@@ -3391,10 +3391,37 @@ class TestQcDeep09Harden(TransactionCase):
         ncr = self.env["matiamobility.ncr"].create(
             self._ncr_values(qty=2.0)
         )
-        ncr.line_ids[:1].write({"segregate_move_id": foreign.id})
+        ncr.line_ids[:1].with_context(ncr_migration=True).write(
+            {"segregate_move_id": foreign.id}
+        )
         with self.assertRaisesRegex(UserError, "automatically on submit"):
             ncr.action_submit()
         self.assertEqual(ncr.state, "draft")
+
+    def test_segregate_stamp_write_blocked_and_pool_not_shared(self):
+        """Hand stamps are rejected; another NCR's quarantine is not ours."""
+        category = self.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Pool Category", "code": "pool_stamp"})
+
+        def values():
+            return self._ncr_values(
+                qty=5.0,
+                defect_description="Pool sharing fixture.",
+                requirement_category_ids=[(6, 0, category.ids)],
+                severity="critical",
+                corrective_proposal_preset="scrap",
+                supplier_related="no",
+            )
+
+        first = self.env["matiamobility.ncr"].create(values())
+        second = self.env["matiamobility.ncr"].create(values())
+        with self.assertRaisesRegex(UserError, "stamped automatically"):
+            second.line_ids[:1].write({"segregate_move_id": 1})
+        first.action_submit()
+        with self.assertRaises(UserError):
+            second.action_submit()
+        self.assertEqual(second.state, "draft")
 
     def test_gate_lineage_total_short_blocks_and_complete_bridges(self):
         """The gate bridges only when the closed lineage covers the check.

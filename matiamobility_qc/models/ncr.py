@@ -2206,6 +2206,38 @@ class Ncr(models.Model):
                             ncr=lineage.job_id.ncr_id.name,
                         )
                     )
+                # Content and uniqueness: exactly the removed part of
+                # this line, on its still-running job, once.
+                if (
+                    lineage.job_id.state != "in_progress"
+                    or not lineage.product_uom_qty
+                    or lineage.child_ncr_id
+                ):
+                    raise UserError(lineage_msg)
+                line_commands = vals.get("line_ids") or []
+                expected = {
+                    "product_id": lineage.removed_product_id.id or False,
+                    "uom_id": lineage.removed_uom_id.id or False,
+                    "lot_id": lineage.removed_lot_id.id or False,
+                }
+                if not lineage.removed_product_id or len(line_commands) != 1:
+                    raise UserError(lineage_msg)
+                command = line_commands[0]
+                payload = (
+                    command[2]
+                    if len(command) > 2 and isinstance(command[2], dict)
+                    else {}
+                )
+                if any(
+                    payload.get(field) != value
+                    for field, value in expected.items()
+                ):
+                    raise UserError(lineage_msg)
+                if lineage.removed_uom_id.compare(
+                    payload.get("product_uom_qty") or 0.0,
+                    lineage.removed_product_uom_qty,
+                ) != 0:
+                    raise UserError(lineage_msg)
             elif vals.get("track_stock") is False and not migration:
                 raise UserError(
                     self.env._(
@@ -2348,6 +2380,17 @@ class Ncr(models.Model):
                         )
                     )
         records = super().create(vals_list)
+        if self.env.context.get("ncr_part") and not trusted_migration:
+            # Bind the lineage line to its one follow-up (also blocks
+            # repeat creates for the same line: the guard above sees
+            # child_ncr_id set from the second attempt on).
+            lineage = self.env["matiamobility.ncr.rework.line"].browse(
+                self.env.context.get("ncr_part_line_id")
+            )
+            if lineage.exists() and not lineage.child_ncr_id and records:
+                lineage.sudo().with_context(ncr_rework_execute=True).write(
+                    {"child_ncr_id": records[:1].id}
+                )
         if not trusted_migration and not self.env.context.get("ncr_split"):
             for record in records:
                 record._sync_plan()
@@ -4530,10 +4573,23 @@ class Ncr(models.Model):
         :param line: batch line carrying the stamped move.
         :raises UserError: when the stamped move does not match.
         """
+        if is_trusted_migration(self.env):
+            # Imported history may carry moves whose origin predates
+            # the NCR naming; the trusted channel vouches for them.
+            return
         move = line.segregate_move_id
+        claimed_elsewhere = self.env["matiamobility.ncr.line"].search(
+            [
+                ("segregate_move_id", "=", move.id),
+                ("id", "!=", line.id),
+            ],
+            limit=1,
+        )
         if (
             not move.exists()
             or move.state != "done"
+            or move.origin != self.name
+            or claimed_elsewhere
             or move.product_id.id != line.product_id.id
             or move.location_id.id != line.origin_location_id.id
             or move.location_dest_id.id != self.ncr_location_id.id
@@ -4629,7 +4685,32 @@ class Ncr(models.Model):
                     quant.quantity
                     for quant in quant_model.search(ncr_domain)
                 )
-                effective = ncr_onhand - claimed.get(claim_key, 0.0)
+                # Other live NCRs sharing this quarantine pool already
+                # own their batches in it: their demand is not ours to
+                # claim as "already there" (sequential double-count).
+                others = self.env["matiamobility.ncr.line"].search(
+                    [
+                        ("product_id", "=", line.product_id.id),
+                        ("lot_id", "=", line.lot_id.id or False),
+                        ("ncr_id", "!=", self.id),
+                        ("ncr_id.state", "in", ("submitted", "decided")),
+                        ("ncr_id.track_stock", "=", True),
+                        (
+                            "ncr_id.ncr_location_id",
+                            "=",
+                            self.ncr_location_id.id,
+                        ),
+                    ]
+                )
+                other_claim = sum(
+                    other.uom_id._compute_quantity(
+                        other.product_uom_qty, line.product_id.uom_id
+                    )
+                    for other in others
+                )
+                effective = (
+                    ncr_onhand - claimed.get(claim_key, 0.0) - other_claim
+                )
                 if effective >= needed:
                     # Quarantined already (setup counts, no segregation
                     # move on record): keep it there, pull nothing.
