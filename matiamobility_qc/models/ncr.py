@@ -1170,25 +1170,6 @@ class Ncr(models.Model):
         return ", ".join(sorted(users.mapped("display_name")))
 
     @api.depends(
-        "state",
-        "decision",
-        "track_stock",
-        "reporter_id",
-        "reporter_id.active",
-        "rework_verdict",
-        "rework_verification",
-        "rework_verified_by",
-        "rework_verify_date",
-        "rework_round",
-        "rework_job_ids",
-        "rework_job_ids.state",
-        "rework_job_ids.operator_id",
-        "rework_job_ids.operator_id.active",
-        "execution_status",
-        "child_ids",
-        "child_ids.state",
-    )
-    @api.depends(
         "risk_assessment",
         "distributed_affected",
         "customer_notification_required",
@@ -1225,6 +1206,25 @@ class Ncr(models.Model):
                 )
             )
 
+    @api.depends(
+        "state",
+        "decision",
+        "track_stock",
+        "reporter_id",
+        "reporter_id.active",
+        "rework_verdict",
+        "rework_verification",
+        "rework_verified_by",
+        "rework_verify_date",
+        "rework_round",
+        "rework_job_ids",
+        "rework_job_ids.state",
+        "rework_job_ids.operator_id",
+        "rework_job_ids.operator_id.active",
+        "execution_status",
+        "child_ids",
+        "child_ids.state",
+    )
     def _compute_x_next_step(self):
         """Derive the single next-step hint plus who can do it (visibility only).
 
