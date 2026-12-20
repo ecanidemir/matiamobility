@@ -430,6 +430,7 @@ class TestReworkLotClose(TransactionCase):
             scrap_child.line_ids.lot_id, second_job.repaired_lot_id
         )
         return_child = return_children[:1]
+        return_child.write({"decision_note": "Return repaired units."})
         return_child.action_decide()
         picking = return_child.return_picking_id
         self.assertTrue(picking)
@@ -438,6 +439,7 @@ class TestReworkLotClose(TransactionCase):
         picking.button_validate()
         return_child.action_close()
         self.assertEqual(return_child.state, "closed")
+        scrap_child.write({"decision_note": "Scrap the failed unit."})
         scrap_child.action_decide()
         scrap_child.line_ids.scrap_id.action_validate()
         scrap_child.action_close()
