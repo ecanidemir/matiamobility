@@ -431,7 +431,7 @@ class TestReworkLotClose(TransactionCase):
         )
         # A removed-part style follow-up also hangs off the parent;
         # it must not poison split coverage or the auto-close.
-        self.env["matiamobility.ncr"].create(
+        followup = self.env["matiamobility.ncr"].create(
             {
                 "parent_id": ncr.id,
                 "warehouse_id": self.warehouse.id,
@@ -440,15 +440,15 @@ class TestReworkLotClose(TransactionCase):
                 "source_type": "standalone",
                 "reporter_id": self.env.user.id,
                 "report_date": fields.Date.today(),
-                "track_stock": False,
                 "line_ids": [
                     (
                         0,
                         0,
                         {
                             "product_id": self.serial_product.id,
-                            "product_uom_qty": 5.0,
+                            "product_uom_qty": 1.0,
                             "uom_id": self.serial_product.uom_id.id,
+                            "lot_id": self.serial.id,
                             "origin_location_id": (
                                 self.warehouse.lot_stock_id.id
                             ),
@@ -457,6 +457,10 @@ class TestReworkLotClose(TransactionCase):
                 ],
             }
         )
+        second_line = ncr.rework_job_ids.consumption_ids.filtered(
+            lambda line: line.job_id.lot_id == second_lot
+        )[:1]
+        second_line.sudo().write({"child_ncr_id": followup.id})
         return_child = return_children[:1]
         return_child.write({"decision_note": "Return repaired units."})
         return_child.action_decide()

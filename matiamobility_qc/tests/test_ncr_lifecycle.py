@@ -106,7 +106,19 @@ class TestNcrLifecycle(TransactionCase):
 
     def test_resubmit_rejects_changed_segregation_link(self):
         """Qty edited while back in draft invalidates the stamped move."""
-        ncr = self.Ncr.create(self._ncr_values(line_ids=self._line_values()))
+        category = self.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Resubmit Category", "code": "resubmit_link"})
+        ncr = self.Ncr.create(
+            self._ncr_values(
+                line_ids=self._line_values(),
+                defect_description="Crack on the edge.",
+                requirement_category_ids=[(6, 0, category.ids)],
+                severity="critical",
+                corrective_proposal_preset="scrap",
+                supplier_related="no",
+            )
+        )
         ncr.action_submit()
         self.assertTrue(ncr.segregated)
         ncr.action_back_to_draft()
@@ -146,8 +158,18 @@ class TestNcrLifecycle(TransactionCase):
                 },
             )
 
+        category = self.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Cumulative Category", "code": "cumulative_lot"})
         ncr = self.Ncr.create(
-            self._ncr_values(line_ids=[line(6.0), line(6.0)])
+            self._ncr_values(
+                line_ids=[line(6.0), line(6.0)],
+                defect_description="Cumulative segregation fixture.",
+                requirement_category_ids=[(6, 0, category.ids)],
+                severity="critical",
+                corrective_proposal_preset="scrap",
+                supplier_related="no",
+            )
         )
         quant_model._update_available_quantity(
             product, ncr.ncr_location_id, 6.0, lot_id=lot
