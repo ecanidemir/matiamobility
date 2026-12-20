@@ -2,9 +2,12 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Settings-driven NCR notifications (no hardcoded recipients).
 
-Reads ``matiamobility.ncr.notify.rule`` per event and schedules a
-to-do per recipient. A disabled event only skips the to-do; record
-history (chatter posts) is always kept.
+Reads ``matiamobility.ncr.notify.rule`` per event. Broadcast events
+(submit/decide/close) never schedule per-recipient to-dos - they
+piled up identical overdue entries on the record chatter - they
+only mail when the rule opted in. The single scheduled to-do left
+is the technician assignment (one user, one job). Record history
+(chatter posts) is always kept.
 """
 
 from odoo import _, api, models
@@ -47,7 +50,7 @@ class NcrNotify(models.Model):
         }[stage]
 
     def _notify_stage(self, stage, technician=None):
-        """Schedule a to-do per rule recipient for an event.
+        """Email the rule recipients; to-do only for technician assignment.
 
         Reads the rule with sudo (reporters have no settings rights);
         skips silently when the event is disabled or nobody matches.
@@ -80,16 +83,16 @@ class NcrNotify(models.Model):
         if not recipients:
             return True
         summary, note = self._notify_texts(stage, self.name)
-        for user in recipients:
+        if stage == "rework_assign" and technician:
             try:
                 self.activity_schedule(
                     "mail.mail_activity_data_todo",
-                    user_id=user.id,
+                    user_id=technician.id,
                     summary=summary,
                     note=note,
                 )
             except Exception:
-                continue
+                pass
         if rule.send_email:
             try:
                 self._notify_email(summary, note, recipients)

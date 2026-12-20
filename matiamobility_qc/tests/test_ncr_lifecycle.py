@@ -1311,6 +1311,16 @@ class TestNcrNotifyEmail(TransactionCase):
             [("res_model", "=", "matiamobility.ncr"), ("res_id", "=", ncr.id)]
         )
 
+    def test_rework_assign_schedules_only_the_technician(self):
+        """Assignment to-dos go to the technician alone, never broadcast."""
+        self._submit_rule(send_email=False)
+        ncr = self._submitted_ncr()
+        self.assertFalse(self._submit_todos(ncr))
+        ncr._notify_stage("rework_assign", technician=self.emailed_user)
+        todos = self._submit_todos(ncr)
+        self.assertEqual(len(todos), 1)
+        self.assertEqual(todos.user_id, self.emailed_user)
+
     def test_email_on_queues_mail_for_addressed_only(self):
         """Email on queues one mail for the addressed recipient only."""
         self._submit_rule(send_email=True)
@@ -1321,16 +1331,16 @@ class TestNcrNotifyEmail(TransactionCase):
         notified = mails.mapped("recipient_ids")
         self.assertIn(self.emailed_user.partner_id.id, notified.ids)
         self.assertNotIn(self.addressless_user.partner_id.id, notified.ids)
-        self.assertEqual(len(self._submit_todos(ncr)), 2)
+        self.assertFalse(self._submit_todos(ncr))
 
     def test_email_off_queues_nothing(self):
-        """Email off keeps the bells but queues no mail."""
+        """Email off queues neither mail nor broadcast to-dos."""
         self._submit_rule(send_email=False)
         ncr = self._submitted_ncr()
         messages, mails = self._submit_mails(ncr)
         self.assertFalse(messages)
         self.assertFalse(mails)
-        self.assertEqual(len(self._submit_todos(ncr)), 2)
+        self.assertFalse(self._submit_todos(ncr))
 
     def test_inactive_rule_sends_neither(self):
         """Inactive rule silences both bells and mail, even opted in."""
