@@ -5671,6 +5671,23 @@ class Ncr(models.Model):
                 )
             )
 
+    def _decision_lot_for_line(self, line):
+        """Lot a batch is expected to move under at the decision transfer.
+
+        :param line: batch line record.
+        :return: repaired lot of its done jobs, else its batch lot.
+        """
+        repaired = self.env["matiamobility.ncr.rework"].search(
+            [
+                ("ncr_line_id", "=", line.id),
+                ("state", "=", "done"),
+                ("repaired_lot_id", "!=", False),
+            ],
+            order="id desc",
+            limit=1,
+        ).repaired_lot_id
+        return repaired or line.lot_id
+
     def _check_close_execution(self):
         """Require the decision transfer to be completed before closing.
 
@@ -5706,9 +5723,24 @@ class Ncr(models.Model):
                     ncr=self.name,
                 )
             )
-        seen = set()
+        # Coverage is checked per (move, lot): core merges same-product
+        # moves of one picking into a single move (one per lot line), so
+        # several batches may legitimately share one closing move as
+        # long as each batch lot is covered by its own done quantity.
+        required = {}
         for line in self.line_ids:
             move = line.closing_move_id
+            expected_lot = self._decision_lot_for_line(line)
+            if not move.exists() and expected_lot:
+                # Self-heal pickings prepared before lot-based linking:
+                # a merged move was only linked to the first batch.
+                for candidate in picking.move_ids:
+                    if candidate.move_line_ids.filtered(
+                        lambda ml: ml.lot_id == expected_lot
+                    ):
+                        move = candidate
+                        line.closing_move_id = candidate.id
+                        break
             if not move.exists():
                 raise UserError(
                     self.env._(
@@ -5718,25 +5750,34 @@ class Ncr(models.Model):
                         ncr=self.name,
                     )
                 )
-            if move.id in seen:
-                raise UserError(
-                    self.env._(
-                        "Decision move %(move)s is linked to more than one "
-                        "batch on %(ncr)s; link one move per batch.",
-                        move=move.reference or move.id,
-                        ncr=self.name,
-                    )
-                )
-            seen.add(move.id)
-            done = move.quantity
+            needed = line.product_uom_qty
             if move.product_uom != line.uom_id:
-                done = move.product_uom._compute_quantity(
-                    done, line.uom_id
+                needed = line.uom_id._compute_quantity(
+                    needed, move.product_uom
                 )
+            key = (move.id, expected_lot.id if expected_lot else False)
+            entry = required.setdefault(
+                key,
+                {
+                    "qty": 0.0,
+                    "rounding": line.uom_id.rounding,
+                    "product": line.product_id,
+                },
+            )
+            entry["qty"] += needed
+        done_by_key = {}
+        for move in picking.move_ids:
+            for move_line in move.move_line_ids:
+                key = (move.id, move_line.lot_id.id or False)
+                done_by_key[key] = done_by_key.get(key, 0.0) + (
+                    move_line.quantity or 0.0
+                )
+        for key, entry in required.items():
+            done = done_by_key.get(key, 0.0)
             if float_compare(
                 done,
-                line.product_uom_qty,
-                precision_rounding=line.uom_id.rounding,
+                entry["qty"],
+                precision_rounding=entry["rounding"],
             ) < 0:
                 raise UserError(
                     self.env._(
@@ -5745,8 +5786,8 @@ class Ncr(models.Model):
                         "before closing %(ncr)s.",
                         picking=picking.name,
                         done=done,
-                        needed=line.product_uom_qty,
-                        product=line.product_id.display_name,
+                        needed=entry["qty"],
+                        product=entry["product"].display_name,
                         ncr=self.name,
                     )
                 )
@@ -6474,8 +6515,29 @@ class Ncr(models.Model):
             }
         )
         self.return_picking_id = picking.id
-        for line, move in zip(self.line_ids, picking.move_ids):
-            line.closing_move_id = move.id
+        # Link each batch to its move by expected lot: core may merge
+        # same-product moves into one (one move line per lot), so a
+        # positional zip would leave later batches unlinked.
+        moves_by_lot = {}
+        for mv in picking.move_ids:
+            for ml in mv.move_line_ids:
+                if ml.lot_id:
+                    moves_by_lot.setdefault(ml.lot_id.id, mv)
+        used_move_ids = set()
+        for line in self.line_ids:
+            expected_lot = self._decision_lot_for_line(line)
+            move = (
+                moves_by_lot.get(expected_lot.id) if expected_lot else False
+            )
+            if not move:
+                candidates = picking.move_ids.filtered(
+                    lambda mv: mv.id not in used_move_ids
+                    and mv.product_id == line.product_id
+                )
+                move = candidates[:1]
+            if move:
+                line.closing_move_id = move.id
+                used_move_ids.add(move.id)
         # Confirmed, not draft: the warehouse works from its main
         # Inventory screen and the NCR stock is reserved. Done
         # quantities stay zero (and the rework lot stays open), so

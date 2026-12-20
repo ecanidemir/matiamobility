@@ -236,6 +236,77 @@ class TestReworkLotClose(TransactionCase):
         self.assertEqual(move_lines.mapped("lot_id").ids, [new_lot.id])
         ncr._check_ncr_stock()
 
+    def test_two_batches_same_product_close_after_return(self):
+        """Two lots of one product return and close (merged move ok)."""
+        second_lot = self.env["stock.lot"].create(
+            {"name": "RWLOT-2", "product_id": self.product.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            self.product, self.warehouse.lot_stock_id, 1.0, lot_id=second_lot
+        )
+        line_values = []
+        for lot in (self.old_lot, second_lot):
+            line_values.append(
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.product.uom_id.id,
+                        "lot_id": lot.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            )
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Two batches to repair.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": line_values,
+            }
+        )
+        ncr.action_submit()
+        self._finish_repair(ncr)
+        for job in ncr.rework_job_ids.filtered(
+            lambda job: job.state == "open"
+        ):
+            job.write(
+                {
+                    "operator_id": self.env.user.id,
+                    "labor_hours": 30.0,
+                    "work_note": "Fixed.",
+                    "verify_note": "Criterion met, measured OK.",
+                    "verify_verdict": "pass",
+                }
+            )
+            job.action_start()
+            job.action_finish()
+        ncr.action_redecide(
+            "return_stock", {"decision_note": "Repaired, return to stock."}
+        )
+        for job in ncr.rework_job_ids:
+            self.assertTrue(job.repaired_lot_id)
+        picking = ncr.return_picking_id
+        self.assertTrue(picking)
+        for move_line in picking.move_ids.mapped("move_line_ids"):
+            move_line.quantity = 1.0
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
     def test_second_ncr_steps_suffix_forward(self):
         """Repairing XA in a new NCR opens XB, not XAA."""
         first = self._draft_ncr(self.product, self.old_lot)
