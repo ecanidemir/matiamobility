@@ -98,16 +98,26 @@ class TestNcrLifecycle(TransactionCase):
                 supplier_related="no",
             )
         )
-        self.assertIn("0 of 6", ncr.x_impact_progress)
+        self.assertIn("Risk Assessment", ncr.x_impact_progress)
+        self.assertIn("Delivered Product Affected", ncr.x_impact_progress)
         ncr.action_submit()
         ncr.write(
             {
                 "risk_assessment": "Low risk left.",
-                "distributed_affected": "no",
+                "distributed_affected": "yes",
                 "supplier_notified": "no",
             }
         )
-        self.assertIn("3 of 6", ncr.x_impact_progress)
+        self.assertIn("Delivery Impact", ncr.x_impact_progress)
+        self.assertNotIn("Risk Assessment", ncr.x_impact_progress)
+        ncr.write(
+            {
+                "distributed_impact": "Two units delivered.",
+                "advisory_required": "no",
+                "advisory_no_reason": "No safety impact.",
+                "distributed_affected": "no",
+            }
+        )
         ncr.write(
             {
                 "customer_notification_required": "no",
@@ -3433,6 +3443,35 @@ class TestQcDeep09Harden(TransactionCase):
         with self.assertRaises(UserError):
             second.action_submit()
         self.assertEqual(second.state, "draft")
+
+    def test_draft_qty_correction_clears_segregation_stamp(self):
+        """Correcting a segregated batch in draft clears its stamp.
+
+        Back-to-draft then a smaller quantity must re-derive the
+        segregation on resubmit instead of failing exact equality
+        against the old move quantity.
+        """
+        category = self.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "Stamp Category", "code": "stamp_clear"})
+        ncr = self.env["matiamobility.ncr"].create(
+            self._ncr_values(
+                qty=5.0,
+                defect_description="Stamp clearing fixture.",
+                requirement_category_ids=[(6, 0, category.ids)],
+                severity="critical",
+                corrective_proposal_preset="scrap",
+                supplier_related="no",
+            )
+        )
+        ncr.action_submit()
+        self.assertTrue(ncr.line_ids.segregate_move_id)
+        ncr.action_back_to_draft()
+        ncr.line_ids[:1].write({"product_uom_qty": 3.0})
+        self.assertFalse(ncr.line_ids.segregate_move_id)
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
+        self.assertTrue(ncr.segregated)
 
     def test_gate_lineage_total_short_blocks_and_complete_bridges(self):
         """The gate bridges only when the closed lineage covers the check.

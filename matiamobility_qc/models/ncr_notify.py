@@ -10,9 +10,13 @@ is the technician assignment (one user, one job). Record history
 (chatter posts) is always kept.
 """
 
+import logging
+
 from odoo import _, api, models
 
 from markupsafe import Markup
+
+_logger = logging.getLogger(__name__)
 
 from ..ncr_stock import is_trusted_migration
 
@@ -92,12 +96,18 @@ class NcrNotify(models.Model):
                     note=note,
                 )
             except Exception:
-                pass
+                _logger.warning(
+                    "Technician to-do scheduling failed for %s", self.name,
+                    exc_info=True,
+                )
         if rule.send_email:
             try:
                 self._notify_email(summary, note, recipients)
             except Exception:
-                pass
+                _logger.warning(
+                    "NCR notification email failed for %s", self.name,
+                    exc_info=True,
+                )
         return True
 
     def _notify_email(self, summary, note, recipients):
@@ -125,7 +135,10 @@ class NcrNotify(models.Model):
                 partner_ids=emailed.mapped("partner_id").ids,
             )
         except Exception:
-            pass
+            _logger.warning(
+                "NCR notification email failed for %s", self.name,
+                exc_info=True,
+            )
         return True
 
 
@@ -151,6 +164,11 @@ class NcrReworkNotify(models.Model):
                         "rework_assign", technician=job.operator_id
                     )
                 except Exception:
+                    _logger.warning(
+                        "Technician assignment notification failed for %s",
+                        job.name,
+                        exc_info=True,
+                    )
                     continue
         return jobs
 
@@ -172,5 +190,11 @@ class NcrReworkNotify(models.Model):
                             "rework_assign", technician=job.operator_id
                         )
                     except Exception:
+                        _logger.warning(
+                            "Technician assignment notification failed "
+                            "for %s",
+                            job.name,
+                            exc_info=True,
+                        )
                         continue
         return result

@@ -599,6 +599,23 @@ class NcrLine(models.Model):
         if "product_id" in vals or "ncr_id" in vals:
             self._check_single_product_write(vals)
         res = super().write(vals)
+        # A corrected batch (quantity/product/lot/unit/location) no
+        # longer matches the stamped segregation move: drop the stamp
+        # (system sudo write) so resubmit re-derives the segregation
+        # from the quarantine pool instead of failing exact equality.
+        if set(vals) & {
+            "product_id",
+            "product_uom_qty",
+            "uom_id",
+            "lot_id",
+            "origin_location_id",
+        }:
+            stamped = self.filtered(
+                lambda line: line.segregate_move_id
+                and line.ncr_id.state == "draft"
+            )
+            if stamped:
+                stamped.sudo().write({"segregate_move_id": False})
         # Availability is always re-verified on draft edits, whatever
         # the context claims: split children are submitted (never
         # draft), execution writes touch closing documents only, and

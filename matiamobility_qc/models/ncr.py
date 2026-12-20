@@ -1180,15 +1180,38 @@ class Ncr(models.Model):
         "advisory_required",
         "supplier_notified",
         "capa_required",
+        "distributed_impact",
+        "advisory_ref",
+        "advisory_no_reason",
+        "customer_notify_date",
+        "supplier_notify_date",
+        "external_party_note",
+        "capa_ref",
     )
     def _compute_x_impact_progress(self):
-        """Summarise answered close-required impact items (view aid).
+        """Name every still-missing close-required impact item (view aid).
 
-        Six items gate closing: the risk assessment plus the five
-        yes/no answers. Empty once all six are answered.
+        Mirrors the server close gate, including the detail fields
+        each Yes answer pulls in, so the hint only clears when closing
+        really can pass the impact check. Empty when complete.
 
         :return: None (writes computed fields).
         """
+        labels = {
+            "risk_assessment": "Risk Assessment",
+            "distributed_affected": "Delivered Product Affected",
+            "customer_notification_required": "Customer Notification Required",
+            "advisory_required": "Advisory Notice Required",
+            "supplier_notified": "Vendor / External Party Notified",
+            "capa_required": "Corrective Action Candidate (CAPA)",
+            "distributed_impact": "Delivery Impact",
+            "advisory_ref": "Advisory Notice Reference",
+            "advisory_no_reason": "No Advisory Notice Rationale",
+            "customer_notify_date": "Customer Notification Date",
+            "supplier_notify_date": "External Party Notification Date",
+            "external_party_note": "External Party Notification Notes",
+            "capa_ref": "Corrective Action Reference (CAPA)",
+        }
         yesno = (
             "distributed_affected",
             "customer_notification_required",
@@ -1197,16 +1220,46 @@ class Ncr(models.Model):
             "capa_required",
         )
         for rec in self:
-            done = sum(1 for name in yesno if rec[name] in ("yes", "no"))
-            if not rec._is_empty_text(rec.risk_assessment):
-                done += 1
+            missing = []
+
+            def need(field):
+                value = rec[field]
+                text = isinstance(value, str)
+                if (text and rec._is_empty_text(value)) or (
+                    not text and not value
+                ):
+                    missing.append(labels[field])
+
+            if rec._is_empty_text(rec.risk_assessment):
+                missing.append(labels["risk_assessment"])
+            for name in yesno:
+                if rec[name] not in ("yes", "no"):
+                    missing.append(labels[name])
+            if rec.distributed_affected == "yes":
+                need("distributed_impact")
+                if rec.advisory_required == "yes":
+                    need("advisory_ref")
+                else:
+                    need("advisory_no_reason")
+            if rec.customer_notification_required == "yes":
+                if rec.distributed_affected != "yes":
+                    if labels["distributed_affected"] not in missing:
+                        missing.append(labels["distributed_affected"])
+                else:
+                    need("customer_notify_date")
+            if rec.supplier_notified == "yes":
+                need("supplier_notify_date")
+                need("external_party_note")
+            if rec.capa_required == "yes":
+                need("capa_ref")
             rec.x_impact_progress = (
                 False
-                if done == 6
+                if not missing
                 else self.env._(
-                    "Impact: %(done)s of %(total)s answered",
-                    done=done,
-                    total=6,
+                    "Impact incomplete: %(missing)s",
+                    missing=", ".join(
+                        self.env._(label) for label in missing
+                    ),
                 )
             )
 
@@ -1294,7 +1347,7 @@ class Ncr(models.Model):
                     job.state == "done" and job.verify_verdict
                     for job in round_jobs
                 )
-                if jobs_open or not rec.rework_job_ids:
+                if jobs_open or not round_jobs:
                     key = "rework_jobs"
                 elif rec.rework_verdict in ("fail", "pass", "conditional"):
                     # Every finished round (pass included) needs a new
@@ -4970,7 +5023,10 @@ class Ncr(models.Model):
         try:
             self.activity_feedback(["mail.mail_activity_data_todo"])
         except Exception:
-            pass
+            _logger.warning(
+                "Decision to-do feedback skipped for %s", self.name,
+                exc_info=True,
+            )
         self._notify_stage("decide")
         return True
 
@@ -6485,6 +6541,12 @@ class Ncr(models.Model):
                 production.move_raw_ids.mapped("product_id").ids
             )
         except Exception:
+            _logger.warning(
+                "Finished-good check failed for %s; blocking vendor "
+                "return fail-closed",
+                self.name,
+                exc_info=True,
+            )
             return True
         if not finished_ids and not raw_ids:
             return True
