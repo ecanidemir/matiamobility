@@ -141,6 +141,20 @@ class TestReworkOverusePicker(TransactionCase):
         self.job.action_start()
         return self.job
 
+    def test_finish_with_exactly_enough_stock(self):
+        """Finish consumes the last free units without double-counting."""
+        self.env["stock.quant"]._update_available_quantity(
+            self.component, self.warehouse.lot_stock_id, -8.0
+        )
+        line = self._make_line(2.0)
+        line.write(
+            {"source_location_id": self.warehouse.lot_stock_id.id}
+        )
+        self._start_filled()
+        self.job.action_finish()
+        self.assertEqual(self.job.state, "done")
+        self.assertEqual(line.move_id.state, "done")
+
     def test_overuse_expected_quantity(self):
         """Expected quantity scales the BOM row by the repaired amount."""
         line = self._make_line(3.0)

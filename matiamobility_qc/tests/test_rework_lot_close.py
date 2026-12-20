@@ -429,6 +429,34 @@ class TestReworkLotClose(TransactionCase):
         self.assertEqual(
             scrap_child.line_ids.lot_id, second_job.repaired_lot_id
         )
+        # A removed-part style follow-up also hangs off the parent;
+        # it must not poison split coverage or the auto-close.
+        self.env["matiamobility.ncr"].create(
+            {
+                "parent_id": ncr.id,
+                "warehouse_id": self.warehouse.id,
+                "company_id": ncr.company_id.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "track_stock": False,
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.serial_product.id,
+                            "product_uom_qty": 5.0,
+                            "uom_id": self.serial_product.uom_id.id,
+                            "origin_location_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
         return_child = return_children[:1]
         return_child.write({"decision_note": "Return repaired units."})
         return_child.action_decide()
@@ -453,6 +481,86 @@ class TestReworkLotClose(TransactionCase):
         self.assertEqual(wizard.line_ids.mapped("kind"), ["job", "job"])
         opened = wizard.line_ids[:1].action_open_record()
         self.assertEqual(opened["res_model"], "matiamobility.ncr.rework")
+
+    def test_redecide_split_rejected_for_single_unit(self):
+        """A one-unit repair NCR cannot dead-end into split."""
+        ncr = self._draft_ncr(self.product, self.old_lot)
+        ncr.action_submit()
+        self._finish_repair(ncr)
+        with self.assertRaises(UserError):
+            ncr.action_redecide(
+                "split", {"decision_note": "Split it."}
+            )
+
+    def test_cancelled_job_blocks_pass_mirror(self):
+        """A cancelled sibling job keeps the round verdict empty."""
+        second_lot = self.env["stock.lot"].create(
+            {"name": "RWLOT-CXL", "product_id": self.product.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            self.product, self.warehouse.lot_stock_id, 1.0, lot_id=second_lot
+        )
+        line_values = []
+        for lot in (self.old_lot, second_lot):
+            line_values.append(
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.product.uom_id.id,
+                        "lot_id": lot.id,
+                        "origin_location_id": (
+                            self.warehouse.lot_stock_id.id
+                        ),
+                    },
+                )
+            )
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Two batches to repair.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": line_values,
+            }
+        )
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+                "containment_actions": [(6, 0, self.tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        jobs = ncr.rework_job_ids
+        self.assertEqual(len(jobs), 2)
+        jobs[1].action_cancel()
+        jobs[0].write(
+            {
+                "operator_id": self.env.user.id,
+                "labor_hours": 30.0,
+                "work_note": "Fixed.",
+                "verify_note": "Criterion met, measured OK.",
+                "verify_verdict": "pass",
+            }
+        )
+        jobs[0].action_start()
+        jobs[0].action_finish()
+        self.assertEqual(jobs[0].state, "done")
+        self.assertFalse(ncr.rework_verdict)
 
     def test_linked_wizard_lists_the_scrap_order(self):
         """The linked-records wizard lists and opens the scrap order."""

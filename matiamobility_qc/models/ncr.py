@@ -1128,8 +1128,9 @@ class Ncr(models.Model):
                     rec.execution_status = "awaiting_scrap"
                 continue
             if rec.decision == "split":
-                if rec.child_ids and all(
-                    child.state == "closed" for child in rec.child_ids
+                split_children = rec._split_child_ids()
+                if split_children and all(
+                    child.state == "closed" for child in split_children
                 ):
                     rec.execution_status = "children_closed"
                 else:
@@ -1218,7 +1219,7 @@ class Ncr(models.Model):
             if rec.state == "draft":
                 key = "draft_submit"
             elif rec.state == "submitted":
-                if rec.decision == "split" and not rec.child_ids:
+                if rec.decision == "split" and not rec._split_child_ids():
                     key = "submitted_split"
                 else:
                     key = "submitted_decide"
@@ -1252,14 +1253,15 @@ class Ncr(models.Model):
                     # The old Save Verification still applies there.
                     key = "rework_verify"
             elif rec.decision == "split":
+                split_children = rec._split_child_ids()
                 if rec.execution_status == "children_closed" or (
-                    rec.child_ids
+                    split_children
                     and all(
-                        child.state == "closed" for child in rec.child_ids
+                        child.state == "closed" for child in split_children
                     )
                 ):
                     key = "ready_close"
-                elif not rec.child_ids:
+                elif not split_children:
                     # Freshly decided, split not done yet: the header
                     # button does the split (same banner as the legacy
                     # submitted pick, no new label needed).
@@ -1726,6 +1728,9 @@ class Ncr(models.Model):
         open_jobs = round_jobs.filtered(
             lambda job: job.state in ("open", "in_progress")
         )
+        cancelled_jobs = round_jobs.filtered(
+            lambda job: job.state == "cancelled"
+        )
         notes = [
             "%s: %s" % (job.name, job.verify_note)
             for job in done
@@ -1733,7 +1738,9 @@ class Ncr(models.Model):
         ]
         if any(job.verify_verdict == "fail" for job in done):
             verdict = "fail"
-        elif done and not open_jobs:
+        elif done and not open_jobs and not cancelled_jobs:
+            # A cancelled job never verified its batch: its units must
+            # not ride a pass verdict back to stock unseen.
             verdict = "pass"
         else:
             verdict = False
@@ -3909,7 +3916,7 @@ class Ncr(models.Model):
             parent_totals[key] = parent_totals.get(key, 0.0) + line.product_uom_qty
             parent_uom[key] = line.uom_id
         child_totals = {}
-        for child in self.child_ids:
+        for child in self._split_child_ids():
             for line in child.line_ids:
                 key = self._split_key(
                     line.product_id.id,
@@ -3940,7 +3947,7 @@ class Ncr(models.Model):
                 )
         for key in child_totals:
             if key not in parent_totals:
-                sample = self.child_ids.line_ids.filtered(
+                sample = self._split_child_ids().line_ids.filtered(
                     lambda ln, k=key: self._split_key(
                         ln.product_id.id, ln.uom_id.id, ln.lot_id.id
                     ) == k
@@ -4102,7 +4109,7 @@ class Ncr(models.Model):
         :raises UserError: when a child is still open or quantities drifted.
         """
         self.ensure_one()
-        open_children = self.child_ids.filtered(
+        open_children = self._split_child_ids().filtered(
             lambda child: child.state != "closed"
         )
         if open_children:
@@ -4480,8 +4487,18 @@ class Ncr(models.Model):
                 ),
                 line.product_uom_qty,
             )
-            < 0
+            != 0
         ):
+            raise UserError(
+                self.env._(
+                    "Segregation of %(ncr)s happens automatically "
+                    "on submit; it cannot be changed by hand.",
+                    ncr=self.name,
+                )
+            )
+        if line.lot_id and move.move_line_ids.mapped("lot_id").ids != [
+            line.lot_id.id
+        ]:
             raise UserError(
                 self.env._(
                     "Segregation of %(ncr)s happens automatically "
@@ -4528,18 +4545,24 @@ class Ncr(models.Model):
         try:
             freed_all = []
             already_there = []
+            # Quantities already accounted for by earlier lines of this
+            # same NCR (per product/lot, product unit): the NCR-location
+            # on-hand pool must not be counted twice for two batches.
+            claimed = {}
             quant_model = self.env["stock.quant"]
             for line in self.line_ids:
+                needed = line.uom_id._compute_quantity(
+                    line.product_uom_qty, line.product_id.uom_id
+                )
+                claim_key = (line.product_id.id, line.lot_id.id or False)
                 if line.segregate_move_id.exists():
                     # Already segregated (migration history or a retried
                     # submit): never move the same batch twice. The link
                     # is verified, not trusted: a hand-stamped foreign
                     # move is rejected instead of skipping segregation.
                     self._check_segregate_link(line)
+                    claimed[claim_key] = claimed.get(claim_key, 0.0) + needed
                     continue
-                needed = line.uom_id._compute_quantity(
-                    line.product_uom_qty, line.product_id.uom_id
-                )
                 ncr_domain = [
                     ("product_id", "=", line.product_id.id),
                     ("location_id", "=", self.ncr_location_id.id),
@@ -4550,7 +4573,8 @@ class Ncr(models.Model):
                     quant.quantity
                     for quant in quant_model.search(ncr_domain)
                 )
-                if ncr_onhand >= needed:
+                effective = ncr_onhand - claimed.get(claim_key, 0.0)
+                if effective >= needed:
                     # Quarantined already (setup counts, no segregation
                     # move on record): keep it there, pull nothing.
                     part = "%s x %s" % (
@@ -4563,19 +4587,21 @@ class Ncr(models.Model):
                             line.lot_id.display_name,
                         )
                     already_there.append(part)
+                    claimed[claim_key] = claimed.get(claim_key, 0.0) + needed
                     continue
+                gap = needed - max(effective, 0.0)
                 available = available_qty_at(
                     self.env,
                     line.product_id,
                     line.origin_location_id,
                     line.lot_id,
                 )
-                if available < needed:
+                if available < gap:
                     freed_all.extend(
                         free_reservations(
                             self.env,
                             line.product_id,
-                            needed,
+                            gap,
                             line.origin_location_id,
                             line.lot_id,
                         )
@@ -4586,7 +4612,7 @@ class Ncr(models.Model):
                         line.origin_location_id,
                         line.lot_id,
                     )
-                if available < needed:
+                if available < gap:
                     raise UserError(
                         self.env._(
                             "Only %(avail)s of %(product)s is on hand in "
@@ -4597,21 +4623,30 @@ class Ncr(models.Model):
                             loc=line.origin_location_id.display_name,
                         )
                     )
+                move_qty = line.product_id.uom_id._compute_quantity(
+                    gap, line.uom_id
+                )
                 move = self._make_internal_move(
                     line.product_id,
-                    line.product_uom_qty,
+                    move_qty,
                     line.uom_id,
                     line.lot_id,
                     line.origin_location_id,
                     self.ncr_location_id,
                     self.name,
                 )
+                claimed[claim_key] = claimed.get(claim_key, 0.0) + needed
                 # System stamps: the move above was just built from this
                 # line (product, source, destination), so only the
                 # system's own proof is elevated. User input keeps
                 # flowing through the normal guards: the submit write
-                # below stays unprivileged.
-                line.sudo().write({"segregate_move_id": move.id})
+                # below stays unprivileged. A partial-gap move (the
+                # rest was already quarantined) is not stamped: its
+                # quantity alone would fail the exact link proof on a
+                # later resubmit, while the claimed accounting above
+                # re-derives the split from on-hand every time.
+                if line.product_id.uom_id.compare(gap, needed) == 0:
+                    line.sudo().write({"segregate_move_id": move.id})
             self.sudo().write({"segregated": True})
             body = self.env._(
                 "Segregated %(count)d batch(es) to %(loc)s.",
@@ -4944,6 +4979,12 @@ class Ncr(models.Model):
                     fields=self.env._("Decision Justification"),
                 )
             )
+        if new_decision == "split":
+            # Same readiness as the decide gate: splitting must be
+            # able to run (splittable quantity, final description and
+            # containment) or the parent dead-ends decided-as-split
+            # with no children and no way back.
+            self._check_split_ready()
         if new_decision == "vendor_return":
             if eff("supplier_related") != "yes" or not eff("vendor_id"):
                 raise UserError(
@@ -5172,7 +5213,7 @@ class Ncr(models.Model):
         if (
             not self.env.context.get("ncr_autoclose")
             and self.decision == "split"
-            and self.child_ids
+            and self._split_child_ids()
         ):
             # Split parents never close by hand: the last child's
             # closing triggers the parent automatically (see
@@ -5284,7 +5325,9 @@ class Ncr(models.Model):
             or parent.state != "decided"
         ):
             return
-        if any(child.state != "closed" for child in parent.child_ids):
+        if any(
+            child.state != "closed" for child in parent._split_child_ids()
+        ):
             return
         try:
             parent._check_close_split()
@@ -5631,21 +5674,38 @@ class Ncr(models.Model):
         if not self.track_stock:
             return
         quant_model = self.env["stock.quant"]
+        # Aggregate demand per (product, batch lot): two lines of the
+        # same lot must together fit the quarantined on-hand, not
+        # each pass alone against the same pool.
+        groups = {}
         for line in self.line_ids:
+            key = (line.product_id.id, line.lot_id.id or False)
+            group = groups.setdefault(
+                key,
+                {
+                    "needed": 0.0,
+                    "lots": set(),
+                    "line": line,
+                },
+            )
+            group["needed"] += line.uom_id._compute_quantity(
+                line.product_uom_qty, line.product_id.uom_id
+            )
+            if line.lot_id:
+                group["lots"].update(self._repaired_lot_ids(line))
+        for group in groups.values():
+            line = group["line"]
             domain = [
                 ("product_id", "=", line.product_id.id),
                 ("location_id", "=", self.ncr_location_id.id),
             ]
-            if line.lot_id:
-                domain.append(("lot_id", "in", self._repaired_lot_ids(line)))
+            if group["lots"]:
+                domain.append(("lot_id", "in", sorted(group["lots"])))
             available = sum(
                 quant.quantity
                 for quant in quant_model.search(domain)
             )
-            needed = line.uom_id._compute_quantity(
-                line.product_uom_qty, line.product_id.uom_id
-            )
-            if line.product_id.uom_id.compare(available, needed) < 0:
+            if line.product_id.uom_id.compare(available, group["needed"]) < 0:
                 raise UserError(
                     self.env._(
                         "NCR location holds only %(avail)s of %(product)s; "

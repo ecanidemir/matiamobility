@@ -724,7 +724,10 @@ class NcrRework(models.Model):
             return
         for line in self.consumption_ids:
             line._check_complete()
-        self._check_consumption_stock()
+        # Lines already executed by the finish button have consumed
+        # their stock; re-checking availability after the move would
+        # demand twice the free stock and roll the finish back.
+        self._check_consumption_stock(skip_done_moves=True)
         for line in self.consumption_ids:
             if not line.product_uom_qty:
                 continue
@@ -975,7 +978,7 @@ class NcrRework(models.Model):
             "target": "new",
         }
 
-    def _check_consumption_stock(self):
+    def _check_consumption_stock(self, skip_done_moves=False):
         """Verify every consumed part is available in its source.
 
         Zero-quantity rows need no stock and are skipped. A picked
@@ -983,11 +986,16 @@ class NcrRework(models.Model):
         warehouse stock (and its child locations) must cover the
         quantity in total.
 
+        :param skip_done_moves: inside the done-write gate, lines
+            whose move already executed consumed their stock in this
+            same transaction; re-checking them would double-count.
         :raises UserError: listing the first short part.
         """
         quant_model = self.env["stock.quant"]
         for line in self.consumption_ids:
             if not line.product_uom_qty:
+                continue
+            if skip_done_moves and line.move_id.state == "done":
                 continue
             if not line.source_location_id:
                 plan_auto_consumption(self.env, line.job_id, line)

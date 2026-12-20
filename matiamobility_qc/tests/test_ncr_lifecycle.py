@@ -83,6 +83,69 @@ class TestNcrLifecycle(TransactionCase):
         self.assertTrue(ncr.track_stock, "Tracked stock is the default for new NCRs.")
         self.assertFalse(ncr.segregated, "Nothing is segregated before submit.")
 
+    def test_resubmit_rejects_changed_segregation_link(self):
+        """Qty edited while back in draft invalidates the stamped move."""
+        ncr = self.Ncr.create(self._ncr_values(line_ids=self._line_values()))
+        ncr.action_submit()
+        self.assertTrue(ncr.segregated)
+        ncr.action_back_to_draft()
+        # Back-to-draft clears the segregated flag, not the stamped
+        # move; expanding the batch breaks the link proof on resubmit.
+        ncr.line_ids.write({"product_uom_qty": 3.0})
+        with self.assertRaises(UserError):
+            ncr.action_submit()
+
+    def test_submit_cumulative_same_lot_lines(self):
+        """Two same-lot lines cannot both claim one quarantined pool."""
+        product = self.env["product.product"].create(
+            {
+                "name": "Cumulative Lot Part",
+                "is_storable": True,
+                "tracking": "lot",
+            }
+        )
+        lot = self.env["stock.lot"].create(
+            {"name": "CUM-LOT-1", "product_id": product.id}
+        )
+        quant_model = self.env["stock.quant"]
+        quant_model._update_available_quantity(
+            product, self.warehouse.lot_stock_id, 12.0, lot_id=lot
+        )
+
+        def line(qty):
+            return (
+                0,
+                0,
+                {
+                    "product_id": product.id,
+                    "product_uom_qty": qty,
+                    "uom_id": product.uom_id.id,
+                    "lot_id": lot.id,
+                    "origin_location_id": self.warehouse.lot_stock_id.id,
+                },
+            )
+
+        ncr = self.Ncr.create(
+            self._ncr_values(line_ids=[line(6.0), line(6.0)])
+        )
+        quant_model._update_available_quantity(
+            product, ncr.ncr_location_id, 6.0, lot_id=lot
+        )
+        ncr.action_submit()
+        total = sum(
+            quant.quantity
+            for quant in quant_model.search(
+                [
+                    ("product_id", "=", product.id),
+                    ("location_id", "=", ncr.ncr_location_id.id),
+                    ("lot_id", "=", lot.id),
+                ]
+            )
+        )
+        self.assertEqual(total, 12.0)
+        moved = ncr.line_ids.filtered("segregate_move_id")
+        self.assertEqual(len(moved), 1)
+
     def test_lot_filter_drops_unknown_ids(self):
         """Sudo-found lot ids never reach the form unfiltered (fails closed).
 
