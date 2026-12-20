@@ -286,11 +286,10 @@ class Ncr(models.Model):
             ("draft_submit", "Reporter: Submit for review (1. Report)"),
             ("submitted_decide", "Manager: Record decision (2. Decide)"),
             ("submitted_split", "Manager: Split into child NCRs (header)"),
-            ("rework_jobs", "Manager: Finish repair jobs (4. Repair)"),
-            ("rework_verify", "Manager: Save verification (4. Repair)"),
+            ("rework_jobs", "Technician: Finish repair jobs (4. Repair)"),
             ("rework_fail", "Manager: Record new decision (4. Repair)"),
-            ("exec_pending", "Warehouse: Complete documents (5. Close)"),
-            ("children_pending", "Manager: Close child NCRs (5. Close)"),
+            ("exec_pending", "Warehouse: Complete documents in Inventory"),
+            ("children_pending", "Manager: Close child NCRs"),
             ("ready_close", "Manager: Close (5. Close)"),
         ],
         compute="_compute_x_next_step",
@@ -1359,12 +1358,12 @@ class Ncr(models.Model):
                 elif done_with_verdict:
                     # Mirror verdict empty despite finished jobs with
                     # verdicts (should not happen); stay safe.
-                    key = "rework_verify"
+                    key = "rework_fail"
                 else:
                     # Legacy: jobs finished before the verdict moved to
                     # the finish wizard, or a fully cancelled round.
-                    # The old Save Verification still applies there.
-                    key = "rework_verify"
+                    # The new decision records the outcome rationale.
+                    key = "rework_fail"
             elif rec.decision == "split":
                 split_children = rec._split_child_ids()
                 if rec.execution_status == "children_closed" or (
@@ -5089,10 +5088,10 @@ class Ncr(models.Model):
         return {
             "type": "ir.actions.act_window",
             "name": self.env._("Record New Decision on %s", self.name),
-            "res_model": "matiamobility.ncr.redecide.wizard",
+            "res_model": "matiamobility.ncr.decide.wizard",
             "view_mode": "form",
             "target": "new",
-            "context": {"default_ncr_id": self.id},
+            "context": {"default_ncr_id": self.id, "default_mode": "redecide"},
         }
 
     def _check_redecide_requirements(self, new_decision, vals):

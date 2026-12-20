@@ -1,12 +1,13 @@
 # Copyright 2026 Matia Robotics
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
-"""Decision mini-form: Save draft inputs or Submit the initial decision.
+"""Decision mini-form for the initial and every new decision.
 
 The header Record Decision button opens this wizard on a submitted NCR
-instead of deciding inline. ``default_get`` loads the NCR's current
-values, so reopening resumes where the manager left off.
+(mode ``decide``); Record New Decision opens the same wizard in mode
+``redecide`` on a decided repair NCR. ``default_get`` loads the NCR's
+current values, so reopening resumes where the manager left off.
 
-Two exits, no parallel logic:
+Decide mode has two exits, no parallel logic:
 
 * Save writes the wizard inputs to the NCR with a plain write (no state
   change, no transition gates — the same writes inline editing would do;
@@ -35,6 +36,7 @@ state renders gracefully.
 """
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 
 class NcrDecideWizard(models.TransientModel):
@@ -52,6 +54,18 @@ class NcrDecideWizard(models.TransientModel):
         required=True,
         readonly=True,
         help="Submitted NCR receiving its initial decision.",
+    )
+    mode = fields.Selection(
+        string="Mode",
+        selection=[
+            ("decide", "Initial decision"),
+            ("redecide", "New decision"),
+        ],
+        required=True,
+        readonly=True,
+        default="decide",
+        help="Decide: first decision on a submitted NCR. "
+        "New decision: replacement decision on a decided repair NCR.",
     )
     decision = fields.Selection(
         string="Decision Result",
@@ -197,8 +211,11 @@ class NcrDecideWizard(models.TransientModel):
         )
         if parent.exists():
             defaults["ncr_id"] = parent.id
-            defaults["decision"] = parent.decision or False
-            defaults["decision_note"] = parent.decision_note or False
+            # A new decision always starts blank: only the contextual
+            # answers carry over, the rationale is written fresh.
+            if defaults.get("mode") != "redecide":
+                defaults["decision"] = parent.decision or False
+                defaults["decision_note"] = parent.decision_note or False
             defaults["supplier_related"] = parent.supplier_related or False
             defaults["vendor_id"] = parent.vendor_id.id or False
             defaults["receipt_picking_id"] = (
@@ -281,6 +298,14 @@ class NcrDecideWizard(models.TransientModel):
         ncr._check_state_requirements("decided", vals)
         ncr.write(vals)
         ncr.action_decide()
+        return self._relabel_action(ncr)
+
+    def _relabel_action(self, ncr):
+        """Open the NCR, warning first when repaired lots need relabeling.
+
+        :param ncr: the decided NCR record.
+        :return: form action, or a sticky warning carrying it as next.
+        """
         form = {
             "type": "ir.actions.act_window",
             "name": ncr.name,
@@ -310,3 +335,54 @@ class NcrDecideWizard(models.TransientModel):
                 "next": form,
             },
         }
+
+    def action_confirm_decision(self):
+        """Confirm dispatch by mode (Submit for decide, Confirm for new).
+
+        :return: mode-specific confirm result.
+        """
+        self.ensure_one()
+        if self.mode == "redecide":
+            return self._confirm_redecide()
+        return self.action_submit_decision()
+
+    def _confirm_redecide(self):
+        """Record the new decision through the NCR's re-decision.
+
+        :return: split wizard action for Split, else the relabel-aware
+            form action.
+        :raises UserError: on missing rights, wrong state, open jobs,
+            missing verification, or missing new inputs.
+        """
+        self.ensure_one()
+        if not self.env.user._is_ncr_manager_or_admin():
+            raise UserError(
+                self.env._(
+                    "Only the NCR Manager group can record a new "
+                    "decision on %(ncr)s.",
+                    ncr=self.ncr_id.name,
+                )
+            )
+        options = {
+            "decision_note": self.decision_note,
+        }
+        if self.decision == "vendor_return":
+            options["return_type"] = self.return_type or False
+            options["supplier_related"] = self.supplier_related or False
+            options["vendor_id"] = self.vendor_id.id or False
+            receipt_id = self.receipt_picking_id.id or False
+            source_id = self.ncr_id.picking_id.id or False
+            if receipt_id and source_id and receipt_id == source_id:
+                receipt_id = False
+            options["receipt_picking_id"] = receipt_id
+        if self.decision == "rework":
+            # Repair hides the rationale input: the adverse effect is the
+            # rationale (the server repeats this copy for direct API
+            # callers, so the wizard and the API agree).
+            options["decision_note"] = self.rework_adverse_effect
+            options["rework_instructions"] = self.rework_instructions
+            options["rework_adverse_effect"] = self.rework_adverse_effect
+        self.ncr_id.action_redecide(self.decision, options)
+        if self.decision == "split":
+            return self.ncr_id.action_open_split()
+        return self._relabel_action(self.ncr_id)

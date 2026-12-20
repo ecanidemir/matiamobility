@@ -5914,8 +5914,8 @@ msgstr "Yönetici: Alt NCR'lere böl (üst)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__rework_jobs
-msgid "Manager: Finish repair jobs (4. Repair)"
-msgstr "Yönetici: Tamir işlerini bitir (4. Tamir Et)"
+msgid "Technician: Finish repair jobs (4. Repair)"
+msgstr "Teknisyen: Tamir işlerini bitir (4. Tamir Et)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__rework_verify
@@ -5929,13 +5929,13 @@ msgstr "Yönetici: Yeni karar kaydet (4. Tamir Et)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__exec_pending
-msgid "Warehouse: Complete documents (5. Close)"
-msgstr "Depo: Belgeleri tamamla (5. Kapat)"
+msgid "Warehouse: Complete documents in Inventory"
+msgstr "Depo: Belgeleri Envanter'de tamamla"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__children_pending
-msgid "Manager: Close child NCRs (5. Close)"
-msgstr "Yönetici: Alt NCR'leri kapat (5. Kapat)"
+msgid "Manager: Close child NCRs"
+msgstr "Yönetici: Alt NCR'leri kapat"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr__x_next_step__ready_close
@@ -7029,6 +7029,26 @@ msgstr "%(product)s için tamir edilmiş lot adı ayrılamadı."
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Impact incomplete: %(missing)s"
 msgstr "Etki eksik: %(missing)s"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__mode
+msgid "Mode"
+msgstr "Mod"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__mode
+msgid "Decide: first decision on a submitted NCR. New decision: replacement decision on a decided repair NCR."
+msgstr "Karar Ver: İncelemedeki NCR'da ilk karar. Yeni Karar: Kararı verilmiş tamir NCR'ında yerine geçen karar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__mode__decide
+msgid "Initial decision"
+msgstr "İlk karar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_decide_wizard__mode__redecide
+msgid "New decision"
+msgstr "Yeni karar"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__kind

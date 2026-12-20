@@ -603,6 +603,9 @@ class NcrLine(models.Model):
         # longer matches the stamped segregation move: drop the stamp
         # (system sudo write) so resubmit re-derives the segregation
         # from the quarantine pool instead of failing exact equality.
+        # Growing the quantity beyond the stamped move keeps the stamp
+        # on purpose: resubmit must reject it (the batch outgrew its
+        # segregation proof), while reductions re-derive cleanly.
         if set(vals) & {
             "product_id",
             "product_uom_qty",
@@ -610,12 +613,28 @@ class NcrLine(models.Model):
             "lot_id",
             "origin_location_id",
         }:
-            stamped = self.filtered(
-                lambda line: line.segregate_move_id
-                and line.ncr_id.state == "draft"
+            identity_changed = bool(
+                set(vals)
+                & {"product_id", "uom_id", "lot_id", "origin_location_id"}
             )
-            if stamped:
-                stamped.sudo().write({"segregate_move_id": False})
+            to_clear = self.env["matiamobility.ncr.line"]
+            for line in self.filtered(
+                lambda ln: ln.segregate_move_id
+                and ln.ncr_id.state == "draft"
+            ):
+                if identity_changed:
+                    to_clear |= line
+                    continue
+                move = line.segregate_move_id
+                move_qty = move.product_uom._compute_quantity(
+                    move.quantity, line.uom_id
+                )
+                if line.uom_id.compare(
+                    vals["product_uom_qty"], move_qty
+                ) <= 0:
+                    to_clear |= line
+            if to_clear:
+                to_clear.sudo().write({"segregate_move_id": False})
         # Availability is always re-verified on draft edits, whatever
         # the context claims: split children are submitted (never
         # draft), execution writes touch closing documents only, and

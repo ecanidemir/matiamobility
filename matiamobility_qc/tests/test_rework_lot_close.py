@@ -671,17 +671,17 @@ class TestReworkLotClose(TransactionCase):
         ncr.action_submit()
         self._finish_repair(ncr)
         wizard = (
-            self.env["matiamobility.ncr.redecide.wizard"]
-            .with_context(default_ncr_id=ncr.id)
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id, default_mode="redecide")
             .create(
                 {
                     "ncr_id": ncr.id,
-                    "new_decision": "return_stock",
+                    "decision": "return_stock",
                     "decision_note": "Repaired, return to stock.",
                 }
             )
         )
-        result = wizard.action_confirm_redecide()
+        result = wizard.action_confirm_decision()
         self.assertEqual(result.get("type"), "ir.actions.client")
         self.assertEqual(result.get("tag"), "display_notification")
         params = result.get("params", {})

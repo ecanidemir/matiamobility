@@ -153,11 +153,9 @@ class TestReworkCrossCompanyBom(TransactionCase):
         self.assertEqual(line.product_id.id, self.component.id)
         self.assertEqual(line.bom_qty, 2.0)
 
-    def test_wizard_confirm_with_product_only(self):
-        """Consume wizard creates the line from the product pick."""
-        wizard = self.env[
-            "matiamobility.ncr.rework.consume.wizard"
-        ].create(
+    def test_line_create_with_product_only(self):
+        """A product-only line create resolves its BOM row."""
+        line = self.env["matiamobility.ncr.rework.line"].create(
             {
                 "job_id": self.job.id,
                 "product_id": self.component.id,
@@ -166,12 +164,8 @@ class TestReworkCrossCompanyBom(TransactionCase):
                 "removed_mode": "scrap",
             }
         )
-        wizard.action_confirm()
-        line = self.job.consumption_ids.filtered(
-            lambda cons: cons.product_id.id == self.component.id
-            and cons.product_uom_qty == 1.0
-        )[:1]
-        self.assertTrue(line, "Wizard must create the consumption line.")
+        self.assertEqual(line.bom_line_id.id, self.bom_line.id)
+        self.assertEqual(line.product_uom_qty, 1.0)
         self.assertEqual(line.bom_line_id.id, self.bom_line.id)
 
     def test_execute_pins_move_reference(self):

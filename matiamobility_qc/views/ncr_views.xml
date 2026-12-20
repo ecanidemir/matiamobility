@@ -50,7 +50,6 @@
                     <!-- Verification (ncr-ux-03): the header opens the
                          verify mini-form; entry lives only there, the
                          Repair fields below stay a readonly report. -->
-                    <button name="%(matiamobility_qc.action_ncr_verify_wizard)d" string="Save Verification" type="action" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_verify'"/>
                     <!-- Re-decision (user-locked): a decided repair NCR can
                          receive a new decision (scrap / return to stock /
                          vendor return / another repair round) through the

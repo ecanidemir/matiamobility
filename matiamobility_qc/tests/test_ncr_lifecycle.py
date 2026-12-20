@@ -1196,22 +1196,19 @@ class TestNcrManagerOnlyGates(TransactionCase):
         self.assertEqual(job.state, "done")
 
     def test_concession_records_conditional_pass(self):
-        """The concession wizard converts a pass into Conditional Pass.
+        """The server concession path converts a pass to Conditional Pass.
 
-        The wizard itself still works (legacy path); the converted
-        NCR now also routes to Record New Decision instead of Close.
+        The wizard UI was retired; the manager-gated context write
+        remains the single path and routes to Record New Decision.
         """
         ncr = self._decided_stockfree_rework()
         self._finish_job(ncr, "pass")
-        wizard = (
-            self.env["matiamobility.ncr.concession.wizard"].create(
-                {
-                    "ncr_id": ncr.id,
-                    "decision_note": "Safe as is, tested.",
-                }
-            )
+        ncr.with_context(ncr_concession=True).write(
+            {
+                "decision_note": "Safe as is, tested.",
+                "rework_verdict": "conditional",
+            }
         )
-        wizard.action_confirm_concession()
         self.assertEqual(ncr.rework_verdict, "conditional")
         self.assertEqual(ncr.decision_note, "Safe as is, tested.")
         self.assertEqual(ncr.x_next_step, "rework_fail")
@@ -1221,22 +1218,14 @@ class TestNcrManagerOnlyGates(TransactionCase):
 
         ``risk_assessment`` stays on the NCR itself (the Impact tab
         owns it later); ``concession_justification`` is gone everywhere
-        and the single rationale is ``decision_note``.
+        and the single rationale is ``decision_note``. The unified
+        decide wizard covers both the initial and new decisions.
         """
         decide_fields = self.env["matiamobility.ncr.decide.wizard"]._fields
         self.assertNotIn("risk_assessment", decide_fields)
         self.assertNotIn("concession_justification", decide_fields)
-        redecide_fields = self.env[
-            "matiamobility.ncr.redecide.wizard"
-        ]._fields
-        self.assertNotIn("concession_justification", redecide_fields)
-        verify_fields = self.env["matiamobility.ncr.verify.wizard"]._fields
-        self.assertNotIn("concession_justification", verify_fields)
-        concession_fields = self.env[
-            "matiamobility.ncr.concession.wizard"
-        ]._fields
-        self.assertNotIn("concession_justification", concession_fields)
-        self.assertIn("decision_note", concession_fields)
+        self.assertIn("mode", decide_fields)
+        self.assertIn("decision_note", decide_fields)
         ncr_fields = self.env["matiamobility.ncr"]._fields
         self.assertIn("risk_assessment", ncr_fields)
         self.assertNotIn("concession_justification", ncr_fields)
@@ -1282,31 +1271,33 @@ class TestNcrManagerOnlyGates(TransactionCase):
         ncr = self._decided_stockfree_rework()
         self._finish_job(ncr, "pass")
         wizard = (
-            self.env["matiamobility.ncr.redecide.wizard"]
-            .with_context(default_ncr_id=ncr.id)
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id, default_mode="redecide")
             .create(
                 {
                     "ncr_id": ncr.id,
-                    "new_decision": "rework",
+                    "decision": "rework",
                     "rework_instructions": "Round 2 plan.",
                     "rework_adverse_effect": "Round 2 effect.",
                 }
             )
         )
-        wizard.action_confirm_redecide()
+        wizard.action_confirm_decision()
         self.assertEqual(ncr.rework_round, 2)
         self.assertEqual(ncr.decision, "rework")
         self.assertEqual(ncr.decision_note, "Round 2 effect.")
 
-    def test_concession_wizard_blocks_empty_note(self):
+    def test_concession_write_blocks_empty_note(self):
         """The concession gate names the single rationale when empty."""
         ncr = self._decided_stockfree_rework()
         self._finish_job(ncr, "pass")
-        wizard = self.env["matiamobility.ncr.concession.wizard"].create(
-            {"ncr_id": ncr.id, "decision_note": "   "}
-        )
         with self.assertRaisesRegex(UserError, "Decision Justification"):
-            wizard.action_confirm_concession()
+            ncr.with_context(ncr_concession=True).write(
+                {
+                    "decision_note": "   ",
+                    "rework_verdict": "conditional",
+                }
+            )
 
 
 @tagged("standard", "at_install")
