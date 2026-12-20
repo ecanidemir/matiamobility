@@ -3875,6 +3875,17 @@ class Ncr(models.Model):
         :raises UserError: on the first quantity or coverage mismatch.
         """
         self.ensure_one()
+        # Post-repair splits rotate lots: children carry the repaired
+        # lot, the parent lines still carry the original. Map repaired
+        # lots back to their source batch lot for coverage.
+        repaired_to_source = {}
+        for job in self.rework_job_ids.filtered(
+            lambda job: job.state == "done" and job.repaired_lot_id
+        ):
+            if job.ncr_line_id.lot_id:
+                repaired_to_source[job.repaired_lot_id.id] = (
+                    job.ncr_line_id.lot_id.id
+                )
         parent_totals = {}
         parent_uom = {}
         for line in self.line_ids:
@@ -3887,7 +3898,9 @@ class Ncr(models.Model):
         for child in self.child_ids:
             for line in child.line_ids:
                 key = self._split_key(
-                    line.product_id.id, line.uom_id.id, line.lot_id.id
+                    line.product_id.id,
+                    line.uom_id.id,
+                    repaired_to_source.get(line.lot_id.id, line.lot_id.id),
                 )
                 child_totals[key] = child_totals.get(key, 0.0) + line.product_uom_qty
         for key, parent_qty in parent_totals.items():
