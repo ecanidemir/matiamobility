@@ -5283,6 +5283,17 @@ class TestNcrContextForgery(TransactionCase):
             ).write({"parent_id": other.id})
         self.assertFalse(ncr.parent_id)
 
+    def test_manager_split_link_allowed(self):
+        """A manager may link a submitted NCR to a same-company parent."""
+        manager_group = self.env.ref("matiamobility_qc.group_ncr_manager")
+        self.env.user.write({"group_ids": [(4, manager_group.id)]})
+        ncr = self._draft_ncr()
+        parent = self._draft_ncr()
+        ncr.action_submit()
+        parent.action_submit()
+        ncr.with_context(ncr_split=True).write({"parent_id": parent.id})
+        self.assertEqual(ncr.parent_id, parent)
+
     def test_forged_segregate_flag_rejected(self):
         """ncr_segregate context alone cannot stamp segregation."""
         ncr = self._draft_ncr()

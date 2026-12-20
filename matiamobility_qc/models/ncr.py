@@ -2991,7 +2991,7 @@ class Ncr(models.Model):
                 and all(
                     not parent
                     or not parent.company_id
-                    or parent.company_id in rec.company_ids
+                    or parent.company_id in self.env.user.company_ids
                     for rec in self
                 )
             )
