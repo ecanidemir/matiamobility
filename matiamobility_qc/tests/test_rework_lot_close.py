@@ -304,6 +304,17 @@ class TestReworkLotClose(TransactionCase):
             move_line.quantity = 1.0
         picking.button_validate()
         self.assertEqual(picking.state, "done")
+        ncr.write(
+            {
+                "risk_assessment": "Impact: none delivered / "
+                "Likelihood: low / Rationale: test batches.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
+            }
+        )
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
 
