@@ -356,9 +356,12 @@ class TestReworkOverusePicker(TransactionCase):
             }
         )
         foreign._action_done()
-        line.with_context(ncr_migration=True).write(
-            {"move_id": foreign.id}
+        self.env.cr.execute(
+            "UPDATE matiamobility_ncr_rework_line SET move_id = %s "
+            "WHERE id = %s",
+            (foreign.id, line.id),
         )
+        line.invalidate_recordset(["move_id"])
         self._start_filled()
         with self.assertRaises(UserError):
             self.job.action_finish()
@@ -377,8 +380,12 @@ class TestReworkOverusePicker(TransactionCase):
         )
         self._start_filled()
         child = self.job._open_part_ncr(line)
-        line.invalidate_recordset(["child_ncr_id"])
-        self.assertEqual(line.child_ncr_id, child)
+        self.env.cr.execute(
+            "SELECT child_ncr_id FROM matiamobility_ncr_rework_line "
+            "WHERE id = %s",
+            (line.id,),
+        )
+        self.assertEqual(self.env.cr.fetchone()[0], child.id)
         with self.assertRaises(UserError):
             self.job._open_part_ncr(line)
 

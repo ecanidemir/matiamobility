@@ -3406,7 +3406,7 @@ class TestQcDeep09Harden(TransactionCase):
 
         def values():
             return self._ncr_values(
-                qty=5.0,
+                qty=20.0,
                 defect_description="Pool sharing fixture.",
                 requirement_category_ids=[(6, 0, category.ids)],
                 severity="critical",
