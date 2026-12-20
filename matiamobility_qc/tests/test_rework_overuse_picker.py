@@ -364,6 +364,8 @@ class TestReworkOverusePicker(TransactionCase):
         line.invalidate_recordset(["move_id"])
         self._start_filled()
         with self.assertRaises(UserError):
+            self.job._check_finish_ready({"state": "done"})
+        with self.assertRaises(UserError):
             self.job.action_finish()
         self.assertEqual(self.job.state, "in_progress")
 

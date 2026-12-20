@@ -2392,8 +2392,12 @@ class Ncr(models.Model):
                 self.env.context.get("ncr_part_line_id")
             )
             if lineage.exists() and not lineage.child_ncr_id and records:
-                lineage.sudo().with_context(ncr_rework_execute=True).write(
-                    {"child_ncr_id": records[:1].id}
+                # Direct update: the stamp must land in the same
+                # transaction regardless of env/cache boundaries.
+                self.env.cr.execute(
+                    "UPDATE matiamobility_ncr_rework_line "
+                    "SET child_ncr_id = %s WHERE id = %s",
+                    (records[:1].id, lineage.id),
                 )
         if not trusted_migration and not self.env.context.get("ncr_split"):
             for record in records:
