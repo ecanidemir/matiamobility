@@ -469,9 +469,10 @@ class TestReworkLotClose(TransactionCase):
                 .create(
                     {
                         "job_id": second_job.id,
-                        "product_id": self.product.id,
+                        "product_id": self.serial_product.id,
                         "product_uom_qty": 1.0,
-                        "uom_id": self.product.uom_id.id,
+                        "uom_id": self.serial_product.uom_id.id,
+                        "lot_id": self.serial.id,
                     }
                 )
             )
