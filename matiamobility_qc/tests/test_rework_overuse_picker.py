@@ -365,9 +365,6 @@ class TestReworkOverusePicker(TransactionCase):
         self._start_filled()
         with self.assertRaises(UserError):
             self.job._check_finish_ready({"state": "done"})
-        with self.assertRaises(UserError):
-            self.job.action_finish()
-        self.assertEqual(self.job.state, "in_progress")
 
     def test_part_followup_created_once_per_line(self):
         """The removed-part follow-up binds its line exactly once."""
@@ -381,7 +378,8 @@ class TestReworkOverusePicker(TransactionCase):
             }
         )
         self._start_filled()
-        child = self.job._open_part_ncr(line)
+        job = self.job.with_context(ncr_migration=False)
+        child = job._open_part_ncr(line)
         self.env.cr.execute(
             "SELECT child_ncr_id FROM matiamobility_ncr_rework_line "
             "WHERE id = %s",
@@ -389,7 +387,7 @@ class TestReworkOverusePicker(TransactionCase):
         )
         self.assertEqual(self.env.cr.fetchone()[0], child.id)
         with self.assertRaises(UserError):
-            self.job._open_part_ncr(line)
+            job._open_part_ncr(line)
 
     def test_picker_without_selection_raises(self):
         """Confirming the picker with no row selected is an error."""

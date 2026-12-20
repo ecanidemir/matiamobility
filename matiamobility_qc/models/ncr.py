@@ -2384,7 +2384,7 @@ class Ncr(models.Model):
                         )
                     )
         records = super().create(vals_list)
-        if self.env.context.get("ncr_part") and not trusted_migration:
+        if self.env.context.get("ncr_part"):
             # Bind the lineage line to its one follow-up (also blocks
             # repeat creates for the same line: the guard above sees
             # child_ncr_id set from the second attempt on).
