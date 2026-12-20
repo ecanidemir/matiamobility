@@ -5329,7 +5329,9 @@ class TestNcrContextForgery(TransactionCase):
             }
         )
         plan.write({"reviewed_by": self.env.user.id})
-        with self.assertRaises((UserError, AccessError)):
+        # Reporter ACL is read-only on plan lines: AccessError before
+        # any context logic runs (Odoo assertRaises rejects tuples).
+        with self.assertRaises(AccessError):
             plan.line_ids.with_user(self.reporter).with_context(
                 qc_allow_frozen_lines=True
             ).write({"name": "Forged criterion"})
