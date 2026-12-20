@@ -272,7 +272,57 @@ function missingForClose(data) {
             }
         }
     }
-    return missing;
+    // Impact tab mirrors the server close gate (_check_impact_complete):
+    // risk assessment plus every yes/no answer, and the detail fields
+    // each Yes answer pulls in. Without this the impact blanks only
+    // surfaced one-by-one from the server after the work was done.
+    if (isTextBlank(data.risk_assessment)) {
+        missing.push("risk_assessment");
+    }
+    for (const name of [
+        "distributed_affected",
+        "customer_notification_required",
+        "advisory_required",
+        "supplier_notified",
+        "capa_required",
+    ]) {
+        if (data[name] !== "yes" && data[name] !== "no") {
+            missing.push(name);
+        }
+    }
+    if (data.distributed_affected === "yes") {
+        if (isTextBlank(data.distributed_impact)) {
+            missing.push("distributed_impact");
+        }
+        if (data.advisory_required === "yes") {
+            if (isBlank(data.advisory_ref)) {
+                missing.push("advisory_ref");
+            }
+        } else if (data.advisory_required === "no") {
+            if (isTextBlank(data.advisory_no_reason)) {
+                missing.push("advisory_no_reason");
+            }
+        }
+    }
+    if (data.customer_notification_required === "yes") {
+        if (data.distributed_affected !== "yes") {
+            missing.push("distributed_affected");
+        } else if (!data.customer_notify_date) {
+            missing.push("customer_notify_date");
+        }
+    }
+    if (data.supplier_notified === "yes") {
+        if (!data.supplier_notify_date) {
+            missing.push("supplier_notify_date");
+        }
+        if (isTextBlank(data.external_party_note)) {
+            missing.push("external_party_note");
+        }
+    }
+    if (data.capa_required === "yes" && isBlank(data.capa_ref)) {
+        missing.push("capa_ref");
+    }
+    return [...new Set(missing)];
 }
 
 function missingFor(target, data) {
