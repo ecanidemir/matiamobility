@@ -290,7 +290,10 @@ class QcPlan(models.Model):
                     "automatically and cannot be changed by hand."
                 )
             )
-        if set(vals) & {"html_instruction", "line_ids", "product_tmpl_id"}:
+        if set(vals) & {"html_instruction", "line_ids", "product_tmpl_id"} and not (
+            self.env.context.get("qc_allow_frozen_lines")
+            and self.env.user._is_ncr_manager_or_admin()
+        ):
             if self.filtered("reviewed_by"):
                 raise UserError(
                     self.env._(
