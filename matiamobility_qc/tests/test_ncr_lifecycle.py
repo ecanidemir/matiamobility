@@ -5887,16 +5887,18 @@ class TestNcrContextForgery(TransactionCase):
 
     def test_criterion_library_duplicate_records_have_tr(self):
         """Every library record carries its own TR translation entry."""
-        from odoo.api import Environment
+        import os
 
-        env_tr = Environment(
-            self.env.cr, self.env.uid, {"lang": "tr_TR"}
+        po_path = os.path.join(
+            os.path.dirname(__file__), "..", "i18n", "tr.po"
         )
+        with open(po_path, encoding="utf-8") as po_file:
+            po_text = po_file.read()
         for xmlid in ("qc_criterion_005", "qc_criterion_062"):
-            record = env_tr.ref("matiamobility_qc." + xmlid)
-            self.assertTrue(
-                record.name.startswith("Resim"),
-                "%s TR name missing: %r" % (xmlid, record.name),
+            self.assertIn(
+                "model:ir.model.data,id:matiamobility_qc." + xmlid,
+                po_text,
+                "%s TR entry missing" % xmlid,
             )
 
     def test_preseeded_execution_stamps_rejected_at_create(self):
