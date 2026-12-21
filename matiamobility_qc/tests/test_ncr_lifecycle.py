@@ -5425,6 +5425,8 @@ class TestCloseIntReady(TransactionCase):
         html, _fmt = report._render_qweb_html(
             "matiamobility_qc.action_report_ncr", ncr.ids
         )
+        if isinstance(html, bytes):
+            html = html.decode()
         self.assertIn(ncr.name, html)
         plan = self.env["matiamobility.qc.plan"].create(
             {
@@ -5437,6 +5439,8 @@ class TestCloseIntReady(TransactionCase):
         html, _fmt = report._render_qweb_html(
             "matiamobility_qc.action_report_qc_plan", plan.ids
         )
+        if isinstance(html, bytes):
+            html = html.decode()
         self.assertIn("Visual check", html)
         self.assertIn("OK", html)
 
