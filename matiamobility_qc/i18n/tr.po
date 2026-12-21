@@ -7566,3 +7566,57 @@ msgstr "Ek Transferler"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Supplementary Scrap Orders"
 msgstr "Ek Hurda Emirleri"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_rework_overuse_wizard.py:0
+msgid "Quantities changed after this confirmation opened; finish again to review the current consumption."
+msgstr "Miktarlar bu onay açıldıktan sonra değişti; güncel tüketimi gözden geçirmek için bitirmeyi yeniden deneyin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_rework_pick_wizard.py:0
+msgid "That stock is no longer free; pick again or clear the pick."
+msgstr "O stok artık serbest değil; yeniden seçin veya seçimi temizleyin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_overuse_wizard__snapshot
+msgid "Quantities Snapshot"
+msgstr "Miktar Anlık Görünümü"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_nomaterial_wizard__snapshot
+msgid "Quantities Snapshot"
+msgstr "Miktar Anlık Görünümü"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_overuse_wizard__snapshot
+#. odoo-definition:1
+msgid "Changed quantities when the wizard opened; confirming after a later edit is refused as stale."
+msgstr "Sihirbaz açıldığında girilen miktarlar; sonraki düzenlemeden sonra onaylamak eski sayılarak reddedilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_nomaterial_wizard__snapshot
+#. odoo-definition:1
+msgid "Changed quantities when the wizard opened; confirming after a later edit is refused as stale."
+msgstr "Sihirbaz açıldığında girilen miktarlar; sonraki düzenlemeden sonra onaylamak eski sayılarak reddedilir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
+msgid "Receipt"
+msgstr "Makbuz"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
+msgid "Removed Fate"
+msgstr "Parça Akıbeti"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
+msgid "Execution"
+msgstr "Yürütme"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
+msgid "Legacy Note"
+msgstr "Eski Kayıt Notu"

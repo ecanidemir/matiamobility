@@ -87,6 +87,7 @@
                                 <tr t-if="doc.picking_id"><td class="matia-label">Source Transfer</td><td colspan="3"><span t-field="doc.picking_id"/></td></tr>
                                 <tr t-if="doc.production_id"><td class="matia-label">Production Order</td><td colspan="3"><span t-field="doc.production_id"/></td></tr>
                                 <tr t-if="doc.qc_check_id"><td class="matia-label">QC Check</td><td colspan="3"><span t-field="doc.qc_check_id"/></td></tr>
+                                <tr t-if="doc.receipt_picking_id"><td class="matia-label">Receipt</td><td colspan="3"><span t-field="doc.receipt_picking_id"/></td></tr>
                                 <tr t-if="doc.x_purchase_order_id"><td class="matia-label">Purchase Order</td><td colspan="3"><span t-field="doc.x_purchase_order_id"/></td></tr>
                                 <tr t-if="doc.vendor_id"><td class="matia-label">Vendor</td><td colspan="3"><span t-field="doc.vendor_id"/></td></tr>
                                 <tr><td class="matia-label">Nonconformity Categories</td><td colspan="3"><span t-if="doc.requirement_category_ids" t-out="', '.join(doc.requirement_category_ids.mapped('display_name'))"/><span t-if="not doc.requirement_category_ids">N/A</span></td></tr>
@@ -154,17 +155,26 @@
                             </colgroup>
                             <tbody>
                                 <tr><td class="matia-label">Risk Assessment</td><td><span t-if="doc.risk_assessment" t-field="doc.risk_assessment"/><span t-if="not doc.risk_assessment">N/A</span></td></tr>
-                                <tr><td class="matia-label">Deliveries Affected</td><td><span t-field="doc.distributed_affected"/></td><td class="matia-label">Customer Notification Required</td><td><span t-field="doc.customer_notification_required"/></td></tr>
-                                <tr><td class="matia-label">Advisory Notice Required</td><td><span t-field="doc.advisory_required"/></td><td class="matia-label">Supplier Notified</td><td><span t-field="doc.supplier_notified"/></td></tr>
-                                <tr><td class="matia-label">CAPA Required</td><td><span t-field="doc.capa_required"/></td><td class="matia-label">External Party Channel</td><td><span t-if="doc.notify_channel" t-field="doc.notify_channel"/><span t-if="not doc.notify_channel">N/A</span></td></tr>
                                 <tr t-if="doc.capa_required == 'yes'"><td class="matia-label">Corrective Action Reference (CAPA)</td><td><span t-field="doc.capa_ref"/></td></tr>
                                 <tr t-if="doc.distributed_affected == 'yes'"><td class="matia-label">Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
                                 <tr t-if="doc.customer_notification_required == 'yes'"><td class="matia-label">Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>
                                 <tr t-if="doc.advisory_required == 'yes'"><td class="matia-label">Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
                                 <tr t-if="doc.advisory_required != 'yes' and doc.advisory_no_reason"><td class="matia-label">No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
                                 <tr t-if="doc.supplier_notified == 'yes'"><td class="matia-label">External Party Notification Date</td><td><span t-field="doc.supplier_notify_date"/></td></tr>
-                                <tr t-if="doc.supplier_notified == 'yes' and doc.notify_channel"><td class="matia-label">Notification Channel</td><td><span t-field="doc.notify_channel"/></td></tr>
                                 <tr t-if="doc.supplier_notified == 'yes'"><td class="matia-label">External Party Notification Notes</td><td><span t-field="doc.external_party_note"/></td></tr>
+                            </tbody>
+                        </table>
+                        <table class="table table-sm matia-compact matia-frame">
+                            <colgroup>
+                                <col style="width: 25%"/>
+                                <col style="width: 25%"/>
+                                <col style="width: 25%"/>
+                                <col style="width: 25%"/>
+                            </colgroup>
+                            <tbody>
+                                <tr><td class="matia-label">Deliveries Affected</td><td><span t-field="doc.distributed_affected"/></td><td class="matia-label">Customer Notification Required</td><td><span t-field="doc.customer_notification_required"/></td></tr>
+                                <tr><td class="matia-label">Advisory Notice Required</td><td><span t-field="doc.advisory_required"/></td><td class="matia-label">Supplier Notified</td><td><span t-field="doc.supplier_notified"/></td></tr>
+                                <tr><td class="matia-label">CAPA Required</td><td><span t-field="doc.capa_required"/></td><td class="matia-label">External Party Channel</td><td><span t-if="doc.notify_channel" t-field="doc.notify_channel"/><span t-if="not doc.notify_channel">N/A</span></td></tr>
                             </tbody>
                         </table>
                         <table class="table table-sm matia-compact matia-frame">
@@ -174,6 +184,7 @@
                             </colgroup>
                             <tbody>
                                 <tr><td class="matia-label">Decision Result</td><td><span t-field="doc.decision"/></td></tr>
+                                <tr t-if="doc.return_type"><td class="matia-label">Return Type</td><td><span t-field="doc.return_type"/></td></tr>
                                 <tr t-if="not doc.track_stock"><td class="matia-label">Stock Movement</td><td>None — part tracked inside parent NCR</td></tr>
                                 <tr><td class="matia-label">Decision Justification</td><td><span t-if="doc.decision_note" t-field="doc.decision_note"/><span t-if="not doc.decision_note">N/A</span></td></tr>
                                 <tr t-if="doc.decision == 'rework'"><td class="matia-label">Repair Instructions</td><td><span t-field="doc.rework_instructions"/></td></tr>
@@ -191,20 +202,22 @@
                             <h3>Decision History</h3>
                             <table class="table table-sm matia-compact matia-frame">
                                 <colgroup>
-                                    <col style="width: 8%"/>
+                                    <col style="width: 7%"/>
+                                    <col style="width: 11%"/>
+                                    <col style="width: 16%"/>
                                     <col style="width: 12%"/>
-                                    <col style="width: 18%"/>
-                                    <col style="width: 14%"/>
-                                    <col style="width: 10%"/>
-                                    <col style="width: 38%"/>
+                                    <col style="width: 13%"/>
+                                    <col style="width: 8%"/>
+                                    <col style="width: 33%"/>
                                 </colgroup>
-                                <thead><tr><th>Sequence</th><th>Decision Date</th><th>Decision Result</th><th>Decided By</th><th>Repair Round</th><th>Decision Justification</th></tr></thead>
+                                <thead><tr><th>Sequence</th><th>Decision Date</th><th>Decision Result</th><th>Return Type</th><th>Decided By</th><th>Repair Round</th><th>Decision Justification</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.decision_history_ids.sorted('sequence')" t-as="hist">
                                         <tr>
                                             <td class="num"><span t-field="hist.sequence"/></td>
                                             <td><span t-field="hist.decide_date"/></td>
                                             <td><span t-field="hist.decision"/></td>
+                                            <td><span t-if="hist.return_type" t-field="hist.return_type"/></td>
                                             <td><span t-field="hist.decider_id"/></td>
                                             <td class="num"><span t-field="hist.rework_round"/></td>
                                             <td><span t-field="hist.decision_note"/></td>
@@ -228,19 +241,20 @@
                                     <col style="width: 7%"/>
                                     <col style="width: 11%"/>
                                 </colgroup>
-                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Status</th><th>Technician</th><th>Lot/Serial</th><th>Repaired Lot</th><th>Labor (min)</th><th>Verdict</th><th>Work Performed &amp; Result</th></tr></thead>
+                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Status</th><th>Technician</th><th>Lot/Serial</th><th>Repaired Lot</th><th>Labor (min)</th><th>Verdict</th><th>Verification Findings</th><th>Work Performed &amp; Result</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.rework_job_ids" t-as="job">
                                         <tr>
-                                            <td><span t-field="job.name"/></td>
+                                            <td><span t-field="job.name"/><div>Round <span t-field="job.round"/></div></td>
                                             <td><span t-field="job.product_id"/></td>
                                             <td class="num"><span t-field="job.product_uom_qty"/></td>
                                             <td><span t-field="job.state"/></td>
                                             <td><span t-field="job.operator_id"/></td>
                                             <td><span t-field="job.lot_id"/></td>
-                                            <td><span t-field="job.repaired_lot_id"/></td>
+                                            <td><span t-field="job.repaired_lot_id"/><div t-if="job.lot_move_id"><span t-field="job.lot_move_id"/></div></td>
                                             <td class="num"><span t-if="job.labor_hours" t-field="job.labor_hours"/></td>
                                             <td><span t-if="job.verify_verdict" t-field="job.verify_verdict"/></td>
+                                            <td><span t-if="job.verify_note" t-field="job.verify_note"/></td>
                                             <td><span t-field="job.work_note"/></td>
                                         </tr>
                                     </t>
@@ -252,14 +266,16 @@
                             <t t-if="sum(doc.rework_job_ids.mapped('consumption_ids.product_uom_qty'))">
                             <table class="table table-sm matia-compact matia-frame">
                                 <colgroup>
-                                    <col style="width: 16%"/>
-                                    <col style="width: 24%"/>
-                                    <col style="width: 10%"/>
                                     <col style="width: 14%"/>
-                                    <col style="width: 18%"/>
-                                    <col style="width: 18%"/>
+                                    <col style="width: 20%"/>
+                                    <col style="width: 9%"/>
+                                    <col style="width: 8%"/>
+                                    <col style="width: 13%"/>
+                                    <col style="width: 13%"/>
+                                    <col style="width: 11%"/>
+                                    <col style="width: 12%"/>
                                 </colgroup>
-                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Lot/Serial</th><th>Removed Part</th><th>Follow-up NCR</th></tr></thead>
+                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Unit</th><th>Lot/Serial</th><th>Removed Part</th><th>Removed Fate</th><th>Follow-up NCR</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.rework_job_ids" t-as="job">
                                         <t t-foreach="job.consumption_ids" t-as="cline">
@@ -268,8 +284,10 @@
                                                 <td><span t-field="job.name"/></td>
                                                 <td><span t-field="cline.product_id"/></td>
                                                 <td class="num"><span t-field="cline.product_uom_qty"/></td>
+                                                <td><span t-field="cline.uom_id"/></td>
                                                 <td><span t-field="cline.lot_id"/></td>
                                                 <td><span t-field="cline.removed_product_id"/></td>
+                                                <td><span t-if="cline.removed_mode" t-field="cline.removed_mode"/></td>
                                                 <td><span t-field="cline.child_ncr_id"/></td>
                                             </tr>
                                             </t>
@@ -284,21 +302,23 @@
                             <h3>Child NCRs</h3>
                             <table class="table table-sm matia-compact matia-frame">
                                 <colgroup>
-                                    <col style="width: 24%"/>
-                                    <col style="width: 12%"/>
-                                    <col style="width: 24%"/>
                                     <col style="width: 20%"/>
-                                    <col style="width: 20%"/>
+                                    <col style="width: 18%"/>
+                                    <col style="width: 18%"/>
+                                    <col style="width: 16%"/>
+                                    <col style="width: 14%"/>
+                                    <col style="width: 14%"/>
                                 </colgroup>
-                                <thead><tr><th>NCR Number</th><th>Quantity</th><th>Lot/Serial</th><th>Decision Result</th><th>Status</th></tr></thead>
+                                <thead><tr><th>NCR Number</th><th>Quantity</th><th>Lot/Serial</th><th>Decision Result</th><th>Status</th><th>Execution</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.child_ids" t-as="child">
                                         <tr>
                                             <td><span t-field="child.name"/></td>
-                                            <td class="num"><span t-out="sum(child.line_ids.mapped('product_uom_qty'))"/></td>
+                                            <td class="num"><div><span t-out="', '.join(child.line_ids.mapped('product_id.display_name'))"/></div><span t-out="sum(child.line_ids.mapped('product_uom_qty'))"/></td>
                                             <td><span t-out="', '.join(child.line_ids.mapped('lot_id.name'))"/></td>
                                             <td><span t-field="child.decision"/></td>
                                             <td><span t-field="child.state"/></td>
+                                            <td><span t-field="child.execution_status"/></td>
                                         </tr>
                                     </t>
                                 </tbody>
@@ -311,14 +331,15 @@
                                 <col style="width: 68%"/>
                             </colgroup>
                             <tbody>
-                                <tr>
+                                <tr t-if="doc.return_picking_id">
                                     <td class="matia-label">Decision Transfer</td>
                                     <td>
                                         <span t-field="doc.return_picking_id"/>
                                         <t t-if="doc.return_picking_id"> (<span t-field="doc.return_picking_state"/>)</t>
                                     </td>
                                 </tr>
-                                <tr t-set="supp_pickings" t-value="doc.env['stock.picking'].search([('origin', '=', doc.name), ('state', '!=', 'cancel'), ('location_id', '=', doc.ncr_location_id.id), ('id', '!=', doc.return_picking_id.id)])" t-if="supp_pickings">
+                                <t t-set="supp_pickings" t-value="doc.env['stock.picking'].search([('origin', '=', doc.name), ('state', '!=', 'cancel'), ('location_id', '=', doc.ncr_location_id.id), ('id', '!=', doc.return_picking_id.id)])"/>
+                                <tr t-if="supp_pickings">
                                     <td class="matia-label">Supplementary Transfers</td>
                                     <td>
                                         <t t-foreach="supp_pickings" t-as="supp">
@@ -326,11 +347,12 @@
                                         </t>
                                     </td>
                                 </tr>
-                                <tr t-set="supp_scraps" t-value="doc.env['stock.scrap'].search([('origin', '=', doc.name), ('state', '=', 'done'), ('id', 'not in', doc.line_ids.mapped('scrap_id').ids)])" t-if="supp_scraps">
+                                <t t-set="supp_scraps" t-value="doc.env['stock.scrap'].search([('origin', '=', doc.name), ('state', '!=', 'cancel'), ('id', 'not in', doc.line_ids.mapped('scrap_id').ids)])"/>
+                                <tr t-if="supp_scraps">
                                     <td class="matia-label">Supplementary Scrap Orders</td>
                                     <td>
                                         <t t-foreach="supp_scraps" t-as="supp">
-                                            <div><span t-field="supp.product_id"/> — <span t-field="supp.scrap_qty"/></div>
+                                            <div><span t-out="supp.name"/> — <span t-field="supp.product_id"/> <span t-if="supp.lot_id" t-field="supp.lot_id"/> — <span t-field="supp.scrap_qty"/> (<span t-field="supp.state"/>)</div>
                                         </t>
                                     </td>
                                 </tr>
@@ -386,11 +408,15 @@
                                 </tbody>
                             </table>
                         </t>
+                        <t t-if="doc.legacy_html">
+                            <h3>Legacy Note</h3>
+                            <div><span t-field="doc.legacy_html"/></div>
+                        </t>
                         <h3>Evidence</h3>
-                        <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id)], limit=100)"/>
+                        <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id)])"/>
                         <div t-if="attachments" class="matia-gallery">
                             <t t-foreach="attachments" t-as="att">
-                                <t t-if="att.datas and (att.mimetype == 'image/jpeg' or att.mimetype == 'image/png')">
+                                <t t-if="att.datas and att.mimetype and att.mimetype.startswith('image/')">
                                     <div class="matia-photo">
                                         <img t-att-src="image_data_uri(att.datas)" t-att-alt="att.name"/>
                                         <div class="matia-cap"><t t-out="att.name"/></div>
@@ -400,7 +426,7 @@
                         </div>
                         <ul t-if="attachments">
                             <t t-foreach="attachments" t-as="att">
-                                <li t-if="att.mimetype != 'image/jpeg' and att.mimetype != 'image/png'"><t t-out="att.name"/> (<span t-field="att.create_date"/>)</li>
+                                <li t-if="not att.mimetype or not att.mimetype.startswith('image/')"><t t-out="att.name"/> (<span t-field="att.create_date"/>)</li>
                             </t>
                         </ul>
                         <div t-if="not attachments">N/A</div>

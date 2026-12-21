@@ -143,6 +143,24 @@ class NcrReworkPickWizard(models.TransientModel):
         if len(chosen) != 1:
             raise UserError(self.env._("Pick exactly one stock row."))
         row = chosen[0]
+        free_now = sum(
+            quant.quantity - quant.reserved_quantity
+            for quant in self.env["stock.quant"].sudo().search(
+                [
+                    ("product_id", "=", self.line_id.product_id.id),
+                    ("location_id", "=", row.location_id.id),
+                    ("lot_id", "=", row.lot_id.id or False),
+                    ("quantity", ">", 0),
+                ]
+            )
+        )
+        if free_now <= 0:
+            raise UserError(
+                self.env._(
+                    "That stock is no longer free; pick again or "
+                    "clear the pick."
+                )
+            )
         self.line_id.write(
             {
                 "source_location_id": row.location_id.id,

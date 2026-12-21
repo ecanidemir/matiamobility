@@ -2761,7 +2761,10 @@ class TestQcDeep08R2(TransactionCase):
             {
                 "name": "R2 Technician",
                 "login": "r2_technician",
-                "group_ids": [(4, reporter_group.id)],
+                "group_ids": [
+                    (4, reporter_group.id),
+                    (4, cls.env.ref("stock.group_stock_user").id),
+                ],
             }
         )
         cls.outsider = cls.env["res.users"].create(
@@ -3203,7 +3206,10 @@ class TestQcDeep09Harden(TransactionCase):
             {
                 "name": "H09 Technician",
                 "login": "h09_technician",
-                "group_ids": [(4, reporter_group.id)],
+                "group_ids": [
+                    (4, reporter_group.id),
+                    (4, cls.env.ref("stock.group_stock_user").id),
+                ],
             }
         )
         cls.outsider = cls.env["res.users"].create(
@@ -4044,7 +4050,10 @@ class TestQcDeep10CloseVerdict(TransactionCase):
             {
                 "name": "D10 Technician",
                 "login": "d10_technician",
-                "group_ids": [(4, reporter_group.id)],
+                "group_ids": [
+                    (4, reporter_group.id),
+                    (4, cls.env.ref("stock.group_stock_user").id),
+                ],
             }
         )
 

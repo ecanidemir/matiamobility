@@ -561,11 +561,15 @@ class NcrRework(models.Model):
         :raises UserError: when the user lacks NCR Reporter rights.
         """
         operator = self.env["res.users"].browse(operator_id)
-        if not operator.exists():
+        if not operator.exists() or operator.id == 1:
             return
         if not (
             operator.has_group("matiamobility_qc.group_ncr_user")
             or operator.has_group("matiamobility_qc.group_ncr_manager")
+            or operator.has_group("base.group_system")
+        ) or not (
+            operator.has_group("stock.group_stock_user")
+            or operator.has_group("stock.group_stock_manager")
             or operator.has_group("base.group_system")
         ):
             raise UserError(
@@ -806,8 +810,12 @@ class NcrRework(models.Model):
             raise UserError(
                 self.env._("Set the technician of %s first.", self.name)
             )
-        labor = vals.get("labor_hours", self.labor_hours or False)
-        if not labor or labor < 0:
+        labor = (
+            vals["labor_hours"]
+            if "labor_hours" in vals
+            else self.labor_hours
+        )
+        if labor is None or labor < 0:
             raise UserError(
                 self.env._("Enter the labor duration (minutes) of %s first.", self.name)
             )
@@ -943,7 +951,7 @@ class NcrRework(models.Model):
             raise UserError(
                 self.env._("Set the technician of %s first.", self.name)
             )
-        if not self.labor_hours or self.labor_hours < 0:
+        if self.labor_hours < 0:
             raise UserError(
                 self.env._("Enter the labor duration (minutes) of %s first.", self.name)
             )
@@ -1188,6 +1196,17 @@ class NcrRework(models.Model):
                 overuse.append((line, expected))
         return overuse
 
+    def _consumption_signature(self):
+        """Snapshot of consumed quantities for confirmation wizards.
+
+        :return: ``line_id:qty`` pairs joined by commas.
+        """
+        self.ensure_one()
+        return ",".join(
+            "%s:%s" % (line.id, line.product_uom_qty)
+            for line in self.consumption_ids.sorted("id")
+        )
+
     def _overuse_wizard_action(self, overuse):
         """Open the BOM overuse confirmation wizard for this job.
 
@@ -1220,7 +1239,11 @@ class NcrRework(models.Model):
             lines=lines_text,
         )
         wizard = self.env["matiamobility.ncr.rework.overuse.wizard"].create(
-            {"job_id": self.id, "message": message}
+            {
+                "job_id": self.id,
+                "message": message,
+                "snapshot": self._consumption_signature(),
+            }
         )
         return {
             "type": "ir.actions.act_window",
@@ -1244,7 +1267,13 @@ class NcrRework(models.Model):
         )
         wizard = self.env[
             "matiamobility.ncr.rework.nomaterial.wizard"
-        ].create({"job_id": self.id, "message": message})
+        ].create(
+            {
+                "job_id": self.id,
+                "message": message,
+                "snapshot": self._consumption_signature(),
+            }
+        )
         return {
             "type": "ir.actions.act_window",
             "res_model": "matiamobility.ncr.rework.nomaterial.wizard",

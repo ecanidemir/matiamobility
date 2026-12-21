@@ -13,6 +13,7 @@ in the same transaction.
 """
 
 from odoo import fields, models
+from odoo.exceptions import UserError
 
 
 class NcrReworkOveruseWizard(models.TransientModel):
@@ -33,6 +34,12 @@ class NcrReworkOveruseWizard(models.TransientModel):
         readonly=True,
         help="Consumed parts above the BOM quantity for this job.",
     )
+    snapshot = fields.Char(
+        string="Quantities Snapshot",
+        readonly=True,
+        help="Changed quantities when the wizard opened; confirming "
+        "after a later edit is refused as stale.",
+    )
 
     def action_confirm(self):
         """Finish the job despite the BOM overuse, in one transaction.
@@ -40,6 +47,15 @@ class NcrReworkOveruseWizard(models.TransientModel):
         :return: close-window action.
         """
         self.ensure_one()
+        if self.snapshot and self.snapshot != (
+            self.job_id._consumption_signature()
+        ):
+            raise UserError(
+                self.env._(
+                    "Quantities changed after this confirmation opened; "
+                    "finish again to review the current consumption."
+                )
+            )
         self.job_id.ncr_id.message_post(
             body=self.env._(
                 "BOM overuse confirmed by %(user)s for %(job)s.",

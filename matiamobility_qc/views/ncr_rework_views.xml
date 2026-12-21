@@ -71,6 +71,7 @@
                     <field name="consumption_ids" readonly="state not in ('open', 'in_progress')" invisible="not bom_name">
                         <list string="Consumed Parts" editable="bottom" create="0" delete="0">
                             <field name="product_id" readonly="1"/>
+                            <field name="bom_line_id" width="170px"/>
                             <field name="bom_qty" readonly="1" width="85px"/>
                             <field name="available_qty" readonly="1" width="95px"/>
                             <field name="product_uom_qty" width="115px"/>

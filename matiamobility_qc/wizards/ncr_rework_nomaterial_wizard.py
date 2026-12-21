@@ -12,6 +12,7 @@ Jobs without any consumption row (no BOM) never see this wizard.
 """
 
 from odoo import fields, models
+from odoo.exceptions import UserError
 
 
 class NcrReworkNomaterialWizard(models.TransientModel):
@@ -32,6 +33,12 @@ class NcrReworkNomaterialWizard(models.TransientModel):
         readonly=True,
         help="All changed quantities of this job are zero.",
     )
+    snapshot = fields.Char(
+        string="Quantities Snapshot",
+        readonly=True,
+        help="Changed quantities when the wizard opened; confirming "
+        "after a later edit is refused as stale.",
+    )
 
     def action_confirm(self):
         """Finish the job as a no-material repair, in one transaction.
@@ -39,6 +46,15 @@ class NcrReworkNomaterialWizard(models.TransientModel):
         :return: close-window action.
         """
         self.ensure_one()
+        if self.snapshot and self.snapshot != (
+            self.job_id._consumption_signature()
+        ):
+            raise UserError(
+                self.env._(
+                    "Quantities changed after this confirmation opened; "
+                    "finish again to review the current consumption."
+                )
+            )
         self.job_id.ncr_id.message_post(
             body=self.env._(
                 "No-material finish confirmed by %(user)s for %(job)s.",

@@ -444,6 +444,19 @@ class TestReworkOverusePicker(TransactionCase):
         with self.assertRaises(UserError):
             self.job._check_consumption_stock()
 
+    def test_stale_overuse_confirmation_rejected(self):
+        """Quantities changed after opening void the confirmation."""
+        line = self._make_line(3.0)
+        self._start_filled()
+        result = self.job.action_finish()
+        wizard = self.env["matiamobility.ncr.rework.overuse.wizard"].browse(
+            result["res_id"]
+        )
+        line.write({"product_uom_qty": 4.0})
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+        self.assertEqual(self.job.state, "in_progress")
+
     def test_removed_lot_comes_from_line_not_job(self):
         """Derived removed lot is the consumed lot, never the job lot."""
         lot = self.env["stock.lot"].create(
