@@ -7654,5 +7654,5 @@ msgstr "Lot/Seri → Tamir Lotu"
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
-msgid "Work & Verification"
+msgid "Work &amp; Verification"
 msgstr "Yapılan İş ve Doğrulama"
