@@ -1022,17 +1022,31 @@ class Ncr(models.Model):
                 and rec in rec.parent_id._split_child_ids()
             )
 
-    @api.depends("reporter_id")
+    @api.depends("reporter_id", "track_stock")
     def _compute_x_is_owner_or_manager(self):
         """Flag drafts the current user may submit.
 
+        Tracked drafts also need stock rights: submit segregates
+        stock, so a reporter without them would only hit the
+        inventory access error.
+
         :return: None (writes computed fields).
         """
+        user = self.env.user
+        stock_ok = bool(
+            user.id == 1
+            or user.has_group("stock.group_stock_user")
+            or user.has_group("stock.group_stock_manager")
+            or user.has_group("base.group_system")
+        )
         for rec in self:
             rec.x_is_owner_or_manager = bool(
-                not rec.reporter_id
-                or rec.reporter_id.id == self.env.user.id
-                or self.env.user._is_ncr_manager_or_admin()
+                (
+                    not rec.reporter_id
+                    or rec.reporter_id.id == user.id
+                    or user._is_ncr_manager_or_admin()
+                )
+                and (stock_ok or not rec.track_stock)
             )
 
     @api.depends(
@@ -6903,12 +6917,68 @@ class Ncr(models.Model):
                         required_by_key[key] = (
                             required_by_key.get(key, 0.0) + needed
                         )
+                    # A partial validation may already have spawned
+                    # a backorder carrying the rest: its demand is
+                    # pending coverage, not missing quantity.
+                    pending_by_key = {}
+                    pending_pickings = self.env["stock.picking"].search(
+                        [
+                            ("origin", "=", self.name),
+                            ("state", "not in", ("done", "cancel")),
+                            ("company_id", "=", self.company_id.id),
+                            (
+                                "location_id",
+                                "=",
+                                self.ncr_location_id.id,
+                            ),
+                            ("id", "!=", self.return_picking_id.id),
+                        ],
+                        order="id",
+                    )
+                    allowed_dest = self._allowed_dest_ids()
+                    for pending in pending_pickings:
+                        for move in pending.move_ids:
+                            if (
+                                move.location_dest_id.id
+                                not in allowed_dest
+                            ):
+                                continue
+                            move_lot = move.move_line_ids[:1].lot_id
+                            pending_qty = move.product_uom_qty
+                            if (
+                                move.product_uom
+                                != move.product_id.uom_id
+                            ):
+                                pending_qty = (
+                                    move.product_uom._compute_quantity(
+                                        pending_qty,
+                                        move.product_id.uom_id,
+                                    )
+                                )
+                            pkey = (
+                                move.product_id.id,
+                                move_lot.id if move_lot else False,
+                            )
+                            pending_by_key[pkey] = (
+                                pending_by_key.get(pkey, 0.0)
+                                + pending_qty
+                            )
                     remaining_by_key = {
                         key: max(
-                            qty - done_by_key.get(key, 0.0), 0.0
+                            qty
+                            - done_by_key.get(key, 0.0)
+                            - pending_by_key.get(key, 0.0),
+                            0.0,
                         )
                         for key, qty in required_by_key.items()
                     }
+                    if pending_pickings and all(
+                        qty <= 0 for qty in remaining_by_key.values()
+                    ):
+                        # The backorder already carries the rest:
+                        # reopen it instead of duplicating it.
+                        self.return_picking_id = pending_pickings[:1].id
+                        return True
                     self.return_picking_id = False
                 else:
                     return False
@@ -7594,11 +7664,11 @@ class Ncr(models.Model):
                 if vendor_return
                 else (line.origin_location_id or self.source_location_id)
             )
-            # No done quantity is prefilled on purpose: core
-            # ``_autoconfirm_picking`` confirms any draft move with a
-            # quantity, which would reserve NCR stock the moment the
-            # decision is recorded. The warehouse sets the actual
-            # quantities when it validates the transfer in Inventory.
+            # The move line quantity is prefilled so reservation
+            # pins the batch lot: with quantity 0.0 the assign step
+            # would happily reserve any lot of the product sitting
+            # in the shared NCR location. The warehouse still sets
+            # the actual done quantities when validating.
             # A repaired batch returns under its repaired lot: the lot
             # rotation at the return decision renames it, so a pinned
             # old lot could never be fulfilled at closing. Lines never
@@ -7627,7 +7697,7 @@ class Ncr(models.Model):
                         {
                             "product_id": line.product_id.id,
                             "product_uom_id": line.uom_id.id,
-                            "quantity": 0.0,
+                            "quantity": line.product_uom_qty,
                             "location_id": self.ncr_location_id.id,
                             "location_dest_id": line_dest.id,
                             "lot_id": (

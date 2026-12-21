@@ -1177,23 +1177,39 @@ class NcrRework(models.Model):
             self.product_uom_qty, bom.product_uom_id
         )
         ratio = job_qty_bom_uom / bom.product_qty
-        overuse = []
+        # Aggregate per BOM row: several lines may draw on one BOM
+        # row (picked + auto), and only their total can exceed it.
+        grouped = {}
         for line in self.consumption_ids:
             if not line.product_uom_qty or not line.bom_line_id:
                 continue
             bom_line = line.bom_line_id.sudo()
             if not bom_line.exists():
                 continue
-            expected = bom_line.product_uom_id._compute_quantity(
-                bom_line.product_qty * ratio, line.uom_id
+            entered_bom_uom = line.uom_id._compute_quantity(
+                line.product_uom_qty, bom_line.product_uom_id
             )
+            entry = grouped.setdefault(
+                bom_line.id,
+                {"bom_line": bom_line, "entered": 0.0, "lines": []},
+            )
+            entry["entered"] += entered_bom_uom
+            entry["lines"].append(line)
+        overuse = []
+        for entry in grouped.values():
+            bom_line = entry["bom_line"]
+            expected_bom_uom = bom_line.product_qty * ratio
             tolerance = max(
                 1e-6,
-                abs(expected) * 1e-9,
-                line.uom_id.rounding * 0.5,
+                abs(expected_bom_uom) * 1e-9,
+                bom_line.product_uom_id.rounding * 0.5,
             )
-            if line.product_uom_qty - expected > tolerance:
-                overuse.append((line, expected))
+            if entry["entered"] - expected_bom_uom > tolerance:
+                for line in entry["lines"]:
+                    expected = bom_line.product_uom_id._compute_quantity(
+                        expected_bom_uom, line.uom_id
+                    )
+                    overuse.append((line, expected))
         return overuse
 
     def _consumption_signature(self):

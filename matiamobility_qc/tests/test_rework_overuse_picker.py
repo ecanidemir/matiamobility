@@ -172,6 +172,13 @@ class TestReworkOverusePicker(TransactionCase):
         self.assertEqual(overuse[0][0].id, line.id)
         self.assertEqual(overuse[0][1], 2.0)
 
+    def test_overuse_aggregates_sibling_lines(self):
+        """Two lines on one BOM row overuse only in total."""
+        self._make_line(1.5)
+        self._make_line(1.5)
+        overuse = self.job._overuse_lines()
+        self.assertEqual(len(overuse), 2)
+
     def test_overuse_finish_opens_wizard_then_confirms(self):
         """Overuse blocks finish until the wizard confirms it."""
         self._make_line(3.0)
