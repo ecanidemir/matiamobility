@@ -1,6 +1,6 @@
 {
     "name": "Matia Mobility Base",
-    "version": "19.0.2.2.5",
+    "version": "19.0.2.2.6",
     "category": "Matia",
     "summary": "Shared TR-specific base extensions (TCMB rates).",
     "description": """
@@ -19,7 +19,7 @@ noupdate="0" records only):
     "author": "Matia Robotics",
     "website": "https://matia.cloudpepper.site",
     "license": "AGPL-3",
-    "depends": ["base"],
+    "depends": ["base", "l10n_tr_nilvera_einvoice"],
     "data": [
         "security/ir.model.access.csv",
         "views/res_currency_views.xml",

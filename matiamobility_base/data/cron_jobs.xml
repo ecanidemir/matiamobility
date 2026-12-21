@@ -11,4 +11,52 @@
             <field name="active" eval="True"/>
             <field name="priority">100</field>
         </record>
+        <!-- Nilvera incoming purchase e-invoices: fetch 4x/day at fixed
+             Istanbul times (09:30 / 12:30 / 15:30 / 18:30) instead of the
+             core 12-hour interval. Istanbul is UTC+3 year-round (no DST
+             since 2016), so each slot's nextcall is computed in Istanbul
+             wall time and converted back to server (UTC) time. The first
+             record retimes the core cron; three clones carry the other
+             slots with the same code. -->
+        <record id="l10n_tr_nilvera_einvoice.ir_cron_nilvera_get_new_purchase_documents" model="ir.cron">
+            <field name="interval_number" eval="1" />
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(lambda ist: ((ist.replace(hour=9, minute=30, second=0, microsecond=0) + (timedelta(days=1) if (ist.hour, ist.minute) &gt; (9, 30) else timedelta(0))) - timedelta(hours=3)).strftime('%Y-%m-%d %H:%M:%S'))(DateTime.now() + timedelta(hours=3))" />
+        </record>
+        <record id="ir_cron_nilvera_purchase_1230" model="ir.cron">
+            <field name="name">Nilvera: retrieve new purchase documents (12:30)</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_nilvera_get_new_einvoice_purchase_documents()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number" eval="1" />
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">100</field>
+            <field name="nextcall" eval="(lambda ist: ((ist.replace(hour=12, minute=30, second=0, microsecond=0) + (timedelta(days=1) if (ist.hour, ist.minute) &gt; (12, 30) else timedelta(0))) - timedelta(hours=3)).strftime('%Y-%m-%d %H:%M:%S'))(DateTime.now() + timedelta(hours=3))" />
+        </record>
+        <record id="ir_cron_nilvera_purchase_1530" model="ir.cron">
+            <field name="name">Nilvera: retrieve new purchase documents (15:30)</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_nilvera_get_new_einvoice_purchase_documents()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number" eval="1" />
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">100</field>
+            <field name="nextcall" eval="(lambda ist: ((ist.replace(hour=15, minute=30, second=0, microsecond=0) + (timedelta(days=1) if (ist.hour, ist.minute) &gt; (15, 30) else timedelta(0))) - timedelta(hours=3)).strftime('%Y-%m-%d %H:%M:%S'))(DateTime.now() + timedelta(hours=3))" />
+        </record>
+        <record id="ir_cron_nilvera_purchase_1830" model="ir.cron">
+            <field name="name">Nilvera: retrieve new purchase documents (18:30)</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_nilvera_get_new_einvoice_purchase_documents()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number" eval="1" />
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">100</field>
+            <field name="nextcall" eval="(lambda ist: ((ist.replace(hour=18, minute=30, second=0, microsecond=0) + (timedelta(days=1) if (ist.hour, ist.minute) &gt; (18, 30) else timedelta(0))) - timedelta(hours=3)).strftime('%Y-%m-%d %H:%M:%S'))(DateTime.now() + timedelta(hours=3))" />
+        </record>
 </odoo>
