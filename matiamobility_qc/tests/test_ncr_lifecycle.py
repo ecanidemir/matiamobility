@@ -5889,10 +5889,18 @@ class TestNcrContextForgery(TransactionCase):
         """Every library record carries its own TR translation entry."""
         for xmlid in ("qc_criterion_005", "qc_criterion_062"):
             record = self.env.ref("matiamobility_qc." + xmlid)
-            translated = record.with_context(lang="tr_TR").name
+            translation = self.env["ir.translation"].search(
+                [
+                    ("type", "=", "model"),
+                    ("name", "=", "matiamobility.qc.criterion,name"),
+                    ("res_id", "=", record.id),
+                    ("lang", "=", "tr_TR"),
+                ],
+                limit=1,
+            )
             self.assertTrue(
-                translated.startswith("Resim"),
-                "%s TR name missing: %r" % (xmlid, translated),
+                translation and translation.value.startswith("Resim"),
+                "%s TR name missing" % xmlid,
             )
 
     def test_preseeded_execution_stamps_rejected_at_create(self):
