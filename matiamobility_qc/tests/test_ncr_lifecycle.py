@@ -5400,9 +5400,13 @@ class TestCloseIntReady(TransactionCase):
         old = ncr.return_picking_id
         total = sum(old.move_ids.mapped("product_uom_qty"))
         self.assertGreater(total, 0)
-        for move_line in old.move_ids.move_line_ids:
-            move_line.quantity = move_line.move_id.product_uom_qty * 0.5
-        old._action_done()
+        for move in old.move_ids:
+            move.quantity = move.product_uom_qty * 0.5
+        result = old.button_validate()
+        if result and result.get("res_model") == "stock.backorder.confirmation":
+            self.env[result["res_model"]].browse(
+                result["res_id"]
+            ).process()
         self.assertEqual(old.state, "done")
         ncr.action_close()
         self.assertEqual(ncr.state, "decided")
