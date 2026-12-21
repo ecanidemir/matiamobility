@@ -65,7 +65,7 @@
                     <button name="action_cancel" string="Cancel" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state != 'submitted' or x_is_split_child" confirm="Cancel this submitted NCR? The segregated quantity moves back to source."/>
                     <!-- One-click PDF: same action as the Print menu, no cog-menu needed. -->
                     <button name="%(matiamobility_qc.action_report_ncr)d" string="Print NCR Form" type="action"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed,cancelled" readonly="1"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
@@ -93,8 +93,8 @@
                             <field name="reporter_id" readonly="state != 'draft'" invisible="state == 'draft'"/>
                             <label for="report_date" class="matia-ncr-required" invisible="state == 'draft'"/>
                             <field name="report_date" nolabel="1" readonly="state != 'draft'" invisible="state == 'draft'"/>
-                            <field name="decider_id"/>
-                            <field name="decide_date"/>
+                            <field name="decider_id" readonly="1"/>
+                            <field name="decide_date" readonly="1"/>
                             <label for="detected_at_location" class="matia-ncr-required"/>
                             <field name="detected_at_location" nolabel="1" readonly="state != 'draft'"/>
                             <label for="severity" class="matia-ncr-required"/>
@@ -489,7 +489,7 @@
                 <filter string="Closed" name="closed" domain="[('state', '=', 'closed')]"/>
                 <filter string="Critical" name="critical" domain="[('severity', '=', 'critical')]"/>
                 <filter string="Non-Critical" name="non_critical" domain="[('severity', '=', 'non_critical')]"/>
-                <filter string="Deliveries Affected" name="field" domain="[('distributed_affected', '=', 'yes')]"/>
+                <filter string="Deliveries Affected" name="deliveries_affected" domain="[('distributed_affected', '=', 'yes')]"/>
                 <filter string="Corrective Action Candidates" name="capa" domain="[('capa_required', '=', 'yes')]"/>
                 <filter string="Conditional Acceptance" name="return_stock" domain="[('decision', '=', 'return_stock')]"/>
                 <filter string="Scrap" name="scrap" domain="[('decision', '=', 'scrap')]"/>
