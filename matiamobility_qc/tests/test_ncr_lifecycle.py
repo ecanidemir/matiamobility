@@ -5541,6 +5541,124 @@ class TestNcrContextForgery(TransactionCase):
                 }
             )
 
+    def test_stockfree_decide_needs_no_containment(self):
+        """A stock-free follow-up decides without containment proof.
+
+        Removed-part children carry no shelf stock, so neither
+        segregation nor containment tags can ever exist for them;
+        requiring either dead-ends every follow-up at decide time.
+        """
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.reporter.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Removed part follow-up.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "track_stock": False,
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Scrap the removed part.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+
+    def test_draft_create_allows_fully_reserved_stock(self):
+        """Draft ceiling is on-hand: reserved stock still counts.
+
+        Submit frees the reservations before segregating, so a draft
+        batch backed by fully reserved stock must be creatable.
+        """
+        product = self.env["product.product"].create(
+            {
+                "name": "Reserved Batch Part",
+                "is_storable": True,
+                "tracking": "none",
+            }
+        )
+        stock_loc = self.warehouse.lot_stock_id
+        self.env["stock.quant"]._update_available_quantity(
+            product, stock_loc, 6.0
+        )
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.warehouse.picking_type_id.id,
+                "location_id": stock_loc.id,
+                "location_dest_id": self.warehouse.wh_output_id.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": product.id,
+                            "product_uom_qty": 6.0,
+                            "product_uom": product.uom_id.id,
+                            "location_id": stock_loc.id,
+                            "location_dest_id": (
+                                self.warehouse.wh_output_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        picking.action_confirm()
+        self.assertTrue(picking.move_ids.reserved_availability)
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": stock_loc.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.reporter.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Reserved batch.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": product.id,
+                            "product_uom_qty": 6.0,
+                            "uom_id": product.uom_id.id,
+                            "origin_location_id": stock_loc.id,
+                        },
+                    )
+                ],
+            }
+        )
+        self.assertEqual(ncr.line_ids.product_uom_qty, 6.0)
+
     def test_reporter_cannot_edit_frozen_plan_line(self):
         """Frozen-plan context plus reporter ACL cannot edit criteria."""
         plan = self.env["matiamobility.qc.plan"].create(

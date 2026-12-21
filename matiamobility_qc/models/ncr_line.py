@@ -17,6 +17,7 @@ from . import product_pdf as pdf_helper
 from ..ncr_stock import (
     available_qty_at,
     is_trusted_migration,
+    onhand_qty_at,
     stocked_location_ids,
     stocked_lot_ids,
     user_visible_lot_ids,
@@ -561,7 +562,7 @@ class NcrLine(models.Model):
         # Stock-free removed-part children carry no shelf stock.
         for line in created:
             if line.ncr_id.track_stock:
-                line._check_availability()
+                line._check_availability(onhand_only=True)
         created.mapped("ncr_id")._sync_source_location()
         created.mapped("ncr_id")._sync_plan()
         return created
@@ -664,7 +665,7 @@ class NcrLine(models.Model):
                 "origin_location_id",
             }:
                 for line in self:
-                    line._check_availability()
+                    line._check_availability(onhand_only=True)
             self.mapped("ncr_id")._sync_source_location()
             self.mapped("ncr_id")._sync_plan()
         return res
@@ -884,20 +885,25 @@ class NcrLine(models.Model):
             return self._closing_move_ownership_ok(move)
         return self._closing_move_ownership_ok(move)
 
-    def _check_availability(self):
+    def _check_availability(self, onhand_only=False):
         """Verify the batch quantity exists at the origin location.
 
-        Same rule as the creation wizard: on-hand minus quantities
-        reserved by others, lot-aware when a lot is set. Sudo-read:
-        availability is already visible through the product/lot
-        dropdowns, so this adds no new data exposure.
+        Draft ceiling by default: total on-hand (reserved stock still
+        counts, since submit frees reservations before segregating),
+        lot-aware when a lot is set. Free-stock proof stays for the
+        segregation moment itself. Sudo-read: availability is already
+        visible through the product/lot dropdowns, so this adds no
+        new data exposure.
 
+        :param onhand_only: check the physical ceiling instead of
+            free stock (draft create/edit).
         :raises UserError: when the origin cannot cover the quantity.
         """
         self.ensure_one()
         if not self.origin_location_id or not self.product_id:
             return
-        available = available_qty_at(
+        measure = onhand_qty_at if onhand_only else available_qty_at
+        available = measure(
             self.env, self.product_id, self.origin_location_id, self.lot_id
         )
         unit = self.uom_id or self.product_id.uom_id

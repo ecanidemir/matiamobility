@@ -319,7 +319,9 @@ class NcrRework(models.Model):
     operator_id = fields.Many2one(
         string="Technician",
         comodel_name="res.users",
-        help="Technician doing the repair. Defaults to who starts the job.",
+        help="Technician doing the repair. Defaults to who starts the job. "
+        "Must hold NCR Reporter rights (the job form is not openable "
+        "without them).",
     )
     labor_hours = fields.Float(
         string="Labor Duration (min)",
@@ -506,6 +508,33 @@ class NcrRework(models.Model):
             self.product_id.display_name,
         )
 
+    def _check_operator_rights(self, operator_id):
+        """Require the technician to hold NCR Reporter rights.
+
+        The job form needs Reporter ACL to open at all, so assigning a
+        user without the group would strand the job (buttons visible,
+        every action an AccessError). Reject the assignment instead
+        with a plain message.
+
+        :param operator_id: candidate technician user id.
+        :raises UserError: when the user lacks NCR Reporter rights.
+        """
+        operator = self.env["res.users"].browse(operator_id)
+        if not operator.exists():
+            return
+        if not (
+            operator.has_group("matiamobility_qc.group_ncr_user")
+            or operator.has_group("matiamobility_qc.group_ncr_manager")
+            or operator.has_group("base.group_system")
+        ):
+            raise UserError(
+                self.env._(
+                    "Technician %(user)s needs NCR Reporter rights "
+                    "to work on repair jobs.",
+                    user=operator.display_name,
+                )
+            )
+
     @api.model_create_multi
     def create(self, vals_list):
         """Create jobs only through the rework decision (no manual entry).
@@ -539,6 +568,8 @@ class NcrRework(models.Model):
                 )
             )
         for vals in vals_list:
+            if vals.get("operator_id"):
+                self._check_operator_rights(vals["operator_id"])
             parent = self.env["matiamobility.ncr"].browse(
                 vals.get("ncr_id")
             )
@@ -572,6 +603,8 @@ class NcrRework(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().write(vals)
+        if vals.get("operator_id"):
+            self._check_operator_rights(vals["operator_id"])
         manager_or_admin = self.env.user._is_ncr_manager_or_admin()
         target = vals.get("state")
         for job in self:

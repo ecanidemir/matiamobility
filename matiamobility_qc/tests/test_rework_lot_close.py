@@ -593,6 +593,11 @@ class TestReworkLotClose(TransactionCase):
         jobs[0].action_finish()
         self.assertEqual(jobs[0].state, "done")
         self.assertFalse(ncr.rework_verdict)
+        # The empty verdict must not dead-end into redecide: the
+        # cancelled sibling waives the verification quartet.
+        ncr._check_redecide_requirements(
+            "return_stock", {"decision_note": "Return the good batch."}
+        )
 
     def test_linked_wizard_lists_the_scrap_order(self):
         """The linked-records wizard lists and opens the scrap order."""

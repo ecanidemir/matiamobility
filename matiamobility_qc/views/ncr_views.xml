@@ -42,7 +42,7 @@
                          enforcing fallback. -->
                     <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_back_to_draft" string="Back to Draft" type="object" groups="base.group_system" invisible="state != 'submitted'" confirm="Send this NCR back to draft? Segregated stock stays in the NCR location."/>
-                    <button name="action_open_split" string="Split by Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state not in ('submitted', 'decided') or parent_id or child_ids or not x_splittable or decision != 'split'"/>
+                    <button name="action_open_split" string="Split by Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state not in ('submitted', 'decided') or parent_id or not x_splittable or decision != 'split'"/>
                     <!-- Initial decision (ncr-ux-05): the header opens the
                          decision mini-form; entry lives only there, the
                          Evaluation fields below stay a readonly report. -->
@@ -62,6 +62,7 @@
                     <button name="action_open_redecide" string="Record New Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_fail'"/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'ready_close'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
+                    <button name="action_cancel" string="Cancel" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state != 'submitted'" confirm="Cancel this submitted NCR? The segregated quantity moves back to source."/>
                     <!-- One-click PDF: same action as the Print menu, no cog-menu needed. -->
                     <button name="%(matiamobility_qc.action_report_ncr)d" string="Print NCR Form" type="action"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>

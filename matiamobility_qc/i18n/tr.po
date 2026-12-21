@@ -7075,6 +7075,17 @@ msgid "Scrap %(scrap)s is not the scrap order of %(product)s on %(ncr)s; record 
 msgstr "%(scrap)s hurda emri %(ncr)s üzerindeki %(product)s için değildir; kararı yeniden kaydedin."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Technician %(user)s needs NCR Reporter rights to work on repair jobs."
+msgstr "Teknisyen %(user)s için tamir işlerinde çalışmak üzere NCR Reporter yetkisi gerekir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Cancel this submitted NCR? The segregated quantity moves back to source."
+msgstr "İncelemedeki bu NCR iptal edilsin mi? Ayrıştırılan miktar kaynağa geri taşınır."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__kind
 msgid "Type"
 msgstr "Tür"

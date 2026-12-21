@@ -994,7 +994,11 @@ class Ncr(models.Model):
         for rec in self:
             rec.x_is_ncr_manager = is_manager_or_admin
 
-    @api.depends("line_ids.product_uom_qty")
+    @api.depends(
+        "line_ids.product_uom_qty",
+        "child_ids",
+        "rework_job_ids.consumption_ids.child_ncr_id",
+    )
     def _compute_x_splittable(self):
         """Flag whether the NCR holds more than one unit in total.
 
@@ -1007,7 +1011,9 @@ class Ncr(models.Model):
         :return: None (writes computed fields).
         """
         for rec in self:
-            if not rec.line_ids:
+            if not rec.line_ids or rec._split_child_ids():
+                # Already split (removed-part follow-ups excluded):
+                # the split button must not reappear.
                 rec.x_splittable = False
                 continue
             ref_uom = rec.line_ids[0].product_id.uom_id
@@ -3994,9 +4000,13 @@ class Ncr(models.Model):
             # Impact lives on its own tab and is completed after the
             # decision; the close gate requires every answer plus the
             # risk assessment, so deciding never asks for them.
-            if not self._has_m2m_value(
-                "containment_actions", vals
-            ) and not val("segregated"):
+            if (
+                val("track_stock")
+                and not self._has_m2m_value(
+                    "containment_actions", vals
+                )
+                and not val("segregated")
+            ):
                 raise UserError(
                     self.env._(
                         "Before deciding, record containment: add at least "
@@ -4283,7 +4293,11 @@ class Ncr(models.Model):
                     missing.append(label)
             elif not self[fname]:
                 missing.append(label)
-        if not self.containment_actions and not self.segregated:
+        if (
+            self.track_stock
+            and not self.containment_actions
+            and not self.segregated
+        ):
             missing.append(self.env._("Containment Actions"))
         if missing:
             raise UserError(
@@ -5255,14 +5269,24 @@ class Ncr(models.Model):
                 )
             )
         missing = []
-        if self._is_empty_text(eff("rework_verification")):
-            missing.append(self.env._("Re-Verification Findings"))
-        if not eff("rework_verified_by"):
-            missing.append(self.env._("Re-Verified By"))
-        if not eff("rework_verify_date"):
-            missing.append(self.env._("Re-Verification Date"))
-        if not eff("rework_verdict"):
-            missing.append(self.env._("Re-Verification Verdict"))
+        # A cancelled job never verified its batch, so the mirror
+        # verdict stays empty on purpose (it must not launder a pass).
+        # The new decision rationale is the record for such rounds:
+        # skip the verification quartet instead of dead-ending the
+        # manager with fields no UI surface can fill.
+        round_cancelled = self.rework_job_ids.filtered(
+            lambda job: job.round == self.rework_round
+            and job.state == "cancelled"
+        )
+        if not round_cancelled:
+            if self._is_empty_text(eff("rework_verification")):
+                missing.append(self.env._("Re-Verification Findings"))
+            if not eff("rework_verified_by"):
+                missing.append(self.env._("Re-Verified By"))
+            if not eff("rework_verify_date"):
+                missing.append(self.env._("Re-Verification Date"))
+            if not eff("rework_verdict"):
+                missing.append(self.env._("Re-Verification Verdict"))
         if missing:
             raise UserError(
                 self.env._(
@@ -5530,20 +5554,24 @@ class Ncr(models.Model):
             and self.decision == "split"
             and self._split_child_ids()
         ):
-            # Split parents never close by hand: the last child's
-            # closing triggers the parent automatically (see
-            # `_autoclose_split_parent`). The ``ncr_autoclose`` flag is
-            # reserved for an explicit auto-close invocation; the
-            # internal path below bypasses ``action_close``
-            # structurally (direct write), so it never meets this lock.
-            raise UserError(
-                self.env._(
-                    "%(ncr)s is a split parent; it closes automatically "
-                    "when its last child closes. Close the child NCRs "
-                    "instead.",
-                    ncr=self.name,
+            # Split parents normally close automatically when the last
+            # child closes (see `_autoclose_split_parent`). If that
+            # pass was skipped, a manual close may proceed once every
+            # split child is closed and coverage verifies exactly;
+            # otherwise the coverage error names the mismatch.
+            if any(
+                child.state != "closed"
+                for child in self._split_child_ids()
+            ):
+                raise UserError(
+                    self.env._(
+                        "%(ncr)s is a split parent; it closes "
+                        "automatically when its last child closes. "
+                        "Close the child NCRs instead.",
+                        ncr=self.name,
+                    )
                 )
-            )
+            self._check_close_split()
         closable = self.with_context(ncr_execution=True)
         try:
             created = closable._prepare_missing_execution_documents()

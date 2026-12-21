@@ -398,6 +398,14 @@ class TestReworkOverusePicker(TransactionCase):
         with self.assertRaises(UserError):
             job._open_part_ncr(line)
 
+    def test_operator_without_reporter_rights_rejected(self):
+        """Assigning a group-less user as technician is rejected."""
+        outsider = self.env["res.users"].create(
+            {"name": "No Rights Tech", "login": "no_rights_tech"}
+        )
+        with self.assertRaises(UserError):
+            self.job.write({"operator_id": outsider.id})
+
     def test_picker_without_selection_raises(self):
         """Confirming the picker with no row selected is an error."""
         line = self._make_line(1.0)

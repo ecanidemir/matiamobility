@@ -111,8 +111,12 @@ class NcrLocationAuditWizard(models.TransientModel):
         """
         expected = {}
         names = {}
+        company_ids = self.env.user.company_ids.ids or [False]
         open_ncrs = self.env["matiamobility.ncr"].search(
-            [("state", "not in", ("closed", "cancelled"))]
+            [
+                ("state", "not in", ("closed", "cancelled")),
+                ("company_id", "in", company_ids),
+            ]
         )
         for ncr in open_ncrs:
             for line in ncr.line_ids:
@@ -127,7 +131,9 @@ class NcrLocationAuditWizard(models.TransientModel):
                 expected[key] = expected.get(key, 0.0) + qty
                 names.setdefault(key, set()).add(ncr.name)
         onhand = {}
-        for warehouse in self.env["stock.warehouse"].search([]):
+        for warehouse in self.env["stock.warehouse"].search(
+            [("company_id", "in", company_ids)]
+        ):
             location = resolve_ncr_location(self.env, warehouse, create=False)
             if not location:
                 continue
