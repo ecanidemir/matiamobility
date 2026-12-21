@@ -14,7 +14,7 @@ import logging
 
 from odoo import _, api, models
 
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 _logger = logging.getLogger(__name__)
 
@@ -26,7 +26,13 @@ class NcrNotify(models.Model):
 
     _inherit = "matiamobility.ncr"
 
-    @api.model
+    def _decision_label(self):
+        """Translated label of the current decision (or the key)."""
+        selection = dict(
+            self._fields["decision"]._description_selection(self.env)
+        )
+        return selection.get(self.decision, self.decision or "")
+
     def _notify_texts(self, stage, name):
         """Summary + note per event (single source for wording).
 
@@ -42,8 +48,10 @@ class NcrNotify(models.Model):
             "decide": (
                 self.env._("Decision recorded: %s", name),
                 self.env._(
-                    "The manager recorded a decision on this NCR. "
-                    "Please complete the Impact tab before closing."
+                    "The manager recorded a decision on this NCR "
+                    "(decision: %s). Please complete the Impact tab "
+                    "before closing and carry out the required action.",
+                    self._decision_label(),
                 ),
             ),
             "close": (
@@ -132,9 +140,13 @@ class NcrNotify(models.Model):
         if not emailed:
             return True
         try:
+            body = Markup("%s<br/>%s") % (note, self.name)
+            links = self._notify_link_html()
+            if links:
+                body = Markup("%s<br/>%s") % (body, links)
             self.sudo().message_notify(
                 subject=summary,
-                body=Markup("%s<br/>%s") % (note, self.name),
+                body=body,
                 partner_ids=emailed.mapped("partner_id").ids,
             )
         except Exception:
@@ -143,6 +155,44 @@ class NcrNotify(models.Model):
                 exc_info=True,
             )
         return True
+
+
+    def _notify_link_html(self):
+        """Clickable links to this NCR and its execution documents.
+
+        :return: Markup with anchors, or empty Markup when no base
+            URL is configured (names then stay plain body text).
+        """
+        base = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("web.base.url", "")
+            or ""
+        ).rstrip("/")
+        if not base:
+            return Markup("")
+        records = self
+        if self.decision in ("return_stock", "vendor_return"):
+            records |= self.return_picking_id
+        if self.decision == "scrap":
+            records |= self.line_ids.mapped("scrap_id")
+        if self.decision in ("rework", "split"):
+            records |= self.rework_job_ids.filtered(
+                lambda job: job.state in ("open", "in_progress", "done")
+            )
+            records |= self._split_child_ids()
+        anchors = []
+        for record in records:
+            anchors.append(
+                Markup('<a href="%s/web#id=%s&model=%s">%s</a>')
+                % (
+                    escape(base),
+                    record.id,
+                    escape(record._name),
+                    escape(record.display_name),
+                )
+            )
+        return Markup(", ").join(anchors)
 
 
 class NcrReworkNotify(models.Model):

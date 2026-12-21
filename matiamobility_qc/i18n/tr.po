@@ -7681,3 +7681,9 @@ msgstr "Bölme çocukları submitted doğar; durum önceden ayarlanamaz."
 #: code:addons/matiamobility_qc/models/ncr_notify.py:0
 msgid "The manager recorded a decision on this NCR. Please complete the Impact tab before closing."
 msgstr "Yönetici bu NCR için bir karar kaydetti. Lütfen kapatmadan önce Etki sekmesini doldurun."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "The manager recorded a decision on this NCR (decision: %s). Please complete the Impact tab before closing and carry out the required action."
+msgstr "Yönetici bu NCR için bir karar kaydetti (karar: %s). Lütfen kapatmadan önce Etki sekmesini doldurun ve gerekli işlemi yapın."
