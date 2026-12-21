@@ -44,7 +44,10 @@ class TestNcrBackToDraft(TransactionCase):
             {
                 "name": "Back Draft Manager Only",
                 "login": "qc_back_draft_manager",
-                "group_ids": [(4, cls.manager_group.id)],
+                "group_ids": [
+                    (4, cls.manager_group.id),
+                    (4, cls.env.ref("stock.group_stock_user").id),
+                ],
             }
         )
         cls.reporter_only = cls.env["res.users"].create(
