@@ -5623,6 +5623,14 @@ class TestNcrContextForgery(TransactionCase):
         # never close); it must be finished instead.
         with self.assertRaises(UserError):
             children[:1].action_cancel()
+        # Same after a manager sends the child back to draft: the
+        # draft cancel path hits the same split-child guard.
+        child = children[:1]
+        child.action_back_to_draft()
+        self.assertEqual(child.state, "draft")
+        with self.assertRaises(UserError):
+            child.action_cancel()
+        self.assertEqual(child.state, "draft")
 
     def test_partial_scrap_close_tops_up_with_supplementary(self):
         """Done-but-short scrap: close recreates the remainder."""

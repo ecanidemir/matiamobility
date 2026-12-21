@@ -40,7 +40,7 @@
                          marks are gone on purpose, so the core neither
                          paints nor blocks. Server guards in ncr.py stay the
                          enforcing fallback. -->
-                    <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft' or not x_is_owner_or_manager"/>
                     <button name="action_back_to_draft" string="Back to Draft" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state != 'submitted'" confirm="Send this NCR back to draft? Segregated stock stays in the NCR location."/>
                     <button name="action_open_split" string="Split by Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state not in ('submitted', 'decided') or parent_id or not x_splittable or (state == 'decided' and decision != 'split')"/>
                     <!-- Initial decision (ncr-ux-05): the header opens the
@@ -206,7 +206,7 @@
                             </div>
                             <separator string="Evidence"/>
                             <button name="action_open_evidence" string="Add Photo" type="object" invisible="state == 'closed' or state == 'cancelled'"/>
-                            <field name="attachment_ids" readonly="1">
+                            <field name="attachment_ids" readonly="state in ('closed', 'cancelled')" create="0" delete="1">
                                 <kanban>
                                     <field name="name"/>
                                     <field name="mimetype"/>

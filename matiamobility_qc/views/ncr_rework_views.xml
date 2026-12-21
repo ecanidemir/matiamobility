@@ -22,9 +22,9 @@
         <field name="arch" type="xml">
             <form string="Repair Job" create="0" class="o_matia_rework_required">
                 <header>
-                    <button name="action_start" string="Start" type="object" class="btn-primary" invisible="state != 'open'"/>
-                    <button name="action_finish" string="Finish" type="object" class="btn-primary" invisible="state != 'in_progress'"/>
-                    <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('open', 'in_progress')" confirm="Cancel this job? No stock moves exist yet."/>
+                    <button name="action_start" string="Start" type="object" class="btn-primary" invisible="state != 'open' or x_assigned_other"/>
+                    <button name="action_finish" string="Finish" type="object" class="btn-primary" invisible="state != 'in_progress' or x_assigned_other"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('open', 'in_progress') or x_assigned_other" confirm="Cancel this job? No stock moves exist yet."/>
                     <field name="state" widget="statusbar" statusbar_visible="open,in_progress,done,cancelled" readonly="1"/>
                 </header>
                 <sheet>
@@ -76,7 +76,8 @@
                             <field name="product_uom_qty" width="115px"/>
                             <field name="uom_id" readonly="1" width="70px"/>
                             <field name="job_is_open" column_invisible="1"/>
-                            <button name="action_open_stock_picker" string="Pick Stock" type="object" icon="fa-cubes" width="115px" invisible="not job_is_open or not product_uom_qty"/>
+                            <field name="x_other_operator" column_invisible="1"/>
+                            <button name="action_open_stock_picker" string="Pick Stock" type="object" icon="fa-cubes" width="115px" invisible="not job_is_open or not product_uom_qty or x_other_operator"/>
                             <field name="selected_source" readonly="1"/>
                             <field name="removed_mode" placeholder="Please Select" width="165px" readonly="product_uom_qty == 0 and not removed_mode"/>
                         </list>

@@ -281,6 +281,13 @@ class Ncr(models.Model):
         "it is mandatory; cancelling it would strand the parent). "
         "Technical view aid; never stored.",
     )
+    x_is_owner_or_manager = fields.Boolean(
+        string="Reporter Owner or Manager",
+        compute="_compute_x_is_owner_or_manager",
+        store=False,
+        help="Whether the current user owns this draft or manages it; "
+        "the Submit button hides for everyone else.",
+    )
     x_product_label = fields.Char(
         string="Product",
         compute="_compute_x_product_label",
@@ -1015,6 +1022,19 @@ class Ncr(models.Model):
                 and rec in rec.parent_id._split_child_ids()
             )
 
+    @api.depends("reporter_id")
+    def _compute_x_is_owner_or_manager(self):
+        """Flag drafts the current user may submit.
+
+        :return: None (writes computed fields).
+        """
+        for rec in self:
+            rec.x_is_owner_or_manager = bool(
+                not rec.reporter_id
+                or rec.reporter_id.id == self.env.user.id
+                or self.env.user._is_ncr_manager_or_admin()
+            )
+
     @api.depends(
         "line_ids.product_uom_qty",
         "child_ids",
@@ -1620,12 +1640,18 @@ class Ncr(models.Model):
                     and reporter.display_name
                 ):
                     rec.x_next_step_actors = reporter.display_name
+                elif not reporter:
+                    # Pool draft: any reporter may submit it.
+                    rec.x_next_step_actors = self.env._(
+                        "Any reporter (unclaimed draft)"
+                    )
                 else:
                     rec.x_next_step_actors = managers or role
             elif key == "rework_jobs":
                 operators = (
                     rec.rework_job_ids.filtered(
-                        lambda job: job.state in ("open", "in_progress")
+                        lambda job: job.round == rec.rework_round
+                        and job.state in ("open", "in_progress")
                         and job.operator_id
                     )
                     .mapped("operator_id")

@@ -323,6 +323,13 @@ class NcrRework(models.Model):
         "Must hold NCR Reporter rights (the job form is not openable "
         "without them).",
     )
+    x_assigned_other = fields.Boolean(
+        string="Assigned to Another Technician",
+        compute="_compute_x_assigned_other",
+        store=False,
+        help="Whether another technician owns this job; execution "
+        "buttons hide for anyone else.",
+    )
     labor_hours = fields.Float(
         string="Labor Duration (min)",
         digits="Product Unit",
@@ -431,6 +438,20 @@ class NcrRework(models.Model):
             "round",
         }
     )
+
+    @api.depends("operator_id")
+    def _compute_x_assigned_other(self):
+        """Flag jobs owned by another technician for this user.
+
+        :return: None (writes computed fields).
+        """
+        manager_or_admin = self.env.user._is_ncr_manager_or_admin()
+        for job in self:
+            job.x_assigned_other = bool(
+                job.operator_id
+                and job.operator_id.id != self.env.user.id
+                and not manager_or_admin
+            )
 
     @api.depends("product_id", "company_id")
     def _compute_rework_bom(self):
@@ -864,8 +885,8 @@ class NcrRework(models.Model):
                 or line.uom_id.compare(move_qty, line.product_uom_qty) != 0
                 or (
                     line.lot_id
-                    and move.move_line_ids.mapped("lot_id").ids
-                    != [line.lot_id.id]
+                    and line.lot_id.id
+                    not in move.move_line_ids.mapped("lot_id").ids
                 )
             ):
                 raise UserError(
@@ -1034,7 +1055,16 @@ class NcrRework(models.Model):
             "WHERE id = %s FOR UPDATE",
             (self.id,),
         )
-        self.invalidate_recordset(["state"])
+        self.invalidate_recordset(
+            [
+                "state",
+                "operator_id",
+                "labor_hours",
+                "work_note",
+                "verify_note",
+                "verify_verdict",
+            ]
+        )
         # Consumption fields are part of the finish proof: drop any
         # cached copy so a concurrent line edit committed during the
         # lock wait is re-read before execution compares quantities.
@@ -1237,6 +1267,20 @@ class NcrRework(models.Model):
         :raises UserError: listing the first short part.
         """
         quant_model = self.env["stock.quant"]
+        # Auto (source-less) siblings for one product draw on the
+        # whole warehouse scope pool: aggregate before comparing.
+        auto_needed = {}
+        for line in self.consumption_ids:
+            if not line.product_uom_qty or line.source_location_id:
+                continue
+            if skip_done_moves and line.move_id.state == "done":
+                continue
+            auto_needed[line.product_id.id] = auto_needed.get(
+                line.product_id.id, 0.0
+            ) + line.uom_id._compute_quantity(
+                line.product_uom_qty, line.product_id.uom_id
+            )
+        auto_available = {}
         # Picked siblings for one shelf/lot draw on one pool:
         # aggregate their need (product unit) before comparing.
         picked_needed = {}
@@ -1261,6 +1305,33 @@ class NcrRework(models.Model):
             if skip_done_moves and line.move_id.state == "done":
                 continue
             if not line.source_location_id:
+                pid = line.product_id.id
+                if pid not in auto_available:
+                    scope_ids = stock_spare_location_ids(
+                        self.env, self.ncr_id.warehouse_id
+                    )
+                    auto_available[pid] = sum(
+                        quant.quantity - quant.reserved_quantity
+                        for quant in quant_model.sudo().search(
+                            [
+                                ("product_id", "=", pid),
+                                ("location_id", "child_of", scope_ids),
+                                ("quantity", ">", 0),
+                            ]
+                        )
+                    )
+                if auto_needed.get(pid, 0.0) > auto_available[pid]:
+                    raise UserError(
+                        self.env._(
+                            "Only %(avail)s available for %(product)s in "
+                            "%(loc)s; %(needed)s requested across %(job)s rows.",
+                            avail=auto_available[pid],
+                            product=line.product_id.display_name,
+                            loc=self.ncr_id.warehouse_id.lot_stock_id.display_name,
+                            needed=auto_needed[pid],
+                            job=self.name,
+                        )
+                    )
                 plan_auto_consumption(self.env, line.job_id, line)
                 continue
             if line.source_location_id.id not in stock_spare_location_ids(
@@ -1443,6 +1514,13 @@ class NcrReworkLine(models.Model):
         help="Whether the parent repair job is still open; the stock "
         "picker button hides on finished jobs.",
     )
+    x_other_operator = fields.Boolean(
+        string="Assigned to Another Operator",
+        compute="_compute_x_other_operator",
+        store=False,
+        help="Whether the job is assigned to another technician; "
+        "execution controls hide for anyone else.",
+    )
     selected_source = fields.Char(
         string="Selected Source",
         compute="_compute_selected_source",
@@ -1598,6 +1676,15 @@ class NcrReworkLine(models.Model):
         wizard = self.env["matiamobility.ncr.rework.pick.wizard"].create(
             {"line_id": self.id}
         )
+        if not wizard.line_ids:
+            raise UserError(
+                self.env._(
+                    "No free stock is available for %(product)s in "
+                    "%(wh)s; order stock or finish without this part.",
+                    product=self.product_id.display_name,
+                    wh=self.job_id.ncr_id.warehouse_id.display_name,
+                )
+            )
         return {
             "type": "ir.actions.act_window",
             "res_model": "matiamobility.ncr.rework.pick.wizard",
@@ -1654,6 +1741,21 @@ class NcrReworkLine(models.Model):
         """
         for line in self:
             line.job_is_open = line.job_id.state in ("open", "in_progress")
+
+    @api.depends("job_id.operator_id", "job_id.state")
+    def _compute_x_other_operator(self):
+        """Flag lines whose job belongs to another technician.
+
+        :return: None (writes computed fields).
+        """
+        manager_or_admin = self.env.user._is_ncr_manager_or_admin()
+        for line in self:
+            operator = line.job_id.operator_id
+            line.x_other_operator = bool(
+                operator
+                and operator.id != self.env.user.id
+                and not manager_or_admin
+            )
 
     def action_open_product_pdf(self):
         """Open this part's product PDF directly in a popup.
@@ -2148,7 +2250,11 @@ class NcrReworkLine(models.Model):
             if not line.product_uom_qty:
                 continue
             tracking = line.product_id.tracking
-            if tracking in ("lot", "serial") and not line.lot_id:
+            if (
+                tracking in ("lot", "serial")
+                and not line.lot_id
+                and line.source_location_id
+            ):
                 raise ValidationError(
                     self.env._(
                         "Lot/serial is required for tracked product %(product)s.",
@@ -2259,14 +2365,17 @@ class NcrReworkLine(models.Model):
         # and unit; the repaired lot), so no removed-part entry is
         # needed here.
 
-    def _derive_removed_part(self):
+    def _derive_removed_part(self, lot_id=None):
         """Fill the removed part from the consumed row and the job.
 
         The swap is 1:1 by definition: the removed part is the
-        consumed component in the consumed quantity and unit, taken
-        out of the repaired lot. Runs at finish, so the follow-up
+        consumed component in the consumed quantity and unit; its
+        lot is the lot it was consumed from (picked lot, or the
+        single auto allocation lot passed by the executor), never
+        the repaired product's lot. Runs at finish, so the follow-up
         NCR and the history carry the right values without typing.
 
+        :param lot_id: consumed component lot id when known.
         :return: True when derived, False when already set or no
             decision.
         """
@@ -2278,7 +2387,9 @@ class NcrReworkLine(models.Model):
                 "removed_product_id": self.product_id.id,
                 "removed_product_uom_qty": self.product_uom_qty,
                 "removed_uom_id": self.uom_id.id,
-                "removed_lot_id": self.job_id.lot_id.id or False,
+                "removed_lot_id": lot_id
+                if lot_id is not None
+                else (self.lot_id.id or False),
             }
         )
         return True
@@ -2306,7 +2417,6 @@ class NcrReworkLine(models.Model):
             return False
         if self.move_id.exists() and self.move_id.state == "done":
             return self.move_id
-        self._derive_removed_part()
         dest = self.job_id._production_location()
         if self.source_location_id:
             allocations = [
@@ -2320,6 +2430,12 @@ class NcrReworkLine(models.Model):
             allocations = plan_auto_consumption(
                 self.env, self.job_id, self
             )
+        allocation_lots = {lot_id for _loc, lot_id, _qty in allocations}
+        self._derive_removed_part(
+            allocation_lots.pop()
+            if len(allocation_lots) == 1
+            else (self.lot_id.id or False)
+        )
         move = self.env["stock.move"].create(
             {
                 "product_id": self.product_id.id,

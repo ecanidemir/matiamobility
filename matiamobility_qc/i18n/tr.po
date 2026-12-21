@@ -7475,3 +7475,54 @@ msgstr "Bu parça için NCR deposunda serbest stok yok; kaynağı boş bırakın
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Only a quality manager can send %(ncr)s back to draft."
 msgstr "Yalnızca kalite yöneticisi %(ncr)s kaydını taslağa gönderebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Any reporter (unclaimed draft)"
+msgstr "Herhangi bir muhabir (sahipsiz taslak)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Only %(avail)s available for %(product)s in %(loc)s; %(needed)s requested across %(job)s rows."
+msgstr "%(loc)s konumunda %(product)s için yalnız %(avail)s var; %(job)s satırlarında toplam %(needed)s istendi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "No free stock is available for %(product)s in %(wh)s; order stock or finish without this part."
+msgstr "%(wh)s deposunda %(product)s için serbest stok yok; stok sipariş edin veya bu parçayı kullanmadan bitirin."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_is_owner_or_manager
+msgid "Reporter Owner or Manager"
+msgstr "Muhabir Sahibi veya Yönetici"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_is_owner_or_manager
+#. odoo-definition:1
+msgid "Whether the current user owns this draft or manages it; the Submit button hides for everyone else."
+msgstr "Kullanıcının bu taslağın sahibi veya yöneticisi olup olmadığı; Submit düğmesi diğer herkeste gizlenir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__x_assigned_other
+msgid "Assigned to Another Technician"
+msgstr "Başka Teknisyene Atandı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework__x_assigned_other
+#. odoo-definition:1
+msgid "Whether another technician owns this job; execution buttons hide for anyone else."
+msgstr "İşin başka bir teknisyene ait olup olmadığı; yürütme düğmeleri diğer herkeste gizlenir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework_line__x_other_operator
+msgid "Assigned to Another Operator"
+msgstr "Başka Operatöre Atandı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__x_other_operator
+#. odoo-definition:1
+msgid "Whether the job is assigned to another technician; execution controls hide for anyone else."
+msgstr "İşin başka bir teknisyene ait olup olmadığı; yürütme kontrolleri diğer herkeste gizlenir."

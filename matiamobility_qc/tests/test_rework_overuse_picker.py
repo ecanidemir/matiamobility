@@ -440,6 +440,17 @@ class TestReworkOverusePicker(TransactionCase):
         with self.assertRaises(UserError):
             self.job._check_consumption_stock()
 
+    def test_removed_lot_comes_from_line_not_job(self):
+        """Derived removed lot is the consumed lot, never the job lot."""
+        lot = self.env["stock.lot"].create(
+            {"name": "COMP-LOT-1", "product_id": self.component.id}
+        )
+        line = self._make_line(1.0)
+        line.write({"lot_id": lot.id})
+        line._derive_removed_part()
+        self.assertEqual(line.removed_lot_id, lot)
+        self.assertEqual(line.removed_lot_id.product_id, self.component)
+
     def test_forged_overuse_flag_does_not_finish(self):
         """The bare context flag no longer confirms overuse."""
         self._make_line(3.0)
