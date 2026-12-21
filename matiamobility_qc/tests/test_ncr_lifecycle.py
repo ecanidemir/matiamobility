@@ -5548,7 +5548,12 @@ class TestNcrContextForgery(TransactionCase):
         segregation nor containment tags can ever exist for them;
         requiring either dead-ends every follow-up at decide time.
         """
-        ncr = self.env["matiamobility.ncr"].create(
+        # Stock-free NCRs are born only from the removed-part flow;
+        # the migration channel stands in for that system creation,
+        # then the record continues under the plain env.
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_migration=True
+        ).create(
             {
                 "warehouse_id": self.warehouse.id,
                 "source_location_id": self.warehouse.lot_stock_id.id,
@@ -5578,6 +5583,7 @@ class TestNcrContextForgery(TransactionCase):
                 ],
             }
         )
+        ncr = ncr.with_context(ncr_migration=False)
         ncr.action_submit()
         ncr.write(
             {
@@ -5606,9 +5612,17 @@ class TestNcrContextForgery(TransactionCase):
         self.env["stock.quant"]._update_available_quantity(
             product, stock_loc, 6.0
         )
+        internal_type = self.env["stock.picking.type"].search(
+            [
+                ("code", "=", "internal"),
+                ("warehouse_id", "=", self.warehouse.id),
+            ],
+            limit=1,
+        )
+        self.assertTrue(internal_type)
         picking = self.env["stock.picking"].create(
             {
-                "picking_type_id": self.warehouse.picking_type_id.id,
+                "picking_type_id": internal_type.id,
                 "location_id": stock_loc.id,
                 "location_dest_id": self.warehouse.wh_output_id.id,
                 "move_ids": [
@@ -5629,7 +5643,16 @@ class TestNcrContextForgery(TransactionCase):
             }
         )
         picking.action_confirm()
-        self.assertTrue(picking.move_ids.reserved_availability)
+        reserved = sum(
+            quant.reserved_quantity
+            for quant in self.env["stock.quant"].search(
+                [
+                    ("product_id", "=", product.id),
+                    ("location_id", "=", stock_loc.id),
+                ]
+            )
+        )
+        self.assertEqual(reserved, 6.0)
         ncr = self.env["matiamobility.ncr"].create(
             {
                 "warehouse_id": self.warehouse.id,
