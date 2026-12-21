@@ -5402,39 +5402,7 @@ class TestCloseIntReady(TransactionCase):
         self.assertGreater(total, 0)
         for move in old.move_ids:
             move.quantity = move.product_uom_qty * 0.5
-        result = old.button_validate()
-        if (
-            isinstance(result, dict)
-            and result.get("res_model") == "stock.backorder.confirmation"
-        ):
-            wizard_model = self.env[result["res_model"]]
-            wizard = (
-                wizard_model.browse(result["res_id"])
-                if result.get("res_id")
-                else wizard_model.search(
-                    [("pick_ids", "in", old.ids)], limit=1
-                )
-            )
-            if not wizard.backorder_confirmation_line_ids:
-                wizard.write(
-                    {
-                        "backorder_confirmation_line_ids": [
-                            (
-                                0,
-                                0,
-                                {
-                                    "picking_id": old.id,
-                                    "to_backorder": True,
-                                },
-                            )
-                        ]
-                    }
-                )
-            else:
-                wizard.backorder_confirmation_line_ids.write(
-                    {"to_backorder": True}
-                )
-            wizard.process()
+        old.with_context(skip_backorder=True).button_validate()
         self.assertEqual(old.state, "done")
         ncr.action_close()
         self.assertEqual(ncr.state, "decided")
