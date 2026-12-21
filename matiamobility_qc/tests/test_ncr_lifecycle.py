@@ -2907,14 +2907,21 @@ class TestQcDeep08R2(TransactionCase):
             ncr.with_user(self.outsider).with_context(ncr_finish=True).write(
                 dict(mirror)
             )
+        # A pass mirror needs the round finished cleanly: the job is
+        # still open, so even the technician cannot launder a pass.
+        with self.assertRaisesRegex(UserError, "pass verdict needs"):
+            ncr.with_user(self.technician).with_context(
+                ncr_finish=True
+            ).write(dict(mirror))
+        mirror["rework_verdict"] = "fail"
         ncr.with_user(self.technician).with_context(ncr_finish=True).write(
             dict(mirror)
         )
-        self.assertEqual(ncr.rework_verdict, "pass")
+        self.assertEqual(ncr.rework_verdict, "fail")
         ncr.with_user(self.env.user).with_context(ncr_finish=True).write(
             dict(mirror)
         )
-        self.assertEqual(ncr.rework_verdict, "pass")
+        self.assertEqual(ncr.rework_verdict, "fail")
 
     def test_is_empty_text_html_parity(self):
         """Visually-empty HTML counts as empty, like the client gate.
@@ -3016,6 +3023,7 @@ class TestQcDeep08R2(TransactionCase):
             }
         )
         ncr_b = _decided_on_receipt()
+        standalone_picking.write({"origin": ncr_b.name})
         ncr_b.with_context(ncr_execution=True).write(
             {"return_picking_id": standalone_picking.id}
         )
@@ -5543,9 +5551,10 @@ class TestNcrContextForgery(TransactionCase):
             }
         )
         plan.write({"reviewed_by": self.env.user.id})
-        # The read-only reporter ACL alone must stop the forged write
-        # (post-303), and the criterion text stays untouched.
-        with self.assertRaises(AccessError):
+        # The approved-revision lock guard fires first (before the
+        # read-only reporter ACL check) and the criterion text stays
+        # untouched either way.
+        with self.assertRaises(UserError):
             plan.line_ids.with_user(self.reporter).with_context(
                 qc_allow_frozen_lines=True
             ).write({"name": "Forged criterion"})
