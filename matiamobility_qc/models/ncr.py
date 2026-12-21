@@ -7736,7 +7736,9 @@ class Ncr(models.Model):
                             "quantity": demand_qty,
                             "location_id": self.ncr_location_id.id,
                             "location_dest_id": line_dest.id,
-                            "lot_id": expected_lot.id or False,
+                            "lot_id": (
+                                expected_lot.id if expected_lot else False
+                            ),
                         },
                     )
                 ],
