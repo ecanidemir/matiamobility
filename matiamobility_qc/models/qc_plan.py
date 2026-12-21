@@ -213,7 +213,7 @@ class QcPlan(models.Model):
                             "A new revision cannot start approved."
                         )
                     )
-                if vals.get("prepared_by") not in (
+                if (vals.get("prepared_by") or False) not in (
                     False,
                     self.env.user.id,
                 ) or str(vals.get("prepare_date") or "") not in (
