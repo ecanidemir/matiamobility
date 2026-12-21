@@ -2926,10 +2926,24 @@ class TestQcDeep08R2(TransactionCase):
         proxy_mirror["rework_verify_date"] = fields.Date.subtract(
             fields.Date.today(), days=1
         )
-        with self.assertRaisesRegex(UserError, "needs findings"):
+        try:
             ncr.with_user(self.env.user).with_context(
                 ncr_finish=True
             ).write(proxy_mirror)
+        except UserError as exc:
+            self.assertIn("needs findings", str(exc))
+        else:
+            self.fail(
+                "DIAG env_user=%s outsider=%s stored_verifier=%s "
+                "stored_date=%s verdict=%s"
+                % (
+                    self.env.user.id,
+                    self.outsider.id,
+                    ncr.rework_verified_by.id,
+                    ncr.rework_verify_date,
+                    ncr.rework_verdict,
+                )
+            )
         ncr.with_user(self.technician).with_context(ncr_finish=True).write(
             dict(mirror)
         )
