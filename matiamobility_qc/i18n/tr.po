@@ -213,6 +213,7 @@ msgid "No receipt linked, so a standalone vendor return %(picking)s was created.
 msgstr "Makbuz bağlı olmadığı için bağımsız satıcı iadesi %(picking)s oluşturuldu. Bir dahaki sefere iadeyi makbuz üzerinden yürütmek için taslakta giriş transferini bağlayın."
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__return_type
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decision_history__return_type
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__return_type
@@ -555,6 +556,7 @@ msgid "Created on"
 msgstr ""
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__line_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
@@ -601,6 +603,7 @@ msgid "Answer Yes when a corrective action may be needed (critical, recurring, f
 msgstr "Düzeltici faaliyet gerekebiliyorsa Evet'i seçin (kritik, tekrarlayan, sahayı etkileyen veya sistemik tedarikçi sorunu); aşağıdaki referans zorunlu olur. Kapatmadan önce cevap zorunludur."
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__customer_notification_required
 msgid "Customer Notification Required"
 msgstr "Müşteri Bildirimi Gerekli"
@@ -827,6 +830,7 @@ msgid "Customer Site (Field)"
 msgstr "Müşteri Sahası"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_search
 msgid "Deliveries Affected"
 msgstr "Teslimatları Etkilenen"
@@ -907,6 +911,7 @@ msgid "Gauge"
 msgstr "Mastar"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__guidance
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__note
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
@@ -1936,6 +1941,7 @@ msgid "Product Template"
 msgstr "Ürün Şablonu"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
@@ -2142,6 +2148,7 @@ msgid "Return to Vendor"
 msgstr "Tedarikçiye İade"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__version
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 msgid "Revision"
@@ -2380,6 +2387,7 @@ msgid "Source QC Check"
 msgstr "Kaynak QC Kontrol"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__picking_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard__picking_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__picking_id
@@ -2631,6 +2639,7 @@ msgid "Work instruction shown to the inspector during the check."
 msgstr "Kontrol sırasında denetçiye gösterilen iş talimatı."
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 msgid "on"
 msgstr "— Tarih:"
@@ -2648,6 +2657,7 @@ msgid "standalone"
 msgstr "Bağımsız"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 msgid "— Prepared by"
 msgstr "— Hazırlayan"
@@ -2716,6 +2726,7 @@ msgid "Date the customer was notified. Mandatory when customer notification is r
 msgstr "Müşteriye bildirim yapılan tarih. Müşteri bildirimi gerekiyorsa zorunlu."
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__advisory_required
 msgid "Advisory Notice Required"
 msgstr "Uyarı Bildirimi Gerekli"
@@ -5262,6 +5273,7 @@ msgid "Source Documents"
 msgstr "Kaynak Belgeler"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_purchase_order_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
 msgid "Purchase Order"
@@ -7528,41 +7540,49 @@ msgid "Whether the job is assigned to another technician; execution controls hid
 msgstr "İşin başka bir teknisyene ait olup olmadığı; yürütme kontrolleri diğer herkeste gizlenir."
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "No parts were consumed from stock."
 msgstr "Stoktan hiç parça harcanmadı."
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Production Order"
 msgstr "Üretim Emri"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Supplier Notified"
 msgstr "Tedarikçi Bilgilendirildi"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "CAPA Required"
 msgstr "CAPA Gerekli"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "External Party Channel"
 msgstr "Dış Taraf Kanalı"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Labor (min)"
 msgstr "İşçilik (dk)"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Supplementary Transfers"
 msgstr "Ek Transferler"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Supplementary Scrap Orders"
 msgstr "Ek Hurda Emirleri"
@@ -7602,31 +7622,37 @@ msgid "Changed quantities when the wizard opened; confirming after a later edit 
 msgstr "Sihirbaz açıldığında girilen miktarlar; sonraki düzenlemeden sonra onaylamak eski sayılarak reddedilir."
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Receipt"
 msgstr "Makbuz"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Removed Fate"
 msgstr "Parça Akıbeti"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Execution"
 msgstr "Yürütme"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Legacy Note"
 msgstr "Eski Kayıt Notu"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Lot/Serial → Repaired Lot"
 msgstr "Lot/Seri → Tamir Lotu"
 
 #. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Work & Verification"
 msgstr "Yapılan İş ve Doğrulama"
