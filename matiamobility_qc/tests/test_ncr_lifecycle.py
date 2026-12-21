@@ -5415,6 +5415,25 @@ class TestCloseIntReady(TransactionCase):
                     [("pick_ids", "in", old.ids)], limit=1
                 )
             )
+            if not wizard.backorder_confirmation_line_ids:
+                wizard.write(
+                    {
+                        "backorder_confirmation_line_ids": [
+                            (
+                                0,
+                                0,
+                                {
+                                    "picking_id": old.id,
+                                    "to_backorder": True,
+                                },
+                            )
+                        ]
+                    }
+                )
+            else:
+                wizard.backorder_confirmation_line_ids.write(
+                    {"to_backorder": True}
+                )
             wizard.process()
         self.assertEqual(old.state, "done")
         ncr.action_close()
