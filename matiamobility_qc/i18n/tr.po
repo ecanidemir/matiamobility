@@ -6922,3 +6922,343 @@ msgstr "Yeni revizyon onaylanmış başlayamaz."
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Preparation stamps are set automatically."
 msgstr "Hazırlık damgaları otomatik basılır."
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_053
+msgid "3M Adhesive Check"
+msgstr "3m Yapışkan Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_013
+msgid "Adhesive Part Check / 3M Check"
+msgstr "Yapışkan kısım kontrolü / 3M kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_068
+msgid "Button Movement"
+msgstr "Düğme Hareketi"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_059
+msgid "Buttons Must Not Stick"
+msgstr "Tuşlarda tutukluk"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_033
+msgid "Cable Core Count Check"
+msgstr "Kablo damar sayısı kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_066
+msgid "Cable and Mounting Ring"
+msgstr "Kablo ve montaj halkası"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_070
+msgid "Capped Type (Must Be Long)"
+msgstr "Şapkalı tip (Uzun olmalı)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_074
+msgid "Case Color"
+msgstr "Kasa Rengi"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_060
+msgid "Charging Socket Cap Ring Check"
+msgstr "Şarj Soketi Şapkası Yüzük Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_024
+msgid "Coating"
+msgstr "Kaplama"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_012
+msgid "Color / Attribute Check"
+msgstr "Renk  / Nitelik Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_008
+msgid "Color Check"
+msgstr "Renk Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_064
+msgid "Color and Dimension Check"
+msgstr "Renk ve Ölçü Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_006
+msgid "Cracks / Breakage / Missing Parts"
+msgstr "Çatlak / Kırık /Eksiklik"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_020
+msgid "Cracks / Breakage / Missing Parts Check"
+msgstr "Çatlak / Kırık /Eksiklik Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_035
+msgid "Density / Hardness Check"
+msgstr "Yoğunluk Sertlik Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_007
+msgid "Dimension / Attribute Check"
+msgstr "Ölçü / Nitelik Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_052
+msgid "Dimension / Attribute Check (Black Minus Sign on Yellow Background)"
+msgstr "Ölçü / Nitelik Kontrol (Sarı zemine siyah eksi işareti)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_051
+msgid "Dimension / Attribute Check (Black Plus Sign on Yellow Background)"
+msgstr "Ölçü / Nitelik Kontrol (Sarı zemine siyah artı işareti)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_018
+msgid "Dimension Check"
+msgstr "Ölçü Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_065
+msgid "Dimension Check (Outside to Outside)"
+msgstr "Ölçü Kontrol (Dıştan dışa)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_071
+msgid "Dimension and Attribute Check (M12 Thread, Test in Aluminum Box)"
+msgstr "Ölçü ve Nitelik Kontrol (M12 Diş, Alüminyum Kutuda Denenecek)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_072
+msgid "Dimension and Attribute Check (M16 Thread, Test in Aluminum Box)"
+msgstr "Ölçü ve Nitelik Kontrol (M16 Diş, Alüminyum Kutuda Denenecek)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_073
+msgid "Dimension and Attribute Check (M20 Thread, Test in Aluminum Box)"
+msgstr "Ölçü ve Nitelik Kontrol (M20 Diş, Alüminyum Kutuda Denenecek)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_016
+msgid "Dimension, Attribute Check"
+msgstr "Ölçü, Nitelik Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_061
+msgid "Dimension, Attribute Check (Tip: 1.15mm – Back: 2.60mm – Length: 12.60mm)"
+msgstr "Ölçü, Nitelik Kontrol (Uç :1,15mm – Arka:2,60mm – Boy:12,60mm)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_001
+msgid "Drawing / Reference Sample Match"
+msgstr "Resim / Şahit Numene ile Uyum"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_067
+msgid "Electrical Input Check"
+msgstr "Elektrik Girişi Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_046
+msgid "Front Surface Quality / Sink Mark Check"
+msgstr "Ön Yüzey Kalitesi / Çökme Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_026
+msgid "Gasket Check"
+msgstr "Conta Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_057
+msgid "Gasket and Grease Check"
+msgstr "Conta ve Yağ Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_011
+msgid "Insert Check"
+msgstr "Insert Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_063
+msgid "Insert Check (M4 Insert in All Screw Holes)"
+msgstr "Insert Kontrolü (Vida yerlerinin tamamında M4 insert)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_013
+msgid "Must be 3M"
+msgstr "3m olmalı"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_024
+msgid "Must be nickel-plated (Bright Silver)"
+msgstr "Nikel kaplı olacak (Parlak Gümüş)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_001
+msgid "Must match"
+msgstr "Uyumlu olmalı"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_025
+msgid "Must match the reference sample"
+msgstr "Şahit Numuneyle Uyumlu Olmalı"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_002
+msgid "Must not be present"
+msgstr "Olmayacak"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_028
+msgid "O-Ring Check (Black Gasket Must Be Installed)"
+msgstr "O-Ring Kontrol (Siyah Conta Takılı Olmalı)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_028
+msgid "O-Ring must be present"
+msgstr "O-Ring olmalı"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_027
+msgid "Outer Dimension Check"
+msgstr "Dış Ölçü Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_022
+msgid "Part No. Check"
+msgstr "Parça No Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_003
+msgid "Part Number Check"
+msgstr "Parça Numarası Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_058
+msgid "Pin Check"
+msgstr "Pin Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_054
+msgid "Product Number Check"
+msgstr "Ürün Numarası Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_055
+msgid "Pull Check (Elasticity)"
+msgstr "Çekme Kontrolü (Elastiklik)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_036
+msgid "Red Arrow Direction Check (With Locks in Straight Position)"
+msgstr "Kırmızı ok yön kontrolü (Kilitler düz konumda iken)"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_030
+msgid "Reference Sample Match"
+msgstr "Şahit Numune ile Uyum"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_029
+msgid "Reference Sample and Drawing Match Check"
+msgstr "Şahit Numune ve Resim Uyum Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_056
+msgid "Screw Check"
+msgstr "Vida Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_023
+msgid "Screws Inside the Box Check"
+msgstr "Kutu içi vida Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_034
+msgid "Stainless Steel Check"
+msgstr "Paslanmazlık Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_004
+msgid "Surface Quality / Sink Mark Check"
+msgstr "Yüzey Kalitesi / Çökme Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_032
+msgid "Surface Quality Check"
+msgstr "Yüzey Kalitesi Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_049
+msgid "Visual Inspection: Cracks, Breakage, etc."
+msgstr "Görsel Kontrol: Çatlak, Kırık, vb."
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_043
+msgid "Visual Inspection: Damaged"
+msgstr "Görsel Kontrol: Hasarlı"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_019
+msgid "Visual Inspection: Dents, Damage"
+msgstr "Görsel Kontrol: ezik, hasar"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_015
+msgid "Visual Inspection: Dents, Damage, Fading, Missing Parts"
+msgstr "Görsel Kontrol: ezik, hasar, soluk, eksiklik"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_002
+msgid "Visual Inspection: Dents, Damage, Missing Parts"
+msgstr "Görsel Kontrol: ezik, hasar, eksiklik"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_039
+msgid "Visual Inspection: Dents, Damage, Missing Parts Check"
+msgstr "Görsel Kontrol: Ezik, Hasar, Eksiklik Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_038
+msgid "Visual Inspection: Dents, Damage, Scratches"
+msgstr "Görsel Kontrol: ezik, hasar, çizik"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_010
+msgid "Visual Inspection: Dents, Missing Parts, Damage Check"
+msgstr "Görsel Kontrol: Ezik, Eksiklik, Hasar Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_047
+msgid "Visual Inspection: Dirty, Faded, Damaged"
+msgstr "Görsel Kontrol: Kirli, soluk, hasarlı"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_044
+msgid "Visual Inspection: Missing Parts, Damage Check"
+msgstr "Görsel Kontrol: Eksiklik , hasar kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_031
+msgid "Visual Inspection: Scratches, Damage, Faded Color"
+msgstr "Görsel Kontrol: çizik, hasar, soluk renk"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_045
+msgid "Visual Inspection: Torn, Damage"
+msgstr "Görsel Kontrol: Yırtık, Hasar"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_021
+msgid "Visual Inspection: Torn, Scratched, Faded"
+msgstr "Görsel Kontrol: Yırtık, çizik, soluk"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_041
+msgid "Visual Inspection: Yellow Button and Its Position"
+msgstr "Görsel Kontrol: Sarı Tuş ve Pozisyonu"

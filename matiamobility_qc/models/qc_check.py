@@ -180,8 +180,10 @@ class QcCheck(models.Model):
         :raises UserError: when the call has no source link.
         :return: created recordset.
         """
-        for vals in vals_list:
-            if not is_trusted_migration(self.env):
+        trusted = is_trusted_migration(self.env)
+        snapshot_kept = set()
+        for index, vals in enumerate(vals_list):
+            if not trusted:
                 if vals.get("state") == "done" or vals.get(
                     "finished_by"
                 ) or vals.get("finish_date"):
@@ -223,12 +225,17 @@ class QcCheck(models.Model):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     "matiamobility.qc.check"
                 ) or self.env._("New")
-            vals.pop("plan_id", None)
-            vals.pop("plan_version", None)
-            vals.pop("plan_html", None)
+            if trusted and vals.get("plan_id"):
+                # Historical snapshot transported verbatim.
+                snapshot_kept.add(index)
+            else:
+                vals.pop("plan_id", None)
+                vals.pop("plan_version", None)
+                vals.pop("plan_html", None)
         records = super().create(vals_list)
-        for check in records:
-            check._freeze_plan()
+        for index, check in enumerate(records):
+            if index not in snapshot_kept:
+                check._freeze_plan()
         return records
 
     def write(self, vals):
@@ -245,7 +252,9 @@ class QcCheck(models.Model):
         :return: True.
         """
         freeze_fields = ("plan_id", "plan_version", "plan_html")
-        if any(field in vals for field in freeze_fields):
+        if any(field in vals for field in freeze_fields) and not is_trusted_migration(
+            self.env
+        ):
             if not self.env.context.get("qc_freeze_plan"):
                 raise UserError(
                     self.env._(

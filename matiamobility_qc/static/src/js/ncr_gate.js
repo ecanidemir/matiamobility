@@ -193,9 +193,9 @@ function missingForSubmit(data) {
     if (!data.corrective_proposal_preset) {
         missing.push("corrective_proposal_preset");
     }
-    if (countX2many(data.available_plan_ids) > 0 && !refId(data.plan_id)) {
-        missing.push("plan_id");
-    }
+    // The inspection plan is not a gate item: it syncs server-side
+    // at submit (a plan created after the draft still assigns), and
+    // the readonly field cannot be filled from the client anyway.
     if (!data.supplier_related) {
         missing.push("supplier_related");
     } else if (data.supplier_related === "yes" && !data.vendor_id) {

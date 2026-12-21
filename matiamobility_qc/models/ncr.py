@@ -1252,7 +1252,17 @@ class Ncr(models.Model):
                             else:
                                 domain.append(("lot_id", "=", False))
                             extras = rec.env["stock.scrap"].search(domain)
+                            claimed_ids = rec.env[
+                                "matiamobility.ncr.line"
+                            ].search(
+                                [
+                                    ("scrap_id", "in", extras.ids),
+                                    ("ncr_id", "!=", rec.id),
+                                ]
+                            ).mapped("scrap_id").ids
                             for extra in extras:
+                                if extra.id in claimed_ids:
+                                    continue
                                 remaining = extras_remaining.get(
                                     extra.id, extra.scrap_qty
                                 )
@@ -1541,6 +1551,25 @@ class Ncr(models.Model):
                 # Done but partial: Close stays reachable so the
                 # attempt recreates the top-up transfer (badge still
                 # reads awaiting_transfer until coverage completes).
+                key = "ready_close"
+            elif (
+                rec.decision in ("return_stock", "vendor_return")
+                and not (
+                    rec._use_receipt_return() and not rec.return_picking_id
+                )
+                and (
+                    not rec.return_picking_id
+                    or rec.return_picking_id.state == "cancel"
+                )
+            ):
+                # Missing/cancelled decision transfer: Close recreates
+                # a fresh document and opens it for the warehouse.
+                key = "ready_close"
+            elif rec.decision == "scrap" and rec.line_ids and any(
+                not line.scrap_id or line.scrap_id.state == "cancel"
+                for line in rec.line_ids
+            ):
+                # Missing/cancelled scrap order: Close recreates it.
                 key = "ready_close"
             elif rec.execution_status in (
                 "transferred",
@@ -6943,10 +6972,11 @@ class Ncr(models.Model):
                 order="id desc",
                 limit=1,
             ).repaired_lot_id
-            if line.scrap_id:
+            if line.scrap_id and line.scrap_id.state != "cancel":
                 # Done but partial validation: top up with a
                 # supplementary scrap for the shortfall and link it;
                 # closing sums every origin-matched done scrap.
+                # A cancelled primary falls through to a fresh draft.
                 scrap = line.scrap_id
                 if scrap.state == "done":
                     done_qty = scrap.scrap_qty

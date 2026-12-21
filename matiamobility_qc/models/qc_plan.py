@@ -186,15 +186,29 @@ class QcPlan(models.Model):
         :return: the new record.
         """
         default = dict(default or {})
+        existing = self.env["matiamobility.qc.plan"].with_context(
+            active_test=False
+        ).search(
+            [("product_tmpl_id", "=", self.product_tmpl_id.id)],
+            order="version desc",
+            limit=1,
+        )
         default.update(
             {
                 "reviewed_by": False,
                 "review_date": False,
                 "prepared_by": self.env.user.id,
                 "prepare_date": fields.Date.context_today(self),
+                "active": False,
+                "version": (existing.version or 0) + 1,
             }
         )
-        return super().copy(default)
+        # Copied criteria land under the new inactive parent in the
+        # same create; the frozen-lines bypass (manager-gated, same
+        # pattern as edit-revision archiving) lets them through.
+        return super(
+            QcPlan, self.with_context(qc_allow_frozen_lines=True)
+        ).copy(default)
 
     @api.model_create_multi
     def create(self, vals_list):

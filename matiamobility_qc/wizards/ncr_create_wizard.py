@@ -483,6 +483,22 @@ class NcrCreateWizard(models.TransientModel):
         if picking.picking_type_id.code == "incoming" and picking.partner_id:
             defaults["vendor_id"] = picking.partner_id.id
         header_source = defaults["source_location_id"]
+        picking_code = picking.picking_type_id.code
+
+        def _row_source(source_loc, dest_loc):
+            # The shelf the quantity actually sits on for this row:
+            # incoming putaway dest, outgoing source, internal moves
+            # dest once done (source shelf before that).
+            if picking_code == "incoming":
+                chosen = dest_loc
+            elif picking_code == "outgoing":
+                chosen = source_loc
+            elif picking.state == "done":
+                chosen = dest_loc
+            else:
+                chosen = source_loc
+            return (chosen or source_loc or dest_loc or header_source).id
+
         lines = []
         for move_line in picking.move_line_ids:
             if not move_line.product_id or not move_line.quantity:
@@ -497,7 +513,9 @@ class NcrCreateWizard(models.TransientModel):
                         "full_qty": move_line.quantity,
                         "uom_id": move_line.product_uom_id.id,
                         "lot_id": move_line.lot_id.id or False,
-                        "source_location_id": header_source,
+                        "source_location_id": _row_source(
+                            move_line.location_id, move_line.location_dest_id
+                        ),
                     },
                 )
             )
@@ -512,7 +530,9 @@ class NcrCreateWizard(models.TransientModel):
                             "product_uom_qty": 0.0,
                             "full_qty": move.product_uom_qty,
                             "uom_id": move.product_uom.id,
-                            "source_location_id": header_source,
+                            "source_location_id": _row_source(
+                                move.location_id, move.location_dest_id
+                            ),
                         },
                     )
                 )

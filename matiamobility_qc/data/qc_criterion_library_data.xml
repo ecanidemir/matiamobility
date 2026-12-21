@@ -1,242 +1,242 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <data noupdate="1">
+    <data noupdate="0">
         <record id="qc_criterion_001" model="matiamobility.qc.criterion">
-            <field name="name">Resim / Şahit Numene ile Uyum</field>
-            <field name="target_value">Uyumlu olmalı</field>
+            <field name="name">Drawing / Reference Sample Match</field>
+            <field name="target_value">Must match</field>
         </record>
         <record id="qc_criterion_002" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: ezik, hasar, eksiklik</field>
-            <field name="target_value">Olmayacak</field>
+            <field name="name">Visual Inspection: Dents, Damage, Missing Parts</field>
+            <field name="target_value">Must not be present</field>
         </record>
         <record id="qc_criterion_003" model="matiamobility.qc.criterion">
-            <field name="name">Parça Numarası Kontrol</field>
+            <field name="name">Part Number Check</field>
         </record>
         <record id="qc_criterion_004" model="matiamobility.qc.criterion">
-            <field name="name">Yüzey Kalitesi / Çökme Kontrolü</field>
-            <field name="target_value">Şahit Numuneye Uyumlu olmalı</field>
+            <field name="name">Surface Quality / Sink Mark Check</field>
+            <field name="target_value">Must match the reference sample</field>
         </record>
         <record id="qc_criterion_005" model="matiamobility.qc.criterion">
-            <field name="name">Resim / Şahit Numune ile Uyum</field>
+            <field name="name">Drawing / Reference Sample Match</field>
         </record>
         <record id="qc_criterion_006" model="matiamobility.qc.criterion">
-            <field name="name">Çatlak / Kırık /Eksiklik</field>
-            <field name="target_value">Olmayacak</field>
+            <field name="name">Cracks / Breakage / Missing Parts</field>
+            <field name="target_value">Must not be present</field>
         </record>
         <record id="qc_criterion_007" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü / Nitelik Kontrol</field>
+            <field name="name">Dimension / Attribute Check</field>
         </record>
         <record id="qc_criterion_008" model="matiamobility.qc.criterion">
-            <field name="name">Renk Kontrol</field>
+            <field name="name">Color Check</field>
         </record>
         <record id="qc_criterion_009" model="matiamobility.qc.criterion">
-            <field name="name">Parça numarası kontrolü</field>
+            <field name="name">Part Number Check</field>
         </record>
         <record id="qc_criterion_010" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Ezik, Eksiklik, Hasar Kontrol</field>
-            <field name="target_value">Olmayacak</field>
+            <field name="name">Visual Inspection: Dents, Missing Parts, Damage Check</field>
+            <field name="target_value">Must not be present</field>
         </record>
         <record id="qc_criterion_011" model="matiamobility.qc.criterion">
-            <field name="name">Insert Kontrolü</field>
+            <field name="name">Insert Check</field>
         </record>
         <record id="qc_criterion_012" model="matiamobility.qc.criterion">
-            <field name="name">Renk  / Nitelik Kontrol</field>
+            <field name="name">Color / Attribute Check</field>
         </record>
         <record id="qc_criterion_013" model="matiamobility.qc.criterion">
-            <field name="name">Yapışkan kısım kontrolü / 3M kontrolü</field>
-            <field name="target_value">3m olmalı</field>
+            <field name="name">Adhesive Part Check / 3M Check</field>
+            <field name="target_value">Must be 3M</field>
         </record>
         <record id="qc_criterion_014" model="matiamobility.qc.criterion">
-            <field name="name">Renk / Nitelik Kontrol</field>
+            <field name="name">Color / Attribute Check</field>
         </record>
         <record id="qc_criterion_015" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: ezik, hasar, soluk, eksiklik</field>
-            <field name="target_value">Olmayacak</field>
+            <field name="name">Visual Inspection: Dents, Damage, Fading, Missing Parts</field>
+            <field name="target_value">Must not be present</field>
         </record>
         <record id="qc_criterion_016" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü, Nitelik Kontrol</field>
+            <field name="name">Dimension, Attribute Check</field>
         </record>
         <record id="qc_criterion_017" model="matiamobility.qc.criterion">
-            <field name="name">Renk Kontrolü</field>
+            <field name="name">Color Check</field>
         </record>
         <record id="qc_criterion_018" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü Kontrol</field>
+            <field name="name">Dimension Check</field>
         </record>
         <record id="qc_criterion_019" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: ezik, hasar</field>
-            <field name="target_value">Olmayacak</field>
+            <field name="name">Visual Inspection: Dents, Damage</field>
+            <field name="target_value">Must not be present</field>
         </record>
         <record id="qc_criterion_020" model="matiamobility.qc.criterion">
-            <field name="name">Çatlak / Kırık /Eksiklik Kontrolü</field>
-            <field name="target_value">Olmayacak</field>
+            <field name="name">Cracks / Breakage / Missing Parts Check</field>
+            <field name="target_value">Must not be present</field>
         </record>
         <record id="qc_criterion_021" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Yırtık, çizik, soluk</field>
-            <field name="target_value">Olmayacak</field>
+            <field name="name">Visual Inspection: Torn, Scratched, Faded</field>
+            <field name="target_value">Must not be present</field>
         </record>
         <record id="qc_criterion_022" model="matiamobility.qc.criterion">
-            <field name="name">Parça No Kontrol</field>
+            <field name="name">Part No. Check</field>
         </record>
         <record id="qc_criterion_023" model="matiamobility.qc.criterion">
-            <field name="name">Kutu içi vida Kontrolü</field>
+            <field name="name">Screws Inside the Box Check</field>
         </record>
         <record id="qc_criterion_024" model="matiamobility.qc.criterion">
-            <field name="name">Kaplama</field>
-            <field name="target_value">Nikel kaplı olacak (Parlak Gümüş)</field>
+            <field name="name">Coating</field>
+            <field name="target_value">Must be nickel-plated (Bright Silver)</field>
         </record>
         <record id="qc_criterion_025" model="matiamobility.qc.criterion">
-            <field name="name">Resim/Şahit Numune ile uyum</field>
-            <field name="target_value">Şahit Numuneyle Uyumlu Olmalı</field>
+            <field name="name">Drawing / Reference Sample Match</field>
+            <field name="target_value">Must match the reference sample</field>
         </record>
         <record id="qc_criterion_026" model="matiamobility.qc.criterion">
-            <field name="name">Conta Kontrolü</field>
+            <field name="name">Gasket Check</field>
         </record>
         <record id="qc_criterion_027" model="matiamobility.qc.criterion">
-            <field name="name">Dış Ölçü Kontrolü</field>
+            <field name="name">Outer Dimension Check</field>
         </record>
         <record id="qc_criterion_028" model="matiamobility.qc.criterion">
-            <field name="name">O-Ring Kontrol (Siyah Conta Takılı Olmalı)</field>
-            <field name="target_value">O-Ring olmalı</field>
+            <field name="name">O-Ring Check (Black Gasket Must Be Installed)</field>
+            <field name="target_value">O-Ring must be present</field>
         </record>
         <record id="qc_criterion_029" model="matiamobility.qc.criterion">
-            <field name="name">Şahit Numune ve Resim Uyum Kontrolü</field>
-            <field name="target_value">Uyumlu olmalı</field>
+            <field name="name">Reference Sample and Drawing Match Check</field>
+            <field name="target_value">Must match</field>
         </record>
         <record id="qc_criterion_030" model="matiamobility.qc.criterion">
-            <field name="name">Şahit Numune ile Uyum</field>
-            <field name="target_value">Uyumlu olmalı</field>
+            <field name="name">Reference Sample Match</field>
+            <field name="target_value">Must match</field>
         </record>
         <record id="qc_criterion_031" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: çizik, hasar, soluk renk</field>
+            <field name="name">Visual Inspection: Scratches, Damage, Faded Color</field>
         </record>
         <record id="qc_criterion_032" model="matiamobility.qc.criterion">
-            <field name="name">Yüzey Kalitesi Kontrolü</field>
+            <field name="name">Surface Quality Check</field>
         </record>
         <record id="qc_criterion_033" model="matiamobility.qc.criterion">
-            <field name="name">Kablo damar sayısı kontrolü</field>
+            <field name="name">Cable Core Count Check</field>
         </record>
         <record id="qc_criterion_034" model="matiamobility.qc.criterion">
-            <field name="name">Paslanmazlık Kontrolü</field>
+            <field name="name">Stainless Steel Check</field>
         </record>
         <record id="qc_criterion_035" model="matiamobility.qc.criterion">
-            <field name="name">Yoğunluk Sertlik Kontrolü</field>
+            <field name="name">Density / Hardness Check</field>
         </record>
         <record id="qc_criterion_036" model="matiamobility.qc.criterion">
-            <field name="name">Kırmızı ok yön kontrolü (Kilitler düz konumda iken)</field>
+            <field name="name">Red Arrow Direction Check (With Locks in Straight Position)</field>
         </record>
         <record id="qc_criterion_037" model="matiamobility.qc.criterion">
-            <field name="name">Resim / Şahit Numune İle Uyum</field>
+            <field name="name">Drawing / Reference Sample Match</field>
         </record>
         <record id="qc_criterion_038" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: ezik, hasar, çizik</field>
+            <field name="name">Visual Inspection: Dents, Damage, Scratches</field>
         </record>
         <record id="qc_criterion_039" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Ezik, Hasar, Eksiklik Kontrolü</field>
+            <field name="name">Visual Inspection: Dents, Damage, Missing Parts Check</field>
         </record>
         <record id="qc_criterion_040" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Ezik, Hasar, Eksiklik Kontrolu</field>
+            <field name="name">Visual Inspection: Dents, Damage, Missing Parts Check</field>
         </record>
         <record id="qc_criterion_041" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Sarı Tuş ve Pozisyonu</field>
+            <field name="name">Visual Inspection: Yellow Button and Its Position</field>
         </record>
         <record id="qc_criterion_042" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: ezik, hasar, eksiklik kontrolü</field>
+            <field name="name">Visual Inspection: Dents, Damage, Missing Parts Check</field>
         </record>
         <record id="qc_criterion_043" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Hasarlı</field>
+            <field name="name">Visual Inspection: Damaged</field>
         </record>
         <record id="qc_criterion_044" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Eksiklik , hasar kontrolü</field>
+            <field name="name">Visual Inspection: Missing Parts, Damage Check</field>
         </record>
         <record id="qc_criterion_045" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Yırtık, Hasar</field>
+            <field name="name">Visual Inspection: Torn, Damage</field>
         </record>
         <record id="qc_criterion_046" model="matiamobility.qc.criterion">
-            <field name="name">Ön Yüzey Kalitesi / Çökme Kontrolü</field>
+            <field name="name">Front Surface Quality / Sink Mark Check</field>
         </record>
         <record id="qc_criterion_047" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Kirli, soluk, hasarlı</field>
+            <field name="name">Visual Inspection: Dirty, Faded, Damaged</field>
         </record>
         <record id="qc_criterion_048" model="matiamobility.qc.criterion">
-            <field name="name">Parça numarası Kontrol</field>
+            <field name="name">Part Number Check</field>
         </record>
         <record id="qc_criterion_049" model="matiamobility.qc.criterion">
-            <field name="name">Görsel Kontrol: Çatlak, Kırık, vb.</field>
+            <field name="name">Visual Inspection: Cracks, Breakage, etc.</field>
         </record>
         <record id="qc_criterion_050" model="matiamobility.qc.criterion">
-            <field name="name">Yüzey Kalitesi Kontol</field>
+            <field name="name">Surface Quality Check</field>
         </record>
         <record id="qc_criterion_051" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü / Nitelik Kontrol (Sarı zemine siyah artı işareti)</field>
+            <field name="name">Dimension / Attribute Check (Black Plus Sign on Yellow Background)</field>
         </record>
         <record id="qc_criterion_052" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü / Nitelik Kontrol (Sarı zemine siyah eksi işareti)</field>
+            <field name="name">Dimension / Attribute Check (Black Minus Sign on Yellow Background)</field>
         </record>
         <record id="qc_criterion_053" model="matiamobility.qc.criterion">
-            <field name="name">3m Yapışkan Kontrolü</field>
+            <field name="name">3M Adhesive Check</field>
         </record>
         <record id="qc_criterion_054" model="matiamobility.qc.criterion">
-            <field name="name">Ürün Numarası Kontrol</field>
+            <field name="name">Product Number Check</field>
         </record>
         <record id="qc_criterion_055" model="matiamobility.qc.criterion">
-            <field name="name">Çekme Kontrolü (Elastiklik)</field>
+            <field name="name">Pull Check (Elasticity)</field>
         </record>
         <record id="qc_criterion_056" model="matiamobility.qc.criterion">
-            <field name="name">Vida Kontrol</field>
+            <field name="name">Screw Check</field>
         </record>
         <record id="qc_criterion_057" model="matiamobility.qc.criterion">
-            <field name="name">Conta ve Yağ Kontrolü</field>
+            <field name="name">Gasket and Grease Check</field>
         </record>
         <record id="qc_criterion_058" model="matiamobility.qc.criterion">
-            <field name="name">Pin Kontrol</field>
+            <field name="name">Pin Check</field>
         </record>
         <record id="qc_criterion_059" model="matiamobility.qc.criterion">
-            <field name="name">Tuşlarda tutukluk</field>
+            <field name="name">Buttons Must Not Stick</field>
         </record>
         <record id="qc_criterion_060" model="matiamobility.qc.criterion">
-            <field name="name">Şarj Soketi Şapkası Yüzük Kontrol</field>
+            <field name="name">Charging Socket Cap Ring Check</field>
         </record>
         <record id="qc_criterion_061" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü, Nitelik Kontrol (Uç :1,15mm – Arka:2,60mm – Boy:12,60mm)</field>
+            <field name="name">Dimension, Attribute Check (Tip: 1.15mm – Back: 2.60mm – Length: 12.60mm)</field>
         </record>
         <record id="qc_criterion_062" model="matiamobility.qc.criterion">
-            <field name="name">Resim / Şahit Numuneye Uyum</field>
+            <field name="name">Drawing / Reference Sample Match</field>
         </record>
         <record id="qc_criterion_063" model="matiamobility.qc.criterion">
-            <field name="name">Insert Kontrolü (Vida yerlerinin tamamında M4 insert)</field>
+            <field name="name">Insert Check (M4 Insert in All Screw Holes)</field>
         </record>
         <record id="qc_criterion_064" model="matiamobility.qc.criterion">
-            <field name="name">Renk ve Ölçü Kontrol</field>
+            <field name="name">Color and Dimension Check</field>
         </record>
         <record id="qc_criterion_065" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü Kontrol (Dıştan dışa)</field>
+            <field name="name">Dimension Check (Outside to Outside)</field>
         </record>
         <record id="qc_criterion_066" model="matiamobility.qc.criterion">
-            <field name="name">Kablo ve montaj halkası</field>
+            <field name="name">Cable and Mounting Ring</field>
         </record>
         <record id="qc_criterion_067" model="matiamobility.qc.criterion">
-            <field name="name">Elektrik Girişi Kontrolü</field>
+            <field name="name">Electrical Input Check</field>
         </record>
         <record id="qc_criterion_068" model="matiamobility.qc.criterion">
-            <field name="name">Düğme Hareketi</field>
+            <field name="name">Button Movement</field>
         </record>
         <record id="qc_criterion_069" model="matiamobility.qc.criterion">
-            <field name="name">Resim/Şahit Numene ile Uyum</field>
+            <field name="name">Drawing / Reference Sample Match</field>
         </record>
         <record id="qc_criterion_070" model="matiamobility.qc.criterion">
-            <field name="name">Şapkalı tip (Uzun olmalı)</field>
+            <field name="name">Capped Type (Must Be Long)</field>
         </record>
         <record id="qc_criterion_071" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü ve Nitelik Kontrol (M12 Diş, Alüminyum Kutuda Denenecek)</field>
+            <field name="name">Dimension and Attribute Check (M12 Thread, Test in Aluminum Box)</field>
         </record>
         <record id="qc_criterion_072" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü ve Nitelik Kontrol (M16 Diş, Alüminyum Kutuda Denenecek)</field>
+            <field name="name">Dimension and Attribute Check (M16 Thread, Test in Aluminum Box)</field>
         </record>
         <record id="qc_criterion_073" model="matiamobility.qc.criterion">
-            <field name="name">Ölçü ve Nitelik Kontrol (M20 Diş, Alüminyum Kutuda Denenecek)</field>
+            <field name="name">Dimension and Attribute Check (M20 Thread, Test in Aluminum Box)</field>
         </record>
         <record id="qc_criterion_074" model="matiamobility.qc.criterion">
-            <field name="name">Kasa Rengi</field>
+            <field name="name">Case Color</field>
         </record>
     </data>
 </odoo>

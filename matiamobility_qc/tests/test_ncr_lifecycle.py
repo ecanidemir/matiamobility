@@ -5793,6 +5793,62 @@ class TestNcrContextForgery(TransactionCase):
         tmpl_product.product_tmpl_id._compute_qc_doc_status()
         self.assertTrue(tmpl_product.product_tmpl_id.qc_has_plan)
 
+    def test_deleted_scrap_close_stays_reachable_and_recreates(self):
+        """Missing scrap document: Close offers recreate, not dead-end."""
+        ncr = self._draft_ncr(qty=4.0)
+        ncr.action_submit()
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag)
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Scrap it.",
+                "risk_assessment": "Low risk left.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        draft_scrap = ncr.line_ids.scrap_id
+        self.assertTrue(draft_scrap)
+        draft_scrap.unlink()
+        ncr.line_ids.invalidate_recordset(["scrap_id"])
+        ncr._compute_x_next_step()
+        self.assertEqual(ncr.x_next_step, "ready_close")
+        result = ncr.action_close()
+        self.assertIsInstance(result, dict)
+        self.assertTrue(ncr.line_ids.scrap_id)
+        self.assertEqual(ncr.line_ids.scrap_id.state, "draft")
+
+    def test_plan_copy_is_inactive_next_revision(self):
+        """Duplicate lands inactive at the next version, unapproved."""
+        product = self.env["product.product"].create(
+            {"name": "Copy Plan Part", "is_storable": True}
+        )
+        plan = self.env["matiamobility.qc.plan"].create(
+            {
+                "name": "Copy Source",
+                "product_tmpl_id": product.product_tmpl_id.id,
+                "version": 1,
+                "active": True,
+                "line_ids": [(0, 0, {"name": "Copied criterion"})],
+            }
+        )
+        copied = plan.copy()
+        self.assertFalse(copied.active)
+        self.assertEqual(copied.version, 2)
+        self.assertFalse(copied.reviewed_by)
+        self.assertEqual(copied.prepared_by, self.env.user)
+        self.assertEqual(
+            copied.line_ids.mapped("name"), ["Copied criterion"]
+        )
+
     def test_preseeded_execution_stamps_rejected_at_create(self):
         """Hand-preseeded scrap/closing stamps cannot enter at create."""
         ncr = self._draft_ncr()

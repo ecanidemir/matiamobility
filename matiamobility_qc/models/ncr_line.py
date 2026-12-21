@@ -538,6 +538,22 @@ class NcrLine(models.Model):
             self.env.context.get(flag)
             for flag in ("ncr_part", "ncr_from_button")
         )
+        # Serialize against submit/decide (same lock as write): a
+        # line created in the same moment as a submit must not land
+        # unsegregated on the now-submitted parent.
+        parent_ids = sorted(
+            {vals["ncr_id"] for vals in vals_list if vals.get("ncr_id")}
+        )
+        if parent_ids:
+            placeholders = ", ".join(["%s"] * len(parent_ids))
+            self.env.cr.execute(
+                "SELECT id FROM matiamobility_ncr WHERE id IN (%s) "
+                "ORDER BY id FOR UPDATE" % placeholders,
+                parent_ids,
+            )
+            self.env["matiamobility.ncr"].browse(
+                parent_ids
+            ).invalidate_recordset(["state"])
         for vals in vals_list:
             parent = self.env["matiamobility.ncr"].browse(
                 vals.get("ncr_id")

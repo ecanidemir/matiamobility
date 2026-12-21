@@ -57,6 +57,12 @@ class MrpProduction(models.Model):
         :return: check form action.
         """
         self.ensure_one()
+        # Serialize find-or-create against concurrent clicks.
+        self.env.cr.execute(
+            "SELECT id FROM mrp_production WHERE id = %s FOR UPDATE",
+            (self.id,),
+        )
+        self.invalidate_recordset(["qty_producing", "product_qty"])
         check_model = self.env["matiamobility.qc.check"]
         checks = check_model.search([("production_id", "=", self.id)])
         check = checks.filtered(lambda c: c.state == "draft")[:1]
