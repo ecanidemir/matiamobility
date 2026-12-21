@@ -41,7 +41,10 @@ class NcrNotify(models.Model):
             ),
             "decide": (
                 self.env._("Decision recorded: %s", name),
-                self.env._("The manager recorded a decision on this NCR."),
+                self.env._(
+                    "The manager recorded a decision on this NCR. "
+                    "Please complete the Impact tab before closing."
+                ),
             ),
             "close": (
                 self.env._("NCR closed: %s", name),

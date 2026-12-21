@@ -7675,3 +7675,9 @@ msgstr "Yalnızca NCR Yöneticisi %(ncr)s kaydını bölebilir."
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Split children are born submitted; the state cannot be preseeded."
 msgstr "Bölme çocukları submitted doğar; durum önceden ayarlanamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "The manager recorded a decision on this NCR. Please complete the Impact tab before closing."
+msgstr "Yönetici bu NCR için bir karar kaydetti. Lütfen kapatmadan önce Etki sekmesini doldurun."
