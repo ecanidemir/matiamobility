@@ -915,10 +915,8 @@ class NcrCreateWizard(models.TransientModel):
             )
         except (UserError, ValidationError):
             raise
-        except Exception as exc:
-            raise UserError(
-                self.env._("Could not create the NCR: %(error)s.", error=exc)
-            )
+        except Exception:
+            raise UserError(self.env._("Could not create the NCR."))
         if len(ncrs) == 1:
             return {
                 "type": "ir.actions.act_window",

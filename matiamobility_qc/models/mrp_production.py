@@ -111,10 +111,9 @@ class MrpProduction(models.Model):
 
         Runs before the controlled-produce wizard path, so both the wizard
         confirm and direct closes pass the same server-side gate (RPC-safe).
-        A manager bypass always leaves an audit note: the first click
-        (which opens the wizard) checks silently, while the wizard
-        confirm re-enters with ``skip_produce_wizard`` in context; direct
-        closes without that context bypass with a note as well.
+        A manager bypass leaves an audit note on the wizard confirm
+        (which re-enters with ``skip_produce_wizard`` in context); the
+        first click, which only opens the wizard, checks silently.
 
         :return: super result.
         """

@@ -3935,8 +3935,7 @@ class Ncr(models.Model):
 
         Unclaimed drafts (empty reporter) belong to the pool: any
         reporter may fill them in. A claimed draft belongs to its
-        reporter, except at submit time, when the submitter claims it
-        (the submitter becomes the reporter in the same write).
+        reporter alone (managers bypass this check entirely).
 
         :param rec: NCR record (single).
         :param vals: values being written.
@@ -3950,11 +3949,7 @@ class Ncr(models.Model):
             return vals["reporter_id"] in (False, self.env.user.id)
         if rec.reporter_id == self.env.user:
             return True
-        return (
-            target == "submitted"
-            and self.env.context.get("ncr_button") == "submit"
-            and vals.get("reporter_id") == self.env.user.id
-        )
+        return False
 
     @staticmethod
     def _is_empty_text(value):
@@ -4305,6 +4300,7 @@ class Ncr(models.Model):
                       target=self._state_label(target),
                       label=self.env._("Supplier Related"))
                 )
+            self._check_submitted_segregation()
         elif target == "decided":
             need("decision", self.env._("Decision Result"))
             need("decision_note", self.env._("Decision Justification"))
@@ -4668,6 +4664,12 @@ class Ncr(models.Model):
         :return: wizard window action.
         """
         self.ensure_one()
+        if not self.env.user._is_ncr_manager_or_admin():
+            raise UserError(
+                self.env._(
+                    "Only an NCR Manager can split %(ncr)s.", ncr=self.name
+                )
+            )
         if self.parent_id:
             raise UserError(self.env._("A child NCR cannot be split again."))
         if self._split_child_ids():
@@ -4854,7 +4856,16 @@ class Ncr(models.Model):
             # Presence of the segregation moves — not the flag — proves
             # the stock moved: a forged flag without moves still
             # segregates here instead of submitting unsegregated.
-            self.with_context(ncr_segregate=True)._segregate_stock()
+            try:
+                self.with_context(ncr_segregate=True)._segregate_stock()
+            except AccessError:
+                raise UserError(
+                    self.env._(
+                        "Inventory access is required to segregate %(ncr)s. "
+                        "Ask your administrator for stock rights.",
+                        ncr=self.name,
+                    )
+                )
         today = fields.Date.context_today(self)
         # An existing reporter/report date is authorship and stays;
         # only an unclaimed (pool) draft is claimed by the submitter.
@@ -5094,6 +5105,79 @@ class Ncr(models.Model):
                     ncr=self.name,
                 )
             )
+
+    def _check_submitted_segregation(self):
+        """Prove every tracked batch is quarantined (submit gate).
+
+        Runs inside the submitted transition, so a direct write
+        cannot submit unsegregated stock: stamped lines must verify
+        against their move, and unstamped lines must be covered by
+        the NCR-location pool after other live NCRs' claims.
+
+        :raises UserError: when a batch is not proven quarantined.
+        """
+        self.ensure_one()
+        if not self.track_stock or is_trusted_migration(self.env):
+            return
+        claimed = {}
+        quant_model = self.env["stock.quant"]
+        for line in self.line_ids:
+            needed = line.uom_id._compute_quantity(
+                line.product_uom_qty, line.product_id.uom_id
+            )
+            key = (line.product_id.id, line.lot_id.id or False)
+            if line.segregate_move_id.exists():
+                self._check_segregate_link(line)
+                claimed[key] = claimed.get(key, 0.0) + needed
+                continue
+            domain = [
+                ("product_id", "=", line.product_id.id),
+                ("location_id", "=", self.ncr_location_id.id),
+            ]
+            if line.lot_id:
+                domain.append(("lot_id", "=", line.lot_id.id))
+            onhand = sum(
+                quant.quantity for quant in quant_model.search(domain)
+            )
+            others = self.env["matiamobility.ncr.line"].search(
+                [
+                    ("product_id", "=", line.product_id.id),
+                    ("lot_id", "=", line.lot_id.id or False),
+                    ("ncr_id", "!=", self.id),
+                    ("ncr_id.track_stock", "=", True),
+                    (
+                        "ncr_id.ncr_location_id",
+                        "=",
+                        self.ncr_location_id.id,
+                    ),
+                    "|",
+                    ("ncr_id.state", "in", ("submitted", "decided")),
+                    "&",
+                    ("ncr_id.state", "=", "draft"),
+                    ("ncr_id.segregated", "=", True),
+                ]
+            )
+            others = others.filtered(
+                lambda ln: not ln.ncr_id._split_child_ids()
+            )
+            other_claim = sum(
+                other.uom_id._compute_quantity(
+                    other.product_uom_qty, line.product_id.uom_id
+                )
+                for other in others
+            )
+            effective = (
+                onhand - claimed.get(key, 0.0) - other_claim
+            )
+            if effective < needed:
+                raise UserError(
+                    self.env._(
+                        "Segregation of %(ncr)s happens automatically "
+                        "on submit; it cannot be changed by hand.",
+                        ncr=self.name,
+                    )
+                )
+            claimed[key] = claimed.get(key, 0.0) + needed
 
     def _segregate_stock(self):
         """Move the batch quantities to the NCR location (submit step).
@@ -6550,6 +6634,7 @@ class Ncr(models.Model):
                         ("company_id", "=", self.company_id.id),
                     ],
                     limit=1,
+                    order="id",
                 )
             if vendor_dest:
                 dest_ids.add(vendor_dest.id)
@@ -6977,6 +7062,12 @@ class Ncr(models.Model):
                             move_lots = move.move_line_ids.mapped(
                                 "lot_id"
                             )
+                            if not move_lots and move.move_orig_ids:
+                                move_lots = (
+                                    move.move_orig_ids.mapped(
+                                        "move_line_ids.lot_id"
+                                    )
+                                )
                             if len(move_lots) == 1:
                                 candidate_keys = [
                                     (
@@ -7652,6 +7743,7 @@ class Ncr(models.Model):
                         ("company_id", "=", self.company_id.id),
                     ],
                     limit=1,
+                    order="id",
                 )
             if not dest:
                 raise UserError(
@@ -7666,6 +7758,7 @@ class Ncr(models.Model):
             partner = False
             default_dest = False
         moves = []
+        created_line_ids = []
         for line in self.line_ids:
             line_dest = (
                 default_dest
@@ -7718,6 +7811,7 @@ class Ncr(models.Model):
                     demand_qty = line.product_id.uom_id._compute_quantity(
                         demand_qty, line.uom_id
                     )
+            created_line_ids.append(line.id)
             move_vals = {
                 "product_id": line.product_id.id,
                 "product_uom_qty": demand_qty,
@@ -7744,6 +7838,10 @@ class Ncr(models.Model):
                 ],
             }
             moves.append((0, 0, move_vals))
+        if remaining_by_key is not None and not moves:
+            # Nothing remains to move: never create an empty picking
+            # (it would unlink the done primary without replacing it).
+            return
         picking = self.env["stock.picking"].create(
             {
                 "picking_type_id": picking_type.id,
@@ -7770,6 +7868,10 @@ class Ncr(models.Model):
                     moves_by_lot.setdefault(ml.lot_id.id, mv)
         used_move_ids = set()
         for line in self.line_ids:
+            if remaining_by_key is not None and line.id not in created_line_ids:
+                # Fully covered by done/pending quantities: no move
+                # was created for this line, so do not steal a sibling's.
+                continue
             expected_lot = self._decision_lot_for_line(line)
             move = (
                 moves_by_lot.get(expected_lot.id) if expected_lot else False

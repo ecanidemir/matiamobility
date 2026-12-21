@@ -159,7 +159,7 @@
                                 <tr t-if="doc.distributed_affected == 'yes'"><td class="matia-label">Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
                                 <tr t-if="doc.customer_notification_required == 'yes'"><td class="matia-label">Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>
                                 <tr t-if="doc.advisory_required == 'yes'"><td class="matia-label">Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
-                                <tr t-if="doc.advisory_required != 'yes' and doc.distributed_affected != 'yes' and doc.advisory_no_reason"><td class="matia-label">No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
+                                <tr t-if="doc.advisory_required != 'yes' and doc.distributed_affected == 'yes' and doc.advisory_no_reason"><td class="matia-label">No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
                                 <tr t-if="doc.supplier_notified == 'yes'"><td class="matia-label">External Party Notification Date</td><td><span t-field="doc.supplier_notify_date"/></td></tr>
                                 <tr t-if="doc.supplier_notified == 'yes'"><td class="matia-label">External Party Notification Notes</td><td><span t-field="doc.external_party_note"/></td></tr>
                             </tbody>

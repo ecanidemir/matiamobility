@@ -29,6 +29,7 @@
                             <h4>Instruction</h4>
                             <div><span t-field="doc.plan_html"/></div>
                         </t>
+                        <t t-if="doc.line_ids">
                         <h4>Criteria Results</h4>
                         <table class="table table-sm">
                             <thead><tr><th>Sequence</th><th>Criterion</th><th>Target Value</th><th>Result</th><th>Note</th></tr></thead>
@@ -44,6 +45,7 @@
                                 </t>
                             </tbody>
                         </table>
+                        </t>
                         <t t-if="doc.ncr_ids">
                             <h4>Related NCRs</h4>
                             <table class="table table-sm">
