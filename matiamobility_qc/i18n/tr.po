@@ -6816,6 +6816,24 @@ msgid "Create NCR"
 msgstr "NCR Oluştur"
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:0
+msgid "Stock-free NCR %(ncr)s cannot split into return to stock or vendor return quantities."
+msgstr "Stoksuz NCR %(ncr)s stoğa dönüş veya tedarikçiye iade olarak bölünemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only an NCR decided as Split can be split; %(ncr)s is already decided otherwise."
+msgstr "Yalnızca Split olarak karar verilmiş NCR bölünebilir; %(ncr)s zaten başka şekilde karar verilmiş."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Source of %(product)s must be inside warehouse %(wh)s; pick the stock again for %(job)s."
+msgstr "%(product)s kaynağı %(wh)s deposunun içinde olmalı; %(job)s için stoğu yeniden seçin."
+
+#. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_decide_wizard_form
 msgid "Confirm New Decision"
 msgstr "Yeni Kararı Onayla"

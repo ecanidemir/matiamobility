@@ -618,9 +618,11 @@ class NcrLine(models.Model):
         # longer matches the stamped segregation move: drop the stamp
         # (system sudo write) so resubmit re-derives the segregation
         # from the quarantine pool instead of failing exact equality.
-        # Growing the quantity beyond the stamped move keeps the stamp
-        # on purpose: resubmit must reject it (the batch outgrew its
-        # segregation proof), while reductions re-derive cleanly.
+        # Growing the quantity beyond the stamped move also clears
+        # the stamp: resubmit re-derives the segregation from the
+        # quarantine pool (already-there accounting segregates only
+        # the delta) instead of dead-ending on exact equality with a
+        # misleading "changed by hand" message.
         if set(vals) & {
             "product_id",
             "product_uom_qty",
@@ -646,7 +648,7 @@ class NcrLine(models.Model):
                 )
                 if line.uom_id.compare(
                     vals["product_uom_qty"], move_qty
-                ) <= 0:
+                ) != 0:
                     to_clear |= line
             if to_clear:
                 to_clear.sudo().write({"segregate_move_id": False})

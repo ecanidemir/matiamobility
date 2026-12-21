@@ -2311,7 +2311,11 @@ class Ncr(models.Model):
                         lineage.removed_product_uom_qty,
                     ) != 0:
                         raise UserError(lineage_msg)
-            elif vals.get("track_stock") is False and not migration:
+            elif (
+                vals.get("track_stock") is False
+                and not migration
+                and not split_child
+            ):
                 raise UserError(
                     self.env._(
                         "Stock-free NCRs can only be created from a removed part."
@@ -4371,6 +4375,14 @@ class Ncr(models.Model):
                     state=self._state_label(self.state),
                 )
             )
+        if self.state == "decided" and self.decision != "split":
+            raise UserError(
+                self.env._(
+                    "Only an NCR decided as Split can be split; "
+                    "%(ncr)s is already decided otherwise.",
+                    ncr=self.name,
+                )
+            )
         self._check_splittable_qty()
         return {
             "type": "ir.actions.act_window",
@@ -5109,6 +5121,23 @@ class Ncr(models.Model):
         _logger.info("decision history backfill: %d lines", created)
         return created
 
+    def _lock_for_button(self):
+        """Serialize concurrent decide/redecide/close on this row.
+
+        Same pattern as the repair finish: lock the NCR row, then
+        re-read state/decision so a second click re-checks against
+        the committed outcome instead of duplicating documents.
+
+        :return: None.
+        """
+        self.ensure_one()
+        self.env.cr.execute(
+            "SELECT state, decision FROM matiamobility_ncr "
+            "WHERE id = %s FOR UPDATE",
+            (self.id,),
+        )
+        self.invalidate_recordset(["state", "decision"])
+
     def action_decide(self):
         """Record the decision and move to decided (manager only).
 
@@ -5122,6 +5151,7 @@ class Ncr(models.Model):
         :return: True.
         """
         self.ensure_one()
+        self._lock_for_button()
         self._check_ncr_stock()
         self.with_context(ncr_button="decide").write(
             {
@@ -5410,6 +5440,7 @@ class Ncr(models.Model):
             validated execution transfer.
         """
         self.ensure_one()
+        self._lock_for_button()
         options = dict(options or {})
         if (
             new_decision == "rework"
@@ -5549,6 +5580,7 @@ class Ncr(models.Model):
         :raises UserError: when a document is missing or still open.
         """
         self.ensure_one()
+        self._lock_for_button()
         if (
             not self.env.context.get("ncr_autoclose")
             and self.decision == "split"

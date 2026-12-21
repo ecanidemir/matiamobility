@@ -127,8 +127,9 @@ class TestNcrLifecycle(TransactionCase):
         )
         self.assertFalse(ncr.x_impact_progress)
 
-    def test_resubmit_rejects_changed_segregation_link(self):
-        """Qty edited while back in draft invalidates the stamped move."""
+    def test_resubmit_after_growth_resegregates_delta(self):
+        """Qty growth in draft clears the stamp; resubmit segregates
+        only the delta instead of dead-ending on link equality."""
         category = self.env[
             "matiamobility.ncr.requirement.category"
         ].create({"name": "Resubmit Category", "code": "resubmit_link"})
@@ -146,10 +147,12 @@ class TestNcrLifecycle(TransactionCase):
         self.assertTrue(ncr.segregated)
         ncr.action_back_to_draft()
         # Back-to-draft clears the segregated flag, not the stamped
-        # move; expanding the batch breaks the link proof on resubmit.
+        # move; expanding the batch clears the stamp on write and
+        # resubmit segregates the delta from the pool.
         ncr.line_ids.write({"product_uom_qty": 3.0})
-        with self.assertRaises(UserError):
-            ncr.action_submit()
+        ncr.action_submit()
+        self.assertTrue(ncr.segregated)
+        self.assertEqual(ncr.state, "submitted")
 
     def test_submit_cumulative_same_lot_lines(self):
         """Two same-lot lines cannot both claim one quarantined pool."""
@@ -5515,6 +5518,84 @@ class TestNcrContextForgery(TransactionCase):
                     "origin_location_id": self.warehouse.lot_stock_id.id,
                 }
             )
+
+    def test_split_entry_rejected_when_already_decided_otherwise(self):
+        """Decided non-split NCRs cannot enter the split wizard."""
+        ncr = self._draft_ncr(qty=5.0)
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Scrap it.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        ncr.action_decide()
+        with self.assertRaises(UserError):
+            ncr.action_open_split()
+
+    def test_stockfree_split_blocks_return_slices(self):
+        """Stock-free parents split only into scrap/repair slices."""
+        ncr = self.env["matiamobility.ncr"].with_context(
+            ncr_migration=True
+        ).create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.reporter.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Removed parts batch.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "track_stock": False,
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 5.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        ncr = ncr.with_context(ncr_migration=False)
+        ncr.action_submit()
+        ncr.write(
+            {
+                "decision": "split",
+                "decision_note": "Split the removed parts.",
+                "risk_assessment": "Low risk left.",
+            }
+        )
+        ncr.action_decide()
+        wizard = self.env["matiamobility.ncr.split.wizard"].create(
+            {
+                "ncr_id": ncr.id,
+                "line_ids": [(0, 0, {"qty_return_stock": 5.0})],
+            }
+        )
+        with self.assertRaises(UserError):
+            wizard.action_confirm_split()
+        wizard2 = self.env["matiamobility.ncr.split.wizard"].create(
+            {
+                "ncr_id": ncr.id,
+                "line_ids": [(0, 0, {"qty_scrap": 5.0})],
+            }
+        )
+        wizard2.action_confirm_split()
+        children = ncr._split_child_ids()
+        self.assertTrue(children)
+        self.assertFalse(children.track_stock)
 
     def test_preseeded_execution_stamps_rejected_at_create(self):
         """Hand-preseeded scrap/closing stamps cannot enter at create."""

@@ -1125,6 +1125,22 @@ class NcrRework(models.Model):
             if not line.source_location_id:
                 plan_auto_consumption(self.env, line.job_id, line)
                 continue
+            if line.source_location_id.id not in stock_spare_location_ids(
+                self.env, self.ncr_id.warehouse_id
+            ):
+                # A hand-written source outside the NCR warehouse
+                # scope (other warehouse/customer/subcontract shelf)
+                # never stood behind the pick wizard's promise.
+                raise UserError(
+                    self.env._(
+                        "Source of %(product)s must be inside "
+                        "warehouse %(wh)s; pick the stock again for "
+                        "%(job)s.",
+                        product=line.product_id.display_name,
+                        wh=self.ncr_id.warehouse_id.display_name,
+                        job=self.name,
+                    )
+                )
             domain = [
                 ("product_id", "=", line.product_id.id),
                 ("location_id", "=", line.source_location_id.id),

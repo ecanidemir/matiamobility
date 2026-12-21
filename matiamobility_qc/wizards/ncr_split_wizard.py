@@ -375,6 +375,14 @@ class NcrSplitWizard(models.TransientModel):
                     ).get(parent.state, parent.state),
                 )
             )
+        if parent.state == "decided" and parent.decision != "split":
+            raise UserError(
+                self.env._(
+                    "Only an NCR decided as Split can be split; "
+                    "%(ncr)s is already decided otherwise.",
+                    ncr=parent.name,
+                )
+            )
         parent._check_split_ready()
         if not parent.line_ids:
             raise UserError(
@@ -447,6 +455,22 @@ class NcrSplitWizard(models.TransientModel):
                     distribution.setdefault(
                         (source.product_id.id, code), []
                     ).append((source, qty))
+        if not parent.track_stock and any(
+            code in ("return_stock", "vendor_return")
+            for (_product_id, code), rows in distribution.items()
+            for _source, qty in rows
+            if qty
+        ):
+            # Stock-free batches have no shelf stock to return: such
+            # slices could never execute or close. Scrap/repair
+            # slices stay available for follow-up dispositions.
+            raise UserError(
+                self.env._(
+                    "Stock-free NCR %(ncr)s cannot split into return "
+                    "to stock or vendor return quantities.",
+                    ncr=parent.name,
+                )
+            )
         vendor_total = sum(
             qty
             for (_product_id, code), rows in distribution.items()
@@ -561,7 +585,10 @@ class NcrSplitWizard(models.TransientModel):
                         if parent.severity in ("critical", "major")
                         else "non_critical"
                     ),
-                    "segregated": True,
+                    "track_stock": parent.track_stock,
+                    "segregated": bool(
+                        parent.track_stock and parent.segregated
+                    ),
                     "containment_actions": [
                         (6, 0, parent.containment_actions.ids)
                     ],

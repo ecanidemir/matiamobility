@@ -398,6 +398,19 @@ class TestReworkOverusePicker(TransactionCase):
         with self.assertRaises(UserError):
             job._open_part_ncr(line)
 
+    def test_picked_source_outside_warehouse_scope_rejected(self):
+        """A hand-written source outside the spare scope fails finish."""
+        line = self._make_line(1.0)
+        line.write(
+            {
+                "source_location_id": (
+                    self.warehouse.wh_output_id.id
+                )
+            }
+        )
+        with self.assertRaises(UserError):
+            self.job._check_consumption_stock()
+
     def test_operator_without_reporter_rights_rejected(self):
         """Assigning a group-less user as technician is rejected."""
         outsider = self.env["res.users"].create(

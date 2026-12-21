@@ -98,27 +98,45 @@ class NcrLocationAuditWizard(models.TransientModel):
         :return: defaults dict with one line per mismatch.
         """
         defaults = super().default_get(fields_list)
+        # Capture the CALLER's companies before sudo: inside the sudo
+        # env, env.user is the superuser and the scope would widen to
+        # every company the superuser may see.
+        caller_companies = self.env.user.company_ids.ids or [False]
         sudo = self.env["matiamobility.ncr.audit.wizard"].sudo()
-        rows = sudo._compute_rows()
+        rows = sudo._compute_rows(caller_companies)
         if rows:
             defaults["line_ids"] = [(0, 0, row) for row in rows]
         return defaults
 
-    def _compute_rows(self):
-        """Compare NCR-location quants with open NCR lines.
+    def _compute_rows(self, company_ids=None):
+        """Compare NCR-location quants with segregated NCR lines.
 
+        :param company_ids: companies to include (caller scope).
         :return: list of value dicts, one per mismatch.
         """
         expected = {}
         names = {}
-        company_ids = self.env.user.company_ids.ids or [False]
+        if company_ids is None:
+            company_ids = self.env.user.company_ids.ids or [False]
         open_ncrs = self.env["matiamobility.ncr"].search(
             [
-                ("state", "not in", ("closed", "cancelled")),
+                ("state", "not in", ("draft", "closed", "cancelled")),
                 ("company_id", "in", company_ids),
             ]
         )
         for ncr in open_ncrs:
+            if ncr._split_child_ids():
+                # Split parents hold no stock themselves; their
+                # submitted children carry the expected quantities.
+                continue
+            if (
+                ncr.decision == "vendor_return"
+                and not ncr.segregated
+                and ncr._is_receipt_return_flow()
+            ):
+                # Receipt flow already moved the quantity back to
+                # source: nothing is expected at the NCR location.
+                continue
             for line in ncr.line_ids:
                 key = (
                     ncr.ncr_location_id.id,
