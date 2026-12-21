@@ -5403,10 +5403,19 @@ class TestCloseIntReady(TransactionCase):
         for move in old.move_ids:
             move.quantity = move.product_uom_qty * 0.5
         result = old.button_validate()
-        if result and result.get("res_model") == "stock.backorder.confirmation":
-            self.env[result["res_model"]].browse(
-                result["res_id"]
-            ).process()
+        if (
+            isinstance(result, dict)
+            and result.get("res_model") == "stock.backorder.confirmation"
+        ):
+            wizard_model = self.env[result["res_model"]]
+            wizard = (
+                wizard_model.browse(result["res_id"])
+                if result.get("res_id")
+                else wizard_model.search(
+                    [("picking_ids", "in", old.ids)], limit=1
+                )
+            )
+            wizard.process()
         self.assertEqual(old.state, "done")
         ncr.action_close()
         self.assertEqual(ncr.state, "decided")
