@@ -5911,6 +5911,28 @@ class TestNcrContextForgery(TransactionCase):
                 "%s TR entry missing" % xmlid,
             )
 
+    def test_cancelled_picking_wizard_confirm_rejected(self):
+        """A cancelled transfer never opens an NCR via the wizard."""
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.warehouse.in_type_id.id,
+                "location_dest_id": self.warehouse.lot_stock_id.id,
+            }
+        )
+        picking.action_cancel()
+        with self.assertRaises(UserError):
+            picking.action_open_ncr()
+        wizard = self.env["matiamobility.ncr.wizard"].with_context(
+            default_picking_id=picking.id
+        ).create({})
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+        self.assertFalse(
+            self.env["matiamobility.ncr"].search(
+                [("picking_id", "=", picking.id)]
+            )
+        )
+
     def test_preseeded_execution_stamps_rejected_at_create(self):
         """Hand-preseeded scrap/closing stamps cannot enter at create."""
         ncr = self._draft_ncr()

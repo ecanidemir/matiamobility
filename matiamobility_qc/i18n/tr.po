@@ -7385,3 +7385,21 @@ msgstr "Bölme çocuğu iptal edilemez; bunun yerine kapatın."
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Only quality managers can approve a revision."
 msgstr "Yalnızca kalite yöneticileri revizyon onaylayabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Cannot open an NCR from a cancelled transfer."
+msgstr "İptal edilmiş transferden NCR açılamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_create_wizard.py:0
+msgid "Cannot open an NCR from a cancelled source document."
+msgstr "İptal edilmiş kaynak belgeden NCR açılamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Produce a quantity first, then open the QC check."
+msgstr "Önce miktar üretin, sonra QC kontrolünü açın."

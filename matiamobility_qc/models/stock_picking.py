@@ -37,6 +37,12 @@ class StockPicking(models.Model):
         :return: wizard window action.
         """
         self.ensure_one()
+        if self.state == "cancel":
+            raise UserError(
+                self.env._(
+                    "Cannot open an NCR from a cancelled transfer."
+                )
+            )
         return {
             "type": "ir.actions.act_window",
             "name": self.env._("Open NCR"),

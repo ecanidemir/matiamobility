@@ -790,6 +790,14 @@ class NcrCreateWizard(models.TransientModel):
             could ever cover.
         """
         self.ensure_one()
+        if (self.picking_id and self.picking_id.state == "cancel") or (
+            self.production_id and self.production_id.state == "cancel"
+        ):
+            raise UserError(
+                self.env._(
+                    "Cannot open an NCR from a cancelled source document."
+                )
+            )
         # Zero-quantity rows are skipped silently: prefill starts every
         # row at zero and the user types (or Fill All restores) only the
         # suspect quantity. Negative rows are kept so the guards below

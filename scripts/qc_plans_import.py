@@ -223,8 +223,8 @@ def do_import():
                 DB, i19, pwd, "matiamobility.qc.plan.line",
                 "search_read",
                 [[["plan_id", "=", old_id]]],
-                {"fields": ["name", "note"], "limit": 200})
-            old_crit = [(c["name"] or "", c["note"] or "")
+                {"fields": ["name", "target_value"], "limit": 200})
+            old_crit = [(c["name"] or "", c["target_value"] or "")
                         for c in old_lines]
             atts = plan_attachments(old_id)
             for aname, a in atts.items():
@@ -254,7 +254,7 @@ def do_import():
                 "version": ver,
                 "active": True,
                 "html_instruction": html_instr,
-                "line_ids": [(0, 0, {"name": c, "note": g or False})
+                "line_ids": [(0, 0, {"name": c, "target_value": g or False})
                              for c, g in crit],
             }])
         m19.execute_kw(DB, i19, pwd, "ir.attachment", "create", [{

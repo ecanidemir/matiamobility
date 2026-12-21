@@ -2048,7 +2048,7 @@ class Ncr(models.Model):
         self.write(
             {
                 "rework_verification": "\n".join(notes) or False,
-                "rework_verified_by": finished_job.operator_id.id or False,
+                "rework_verified_by": self.env.user.id,
                 "rework_verify_date": fields.Date.context_today(self),
                 "rework_verdict": verdict,
             }
@@ -2442,14 +2442,9 @@ class Ncr(models.Model):
                     )
                 # The removed-part follow-up is bound to its line: a
                 # forged context must still prove the lineage.
-                if vals.get("track_stock") is False:
-                    lineage_msg = self.env._(
-                        "Stock-free NCRs can only be created from a removed part."
-                    )
-                else:
-                    lineage_msg = self.env._(
-                        "Follow-up NCRs can only be created from a removed part."
-                    )
+                lineage_msg = self.env._(
+                    "Stock-free NCRs can only be created from a removed part."
+                )
                 line_id = self.env.context.get("ncr_part_line_id")
                 lineage = (
                     self.env["matiamobility.ncr.rework.line"].browse(line_id)
@@ -5884,6 +5879,10 @@ class Ncr(models.Model):
             or parent.decision != "split"
             or parent.state != "decided"
         ):
+            return
+        parent._lock_for_button()
+        parent.invalidate_recordset(["state", "decision"])
+        if parent.state != "decided":
             return
         if any(
             child.state != "closed" for child in parent._split_child_ids()

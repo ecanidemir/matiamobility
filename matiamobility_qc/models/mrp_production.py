@@ -92,6 +92,12 @@ class MrpProduction(models.Model):
                 )
             elif checks:
                 check = checks[:1]
+            else:
+                raise UserError(
+                    self.env._(
+                        "Produce a quantity first, then open the QC check."
+                    )
+                )
         return {
             "type": "ir.actions.act_window",
             "name": self.env._("QC Check"),
