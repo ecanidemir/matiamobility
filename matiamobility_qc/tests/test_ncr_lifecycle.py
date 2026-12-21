@@ -2917,12 +2917,9 @@ class TestQcDeep08R2(TransactionCase):
                 ncr_finish=True
             ).write(dict(mirror))
         mirror["rework_verdict"] = "fail"
-        ncr.with_user(self.technician).with_context(ncr_finish=True).write(
-            dict(mirror)
-        )
-        self.assertEqual(ncr.rework_verdict, "fail")
         # A manager mirroring must name themselves as verifier, not
-        # proxy-stamp someone else: the shape check rejects it.
+        # proxy-stamp someone else: the shape check rejects it. Try
+        # it on the fresh record, before the technician mirrors.
         proxy_mirror = dict(mirror)
         proxy_mirror["rework_verification"] = "Manager proxy attempt."
         proxy_mirror["rework_verified_by"] = self.outsider.id
@@ -2930,6 +2927,10 @@ class TestQcDeep08R2(TransactionCase):
             ncr.with_user(self.env.user).with_context(
                 ncr_finish=True
             ).write(proxy_mirror)
+        ncr.with_user(self.technician).with_context(ncr_finish=True).write(
+            dict(mirror)
+        )
+        self.assertEqual(ncr.rework_verdict, "fail")
         manager_mirror = dict(proxy_mirror)
         manager_mirror["rework_verified_by"] = self.env.user.id
         ncr.with_user(self.env.user).with_context(ncr_finish=True).write(
