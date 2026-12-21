@@ -2926,24 +2926,13 @@ class TestQcDeep08R2(TransactionCase):
         proxy_mirror["rework_verify_date"] = fields.Date.subtract(
             fields.Date.today(), days=1
         )
-        try:
+        # The recordset was born under ncr_migration context; strip
+        # it here or the superuser env counts as trusted migration
+        # and bypasses every guard.
+        with self.assertRaisesRegex(UserError, "needs findings"):
             ncr.with_user(self.env.user).with_context(
-                ncr_finish=True
+                ncr_finish=True, ncr_migration=False
             ).write(proxy_mirror)
-        except UserError as exc:
-            self.assertIn("needs findings", str(exc))
-        else:
-            self.fail(
-                "DIAG env_user=%s outsider=%s stored_verifier=%s "
-                "stored_date=%s verdict=%s"
-                % (
-                    self.env.user.id,
-                    self.outsider.id,
-                    ncr.rework_verified_by.id,
-                    ncr.rework_verify_date,
-                    ncr.rework_verdict,
-                )
-            )
         ncr.with_user(self.technician).with_context(ncr_finish=True).write(
             dict(mirror)
         )
@@ -2951,9 +2940,9 @@ class TestQcDeep08R2(TransactionCase):
         manager_mirror = dict(proxy_mirror)
         manager_mirror["rework_verified_by"] = self.env.user.id
         manager_mirror["rework_verify_date"] = fields.Date.today()
-        ncr.with_user(self.env.user).with_context(ncr_finish=True).write(
-            manager_mirror
-        )
+        ncr.with_user(self.env.user).with_context(
+            ncr_finish=True, ncr_migration=False
+        ).write(manager_mirror)
         self.assertEqual(ncr.rework_verdict, "fail")
 
     def test_is_empty_text_html_parity(self):

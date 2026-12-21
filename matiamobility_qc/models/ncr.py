@@ -3232,15 +3232,6 @@ class Ncr(models.Model):
                     )
                 )
         if verdict:
-            raise UserError(
-                "DIAG2 vals_keys=%r verifier_raw=%r envuser=%r verdict=%r"
-                % (
-                    sorted(vals.keys()),
-                    vals.get("rework_verified_by"),
-                    self.env.user.id,
-                    verdict,
-                )
-            )
             verifier_id = vals.get("rework_verified_by")
             if isinstance(verifier_id, models.Model):
                 verifier_id = verifier_id.id or False
