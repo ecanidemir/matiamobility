@@ -2922,9 +2922,10 @@ class TestQcDeep08R2(TransactionCase):
         )
         self.assertEqual(ncr.rework_verdict, "fail")
         # A manager mirroring must name themselves as verifier, not
-        # proxy-stamp the technician: the shape check rejects it.
+        # proxy-stamp someone else: the shape check rejects it.
         proxy_mirror = dict(mirror)
         proxy_mirror["rework_verification"] = "Manager proxy attempt."
+        proxy_mirror["rework_verified_by"] = self.outsider.id
         with self.assertRaisesRegex(UserError, "needs findings"):
             ncr.with_user(self.env.user).with_context(
                 ncr_finish=True
