@@ -67,6 +67,11 @@ class StockPicking(models.Model):
             action with creation defaults (several units).
         """
         self.ensure_one()
+        # Serialize find-or-create against concurrent clicks.
+        self.env.cr.execute(
+            "SELECT id FROM stock_picking WHERE id = %s FOR UPDATE",
+            (self.id,),
+        )
         units = self._planned_qc_units()
         if len(units) == 1:
             unit = units[0]

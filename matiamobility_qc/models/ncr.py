@@ -2353,8 +2353,12 @@ class Ncr(models.Model):
                 # a preseeded link would skip its creation entirely.
                 vals.pop("return_picking_id", None)
                 # Segregation is stamped by the submit move, never by
-                # hand (split children carry it under split context).
-                if not self.env.context.get("ncr_split"):
+                # hand (split children carry it under split context
+                # from a manager-driven split only).
+                if not (
+                    self.env.context.get("ncr_split")
+                    and self.env.user._is_ncr_manager_or_admin()
+                ):
                     vals.pop("segregated", None)
             if not trusted_migration:
                 self._check_create_lines_single_product(
@@ -5083,7 +5087,11 @@ class Ncr(models.Model):
                         ("product_id", "=", line.product_id.id),
                         ("lot_id", "=", line.lot_id.id or False),
                         ("ncr_id", "!=", self.id),
+                        "|",
                         ("ncr_id.state", "in", ("submitted", "decided")),
+                        "&",
+                        ("ncr_id.state", "=", "draft"),
+                        ("ncr_id.segregated", "=", True),
                         ("ncr_id.track_stock", "=", True),
                         (
                             "ncr_id.ncr_location_id",
@@ -5497,7 +5505,17 @@ class Ncr(models.Model):
             lambda job: job.round == self.rework_round
             and job.state == "cancelled"
         )
-        if not round_cancelled:
+        # Legacy rounds finished before verdicts moved to the finish
+        # wizard: no job carries a verdict to mirror from, and the
+        # quartet has no UI surface. The new decision rationale is
+        # the record, same as the cancelled-round carve-out.
+        round_jobs = self.rework_job_ids.filtered(
+            lambda job: job.round == self.rework_round
+        )
+        legacy_unmirrored = bool(round_jobs) and not any(
+            job.verify_verdict for job in round_jobs
+        )
+        if not round_cancelled and not legacy_unmirrored:
             if self._is_empty_text(eff("rework_verification")):
                 missing.append(self.env._("Re-Verification Findings"))
             if not eff("rework_verified_by"):

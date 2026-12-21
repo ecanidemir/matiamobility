@@ -1876,6 +1876,20 @@ class NcrReworkLine(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().create(vals_list)
+        # Serialize against finish/start/cancel (same lock as write).
+        job_ids = sorted(
+            {vals["job_id"] for vals in vals_list if vals.get("job_id")}
+        )
+        if job_ids:
+            placeholders = ", ".join(["%s"] * len(job_ids))
+            self.env.cr.execute(
+                "SELECT id FROM matiamobility_ncr_rework "
+                "WHERE id IN (%s) ORDER BY id FOR UPDATE" % placeholders,
+                job_ids,
+            )
+            self.env["matiamobility.ncr.rework"].browse(
+                job_ids
+            ).invalidate_recordset(["state"])
         if any(
             vals.get("move_id") or vals.get("child_ncr_id")
             for vals in vals_list

@@ -404,6 +404,25 @@ class QcCheck(models.Model):
                 self.env._("Finished checks or checks with NCRs cannot be deleted.")
             )
 
+    @api.constrains("product_id", "plan_id")
+    def _check_plan_template_match(self):
+        """The frozen plan must belong to the checked product.
+
+        :raises ValidationError: on a product/plan template mismatch.
+        """
+        for check in self:
+            if check.plan_id and check.product_id and (
+                check.plan_id.product_tmpl_id
+                != check.product_id.product_tmpl_id
+            ):
+                raise ValidationError(
+                    self.env._(
+                        "The inspection plan does not belong to "
+                        "%(product)s.",
+                        product=check.product_id.display_name,
+                    )
+                )
+
     @api.constrains("product_id", "lot_id")
     def _check_lot_required(self):
         """Require a lot/serial on checks of tracked products.
@@ -600,6 +619,8 @@ class QcCheckLine(models.Model):
         :raises UserError: when the parent check is done.
         :return: created recordset.
         """
+        if is_trusted_migration(self.env):
+            return super().create(vals_list)
         for vals in vals_list:
             if not vals.get("check_id"):
                 continue
@@ -621,6 +642,8 @@ class QcCheckLine(models.Model):
         :raises UserError: when the parent check is done.
         :return: True.
         """
+        if is_trusted_migration(self.env):
+            return super().write(vals)
         if any(line.check_id.state != "draft" for line in self):
             raise UserError(
                 self.env._("Results of a finished check cannot change.")
@@ -633,6 +656,8 @@ class QcCheckLine(models.Model):
 
         :raises UserError: when the parent check is done.
         """
+        if is_trusted_migration(self.env):
+            return
         if any(line.check_id.state != "draft" for line in self):
             raise UserError(
                 self.env._("Results of a finished check cannot be deleted.")

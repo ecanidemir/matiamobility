@@ -5849,6 +5849,52 @@ class TestNcrContextForgery(TransactionCase):
             copied.line_ids.mapped("name"), ["Copied criterion"]
         )
 
+    def test_forged_split_context_cannot_preseed_segregated(self):
+        """ncr_split without manager rights pops the segregated stamp."""
+        ncr = self.env["matiamobility.ncr"].with_user(
+            self.reporter
+        ).with_context(ncr_split=True).create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.reporter.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Forged split preseed fixture.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "segregated": True,
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        self.assertFalse(ncr.segregated)
+
+    def test_criterion_library_duplicate_records_have_tr(self):
+        """Every library record carries its own TR translation entry."""
+        for xmlid in ("qc_criterion_005", "qc_criterion_062"):
+            record = self.env.ref("matiamobility_qc." + xmlid)
+            translated = record.with_context(lang="tr_TR").name
+            self.assertTrue(
+                translated.startswith("Resim"),
+                "%s TR name missing: %r" % (xmlid, translated),
+            )
+
     def test_preseeded_execution_stamps_rejected_at_create(self):
         """Hand-preseeded scrap/closing stamps cannot enter at create."""
         ncr = self._draft_ncr()

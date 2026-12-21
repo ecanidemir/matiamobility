@@ -7262,3 +7262,114 @@ msgstr "Görsel Kontrol: Yırtık, çizik, soluk"
 #: model:ir.model.data,id:matiamobility_qc.qc_criterion_041
 msgid "Visual Inspection: Yellow Button and Its Position"
 msgstr "Görsel Kontrol: Sarı Tuş ve Pozisyonu"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_004
+msgid "Must match the reference sample"
+msgstr "Şahit Numuneyle Uyumlu Olmalı"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_005
+msgid "Drawing / Reference Sample Match"
+msgstr "Resim / Şahit Numene ile Uyum"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_006
+msgid "Must not be present"
+msgstr "Olmayacak"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_009
+msgid "Part Number Check"
+msgstr "Parça Numarası Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_010
+msgid "Must not be present"
+msgstr "Olmayacak"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_014
+msgid "Color / Attribute Check"
+msgstr "Renk  / Nitelik Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_015
+msgid "Must not be present"
+msgstr "Olmayacak"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_017
+msgid "Color Check"
+msgstr "Renk Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_019
+msgid "Must not be present"
+msgstr "Olmayacak"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_020
+msgid "Must not be present"
+msgstr "Olmayacak"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_021
+msgid "Must not be present"
+msgstr "Olmayacak"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_025
+msgid "Drawing / Reference Sample Match"
+msgstr "Resim / Şahit Numene ile Uyum"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_029
+msgid "Must match"
+msgstr "Uyumlu olmalı"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_030
+msgid "Must match"
+msgstr "Uyumlu olmalı"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_037
+msgid "Drawing / Reference Sample Match"
+msgstr "Resim / Şahit Numene ile Uyum"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_040
+msgid "Visual Inspection: Dents, Damage, Missing Parts Check"
+msgstr "Görsel Kontrol: Ezik, Hasar, Eksiklik Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_042
+msgid "Visual Inspection: Dents, Damage, Missing Parts Check"
+msgstr "Görsel Kontrol: Ezik, Hasar, Eksiklik Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_048
+msgid "Part Number Check"
+msgstr "Parça Numarası Kontrol"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_050
+msgid "Surface Quality Check"
+msgstr "Yüzey Kalitesi Kontrolü"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_062
+msgid "Drawing / Reference Sample Match"
+msgstr "Resim / Şahit Numene ile Uyum"
+
+#. module: matiamobility_qc
+#: model:ir.model.data,id:matiamobility_qc.qc_criterion_069
+msgid "Drawing / Reference Sample Match"
+msgstr "Resim / Şahit Numene ile Uyum"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "The inspection plan does not belong to %(product)s."
+msgstr "Kontrol planı %(product)s ürününe ait değil."
