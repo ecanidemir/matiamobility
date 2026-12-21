@@ -526,6 +526,10 @@ class NcrLine(models.Model):
                     not parent.exists()
                     or parent.state != "submitted"
                     or not parent.parent_id
+                    or not (
+                        parent.parent_id.decision == "split"
+                        or self.env.context.get("ncr_split_wizard")
+                    )
                 ):
                     raise UserError(
                         self.env._(
@@ -651,6 +655,7 @@ class NcrLine(models.Model):
             "lot_id",
             "origin_location_id",
         }
+        returned_by_key = {}
         if set(vals) & (identity_keys | {"product_uom_qty"}):
             for line in self.filtered(
                 lambda ln: ln.ncr_id.state == "draft"
@@ -733,6 +738,19 @@ class NcrLine(models.Model):
                         )
                         for other in others
                     )
+                    # Lines reduced earlier in this same bulk write
+                    # already returned their excess: credit it back
+                    # so the stale sibling quantities do not starve
+                    # this line's return.
+                    returned_key = (
+                        line.product_id.id,
+                        line.lot_id.id or False,
+                    )
+                    sibling_claim = max(
+                        sibling_claim
+                        - returned_by_key.get(returned_key, 0.0),
+                        0.0,
+                    )
                     attributable_product = max(
                         onhand - sibling_claim - other_claim, 0.0
                     )
@@ -752,6 +770,16 @@ class NcrLine(models.Model):
                         dest,
                         ncr.name,
                         origin_returned_move=line.segregate_move_id,
+                    )
+                    returned_key = (
+                        line.product_id.id,
+                        line.lot_id.id or False,
+                    )
+                    returned_by_key[returned_key] = (
+                        returned_by_key.get(returned_key, 0.0)
+                        + excess_uom._compute_quantity(
+                            excess_qty, line.product_id.uom_id
+                        )
                     )
         res = super().write(vals)
         # A corrected batch (quantity/product/lot/unit/location) no
@@ -816,9 +844,28 @@ class NcrLine(models.Model):
                 "origin_location_id",
             }:
                 for line in self:
+                    credit = stamp_credit.get(line.id, 0.0)
+                    # Siblings whose stamps this same write cleared
+                    # lose their in-check stamp credit below; pass
+                    # it in explicitly so sequential increases on
+                    # one shelf are not falsely rejected.
+                    own_unit = line.uom_id or line.product_id.uom_id
+                    for sibling in self.filtered(
+                        lambda ln: ln != line
+                        and ln.product_id == line.product_id
+                        and (ln.lot_id.id or False)
+                        == (line.lot_id.id or False)
+                        and ln.origin_location_id
+                        == line.origin_location_id
+                        and ln.id in to_clear.ids
+                        and ln.id in stamp_credit
+                    ):
+                        credit += sibling.uom_id._compute_quantity(
+                            stamp_credit[sibling.id], own_unit
+                        )
                     line._check_availability(
                         onhand_only=True,
-                        credit=stamp_credit.get(line.id, 0.0),
+                        credit=credit,
                     )
             self.mapped("ncr_id")._sync_source_location()
             self.mapped("ncr_id")._sync_plan()

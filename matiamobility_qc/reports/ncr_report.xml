@@ -418,6 +418,11 @@
                                         <div class="matia-cap"><t t-out="att.name"/></div>
                                     </div>
                                 </t>
+                                <t t-if="not att.datas and att.url">
+                                    <div class="matia-photo">
+                                        <div class="matia-cap"><t t-out="att.name"/></div>
+                                    </div>
+                                </t>
                             </t>
                         </div>
                         <t t-set="others" t-value="attachments - images"/>

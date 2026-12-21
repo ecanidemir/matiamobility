@@ -531,7 +531,7 @@ class NcrSplitWizard(models.TransientModel):
         child_names = []
         index = parent._next_split_index()
         ncr_model = self.env["matiamobility.ncr"].with_context(
-            ncr_split=True
+            ncr_split=True, ncr_split_wizard=True
         )
         for product_id in sorted(
             {pid for (pid, _code) in distribution}

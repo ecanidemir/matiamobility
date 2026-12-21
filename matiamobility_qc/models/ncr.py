@@ -2510,6 +2510,10 @@ class Ncr(models.Model):
                     or split_parent.state not in ("submitted", "decided")
                     or split_parent.parent_id
                     or not self.env.user._is_ncr_manager_or_admin()
+                    or not (
+                        split_parent.decision == "split"
+                        or self.env.context.get("ncr_split_wizard")
+                    )
                 ):
                     split_child = False
                 elif vals.get("state") not in (None, "submitted"):
@@ -7065,6 +7069,7 @@ class Ncr(models.Model):
                         order="id",
                     )
                     allowed_dest = self._allowed_dest_ids()
+                    contributing_pickings = self.env["stock.picking"]
                     for pending in pending_pickings:
                         for move in pending.move_ids:
                             if (
@@ -7112,17 +7117,25 @@ class Ncr(models.Model):
                                 applied = min(
                                     pending_qty, preliminary.get(pkey, 0.0)
                                 )
+                                if applied > 0:
+                                    contributing_pickings |= pending
                                 preliminary[pkey] = (
                                     preliminary.get(pkey, 0.0) - applied
                                 )
                                 pending_qty -= applied
                     remaining_by_key = preliminary
-                    if pending_pickings and all(
+                    if all(
                         qty <= 0 for qty in remaining_by_key.values()
                     ):
-                        # The backorder already carries the rest:
-                        # reopen it instead of duplicating it.
-                        self.return_picking_id = pending_pickings[:1].id
+                        if not contributing_pickings:
+                            # Done quantities already cover the demand
+                            # (the close failure is elsewhere): keep
+                            # the primary link so a later Close never
+                            # recreates the full quantity on top of it.
+                            return False
+                        # A contributing backorder already carries
+                        # the rest: reopen it instead of duplicating.
+                        self.return_picking_id = contributing_pickings[:1].id
                         return True
                     self.return_picking_id = False
                 else:
