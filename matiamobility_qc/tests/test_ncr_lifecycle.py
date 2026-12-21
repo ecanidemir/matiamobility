@@ -5713,11 +5713,18 @@ class TestNcrContextForgery(TransactionCase):
                     "default_location_dest_id": stock_loc.id,
                 }
             )
+        dest_loc = self.env["stock.location"].create(
+            {
+                "name": "Reserved Dest",
+                "usage": "internal",
+                "location_id": self.warehouse.view_location_id.id,
+            }
+        )
         picking = self.env["stock.picking"].create(
             {
                 "picking_type_id": internal_type.id,
                 "location_id": stock_loc.id,
-                "location_dest_id": self.warehouse.wh_output_id.id,
+                "location_dest_id": dest_loc.id,
                 "move_ids": [
                     (
                         0,
@@ -5727,9 +5734,7 @@ class TestNcrContextForgery(TransactionCase):
                             "product_uom_qty": 6.0,
                             "product_uom": product.uom_id.id,
                             "location_id": stock_loc.id,
-                            "location_dest_id": (
-                                self.warehouse.wh_output_id.id
-                            ),
+                            "location_dest_id": dest_loc.id,
                         },
                     )
                 ],

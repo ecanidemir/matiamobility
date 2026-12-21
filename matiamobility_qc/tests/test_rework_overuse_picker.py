@@ -400,14 +400,15 @@ class TestReworkOverusePicker(TransactionCase):
 
     def test_picked_source_outside_warehouse_scope_rejected(self):
         """A hand-written source outside the spare scope fails finish."""
-        line = self._make_line(1.0)
-        line.write(
+        outside = self.env["stock.location"].create(
             {
-                "source_location_id": (
-                    self.warehouse.wh_output_id.id
-                )
+                "name": "Outside Scope",
+                "usage": "internal",
+                "location_id": self.warehouse.view_location_id.id,
             }
         )
+        line = self._make_line(1.0)
+        line.write({"source_location_id": outside.id})
         with self.assertRaises(UserError):
             self.job._check_consumption_stock()
 
