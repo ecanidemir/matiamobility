@@ -5418,6 +5418,28 @@ class TestCloseIntReady(TransactionCase):
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
 
+    def test_ncr_and_plan_reports_render(self):
+        """Both report templates render real records without error."""
+        ncr = self._decided_return_stock()
+        report = self.env["ir.actions.report"]
+        html, _fmt = report._render_qweb_html(
+            "matiamobility_qc.action_report_ncr", ncr.ids
+        )
+        self.assertIn(ncr.name, html)
+        plan = self.env["matiamobility.qc.plan"].create(
+            {
+                "product_tmpl_id": self.product.product_tmpl_id.id,
+                "line_ids": [
+                    (0, 0, {"name": "Visual check", "target_value": "OK"})
+                ],
+            }
+        )
+        html, _fmt = report._render_qweb_html(
+            "matiamobility_qc.action_report_qc_plan", plan.ids
+        )
+        self.assertIn("Visual check", html)
+        self.assertIn("OK", html)
+
     def test_execution_doc_exempts_only_decided_or_closed(self):
         """A transfer is gate-exempt only for a decided/closed NCR.
 

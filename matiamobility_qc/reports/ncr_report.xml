@@ -158,7 +158,7 @@
                                 <tr t-if="doc.capa_required == 'yes'"><td class="matia-label">Corrective Action Reference (CAPA)</td><td><span t-field="doc.capa_ref"/></td></tr>
                                 <tr t-if="doc.distributed_affected == 'yes'"><td class="matia-label">Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
                                 <tr t-if="doc.customer_notification_required == 'yes'"><td class="matia-label">Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>
-                                <tr t-if="doc.advisory_required == 'yes'"><td class="matia-label">Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
+                                <tr t-if="doc.advisory_required == 'yes' and doc.advisory_ref"><td class="matia-label">Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
                                 <tr t-if="doc.advisory_required != 'yes' and doc.distributed_affected == 'yes' and doc.advisory_no_reason"><td class="matia-label">No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
                                 <tr t-if="doc.supplier_notified == 'yes'"><td class="matia-label">External Party Notification Date</td><td><span t-field="doc.supplier_notify_date"/></td></tr>
                                 <tr t-if="doc.supplier_notified == 'yes'"><td class="matia-label">External Party Notification Notes</td><td><span t-field="doc.external_party_note"/></td></tr>
@@ -313,7 +313,7 @@
                                             <td><span t-out="', '.join(child.line_ids.mapped('lot_id.name'))"/></td>
                                             <td><span t-field="child.decision"/></td>
                                             <td><span t-field="child.state"/></td>
-                                            <td><span t-field="child.execution_status"/><t t-set="child_supp" t-value="doc.env['stock.picking'].search([('origin', '=', child.name), ('state', '!=', 'cancel'), ('id', '!=', child.return_picking_id.id)])"/><div t-if="child_supp"><span t-out="', '.join(child_supp.mapped('name'))"/></div></td>
+                                            <td><span t-field="child.execution_status"/><t t-set="child_supp" t-value="doc.env['stock.picking'].search([('origin', '=', child.name), ('state', '!=', 'cancel'), ('company_id', '=', child.company_id.id), ('location_id', '=', child.ncr_location_id.id), ('id', '!=', child.return_picking_id.id)])"/><div t-if="child_supp"><span t-out="', '.join(child_supp.mapped('name'))"/></div></td>
                                         </tr>
                                     </t>
                                 </tbody>
@@ -407,9 +407,9 @@
                             <h3>Legacy Note</h3>
                             <div><span t-field="doc.legacy_html"/></div>
                         </t>
-                        <h3>Evidence</h3>
                         <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id)])"/>
-                        <t t-set="images" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id), ('mimetype', 'like', 'image/%'), ('datas', '!=', False)])"/>
+                        <h3 t-if="attachments">Evidence</h3>
+                        <t t-set="images" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id), ('mimetype', 'like', 'image/%')])"/>
                         <div t-if="images" class="matia-gallery">
                             <t t-foreach="attachments" t-as="att">
                                 <t t-if="att.datas and att.mimetype and att.mimetype.startswith('image/')">
@@ -456,7 +456,7 @@
                             <thead><tr><th>Criterion</th><th>Guidance</th></tr></thead>
                             <tbody>
                                 <t t-foreach="doc.line_ids" t-as="line">
-                                    <tr><td><span t-field="line.name"/></td><td><span t-field="line.note"/></td></tr>
+                                    <tr><td><span t-field="line.name"/></td><td><span t-field="line.target_value"/></td></tr>
                                 </t>
                             </tbody>
                         </table>

@@ -4307,7 +4307,16 @@ class Ncr(models.Model):
                       target=self._state_label(target),
                       label=self.env._("Supplier Related"))
                 )
-            self._check_submitted_segregation()
+            try:
+                self._check_submitted_segregation()
+            except AccessError:
+                raise UserError(
+                    self.env._(
+                        "Inventory access is required to segregate %(ncr)s. "
+                        "Ask your administrator for stock rights.",
+                        ncr=self.name,
+                    )
+                )
         elif target == "decided":
             need("decision", self.env._("Decision Result"))
             need("decision_note", self.env._("Decision Justification"))
@@ -5165,7 +5174,10 @@ class Ncr(models.Model):
                 ]
             )
             others = others.filtered(
-                lambda ln: not ln.ncr_id._split_child_ids()
+                lambda ln: not (
+                    ln.ncr_id.decision == "split"
+                    and ln.ncr_id._split_child_ids()
+                )
             )
             other_claim = sum(
                 other.uom_id._compute_quantity(
@@ -5273,9 +5285,14 @@ class Ncr(models.Model):
                         ("ncr_id.segregated", "=", True),
                     ]
                 )
-                # Split parents hold no stock themselves (children do).
+                # Split parents hold no stock themselves (children do);
+                # a preseeded child of a not-yet-split parent does not
+                # exempt the parent's own claim.
                 others = others.filtered(
-                    lambda ln: not ln.ncr_id._split_child_ids()
+                    lambda ln: not (
+                        ln.ncr_id.decision == "split"
+                        and ln.ncr_id._split_child_ids()
+                    )
                 )
                 other_claim = sum(
                     other.uom_id._compute_quantity(
