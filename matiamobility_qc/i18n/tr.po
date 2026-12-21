@@ -7683,3 +7683,9 @@ msgstr "NCR oluşturulamadı."
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Only an NCR Manager can split %(ncr)s."
 msgstr "Yalnızca NCR Yöneticisi %(ncr)s kaydını bölebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Split children are born submitted; the state cannot be preseeded."
+msgstr "Bölme çocukları submitted doğar; durum önceden ayarlanamaz."
