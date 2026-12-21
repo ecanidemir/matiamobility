@@ -217,10 +217,10 @@ class TestNcrLifecycle(TransactionCase):
 
         Grep-verified: every ``stocked_lot_ids`` call site assigns
         through ``user_visible_lot_ids`` (ncr_line, ncr_rework,
-        ncr_create_wizard, ncr_rework_consume_wizard); the remaining
-        sudo quant reads are counts or location scopes, never lot
-        assignments. The filter below is the gate: unknown ids drop
-        out instead of raising or leaking.
+        ncr_create_wizard); the remaining sudo quant reads are
+        counts or location scopes, never lot assignments. The filter
+        below is the gate: unknown ids drop out instead of raising
+        or leaking.
         """
         from ..ncr_stock import stocked_lot_ids, user_visible_lot_ids
 

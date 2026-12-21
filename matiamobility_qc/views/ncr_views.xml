@@ -61,7 +61,7 @@
                          re-verifies everything in write(). -->
                     <button name="action_open_redecide" string="Record New Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_fail'"/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'ready_close'"/>
-                    <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? The quantity moves back to source."/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? If it was segregated, the quantity moves back to source."/>
                     <button name="action_cancel" string="Cancel" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state != 'submitted'" confirm="Cancel this submitted NCR? The segregated quantity moves back to source."/>
                     <!-- One-click PDF: same action as the Print menu, no cog-menu needed. -->
                     <button name="%(matiamobility_qc.action_report_ncr)d" string="Print NCR Form" type="action"/>
@@ -105,6 +105,7 @@
                             <field name="x_purchase_order_id" string="Source PO" readonly="1" invisible="not x_purchase_order_id"/>
                             <field name="production_id" readonly="1"/>
                             <field name="qc_check_id" readonly="1"/>
+                            <field name="receipt_picking_id" invisible="decision != 'vendor_return'" domain="[('state', '=', 'done'), ('picking_type_id.code', '=', 'incoming')]" readonly="state in ('closed', 'cancelled') or (state != 'draft' and not x_is_ncr_manager)" options="{'no_create': True}"/>
                             <label for="supplier_related" class="matia-ncr-required"/>
                             <field name="supplier_related" nolabel="1" required="state != 'draft'" readonly="state in ('closed', 'cancelled') or (state != 'draft' and not x_is_ncr_manager)"/>
                             <label for="vendor_id" invisible="supplier_related != 'yes'" class="matia-ncr-required"/>

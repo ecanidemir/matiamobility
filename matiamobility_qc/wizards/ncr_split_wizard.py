@@ -581,6 +581,11 @@ class NcrSplitWizard(models.TransientModel):
                     "supplier_notify_date": parent.supplier_notify_date,
                     "external_party_note": parent.external_party_note,
                     "decision": code,
+                    "return_type": parent.return_type or False,
+                    "rework_instructions": parent.rework_instructions or False,
+                    "rework_adverse_effect": (
+                        parent.rework_adverse_effect or False
+                    ),
                     "submitted_by": splitter.id,
                     "submit_date": today,
                     "line_ids": [

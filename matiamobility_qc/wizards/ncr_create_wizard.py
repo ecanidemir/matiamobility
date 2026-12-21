@@ -285,7 +285,7 @@ class NcrCreateWizard(models.TransientModel):
         readonly=True,
     )
     line_ids = fields.One2many(
-        string="Batches to Segregate",
+        string="Batches to Report",
         comodel_name="matiamobility.ncr.wizard.line",
         inverse_name="wizard_id",
     )

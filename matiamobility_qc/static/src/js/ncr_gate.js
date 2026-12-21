@@ -211,25 +211,11 @@ function missingForClose(data) {
     if (!data.decision) {
         missing.push("decision");
     }
-    if (data.decision === "rework") {
-        if (isBlank(data.rework_verification)) {
-            missing.push("rework_verification");
-        }
-        if (!data.rework_verified_by) {
-            missing.push("rework_verified_by");
-        }
-        if (!data.rework_verify_date) {
-            missing.push("rework_verify_date");
-        }
-        if (!data.rework_verdict) {
-            missing.push("rework_verdict");
-        }
-        if (data.rework_verdict === "conditional") {
-            if (isBlank(data.decision_note)) {
-                missing.push("decision_note");
-            }
-        }
-    }
+    // No rework branch: a repair NCR never reaches ready_close (every
+    // finished round needs a new decision), and the mirror fields are
+    // not in the form arch, so asking for them here could only name
+    // fields the user cannot see. The server close gate still
+    // re-verifies verification content when it applies.
     // Impact tab mirrors the server close gate (_check_impact_complete):
     // risk assessment plus every yes/no answer, and the detail fields
     // each Yes answer pulls in. Without this the impact blanks only

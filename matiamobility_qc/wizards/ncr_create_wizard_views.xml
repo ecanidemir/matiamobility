@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <form string="Open NCR">
                 <div class="alert alert-warning" role="alert">
-                    The batches below will be moved to the NCR location and a draft NCR will be created. Continue only if the nonconformity is confirmed.
+                    A draft NCR will be created for the batches below (nothing moves yet: segregation happens when you submit the NCR). Continue only if the nonconformity is confirmed.
                 </div>
                 <div class="alert alert-info" role="alert" invisible="source_type != 'production'">
                     The list below shows only reserved components. If the suspect product is not listed, reserve it on the manufacturing order first.
@@ -19,14 +19,14 @@
                     <field name="available_product_ids" invisible="1"/>
                     <field name="available_source_location_ids" invisible="1"/>
                 </group>
-                <separator string="Batches to Segregate"/>
+                <separator string="Batches to Report"/>
                 <group>
                     <button name="action_fill_all" string="Fill All" type="object"/>
                     <button name="action_reset_all" string="Reset" type="object"/>
                 </group>
                 <field name="line_ids">
                     <!-- force_save on readonly prefill: the web client drops readonly fields from the save payload, losing the transfer quantities -->
-                    <list string="Batches to Segregate" editable="bottom" create="0">
+                    <list string="Batches to Report" editable="bottom" create="0">
                         <field name="product_id" domain="[('id', 'in', parent.available_product_ids)]" options="{'no_create': True}"/>
                         <field name="source_location_id" readonly="1" force_save="1"/>
                         <field name="product_uom_qty"/>
@@ -40,7 +40,7 @@
                     </list>
                 </field>
                 <footer>
-                    <button name="action_confirm" string="Segregate &amp; Create NCR" type="object" class="btn-primary"/>
+                    <button name="action_confirm" string="Create NCR" type="object" class="btn-primary"/>
                     <button string="Discard" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>
