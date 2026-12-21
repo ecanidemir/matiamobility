@@ -1235,16 +1235,31 @@ class NcrRework(models.Model):
         def _fmt_qty(value):
             return ("%f" % value).rstrip("0").rstrip(".") or "0"
 
+        # Aggregate per BOM row and unit: sibling lines draw on one
+        # BOM row, so the entered total is what exceeds it.
+        totals = {}
+        for line, expected in overuse:
+            key = (line.bom_line_id.id, line.uom_id.id)
+            entry = totals.setdefault(
+                key,
+                {
+                    "product": line.product_id,
+                    "uom": line.uom_id,
+                    "entered": 0.0,
+                    "expected": expected,
+                },
+            )
+            entry["entered"] += line.product_uom_qty
         lines_text = "\n".join(
             self.env._(
                 "%(product)s: entered %(entered)s %(uom)s, "
                 "BOM quantity for the repaired amount: %(expected)s %(uom)s.",
-                product=line.product_id.display_name,
-                entered=_fmt_qty(line.product_uom_qty),
-                expected=_fmt_qty(expected),
-                uom=line.uom_id.name,
+                product=entry["product"].display_name,
+                entered=_fmt_qty(entry["entered"]),
+                expected=_fmt_qty(entry["expected"]),
+                uom=entry["uom"].name,
             )
-            for line, expected in overuse
+            for entry in totals.values()
         )
         message = self.env._(
             "Changed quantity exceeds the BOM quantity for the repaired "

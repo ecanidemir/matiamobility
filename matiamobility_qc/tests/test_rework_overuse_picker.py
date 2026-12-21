@@ -178,6 +178,11 @@ class TestReworkOverusePicker(TransactionCase):
         self._make_line(1.5)
         overuse = self.job._overuse_lines()
         self.assertEqual(len(overuse), 2)
+        action = self.job._overuse_wizard_action(overuse)
+        wizard = self.env["matiamobility.ncr.rework.overuse.wizard"].browse(
+            action["res_id"]
+        )
+        self.assertIn("entered 3", wizard.message)
 
     def test_overuse_finish_opens_wizard_then_confirms(self):
         """Overuse blocks finish until the wizard confirms it."""
