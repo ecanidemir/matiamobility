@@ -412,6 +412,21 @@ class TestReworkOverusePicker(TransactionCase):
         with self.assertRaises(UserError):
             self.job._check_consumption_stock()
 
+    def test_unassigned_open_job_lines_editable_by_any_reporter(self):
+        """Self-claim: lines of an unassigned open job can be edited."""
+        self.assertFalse(self.job.operator_id)
+        line = self._make_line(1.0)
+        line.write({"product_uom_qty": 2.0})
+        self.assertEqual(line.product_uom_qty, 2.0)
+
+    def test_job_unlink_blocked_except_cancelled(self):
+        """Open/done jobs cannot be deleted; cancelled can."""
+        with self.assertRaises(Exception):
+            self.job.unlink()
+        self.job.action_cancel()
+        self.job.unlink()
+        self.assertFalse(self.job.exists())
+
     def test_operator_without_reporter_rights_rejected(self):
         """Assigning a group-less user as technician is rejected."""
         outsider = self.env["res.users"].create(

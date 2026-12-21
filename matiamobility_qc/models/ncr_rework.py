@@ -12,7 +12,7 @@ after its current-round jobs are done and the re-verification passes.
 """
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 from . import product_pdf as pdf_helper
 from ..ncr_stock import (
@@ -508,6 +508,26 @@ class NcrRework(models.Model):
             self.product_id.display_name,
         )
 
+    @api.ondelete(at_uninstall=False)
+    def _unlink_guard(self):
+        """Block deleting repair jobs (except cancelled cleanup).
+
+        Deleting an open/done job strands the parent NCR (banner
+        waits for jobs that no longer exist, verification cannot be
+        recorded) and cascade-deletes the execution history.
+
+        :raises UserError: when a non-cancelled job is deleted.
+        """
+        if is_trusted_migration(self.env):
+            return
+        if any(job.state != "cancelled" for job in self):
+            raise UserError(
+                self.env._(
+                    "Repair jobs cannot be deleted; cancel the job "
+                    "instead."
+                )
+            )
+
     def _check_operator_rights(self, operator_id):
         """Require the technician to hold NCR Reporter rights.
 
@@ -530,7 +550,7 @@ class NcrRework(models.Model):
             raise UserError(
                 self.env._(
                     "Technician %(user)s needs NCR Reporter rights "
-                    "to work on repair jobs.",
+                    "and Inventory user rights to work on repair jobs.",
                     user=operator.display_name,
                 )
             )
@@ -973,7 +993,15 @@ class NcrRework(models.Model):
         self._check_verification()
         for line in self.consumption_ids:
             line._check_complete()
-        self._check_consumption_stock()
+        try:
+            self._check_consumption_stock()
+        except AccessError:
+            raise UserError(
+                self.env._(
+                    "Inventory access is required to finish %(job)s.",
+                    job=self.name,
+                )
+            )
         overuse = self._overuse_lines()
         if overuse and not self.env.context.get("ncr_overuse_confirmed"):
             return self._overuse_wizard_action(overuse)
@@ -983,8 +1011,16 @@ class NcrRework(models.Model):
             and not any(self.consumption_ids.mapped("product_uom_qty"))
         ):
             return self._nomaterial_wizard_action()
-        for line in self.consumption_ids:
-            line._execute()
+        try:
+            for line in self.consumption_ids:
+                line._execute()
+        except AccessError:
+            raise UserError(
+                self.env._(
+                    "Inventory access is required to finish %(job)s.",
+                    job=self.name,
+                )
+            )
         self.with_context(ncr_job_button="finish").write({"state": "done"})
         if self.verify_verdict:
             self.ncr_id.with_context(ncr_finish=True)._mirror_rework_verification(
@@ -1273,7 +1309,8 @@ class NcrReworkLine(models.Model):
         store=False,
         readonly=True,
         digits="Product Unit",
-        help="Quantity of the component on its BOM row (structure info).",
+        help="Expected quantity of the component for this repair job "
+        "(BOM row scaled by the repaired amount).",
     )
     product_id = fields.Many2one(
         string="Product",
@@ -1523,14 +1560,25 @@ class NcrReworkLine(models.Model):
             self.product_id.display_name,
         )
 
-    @api.depends("bom_line_id")
+    @api.depends(
+        "bom_line_id",
+        "bom_line_id.product_qty",
+        "bom_line_id.product_uom_id",
+        "bom_line_id.bom_id.product_qty",
+        "bom_line_id.bom_id.product_uom_id",
+        "job_id.product_uom_qty",
+        "job_id.uom_id",
+        "uom_id",
+    )
     def _compute_bom_qty(self):
-        """Show the BOM row quantity without cross-company read errors.
+        """Show the expected quantity for this repair job.
 
-        ``bom_line_id`` may point at another company's row (TR BOM used
-        from a US job); a plain related field would read it as the user
-        and hit the global multi-company rule. Sudo keeps it structure
-        metadata.
+        The BOM row quantity scaled by the repaired amount (the same
+        expectation the overuse confirmation judges against), in the
+        line unit. ``bom_line_id`` may point at another company's row
+        (TR BOM used from a US job); a plain related field would read
+        it as the user and hit the global multi-company rule. Sudo
+        keeps it structure metadata.
 
         :return: None (writes computed fields).
         """
@@ -1538,7 +1586,25 @@ class NcrReworkLine(models.Model):
             sudo_line = (
                 line.bom_line_id.sudo() if line.bom_line_id else False
             )
-            line.bom_qty = sudo_line.product_qty if sudo_line else 0.0
+            if not sudo_line:
+                line.bom_qty = 0.0
+                continue
+            job = line.job_id
+            bom = sudo_line.bom_id.sudo()
+            if not job or not bom or not bom.product_qty:
+                line.bom_qty = sudo_line.product_qty
+                continue
+            job_qty_bom_uom = job.uom_id._compute_quantity(
+                job.product_uom_qty, bom.product_uom_id
+            )
+            expected = sudo_line.product_qty * (
+                job_qty_bom_uom / bom.product_qty
+            )
+            if sudo_line.product_uom_id != line.uom_id:
+                expected = sudo_line.product_uom_id._compute_quantity(
+                    expected, line.uom_id
+                )
+            line.bom_qty = expected
 
     def _check_job_open(self):
         """Ensure the parent job is still editable by this user.
@@ -1557,7 +1623,14 @@ class NcrReworkLine(models.Model):
             if (
                 not manager_or_admin
                 and line.job_id.operator_id != self.env.user
+                and not (
+                    line.job_id.state == "open"
+                    and not line.job_id.operator_id
+                )
             ):
+                # Unassigned open job: editing its lines is the
+                # self-claim the job write already allows (Start
+                # assigns the starter as technician).
                 raise UserError(
                     self.env._(
                         "Only the technician or a manager can change lines "

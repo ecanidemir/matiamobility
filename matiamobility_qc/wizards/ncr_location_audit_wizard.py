@@ -137,11 +137,15 @@ class NcrLocationAuditWizard(models.TransientModel):
                 # Receipt flow already moved the quantity back to
                 # source: nothing is expected at the NCR location.
                 continue
+            if not ncr.track_stock:
+                # Stock-free batches never sit at the NCR location.
+                continue
             for line in ncr.line_ids:
+                decision_lot = ncr._decision_lot_for_line(line)
                 key = (
                     ncr.ncr_location_id.id,
                     line.product_id.id,
-                    line.lot_id.id or False,
+                    decision_lot.id if decision_lot else False,
                 )
                 qty = line.uom_id._compute_quantity(
                     line.product_uom_qty, line.product_id.uom_id

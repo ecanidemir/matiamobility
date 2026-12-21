@@ -4522,6 +4522,7 @@ class Ncr(models.Model):
         :return: True.
         """
         self.ensure_one()
+        self._lock_for_button()
         self._sync_plan()
         if self.track_stock:
             try:
@@ -5747,6 +5748,7 @@ class Ncr(models.Model):
         :return: True.
         """
         self.ensure_one()
+        self._lock_for_button()
         if self.track_stock and self.segregated:
             self._check_ncr_stock()
             try:
@@ -6296,27 +6298,61 @@ class Ncr(models.Model):
                     )
                 )
             needed = line.product_uom_qty
-            if move.product_uom != line.uom_id:
+            if line.product_id.uom_id != line.uom_id:
                 needed = line.uom_id._compute_quantity(
-                    needed, move.product_uom
+                    needed, line.product_id.uom_id
                 )
-            key = (move.id, expected_lot.id if expected_lot else False)
+            key = (
+                line.product_id.id,
+                expected_lot.id if expected_lot else False,
+            )
             entry = required.setdefault(
                 key,
                 {
                     "qty": 0.0,
-                    "rounding": line.uom_id.rounding,
+                    "rounding": line.product_id.uom_id.rounding,
                     "product": line.product_id,
                 },
             )
             entry["qty"] += needed
         done_by_key = {}
-        for move in picking.move_ids:
-            for move_line in move.move_line_ids:
-                key = (move.id, move_line.lot_id.id or False)
-                done_by_key[key] = done_by_key.get(key, 0.0) + (
-                    move_line.quantity or 0.0
-                )
+
+        def _add_done(pick):
+            for move in pick.move_ids:
+                for move_line in move.move_line_ids:
+                    qty = move_line.quantity or 0.0
+                    if move.product_uom != move.product_id.uom_id:
+                        qty = move.product_uom._compute_quantity(
+                            qty, move.product_id.uom_id
+                        )
+                    key = (
+                        move.product_id.id,
+                        move_line.lot_id.id or False,
+                    )
+                    done_by_key[key] = done_by_key.get(key, 0.0) + qty
+
+        _add_done(picking)
+        # Supplementary transfers recreated after a partial
+        # validation carry this NCR's origin: their done quantities
+        # complete the coverage (never another NCR's transfer).
+        supplementary = self.env["stock.picking"].search(
+            [
+                ("origin", "=", self.name),
+                ("state", "=", "done"),
+                ("company_id", "=", self.company_id.id),
+                ("id", "!=", picking.id),
+            ]
+        )
+        if supplementary:
+            claimed_ids = self.env["matiamobility.ncr"].search(
+                [
+                    ("return_picking_id", "in", supplementary.ids),
+                    ("id", "!=", self.id),
+                ]
+            ).mapped("return_picking_id").ids
+            for extra in supplementary:
+                if extra.id not in claimed_ids:
+                    _add_done(extra)
         for key, entry in required.items():
             done = done_by_key.get(key, 0.0)
             if float_compare(
@@ -6417,6 +6453,44 @@ class Ncr(models.Model):
                 done = scrap.product_uom_id._compute_quantity(
                     done, line.uom_id
                 )
+            # Supplementary scraps created for a partial validation
+            # carry this NCR's origin: their done quantities add to
+            # this batch's coverage (never another NCR's scrap).
+            extra_domain = [
+                ("origin", "=", self.name),
+                ("state", "=", "done"),
+                ("product_id", "=", line.product_id.id),
+                ("location_id", "=", self.ncr_location_id.id),
+                ("company_id", "=", self.company_id.id),
+                ("id", "!=", scrap.id),
+            ]
+            if expected_lots:
+                extra_domain.append(("lot_id", "in", expected_lots))
+            else:
+                extra_domain.append(("lot_id", "=", False))
+            # Sibling batches' own scraps belong to those batches:
+            # only unlinked (repointed-away) former primaries and
+            # true supplementaries of THIS batch may add coverage.
+            extra_domain.append(
+                ("id", "not in", self.line_ids.mapped("scrap_id").ids)
+            )
+            extras = self.env["stock.scrap"].search(extra_domain)
+            if extras:
+                claimed_ids = self.env["matiamobility.ncr.line"].search(
+                    [
+                        ("scrap_id", "in", extras.ids),
+                        ("ncr_id", "!=", self.id),
+                    ]
+                ).mapped("scrap_id").ids
+                for extra in extras:
+                    if extra.id in claimed_ids:
+                        continue
+                    qty = extra.scrap_qty
+                    if extra.product_uom_id != line.uom_id:
+                        qty = extra.product_uom_id._compute_quantity(
+                            qty, line.uom_id
+                        )
+                    done += qty
             if float_compare(
                 done,
                 line.product_uom_qty,
@@ -6461,6 +6535,20 @@ class Ncr(models.Model):
                 # A cancelled transfer can never be validated; unlock a
                 # fresh document so the warehouse still has the work.
                 self.return_picking_id = False
+            if (
+                self.return_picking_id
+                and self.return_picking_id.state == "done"
+            ):
+                # Done but short (partial validation/backorder):
+                # recreate the transfer for the remainder. Closing
+                # sums every origin-matched done transfer, and the
+                # warehouse can only validate what stock remains.
+                try:
+                    self._check_close_execution()
+                except UserError:
+                    self.return_picking_id = False
+                else:
+                    return False
             before = (
                 self.return_picking_id.id
                 if self.return_picking_id
@@ -6654,8 +6742,6 @@ class Ncr(models.Model):
         created = False
         scrap_model = self.env["stock.scrap"]
         for line in self.line_ids:
-            if line.scrap_id:
-                continue
             # A repaired batch is scrapped under its repaired lot when
             # one exists (legacy finish-time rotation); otherwise the
             # original batch lot is scrapped: no new lot is ever opened
@@ -6669,6 +6755,62 @@ class Ncr(models.Model):
                 order="id desc",
                 limit=1,
             ).repaired_lot_id
+            if line.scrap_id:
+                # Done but partial validation: top up with a
+                # supplementary scrap for the shortfall and link it;
+                # closing sums every origin-matched done scrap.
+                scrap = line.scrap_id
+                if scrap.state == "done":
+                    done_qty = scrap.scrap_qty
+                    if scrap.product_uom_id != line.uom_id:
+                        done_qty = scrap.product_uom_id._compute_quantity(
+                            done_qty, line.uom_id
+                        )
+                    shortfall = line.product_uom_qty - done_qty
+                    # Already-created supplementary scraps count too:
+                    # same lot only, and never a sibling batch's own
+                    # scrap (its quantity belongs to that batch).
+                    others = scrap_model.search(
+                        [
+                            ("origin", "=", self.name),
+                            ("state", "=", "done"),
+                            ("product_id", "=", line.product_id.id),
+                            ("location_id", "=", self.ncr_location_id.id),
+                            ("company_id", "=", self.company_id.id),
+                            ("lot_id", "=", repaired.id or line.lot_id.id or False),
+                            ("id", "!=", scrap.id),
+                            (
+                                "id",
+                                "not in",
+                                self.line_ids.mapped("scrap_id").ids,
+                            ),
+                        ]
+                    )
+                    for extra in others:
+                        extra_qty = extra.scrap_qty
+                        if extra.product_uom_id != line.uom_id:
+                            extra_qty = (
+                                extra.product_uom_id._compute_quantity(
+                                    extra_qty, line.uom_id
+                                )
+                            )
+                        shortfall -= extra_qty
+                    if shortfall > 0:
+                        line.scrap_id = scrap_model.create(
+                            {
+                                "product_id": line.product_id.id,
+                                "product_uom_id": line.uom_id.id,
+                                "scrap_qty": shortfall,
+                                "lot_id": repaired.id
+                                or line.lot_id.id
+                                or False,
+                                "location_id": self.ncr_location_id.id,
+                                "origin": self.name,
+                                "company_id": self.company_id.id,
+                            }
+                        ).id
+                        created = True
+                continue
             line.scrap_id = scrap_model.create(
                 {
                     "product_id": line.product_id.id,

@@ -5597,6 +5597,40 @@ class TestNcrContextForgery(TransactionCase):
         self.assertTrue(children)
         self.assertFalse(children.track_stock)
 
+    def test_partial_scrap_close_tops_up_with_supplementary(self):
+        """Done-but-short scrap: close recreates the remainder."""
+        ncr = self._draft_ncr(qty=4.0)
+        ncr.action_submit()
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag)
+        ncr.write(
+            {
+                "decision": "scrap",
+                "decision_note": "Scrap it.",
+                "risk_assessment": "Low risk left.",
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        ncr.action_decide()
+        scrap = ncr.line_ids.scrap_id
+        scrap.scrap_qty = 1.0
+        scrap.action_validate()
+        result = ncr.action_close()
+        self.assertIsInstance(result, dict)
+        supplementary = ncr.line_ids.scrap_id
+        self.assertNotEqual(supplementary, scrap)
+        self.assertEqual(supplementary.scrap_qty, 3.0)
+        supplementary.action_validate()
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
     def test_preseeded_execution_stamps_rejected_at_create(self):
         """Hand-preseeded scrap/closing stamps cannot enter at create."""
         ncr = self._draft_ncr()

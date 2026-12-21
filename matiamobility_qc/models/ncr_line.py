@@ -623,6 +623,7 @@ class NcrLine(models.Model):
         # quarantine pool (already-there accounting segregates only
         # the delta) instead of dead-ending on exact equality with a
         # misleading "changed by hand" message.
+        stamp_credit = {}
         if set(vals) & {
             "product_id",
             "product_uom_qty",
@@ -639,13 +640,21 @@ class NcrLine(models.Model):
                 lambda ln: ln.segregate_move_id
                 and ln.ncr_id.state == "draft"
             ):
-                if identity_changed:
-                    to_clear |= line
-                    continue
                 move = line.segregate_move_id
                 move_qty = move.product_uom._compute_quantity(
                     move.quantity, line.uom_id
                 )
+                # The stamped quantity already sits at the NCR
+                # location (e.g. after Back to Draft): credit it in
+                # the draft ceiling below, so correcting the batch
+                # does not demand it again at the origin shelf.
+                # Identity changes (product/lot/unit/origin) void the
+                # credit: the stamped stock belongs to the old batch.
+                if not identity_changed:
+                    stamp_credit[line.id] = move_qty
+                if identity_changed:
+                    to_clear |= line
+                    continue
                 if line.uom_id.compare(
                     vals["product_uom_qty"], move_qty
                 ) != 0:
@@ -667,7 +676,10 @@ class NcrLine(models.Model):
                 "origin_location_id",
             }:
                 for line in self:
-                    line._check_availability(onhand_only=True)
+                    line._check_availability(
+                        onhand_only=True,
+                        credit=stamp_credit.get(line.id, 0.0),
+                    )
             self.mapped("ncr_id")._sync_source_location()
             self.mapped("ncr_id")._sync_plan()
         return res
@@ -887,7 +899,7 @@ class NcrLine(models.Model):
             return self._closing_move_ownership_ok(move)
         return self._closing_move_ownership_ok(move)
 
-    def _check_availability(self, onhand_only=False):
+    def _check_availability(self, onhand_only=False, credit=0.0):
         """Verify the batch quantity exists at the origin location.
 
         Draft ceiling by default: total on-hand (reserved stock still
@@ -899,6 +911,9 @@ class NcrLine(models.Model):
 
         :param onhand_only: check the physical ceiling instead of
             free stock (draft create/edit).
+        :param credit: quantity (line unit) already segregated for
+            this batch at the NCR location; credited toward the
+            ceiling (Back-to-Draft corrections).
         :raises UserError: when the origin cannot cover the quantity.
         """
         self.ensure_one()
@@ -908,6 +923,11 @@ class NcrLine(models.Model):
         available = measure(
             self.env, self.product_id, self.origin_location_id, self.lot_id
         )
+        if credit:
+            unit = self.uom_id or self.product_id.uom_id
+            available += unit._compute_quantity(
+                credit, self.product_id.uom_id
+            )
         unit = self.uom_id or self.product_id.uom_id
         needed = unit._compute_quantity(
             self.product_uom_qty, self.product_id.uom_id

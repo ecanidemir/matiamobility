@@ -102,6 +102,12 @@ class TestNcrBackToDraft(TransactionCase):
         # The draft is editable again by the reporter path.
         ncr.write({"defect_description": "Corrected description."})
         self.assertEqual(ncr.defect_description, "Corrected description.")
+        # Batch correction also works: the segregated unit at the NCR
+        # location credits the draft ceiling (origin holds 4 left).
+        ncr.line_ids.write({"product_uom_qty": 5.0})
+        self.assertEqual(ncr.line_ids.product_uom_qty, 5.0)
+        ncr.action_submit()
+        self.assertTrue(ncr.segregated)
 
     def test_manager_only_cannot_back_to_draft(self):
         """NCR managers are refused; only the sysadmin may return."""

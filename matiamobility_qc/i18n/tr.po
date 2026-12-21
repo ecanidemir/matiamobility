@@ -5552,8 +5552,8 @@ msgstr "Önce %(job)s işinin ürününü seçin: tüketim satırları ürün a�
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_rework_line__bom_qty
-msgid "Quantity of the component on its BOM row (structure info)."
-msgstr "Bileşenin ürün ağacı satırındaki miktarı (yapı bilgisi)."
+msgid "Expected quantity of the component for this repair job (BOM row scaled by the repaired amount)."
+msgstr "Bu tamir işi için bileşenin beklenen miktarı (ürün ağacı satırı, tamir miktarına göre ölçeklenmiş)."
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -6846,8 +6846,20 @@ msgstr "Yeni karar kaydedilsin mi? Önceki karar sohbette kalır; hazır yürüt
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
-msgid "Technician %(user)s needs NCR Reporter rights to work on repair jobs."
-msgstr "Teknisyen %(user)s için tamir işlerinde çalışmak üzere NCR Reporter yetkisi gerekir."
+msgid "Technician %(user)s needs NCR Reporter rights and Inventory user rights to work on repair jobs."
+msgstr "Teknisyen %(user)s için tamir işlerinde çalışmak üzere NCR Reporter ve Stok kullanıcı yetkileri gerekir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Repair jobs cannot be deleted; cancel the job instead."
+msgstr "Tamir işleri silinemez; bunun yerine işi iptal edin."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_rework.py:0
+msgid "Inventory access is required to finish %(job)s."
+msgstr "%(job)s işini bitirmek için Stok yetkisi gerekir."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
