@@ -3297,7 +3297,7 @@ class TestQcDeep09Harden(TransactionCase):
         _job, line = self._removed_line(parent)
         Ncr = self.env["matiamobility.ncr"]
         with self.assertRaisesRegex(
-            UserError, "Follow-up NCRs can only be created"
+            UserError, "Stock-free NCRs can only be created"
         ):
             Ncr.with_context(ncr_part=True).create(
                 self._ncr_values(parent_id=parent.id)
@@ -3310,16 +3310,19 @@ class TestQcDeep09Harden(TransactionCase):
             )
         other = self.env["matiamobility.ncr"].create(self._ncr_values())
         with self.assertRaisesRegex(
-            UserError, "Follow-up NCRs can only be created"
+            UserError, "Stock-free NCRs can only be created"
         ):
             Ncr.with_context(
                 ncr_part=True, ncr_part_line_id=line.id
             ).create(self._ncr_values(parent_id=other.id))
-        child = Ncr.with_context(
-            ncr_part=True, ncr_part_line_id=line.id
-        ).create(self._ncr_values(parent_id=parent.id))
-        self.assertTrue(child.track_stock)
-        self.assertEqual(child.parent_id, parent)
+        # Even a perfectly valid lineage may not open a tracked
+        # follow-up: the finish gate only accepts stock-free ones.
+        with self.assertRaisesRegex(
+            UserError, "Stock-free NCRs can only be created"
+        ):
+            Ncr.with_context(
+                ncr_part=True, ncr_part_line_id=line.id
+            ).create(self._ncr_values(parent_id=parent.id))
         company2 = self.env["res.company"].create({"name": "H09 Other"})
         warehouse2 = self.env["stock.warehouse"].create(
             {"name": "H09 Other WH", "code": "H092", "company_id": company2.id}
@@ -3332,6 +3335,7 @@ class TestQcDeep09Harden(TransactionCase):
                     parent_id=parent.id,
                     company_id=company2.id,
                     warehouse_id=warehouse2.id,
+                    track_stock=False,
                 )
             )
 
@@ -5596,6 +5600,10 @@ class TestNcrContextForgery(TransactionCase):
         children = ncr._split_child_ids()
         self.assertTrue(children)
         self.assertFalse(children.track_stock)
+        # A split child can never be cancelled (the parent would
+        # never close); it must be finished instead.
+        with self.assertRaises(UserError):
+            children[:1].action_cancel()
 
     def test_partial_scrap_close_tops_up_with_supplementary(self):
         """Done-but-short scrap: close recreates the remainder."""

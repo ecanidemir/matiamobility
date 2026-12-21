@@ -2428,12 +2428,20 @@ class Ncr(models.Model):
                 ):
                     split_child = False
             if self.env.context.get("ncr_part") and not migration:
-                # The removed-part follow-up is bound to its line whatever
-                # the stock flag says: a forged context with a tracked
-                # flag must still prove the lineage instead of slipping
-                # past the stock-free branch into the child path unchecked.
-                # Tracked follow-ups (the default) name the follow-up;
-                # the stock-free wording stays for stock-free creates.
+                # Removed-part follow-ups are stock-free by design
+                # (the finish gate rejects tracked children): a
+                # tracked create under this context is rejected
+                # outright instead of opening a child finish cannot
+                # accept.
+                if vals.get("track_stock") is not False:
+                    raise UserError(
+                        self.env._(
+                            "Stock-free NCRs can only be created from "
+                            "a removed part."
+                        )
+                    )
+                # The removed-part follow-up is bound to its line: a
+                # forged context must still prove the lineage.
                 if vals.get("track_stock") is False:
                     lineage_msg = self.env._(
                         "Stock-free NCRs can only be created from a removed part."
@@ -6806,6 +6814,18 @@ class Ncr(models.Model):
         :raises UserError: when this NCR's quantity was not returned.
         """
         self.ensure_one()
+        if (
+            self.parent_id
+            and self.parent_id.decision == "split"
+            and self in self.parent_id._split_child_ids()
+        ):
+            # A cancelled split child can never close, so the parent
+            # could never close either: finish the child instead.
+            raise UserError(
+                self.env._(
+                    "A split child cannot be cancelled; close it instead."
+                )
+            )
         if not self.track_stock or not self.segregated:
             return
         quant_model = self.env["stock.quant"]

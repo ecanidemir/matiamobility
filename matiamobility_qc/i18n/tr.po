@@ -7373,3 +7373,15 @@ msgstr "Resim / Şahit Numene ile Uyum"
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "The inspection plan does not belong to %(product)s."
 msgstr "Kontrol planı %(product)s ürününe ait değil."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "A split child cannot be cancelled; close it instead."
+msgstr "Bölme çocuğu iptal edilemez; bunun yerine kapatın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Only quality managers can approve a revision."
+msgstr "Yalnızca kalite yöneticileri revizyon onaylayabilir."

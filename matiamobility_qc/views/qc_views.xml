@@ -23,7 +23,7 @@
         <field name="arch" type="xml">
             <form string="Inspection Plan">
                 <header>
-                    <button name="action_approve" string="Approve" type="object" class="btn-primary" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
                     <button name="action_edit_revision" string="Edit" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager" invisible="not reviewed_by or not active" confirm="Archive this approved revision and start the next revision for editing?"/>
                 </header>
                 <sheet>

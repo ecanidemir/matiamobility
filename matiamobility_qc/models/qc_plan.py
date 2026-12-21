@@ -238,7 +238,15 @@ class QcPlan(models.Model):
         :raises UserError: when stamps are preseeded by hand.
         :return: created recordset.
         """
-        if not self.env.context.get("qc_plan_stamp"):
+        # Archived copies (edit-revision) carry their stamps under
+        # BOTH contexts from a manager; a bare stamp context from a
+        # preparer-manager must not mint an approved plan.
+        archive_ok = (
+            self.env.context.get("qc_plan_stamp")
+            and self.env.context.get("qc_allow_frozen_lines")
+            and self.env.user._is_ncr_manager_or_admin()
+        )
+        if not archive_ok:
             today = fields.Date.context_today(self)
             for vals in vals_list:
                 if vals.get("reviewed_by") or vals.get("review_date"):
@@ -280,16 +288,45 @@ class QcPlan(models.Model):
             "reviewed_by",
             "review_date",
         }
-        if set(vals) & stamp_fields and not self.env.context.get(
-            "qc_plan_stamp"
-        ):
-            # Approval stamps are set only by approve/edit-revision.
-            raise UserError(
-                self.env._(
-                    "Preparation and review stamps are set "
-                    "automatically and cannot be changed by hand."
+        if (set(vals) & stamp_fields) or "version" in vals:
+            # Approval stamps are set only by approve/edit-revision,
+            # and only in their exact shapes (actor + today +
+            # preparer/reviewer separation re-verified here, not
+            # trusted from the context alone).
+            today = fields.Date.context_today(self)
+            approve_shape = (
+                set(vals) == {"reviewed_by", "review_date"}
+                and vals.get("reviewed_by") == self.env.user.id
+                and str(vals.get("review_date") or "") == str(today)
+                and all(
+                    rec.prepared_by != self.env.user for rec in self
                 )
             )
+            bump_shape = (
+                set(vals)
+                == {
+                    "version",
+                    "reviewed_by",
+                    "review_date",
+                    "prepared_by",
+                    "prepare_date",
+                }
+                and not vals.get("reviewed_by")
+                and not vals.get("review_date")
+                and vals.get("prepared_by") == self.env.user.id
+                and str(vals.get("prepare_date") or "") == str(today)
+                and all(rec.reviewed_by for rec in self)
+            )
+            if not (
+                self.env.context.get("qc_plan_stamp")
+                and (approve_shape or bump_shape)
+            ):
+                raise UserError(
+                    self.env._(
+                        "Preparation and review stamps are set "
+                        "automatically and cannot be changed by hand."
+                    )
+                )
         if set(vals) & {"html_instruction", "line_ids", "product_tmpl_id"} and not (
             self.env.context.get("qc_allow_frozen_lines")
             and self.env.user._is_ncr_manager_or_admin()
@@ -318,6 +355,12 @@ class QcPlan(models.Model):
         :raises UserError: when already approved or reviewer is the preparer.
         """
         self.ensure_one()
+        if not self.env.user._is_ncr_manager_or_admin():
+            raise UserError(
+                self.env._(
+                    "Only quality managers can approve a revision."
+                )
+            )
         if self.reviewed_by:
             raise UserError(self.env._("This revision is already approved."))
         if self.prepared_by == self.env.user:
