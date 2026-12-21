@@ -62,7 +62,7 @@
                     <button name="action_open_redecide" string="Record New Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'rework_fail'"/>
                     <button name="action_close" string="Close" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="x_next_step != 'ready_close'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" confirm="Cancel this draft? If it was segregated, the quantity moves back to source."/>
-                    <button name="action_cancel" string="Cancel" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state != 'submitted' or parent_id.decision == 'split'" confirm="Cancel this submitted NCR? The segregated quantity moves back to source."/>
+                    <button name="action_cancel" string="Cancel" type="object" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state != 'submitted' or x_is_split_child" confirm="Cancel this submitted NCR? The segregated quantity moves back to source."/>
                     <!-- One-click PDF: same action as the Print menu, no cog-menu needed. -->
                     <button name="%(matiamobility_qc.action_report_ncr)d" string="Print NCR Form" type="action"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,decided,closed" readonly="1"/>
@@ -75,6 +75,7 @@
                     </div>
                     <field name="x_is_ncr_manager" invisible="1"/>
                     <field name="x_splittable" invisible="1"/>
+                    <field name="x_is_split_child" invisible="1"/>
                     <!-- Single status line: the static draft/submitted/decided
                          sentences duplicated the statusbar + x_next_step
                          resolver and stacked a second banner. One banner

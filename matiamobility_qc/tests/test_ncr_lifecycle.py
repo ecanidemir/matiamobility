@@ -2921,8 +2921,16 @@ class TestQcDeep08R2(TransactionCase):
             dict(mirror)
         )
         self.assertEqual(ncr.rework_verdict, "fail")
+        # A manager mirroring must name themselves as verifier, not
+        # proxy-stamp the technician: the shape check rejects it.
+        with self.assertRaisesRegex(UserError, "needs findings"):
+            ncr.with_user(self.env.user).with_context(
+                ncr_finish=True
+            ).write(dict(mirror))
+        manager_mirror = dict(mirror)
+        manager_mirror["rework_verified_by"] = self.env.user.id
         ncr.with_user(self.env.user).with_context(ncr_finish=True).write(
-            dict(mirror)
+            manager_mirror
         )
         self.assertEqual(ncr.rework_verdict, "fail")
 
@@ -5930,6 +5938,47 @@ class TestNcrContextForgery(TransactionCase):
         self.assertFalse(
             self.env["matiamobility.ncr"].search(
                 [("picking_id", "=", picking.id)]
+            )
+        )
+
+    def test_forged_archive_create_rejected(self):
+        """Both stamp contexts alone cannot mint an approved plan."""
+        product = self.env["product.product"].create(
+            {"name": "Archive Forge Part", "is_storable": True}
+        )
+        manager = self.env["res.users"].create(
+            {
+                "name": "Archive Forger",
+                "login": "qc_archive_forger",
+                "group_ids": [
+                    (
+                        4,
+                        self.env.ref(
+                            "matiamobility_qc.group_ncr_manager"
+                        ).id,
+                    )
+                ],
+            }
+        )
+        with self.assertRaises(UserError):
+            self.env["matiamobility.qc.plan"].with_user(
+                manager
+            ).with_context(
+                qc_plan_stamp=True, qc_allow_frozen_lines=True
+            ).create(
+                {
+                    "name": "Minted Approved",
+                    "product_tmpl_id": product.product_tmpl_id.id,
+                    "version": 1,
+                    "active": True,
+                    "prepared_by": self.env.user.id,
+                    "reviewed_by": manager.id,
+                    "review_date": fields.Date.today(),
+                }
+            )
+        self.assertFalse(
+            self.env["matiamobility.qc.plan"].search(
+                [("name", "=", "Minted Approved")]
             )
         )
 

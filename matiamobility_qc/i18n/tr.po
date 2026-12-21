@@ -7403,3 +7403,21 @@ msgstr "İptal edilmiş kaynak belgeden NCR açılamaz."
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Produce a quantity first, then open the QC check."
 msgstr "Önce miktar üretin, sonra QC kontrolünü açın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Archived revisions can only be created by reopening an approved revision."
+msgstr "Arşiv revizyonlar yalnızca onaylı revizyon yeniden açılarak oluşturulabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Split Child"
+msgstr "Bölme Çocuğu"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Whether this NCR is a child of a split decision (closing it is mandatory; cancelling it would strand the parent). Technical view aid; never stored."
+msgstr "Bu NCR bir bölme kararının çocuğu mu (kapatmak zorunlu; iptal etmek üst kaydı kilitler). Teknik görünüm yardımcısı; saklanmaz."

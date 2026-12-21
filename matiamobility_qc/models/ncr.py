@@ -273,6 +273,14 @@ class Ncr(models.Model):
         help="Whether this NCR holds more than one unit in total and can "
         "be split by decision. Technical view aid; never stored.",
     )
+    x_is_split_child = fields.Boolean(
+        string="Split Child",
+        compute="_compute_x_is_split_child",
+        store=False,
+        help="Whether this NCR is a child of a split decision (closing "
+        "it is mandatory; cancelling it would strand the parent). "
+        "Technical view aid; never stored.",
+    )
     x_product_label = fields.Char(
         string="Product",
         compute="_compute_x_product_label",
@@ -993,6 +1001,19 @@ class Ncr(models.Model):
         is_manager_or_admin = self.env.user._is_ncr_manager_or_admin()
         for rec in self:
             rec.x_is_ncr_manager = is_manager_or_admin
+
+    @api.depends("parent_id", "parent_id.decision", "parent_id.child_ids")
+    def _compute_x_is_split_child(self):
+        """Flag split-decision children (cancellable=no).
+
+        :return: None (writes computed fields).
+        """
+        for rec in self:
+            rec.x_is_split_child = bool(
+                rec.parent_id
+                and rec.parent_id.decision == "split"
+                and rec in rec.parent_id._split_child_ids()
+            )
 
     @api.depends(
         "line_ids.product_uom_qty",
@@ -3217,12 +3238,24 @@ class Ncr(models.Model):
             elif verifier_id is None:
                 verifier = self.rework_verified_by
                 verifier_id = verifier.id if verifier else False
+            verify_date = vals.get(
+                "rework_verify_date", self.rework_verify_date
+            )
+            forged_mirror = (
+                "rework_verified_by" in vals
+                and verifier_id != self.env.user.id
+            ) or (
+                "rework_verify_date" in vals
+                and str(verify_date or "")[:10]
+                != str(fields.Date.context_today(self))
+            )
             if (
-                self._is_empty_text(
+                forged_mirror
+                or self._is_empty_text(
                     vals.get("rework_verification", self.rework_verification)
                 )
                 or not verifier_id
-                or not vals.get("rework_verify_date", self.rework_verify_date)
+                or not verify_date
             ):
                 raise UserError(
                     self.env._(

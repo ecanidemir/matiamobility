@@ -246,6 +246,45 @@ class QcPlan(models.Model):
             and self.env.context.get("qc_allow_frozen_lines")
             and self.env.user._is_ncr_manager_or_admin()
         )
+        if archive_ok:
+            # Source-match: the only legitimate archive is the one
+            # action_edit_revision just bumped (same template at
+            # version+1, freshly unreviewed, prepared by the caller
+            # today). Anything else is a minted approval.
+            today = fields.Date.context_today(self)
+            for vals in vals_list:
+                if not (vals.get("reviewed_by") or vals.get("review_date")):
+                    continue
+                if vals.get("prepared_by") == vals.get("reviewed_by"):
+                    raise UserError(
+                        self.env._(
+                            "Archived revisions can only be created by "
+                            "reopening an approved revision."
+                        )
+                    )
+                source = self.env["matiamobility.qc.plan"].with_context(
+                    active_test=False
+                ).search(
+                    [
+                        (
+                            "product_tmpl_id",
+                            "=",
+                            vals.get("product_tmpl_id"),
+                        ),
+                        ("version", "=", (vals.get("version") or 0) + 1),
+                        ("reviewed_by", "=", False),
+                        ("prepared_by", "=", self.env.user.id),
+                        ("prepare_date", "=", fields.Date.to_string(today)),
+                    ],
+                    limit=1,
+                )
+                if not source:
+                    raise UserError(
+                        self.env._(
+                            "Archived revisions can only be created by "
+                            "reopening an approved revision."
+                        )
+                    )
         if not archive_ok:
             today = fields.Date.context_today(self)
             for vals in vals_list:
