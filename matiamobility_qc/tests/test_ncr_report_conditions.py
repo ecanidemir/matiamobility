@@ -95,6 +95,17 @@ class TestNcrReportConditions(unittest.TestCase):
             )
         )
 
+    def test_zero_qty_consumption_rows_hidden(self):
+        """Zero-quantity consumed rows never render; empty shows a note."""
+        text = _REPORT.read_text(encoding="utf-8")
+        self.assertIn('t-if="cline.product_uom_qty"', text)
+        self.assertIn(
+            "sum(doc.rework_job_ids.mapped("
+            "'consumption_ids.product_uom_qty'))",
+            text,
+        )
+        self.assertIn("No parts were consumed from stock.", text)
+
 
 class _Fake:
     """Attribute access over a dict (stands in for a record)."""

@@ -7526,3 +7526,8 @@ msgstr "Başka Operatöre Atandı"
 #. odoo-definition:1
 msgid "Whether the job is assigned to another technician; execution controls hide for anyone else."
 msgstr "İşin başka bir teknisyene ait olup olmadığı; yürütme kontrolleri diğer herkeste gizlenir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
+msgid "No parts were consumed from stock."
+msgstr "Stoktan hiç parça harcanmadı."

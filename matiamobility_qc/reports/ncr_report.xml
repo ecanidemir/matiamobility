@@ -238,6 +238,7 @@
                         </t>
                         <t t-if="doc.rework_job_ids.mapped('consumption_ids')">
                             <h3>Consumed Parts</h3>
+                            <t t-if="sum(doc.rework_job_ids.mapped('consumption_ids.product_uom_qty'))">
                             <table class="table table-sm matia-compact matia-frame">
                                 <colgroup>
                                     <col style="width: 16%"/>
@@ -251,6 +252,7 @@
                                 <tbody>
                                     <t t-foreach="doc.rework_job_ids" t-as="job">
                                         <t t-foreach="job.consumption_ids" t-as="cline">
+                                            <t t-if="cline.product_uom_qty">
                                             <tr>
                                                 <td><span t-field="job.name"/></td>
                                                 <td><span t-field="cline.product_id"/></td>
@@ -259,10 +261,13 @@
                                                 <td><span t-field="cline.removed_product_id"/></td>
                                                 <td><span t-field="cline.child_ncr_id"/></td>
                                             </tr>
+                                            </t>
                                         </t>
                                     </t>
                                 </tbody>
                             </table>
+                            </t>
+                            <p t-else="">No parts were consumed from stock.</p>
                         </t>
                         <t t-if="doc.child_ids">
                             <h3>Child NCRs</h3>
