@@ -3862,7 +3862,7 @@ class TestQcDeep09Harden(TransactionCase):
         job.with_user(self.technician).action_start()
         self.assertEqual(job.state, "in_progress")
         self.assertEqual(job.operator_id, self.technician)
-        with self.assertRaisesRegex(UserError, "needs NCR Reporter rights"):
+        with self.assertRaisesRegex(UserError, "technician or a manager"):
             job.with_user(self.outsider).action_start()
         with self.assertRaisesRegex(UserError, "needs NCR Reporter rights"):
             job.with_user(self.outsider).write(
@@ -3873,7 +3873,7 @@ class TestQcDeep09Harden(TransactionCase):
         assigned = other_ncr.rework_job_ids[:1]
         assigned.write({"operator_id": self.technician.id})
         self.assertEqual(assigned.state, "open")
-        with self.assertRaisesRegex(UserError, "needs NCR Reporter rights"):
+        with self.assertRaisesRegex(UserError, "technician or a manager"):
             assigned.with_user(self.outsider).action_start()
         with self.assertRaisesRegex(UserError, "needs NCR Reporter rights"):
             assigned.with_user(self.outsider).write(
