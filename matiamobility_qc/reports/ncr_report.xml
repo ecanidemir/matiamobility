@@ -309,7 +309,7 @@
                                     <t t-foreach="doc.child_ids" t-as="child">
                                         <tr>
                                             <td><span t-field="child.name"/></td>
-                                            <td class="num"><div><span t-out="', '.join(child.line_ids.mapped('product_id.display_name'))"/></div><span t-out="sum(child.line_ids.mapped('product_uom_qty'))"/></td>
+                                            <td class="num"><t t-foreach="child.line_ids" t-as="cline"><div><span t-field="cline.product_id"/>: <span t-field="cline.product_uom_qty"/> <span t-field="cline.uom_id"/></div></t></td>
                                             <td><span t-out="', '.join(child.line_ids.mapped('lot_id.name'))"/></td>
                                             <td><span t-field="child.decision"/></td>
                                             <td><span t-field="child.state"/></td>
@@ -409,7 +409,8 @@
                         </t>
                         <h3>Evidence</h3>
                         <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id)])"/>
-                        <div t-if="attachments" class="matia-gallery">
+                        <t t-set="images" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.ncr'), ('res_id', '=', doc.id), ('mimetype', 'like', 'image/%'), ('datas', '!=', False)])"/>
+                        <div t-if="images" class="matia-gallery">
                             <t t-foreach="attachments" t-as="att">
                                 <t t-if="att.datas and att.mimetype and att.mimetype.startswith('image/')">
                                     <div class="matia-photo">
@@ -419,7 +420,8 @@
                                 </t>
                             </t>
                         </div>
-                        <ul t-if="attachments">
+                        <t t-set="others" t-value="attachments - images"/>
+                        <ul t-if="others">
                             <t t-foreach="attachments" t-as="att">
                                 <li t-if="not att.mimetype or not att.mimetype.startswith('image/')"><t t-out="att.name"/> (<span t-field="att.create_date"/>)</li>
                             </t>

@@ -152,8 +152,17 @@ class NcrLinkedWizard(models.TransientModel):
                     "res_id": picking.id,
                 }
             )
+        primary_scraps = ncr.line_ids.mapped("scrap_id")
+        extra_scraps = ncr.env["stock.scrap"].search(
+            [
+                ("origin", "=", ncr.name),
+                ("state", "!=", "cancel"),
+                ("id", "not in", primary_scraps.ids),
+            ],
+            order="id",
+        )
         for scrap in sorted(
-            ncr.line_ids.mapped("scrap_id"), key=lambda scrap: scrap.id
+            primary_scraps + extra_scraps, key=lambda scrap: scrap.id
         ):
             # Draft scraps carry the placeholder name ("New"); show
             # the product instead so rows stay distinguishable.

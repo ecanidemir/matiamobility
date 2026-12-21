@@ -57,7 +57,7 @@ class TestNcrBackToDraft(TransactionCase):
             }
         )
 
-    def _submitted_ncr(self):
+    def _submitted_ncr(self, qty=1.0):
         ncr = self.env["matiamobility.ncr"].create(
             {
                 "warehouse_id": self.warehouse.id,
@@ -77,7 +77,7 @@ class TestNcrBackToDraft(TransactionCase):
                         0,
                         {
                             "product_id": self.product.id,
-                            "product_uom_qty": 1.0,
+                            "product_uom_qty": qty,
                             "uom_id": self.product.uom_id.id,
                             "origin_location_id": self.warehouse.lot_stock_id.id,
                         },
@@ -108,6 +108,34 @@ class TestNcrBackToDraft(TransactionCase):
         self.assertEqual(ncr.line_ids.product_uom_qty, 5.0)
         ncr.action_submit()
         self.assertTrue(ncr.segregated)
+
+    def test_qty_reduction_returns_excess_and_cancel_closes(self):
+        """Back-to-draft quantity cut returns the excess to source."""
+        ncr = self._submitted_ncr(qty=3.0)
+        ncr.action_back_to_draft()
+        quant_model = self.env["stock.quant"]
+        ncr_loc = ncr.ncr_location_id
+        shelf = self.warehouse.lot_stock_id
+        # 5 on hand originally: 3 segregated, 2 left on the shelf.
+        self.assertEqual(
+            quant_model._get_available_quantity(self.product, shelf), 2.0
+        )
+        ncr.line_ids.write({"product_uom_qty": 2.0})
+        self.assertEqual(
+            quant_model._get_available_quantity(self.product, shelf), 3.0
+        )
+        self.assertEqual(
+            quant_model._get_available_quantity(self.product, ncr_loc), 2.0
+        )
+        ncr.action_submit()
+        ncr.with_user(self.manager_only).action_cancel()
+        self.assertEqual(ncr.state, "cancelled")
+        self.assertEqual(
+            quant_model._get_available_quantity(self.product, shelf), 5.0
+        )
+        self.assertEqual(
+            quant_model._get_available_quantity(self.product, ncr_loc), 0.0
+        )
 
     def test_manager_can_back_to_draft(self):
         """NCR managers may return a wrongly submitted record."""

@@ -640,6 +640,119 @@ class NcrLine(models.Model):
             )
         if "product_id" in vals or "ncr_id" in vals:
             self._check_single_product_write(vals)
+        # A corrected batch on a segregated draft leaves the excess
+        # quarantined units behind unless they go back now: return
+        # the reduction (or the whole old batch on identity change)
+        # to the old origin before the line values move, so no stock
+        # is orphaned in the shared NCR location.
+        identity_keys = {
+            "product_id",
+            "uom_id",
+            "lot_id",
+            "origin_location_id",
+        }
+        if set(vals) & (identity_keys | {"product_uom_qty"}):
+            for line in self.filtered(
+                lambda ln: ln.ncr_id.state == "draft"
+                and ln.ncr_id.track_stock
+                and ln.ncr_id.segregated
+            ):
+                ncr = line.ncr_id
+                if set(vals) & identity_keys:
+                    excess_qty = line.product_uom_qty
+                    excess_uom = line.uom_id
+                elif line.uom_id.compare(
+                    vals["product_uom_qty"], line.product_uom_qty
+                ) >= 0:
+                    continue
+                else:
+                    excess_qty = (
+                        line.product_uom_qty - vals["product_uom_qty"]
+                    )
+                    excess_uom = line.uom_id
+                dest = line.origin_location_id
+                if not dest or dest == ncr.ncr_location_id:
+                    continue
+                # Only units attributable to this line may go back:
+                # a stamped line by its move quantity, an unstamped
+                # one by the pool left after every other live line's
+                # claim (a never-segregated new line must not pull
+                # a sibling line's quarantined stock).
+                if line.segregate_move_id:
+                    attributable = line.segregate_move_id.product_uom._compute_quantity(
+                        line.segregate_move_id.quantity, excess_uom
+                    )
+                else:
+                    quant_domain = [
+                        ("product_id", "=", line.product_id.id),
+                        ("location_id", "=", ncr.ncr_location_id.id),
+                    ]
+                    if line.lot_id:
+                        quant_domain.append(("lot_id", "=", line.lot_id.id))
+                    onhand = sum(
+                        quant.quantity
+                        for quant in self.env["stock.quant"].search(
+                            quant_domain
+                        )
+                    )
+                    sibling_claim = sum(
+                        other.uom_id._compute_quantity(
+                            other.product_uom_qty,
+                            line.product_id.uom_id,
+                        )
+                        for other in ncr.line_ids.filtered(
+                            lambda ln: ln != line
+                            and ln.product_id == line.product_id
+                            and ln.lot_id == line.lot_id
+                        )
+                    )
+                    others = self.env["matiamobility.ncr.line"].search(
+                        [
+                            ("product_id", "=", line.product_id.id),
+                            ("lot_id", "=", line.lot_id.id or False),
+                            ("ncr_id", "!=", ncr.id),
+                            ("ncr_id.track_stock", "=", True),
+                            (
+                                "ncr_id.ncr_location_id",
+                                "=",
+                                ncr.ncr_location_id.id,
+                            ),
+                            "|",
+                            ("ncr_id.state", "in", ("submitted", "decided")),
+                            "&",
+                            ("ncr_id.state", "=", "draft"),
+                            ("ncr_id.segregated", "=", True),
+                        ]
+                    ).filtered(
+                        lambda ln: not ln.ncr_id._split_child_ids()
+                    )
+                    other_claim = sum(
+                        other.uom_id._compute_quantity(
+                            other.product_uom_qty,
+                            line.product_id.uom_id,
+                        )
+                        for other in others
+                    )
+                    attributable_product = max(
+                        onhand - sibling_claim - other_claim, 0.0
+                    )
+                    attributable = (
+                        line.product_id.uom_id._compute_quantity(
+                            attributable_product, excess_uom
+                        )
+                    )
+                excess_qty = min(excess_qty, attributable)
+                if excess_qty > 0:
+                    ncr._make_internal_move(
+                        line.product_id,
+                        excess_qty,
+                        excess_uom,
+                        line.lot_id,
+                        ncr.ncr_location_id,
+                        dest,
+                        ncr.name,
+                        origin_returned_move=line.segregate_move_id,
+                    )
         res = super().write(vals)
         # A corrected batch (quantity/product/lot/unit/location) no
         # longer matches the stamped segregation move: drop the stamp

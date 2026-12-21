@@ -2512,6 +2512,13 @@ class Ncr(models.Model):
                     or not self.env.user._is_ncr_manager_or_admin()
                 ):
                     split_child = False
+                elif vals.get("state") not in (None, "submitted"):
+                    raise UserError(
+                        self.env._(
+                            "Split children are born submitted; the "
+                            "state cannot be preseeded."
+                        )
+                    )
             if self.env.context.get("ncr_part") and not migration:
                 # Removed-part follow-ups are stock-free by design
                 # (the finish gate rejects tracked children): a
