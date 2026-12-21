@@ -1149,7 +1149,12 @@ class NcrRework(models.Model):
             expected = bom_line.product_uom_id._compute_quantity(
                 bom_line.product_qty * ratio, line.uom_id
             )
-            if line.product_uom_qty - expected > 1e-6:
+            tolerance = max(
+                1e-6,
+                abs(expected) * 1e-9,
+                line.uom_id.rounding * 0.5,
+            )
+            if line.product_uom_qty - expected > tolerance:
                 overuse.append((line, expected))
         return overuse
 

@@ -7463,3 +7463,15 @@ msgstr "%(job)s için malzemesiz bitirme %(user)s tarafından onaylandı."
 #: code:addons/matiamobility_qc/models/wizards/ncr_rework_overuse_wizard.py:0
 msgid "BOM overuse confirmed by %(user)s for %(job)s."
 msgstr "%(job)s için BOM aşımı %(user)s tarafından onaylandı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/ncr_rework_pick_wizard.py:0
+msgid "No free stock is available for this part in the NCR warehouse; leave the source empty to take stock automatically at finish."
+msgstr "Bu parça için NCR deposunda serbest stok yok; kaynağı boş bırakın, bitirmede otomatik alınsın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only a quality manager can send %(ncr)s back to draft."
+msgstr "Yalnızca kalite yöneticisi %(ncr)s kaydını taslağa gönderebilir."

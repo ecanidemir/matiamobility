@@ -109,12 +109,12 @@ class TestNcrBackToDraft(TransactionCase):
         ncr.action_submit()
         self.assertTrue(ncr.segregated)
 
-    def test_manager_only_cannot_back_to_draft(self):
-        """NCR managers are refused; only the sysadmin may return."""
+    def test_manager_can_back_to_draft(self):
+        """NCR managers may return a wrongly submitted record."""
         ncr = self._submitted_ncr()
-        with self.assertRaises(UserError):
-            ncr.with_user(self.manager_only).action_back_to_draft()
-        self.assertEqual(ncr.state, "submitted")
+        ncr.with_user(self.manager_only).action_back_to_draft()
+        self.assertEqual(ncr.state, "draft")
+        self.assertFalse(ncr.submitted_by)
 
     def test_reporter_cannot_back_to_draft(self):
         """Reporters cannot return a submitted record."""

@@ -113,7 +113,7 @@ class TestNcrReporterPool(TransactionCase):
         self.assertEqual(ncr.report_date, fields.Date.context_today(ncr))
 
     def test_claimed_draft_rejects_strangers(self):
-        """A claimed draft stays its reporter's until submit claims it."""
+        """A claimed draft stays its reporter's, even when B submits."""
         ncr = self.env["matiamobility.ncr"].create(
             self._draft_values(reporter_id=self.reporter_a.id)
         )
@@ -122,10 +122,11 @@ class TestNcrReporterPool(TransactionCase):
                 {"defect_description": "Stranger edit."}
             )
         ncr.with_user(self.reporter_b).action_submit()
-        self.assertEqual(ncr.reporter_id, self.reporter_b)
+        self.assertEqual(ncr.reporter_id, self.reporter_a)
+        self.assertEqual(ncr.submitted_by, self.reporter_b)
 
     def test_plain_reassign_is_blocked_for_reporters(self):
-        """Only a manager reassigns by hand; reporters claim on submit."""
+        """Only a manager reassigns by hand; submit never overwrites."""
         ncr = self.env["matiamobility.ncr"].create(
             self._draft_values(reporter_id=self.reporter_a.id)
         )
@@ -134,4 +135,4 @@ class TestNcrReporterPool(TransactionCase):
                 {"reporter_id": self.reporter_b.id}
             )
         ncr.with_user(self.reporter_b).action_submit()
-        self.assertEqual(ncr.reporter_id, self.reporter_b)
+        self.assertEqual(ncr.reporter_id, self.reporter_a)

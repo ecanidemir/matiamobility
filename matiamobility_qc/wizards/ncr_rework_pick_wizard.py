@@ -131,6 +131,14 @@ class NcrReworkPickWizard(models.TransientModel):
         :raises UserError: when not exactly one row is selected.
         """
         self.ensure_one()
+        if not self.line_ids:
+            raise UserError(
+                self.env._(
+                    "No free stock is available for this part in the "
+                    "NCR warehouse; leave the source empty to take "
+                    "stock automatically at finish."
+                )
+            )
         chosen = self.line_ids.filtered("selected")
         if len(chosen) != 1:
             raise UserError(self.env._("Pick exactly one stock row."))

@@ -2965,7 +2965,7 @@ class Ncr(models.Model):
                 and not vals.get("submitted_by")
                 and not vals.get("submit_date")
                 and self.env.context.get("ncr_button") == "back_to_draft"
-                and self.env.user.has_group("base.group_system")
+                and self.env.user._is_ncr_manager_or_admin()
             ):
                 # Back-to-draft clears the submit stamps so the draft
                 # starts unstamped; content stays for correction.
@@ -3836,10 +3836,10 @@ class Ncr(models.Model):
                         )
                     )
                 if target == "draft":
-                    if not self.env.user.has_group("base.group_system"):
+                    if not self.env.user._is_ncr_manager_or_admin():
                         raise UserError(
                             self.env._(
-                                "Only the system administrator can send "
+                                "Only a quality manager can send "
                                 "%(ncr)s back to draft.",
                                 ncr=rec.name,
                             )
@@ -4811,20 +4811,23 @@ class Ncr(models.Model):
             # segregates here instead of submitting unsegregated.
             self.with_context(ncr_segregate=True)._segregate_stock()
         today = fields.Date.context_today(self)
-        self.with_context(ncr_button="submit").write(
-            {
-                "state": "submitted",
-                "submitted_by": self.env.user.id,
-                "submit_date": today,
-                "reporter_id": self.env.user.id,
-                "report_date": today,
-            }
-        )
+        # An existing reporter/report date is authorship and stays;
+        # only an unclaimed (pool) draft is claimed by the submitter.
+        submit_vals = {
+            "state": "submitted",
+            "submitted_by": self.env.user.id,
+            "submit_date": today,
+        }
+        if not self.reporter_id:
+            submit_vals["reporter_id"] = self.env.user.id
+        if not self.report_date:
+            submit_vals["report_date"] = today
+        self.with_context(ncr_button="submit").write(submit_vals)
         self._notify_stage("submit")
         return True
 
     def action_back_to_draft(self):
-        """Send a submitted NCR back to draft (system administrator only).
+        """Send a submitted NCR back to draft (quality manager or admin).
 
         Wrongly opened records re-enter the editable draft phase: the
         submit stamps are cleared while every entered field stays for
@@ -4848,10 +4851,10 @@ class Ncr(models.Model):
                     state=self._state_label(self.state),
                 )
             )
-        if not self.env.user.has_group("base.group_system"):
+        if not self.env.user._is_ncr_manager_or_admin():
             raise UserError(
                 self.env._(
-                    "Only the system administrator can send %(ncr)s back "
+                    "Only a quality manager can send %(ncr)s back "
                     "to draft.",
                     ncr=self.name,
                 )
@@ -4957,12 +4960,9 @@ class Ncr(models.Model):
 
         :return: None (writes computed fields).
         """
+        wizard_model = self.env["matiamobility.ncr.linked.wizard"]
         for rec in self:
-            rec.linked_count = (
-                len(rec.rework_job_ids)
-                + rec.return_picking_count
-                + len(rec.line_ids.mapped("scrap_id"))
-            )
+            rec.linked_count = len(wizard_model._linked_rows(rec))
 
     def action_open_linked_records(self):
         """Open the linked-records wizard (jobs, transfers, scraps).

@@ -125,6 +125,33 @@ class NcrLinkedWizard(models.TransientModel):
                     "res_id": picking.id,
                 }
             )
+        # Supplementary top-up transfers (origin-matched from the
+        # NCR location) and the segregation transfers complete the
+        # picture the close coverage actually used.
+        extra_pickings = ncr.env["stock.picking"].search(
+            [
+                ("origin", "=", ncr.name),
+                ("state", "!=", "cancel"),
+                ("location_id", "=", ncr.ncr_location_id.id),
+                ("id", "not in", pickings.ids),
+            ],
+            order="id",
+        )
+        segregation_pickings = ncr.line_ids.mapped(
+            "segregate_move_id.picking_id"
+        ).filtered(
+            lambda p: p and p.id not in pickings.ids + extra_pickings.ids
+        )
+        for picking in extra_pickings + segregation_pickings:
+            rows.append(
+                {
+                    "kind": "picking",
+                    "record_name": picking.name,
+                    "status": self._state_label(picking),
+                    "res_model": "stock.picking",
+                    "res_id": picking.id,
+                }
+            )
         for scrap in sorted(
             ncr.line_ids.mapped("scrap_id"), key=lambda scrap: scrap.id
         ):

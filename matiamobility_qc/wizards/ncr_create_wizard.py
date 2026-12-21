@@ -968,6 +968,22 @@ class NcrCreateWizard(models.TransientModel):
         :raises UserError: on tracking violations or quantities no depot
             could ever cover.
         """
+        # Rows sharing product/lot/shelf draw on one depot pool:
+        # aggregate before comparing, or two halves pass alone.
+        pooled_needed = {}
+        for line in lines:
+            pooled_source = line.source_location_id or self.source_location_id
+            pooled_key = (
+                line.product_id.id,
+                line.lot_id.id or False,
+                pooled_source.id if pooled_source else False,
+            )
+            pooled_needed[pooled_key] = pooled_needed.get(
+                pooled_key, 0.0
+            ) + line.uom_id._compute_quantity(
+                line.product_uom_qty, line.product_id.uom_id
+            )
+        pooled_total = {}
         for line in lines:
             source = line.source_location_id or self.source_location_id
             if not line.source_location_id:
@@ -1033,21 +1049,20 @@ class NcrCreateWizard(models.TransientModel):
                         "line; reopen the wizard to correct it."
                     )
                 )
-            domain = [
-                ("product_id", "=", line.product_id.id),
-                ("location_id", "=", source.id),
-            ]
-            if line.lot_id:
-                domain.append(("lot_id", "=", line.lot_id.id))
-            needed = line.uom_id._compute_quantity(
-                line.product_uom_qty, line.product_id.uom_id
+            pool_key = (
+                line.product_id.id,
+                line.lot_id.id or False,
+                source.id,
             )
-            total = onhand_qty_at(
-                self.env,
-                line.product_id,
-                source,
-                line.lot_id,
-            )
+            if pool_key not in pooled_total:
+                pooled_total[pool_key] = onhand_qty_at(
+                    self.env,
+                    line.product_id,
+                    source,
+                    line.lot_id,
+                )
+            total = pooled_total[pool_key]
+            needed = pooled_needed[pool_key]
             if total < needed:
                 raise UserError(
                     self.env._(
@@ -1057,6 +1072,6 @@ class NcrCreateWizard(models.TransientModel):
                         product=line.product_id.display_name,
                         loc=source.display_name,
                         transfer=line.full_qty,
-                        needed=line.product_uom_qty,
+                        needed=needed,
                     )
                 )

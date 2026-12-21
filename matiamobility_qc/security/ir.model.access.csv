@@ -13,7 +13,9 @@ access_ncr_split_wizard_line_manager,NCR Split Wizard Line (manager),model_matia
 access_ncr_evidence_wizard_user,NCR Evidence (reporter),model_matiamobility_ncr_evidence_wizard,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_evidence_wizard_manager,NCR Evidence (manager),model_matiamobility_ncr_evidence_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_ncr_audit_wizard_manager,NCR Audit (manager),model_matiamobility_ncr_audit_wizard,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_audit_wizard_user,NCR Audit (reporter),model_matiamobility_ncr_audit_wizard,matiamobility_qc.group_ncr_user,1,1,0,0
 access_ncr_audit_line_manager,NCR Audit Line (manager),model_matiamobility_ncr_audit_line,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_audit_line_user,NCR Audit Line (reporter),model_matiamobility_ncr_audit_line,matiamobility_qc.group_ncr_user,1,1,0,0
 access_ncr_rework_user,Repair Job (reporter),model_matiamobility_ncr_rework,matiamobility_qc.group_ncr_user,1,1,1,0
 access_ncr_rework_manager,Repair Job (manager),model_matiamobility_ncr_rework,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_ncr_rework_line_user,Consumed Part (reporter),model_matiamobility_ncr_rework_line,matiamobility_qc.group_ncr_user,1,1,1,0
