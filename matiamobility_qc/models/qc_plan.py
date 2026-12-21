@@ -206,9 +206,29 @@ class QcPlan(models.Model):
         # Copied criteria land under the new inactive parent in the
         # same create; the frozen-lines bypass (manager-gated, same
         # pattern as edit-revision archiving) lets them through.
-        return super(
+        copied = super(
             QcPlan, self.with_context(qc_allow_frozen_lines=True)
         ).copy(default)
+        if self.line_ids and not copied.line_ids:
+            copied.with_context(qc_allow_frozen_lines=True).write(
+                {
+                    "line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "sequence": line.sequence,
+                                "name": line.name,
+                                "target_value": line.target_value,
+                                "criterion_id": line.criterion_id.id
+                                or False,
+                            },
+                        )
+                        for line in self.line_ids
+                    ]
+                }
+            )
+        return copied
 
     @api.model_create_multi
     def create(self, vals_list):
