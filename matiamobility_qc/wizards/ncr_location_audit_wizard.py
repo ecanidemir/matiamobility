@@ -129,6 +129,14 @@ class NcrLocationAuditWizard(models.TransientModel):
                 # Split parents hold no stock themselves; their
                 # submitted children carry the expected quantities.
                 continue
+            if ncr.execution_status in (
+                "transferred",
+                "returned",
+                "scrapped",
+            ):
+                # Execution already moved the stock out of the NCR
+                # location (validated documents, awaiting close).
+                continue
             if (
                 ncr.decision == "vendor_return"
                 and not ncr.segregated

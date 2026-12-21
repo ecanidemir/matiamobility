@@ -1137,12 +1137,51 @@ class Ncr(models.Model):
                 continue
             if rec.decision == "scrap":
                 scraps = rec.line_ids.mapped("scrap_id")
-                if scraps and all(
+                covered = bool(scraps) and all(
                     scrap.state == "done" for scrap in scraps
-                ):
-                    rec.execution_status = "scrapped"
-                else:
-                    rec.execution_status = "awaiting_scrap"
+                )
+                if covered:
+                    # Badge only: require the full quantity per batch
+                    # (primary plus origin-matched supplementaries)
+                    # before promising "scrapped"; the close gate
+                    # remains the authoritative check.
+                    for line in rec.line_ids:
+                        scrap = line.scrap_id
+                        done_qty = scrap.scrap_qty
+                        if scrap.product_uom_id != line.uom_id:
+                            done_qty = (
+                                scrap.product_uom_id._compute_quantity(
+                                    done_qty, line.uom_id
+                                )
+                            )
+                        if done_qty < line.product_uom_qty:
+                            extras = rec.env["stock.scrap"].search(
+                                [
+                                    ("origin", "=", rec.name),
+                                    ("state", "=", "done"),
+                                    ("product_id", "=", line.product_id.id),
+                                    (
+                                        "id",
+                                        "not in",
+                                        rec.line_ids.mapped("scrap_id").ids,
+                                    ),
+                                ]
+                            )
+                            for extra in extras:
+                                qty = extra.scrap_qty
+                                if extra.product_uom_id != line.uom_id:
+                                    qty = (
+                                        extra.product_uom_id._compute_quantity(
+                                            qty, line.uom_id
+                                        )
+                                    )
+                                done_qty += qty
+                        if done_qty < line.product_uom_qty:
+                            covered = False
+                            break
+                rec.execution_status = (
+                    "scrapped" if covered else "awaiting_scrap"
+                )
                 continue
             if rec.decision == "split":
                 split_children = rec._split_child_ids()
@@ -4577,6 +4616,7 @@ class Ncr(models.Model):
             caller is not a system administrator.
         """
         self.ensure_one()
+        self._lock_for_button()
         if self.state != "submitted":
             raise UserError(
                 self.env._(
@@ -6387,6 +6427,11 @@ class Ncr(models.Model):
         if not self.track_stock:
             return
         seen = set()
+        # Supplementary scraps are a shared pool per batch sequence:
+        # each unit of pool quantity may cover only one line's
+        # shortfall, consumed in line order (never double-counted
+        # across sibling lines of the same product/lot).
+        extras_remaining = {}
         for line in self.line_ids:
             scrap = line.scrap_id
             if not scrap.exists():
@@ -6485,12 +6530,31 @@ class Ncr(models.Model):
                 for extra in extras:
                     if extra.id in claimed_ids:
                         continue
-                    qty = extra.scrap_qty
+                    remaining = extras_remaining.get(
+                        extra.id, extra.scrap_qty
+                    )
+                    if remaining <= 0:
+                        continue
+                    qty = remaining
                     if extra.product_uom_id != line.uom_id:
                         qty = extra.product_uom_id._compute_quantity(
                             qty, line.uom_id
                         )
-                    done += qty
+                    shortfall = line.product_uom_qty - done
+                    if shortfall <= 0:
+                        break
+                    take = min(qty, shortfall)
+                    done += take
+                    spent = (
+                        extra.product_uom_id._compute_quantity(
+                            take, extra.product_uom_id
+                        )
+                        if extra.product_uom_id == line.uom_id
+                        else line.uom_id._compute_quantity(
+                            take, extra.product_uom_id
+                        )
+                    )
+                    extras_remaining[extra.id] = remaining - spent
             if float_compare(
                 done,
                 line.product_uom_qty,
@@ -6540,9 +6604,11 @@ class Ncr(models.Model):
                 and self.return_picking_id.state == "done"
             ):
                 # Done but short (partial validation/backorder):
-                # recreate the transfer for the remainder. Closing
-                # sums every origin-matched done transfer, and the
-                # warehouse can only validate what stock remains.
+                # recreate the transfer. The recreated picking
+                # carries full demand by design (decide-time shape);
+                # the warehouse validates only the remainder still
+                # on the shelf, and closing sums every origin-matched
+                # done transfer.
                 try:
                     self._check_close_execution()
                 except UserError:
@@ -6741,6 +6807,9 @@ class Ncr(models.Model):
         self.ensure_one()
         created = False
         scrap_model = self.env["stock.scrap"]
+        # Supplementary pool consumption across lines: an existing
+        # supplementary scrap may top up only one batch's shortfall.
+        extras_remaining = {}
         for line in self.line_ids:
             # A repaired batch is scrapped under its repaired lot when
             # one exists (legacy finish-time rotation); otherwise the
@@ -6787,14 +6856,28 @@ class Ncr(models.Model):
                         ]
                     )
                     for extra in others:
-                        extra_qty = extra.scrap_qty
+                        remaining = extras_remaining.get(
+                            extra.id, extra.scrap_qty
+                        )
+                        if remaining <= 0 or shortfall <= 0:
+                            continue
+                        extra_qty = remaining
                         if extra.product_uom_id != line.uom_id:
                             extra_qty = (
                                 extra.product_uom_id._compute_quantity(
                                     extra_qty, line.uom_id
                                 )
                             )
-                        shortfall -= extra_qty
+                        take = min(extra_qty, shortfall)
+                        shortfall -= take
+                        spent = (
+                            take
+                            if extra.product_uom_id == line.uom_id
+                            else line.uom_id._compute_quantity(
+                                take, extra.product_uom_id
+                            )
+                        )
+                        extras_remaining[extra.id] = remaining - spent
                     if shortfall > 0:
                         line.scrap_id = scrap_model.create(
                             {

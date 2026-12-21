@@ -270,6 +270,7 @@ class NcrDecideWizard(models.TransientModel):
         :return: window-close action.
         """
         self.ensure_one()
+        self.ncr_id._lock_for_button()
         vals = self._decide_vals()
         if vals.get("decision") == "split":
             vals["decision"] = False
@@ -294,6 +295,7 @@ class NcrDecideWizard(models.TransientModel):
         """
         self.ensure_one()
         ncr = self.ncr_id
+        ncr._lock_for_button()
         vals = self._decide_vals()
         ncr._check_state_requirements("decided", vals)
         ncr.write(vals)

@@ -937,6 +937,12 @@ class NcrRework(models.Model):
         :return: True.
         """
         self.ensure_one()
+        self.env.cr.execute(
+            "SELECT state FROM matiamobility_ncr_rework "
+            "WHERE id = %s FOR UPDATE",
+            (self.id,),
+        )
+        self.invalidate_recordset(["state"])
         if not self.operator_id:
             self.with_context(ncr_job_button="start").write(
                 {
@@ -977,6 +983,21 @@ class NcrRework(models.Model):
             (self.id,),
         )
         self.invalidate_recordset(["state"])
+        # Consumption fields are part of the finish proof: drop any
+        # cached copy so a concurrent line edit committed during the
+        # lock wait is re-read before execution compares quantities.
+        self.consumption_ids.invalidate_recordset(
+            [
+                "product_uom_qty",
+                "source_location_id",
+                "lot_id",
+                "removed_mode",
+                "product_id",
+                "uom_id",
+                "move_id",
+                "child_ncr_id",
+            ]
+        )
         if self.state != "in_progress":
             raise UserError(
                 self.env._("Start %s before finishing it.", self.name)
@@ -1035,6 +1056,12 @@ class NcrRework(models.Model):
         :return: True.
         """
         self.ensure_one()
+        self.env.cr.execute(
+            "SELECT state FROM matiamobility_ncr_rework "
+            "WHERE id = %s FOR UPDATE",
+            (self.id,),
+        )
+        self.invalidate_recordset(["state"])
         self.with_context(ncr_job_button="cancel").write(
             {"state": "cancelled"}
         )
@@ -1592,7 +1619,14 @@ class NcrReworkLine(models.Model):
             job = line.job_id
             bom = sudo_line.bom_id.sudo()
             if not job or not bom or not bom.product_qty:
-                line.bom_qty = sudo_line.product_qty
+                fallback = sudo_line.product_qty
+                if sudo_line.product_uom_id != line.uom_id:
+                    fallback = (
+                        sudo_line.product_uom_id._compute_quantity(
+                            fallback, line.uom_id
+                        )
+                    )
+                line.bom_qty = fallback
                 continue
             job_qty_bom_uom = job.uom_id._compute_quantity(
                 job.product_uom_qty, bom.product_uom_id
