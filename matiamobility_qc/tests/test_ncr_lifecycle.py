@@ -5619,7 +5619,19 @@ class TestNcrContextForgery(TransactionCase):
             ],
             limit=1,
         )
-        self.assertTrue(internal_type)
+        if not internal_type:
+            # Synthetic CI warehouses can lack an internal operation
+            # type (same ensure pattern as TestReworkLotClose).
+            internal_type = self.env["stock.picking.type"].create(
+                {
+                    "name": "Security Internal",
+                    "code": "internal",
+                    "sequence_code": "SEC-INT",
+                    "warehouse_id": self.warehouse.id,
+                    "default_location_src_id": stock_loc.id,
+                    "default_location_dest_id": stock_loc.id,
+                }
+            )
         picking = self.env["stock.picking"].create(
             {
                 "picking_type_id": internal_type.id,
