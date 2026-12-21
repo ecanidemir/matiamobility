@@ -6880,3 +6880,45 @@ msgstr "Kayıt"
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__res_model
 msgid "Model"
 msgstr "Model"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Only a draft check can be finished."
+msgstr "Yalnızca taslak kontrol bitirilebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Checks open in draft; finishing stamps them automatically."
+msgstr "Kontroller taslak açılır; bitirme damgaları otomatik basılır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "A check can only be finished once all criteria have results; finished checks cannot be changed."
+msgstr "Kontrol, tüm kriterlere sonuç girildikten sonra bitirilebilir; bitmiş kontroller değiştirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Manufacturing order %(mo)s already has a check covering its produced quantity."
+msgstr "%(mo)s üretim emri, üretilen miktarı kapsayan bir kontrole zaten sahip."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Preparation and review stamps are set automatically and cannot be changed by hand."
+msgstr "Hazırlık ve inceleme damgaları otomatik basılır, elle değiştirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "A new revision cannot start approved."
+msgstr "Yeni revizyon onaylanmış başlayamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Preparation stamps are set automatically."
+msgstr "Hazırlık damgaları otomatik basılır."

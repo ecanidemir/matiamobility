@@ -45,6 +45,16 @@ class StockScrap(models.Model):
                         ("state", "=", "decided"),
                     ]
                 )
+                if scrap.origin:
+                    # Supplementary scraps are not any line's primary:
+                    # resolve their NCR by the origin name too, so the
+                    # stored badge refreshes after they validate.
+                    ncrs |= self.env["matiamobility.ncr"].sudo().search(
+                        [
+                            ("name", "=", scrap.origin),
+                            ("state", "=", "decided"),
+                        ]
+                    )
             except Exception:
                 _logger.warning(
                     "NCR scrap notification skipped for %s",

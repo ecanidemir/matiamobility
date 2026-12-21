@@ -273,6 +273,15 @@ class StockPicking(models.Model):
                     ("state", "=", "decided"),
                 ]
             )
+            if picking.origin:
+                # Backorders/top-ups carry the NCR origin but are
+                # never the header link: refresh by name as well.
+                ncrs |= self.env["matiamobility.ncr"].sudo().search(
+                    [
+                        ("name", "=", picking.origin),
+                        ("state", "=", "decided"),
+                    ]
+                )
         except Exception:
             _logger.warning(
                 "NCR decision transfer notification skipped for %s",

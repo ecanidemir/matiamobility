@@ -176,6 +176,57 @@ class QcPlan(models.Model):
                 plan.product_tmpl_id
             ) and pdf_map.get(plan.product_tmpl_id.id) is not None
 
+    def copy(self, default=None):
+        """Duplicate a revision as a fresh unapproved draft.
+
+        Approval stamps never carry over: the copy starts prepared
+        by the copier, today, unreviewed.
+
+        :param default: extra defaults.
+        :return: the new record.
+        """
+        default = dict(default or {})
+        default.update(
+            {
+                "reviewed_by": False,
+                "review_date": False,
+                "prepared_by": self.env.user.id,
+                "prepare_date": fields.Date.context_today(self),
+            }
+        )
+        return super().copy(default)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Reject preseeded approval stamps at creation.
+
+        :param vals_list: list of value dicts.
+        :raises UserError: when stamps are preseeded by hand.
+        :return: created recordset.
+        """
+        if not self.env.context.get("qc_plan_stamp"):
+            today = fields.Date.context_today(self)
+            for vals in vals_list:
+                if vals.get("reviewed_by") or vals.get("review_date"):
+                    raise UserError(
+                        self.env._(
+                            "A new revision cannot start approved."
+                        )
+                    )
+                if vals.get("prepared_by") not in (
+                    False,
+                    self.env.user.id,
+                ) or str(vals.get("prepare_date") or "") not in (
+                    "",
+                    str(today),
+                ):
+                    raise UserError(
+                        self.env._(
+                            "Preparation stamps are set automatically."
+                        )
+                    )
+        return super().create(vals_list)
+
     def write(self, vals):
         """Lock approved revisions and freeze inactive ones.
 
@@ -189,6 +240,22 @@ class QcPlan(models.Model):
         :return: True.
         :raises UserError: on content changes to approved/inactive plans.
         """
+        stamp_fields = {
+            "prepared_by",
+            "prepare_date",
+            "reviewed_by",
+            "review_date",
+        }
+        if set(vals) & stamp_fields and not self.env.context.get(
+            "qc_plan_stamp"
+        ):
+            # Approval stamps are set only by approve/edit-revision.
+            raise UserError(
+                self.env._(
+                    "Preparation and review stamps are set "
+                    "automatically and cannot be changed by hand."
+                )
+            )
         if set(vals) & {"html_instruction", "line_ids", "product_tmpl_id"}:
             if self.filtered("reviewed_by"):
                 raise UserError(
@@ -220,7 +287,7 @@ class QcPlan(models.Model):
             raise UserError(
                 self.env._("The reviewer must differ from the preparer.")
             )
-        self.write(
+        self.with_context(qc_plan_stamp=True).write(
             {
                 "reviewed_by": self.env.user.id,
                 "review_date": fields.Date.context_today(self),
@@ -263,7 +330,7 @@ class QcPlan(models.Model):
         # Bump first so the archive copy can keep the old (unique) number.
         # Flush explicitly: the archive INSERT below must see the bumped
         # number in the database, not only in this recordset's cache.
-        self.write(
+        self.with_context(qc_plan_stamp=True).write(
             {
                 "version": old_version + 1,
                 "reviewed_by": False,
@@ -293,7 +360,7 @@ class QcPlan(models.Model):
             for line in self.line_ids
         ]
         self.env["matiamobility.qc.plan"].with_context(
-            qc_allow_frozen_lines=True
+            qc_allow_frozen_lines=True, qc_plan_stamp=True
         ).create(
             {
                 "name": self.name,

@@ -195,7 +195,7 @@ class ProductTemplate(models.Model):
 
         for tmpl in self:
             plan_ver = plan_map.get(tmpl.id, 0)
-            tmpl.qc_has_plan = bool(plan_ver)
+            tmpl.qc_has_plan = tmpl.id in plan_map
             tmpl.qc_plan_version = plan_ver
             instr_rev = instr_map.get(tmpl.id, "")
             tmpl.qc_has_instruction = bool(instr_rev)

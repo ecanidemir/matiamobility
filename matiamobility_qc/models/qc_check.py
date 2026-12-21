@@ -182,6 +182,15 @@ class QcCheck(models.Model):
         """
         for vals in vals_list:
             if not is_trusted_migration(self.env):
+                if vals.get("state") == "done" or vals.get(
+                    "finished_by"
+                ) or vals.get("finish_date"):
+                    raise UserError(
+                        self.env._(
+                            "Checks open in draft; finishing stamps "
+                            "them automatically."
+                        )
+                    )
                 picking_id = vals.get("picking_id")
                 production_id = vals.get("production_id")
                 if not picking_id and not production_id:
@@ -271,8 +280,36 @@ class QcCheck(models.Model):
                             "and cannot be changed."
                         )
                     )
-        if any(rec.state == "done" for rec in self) and (
-            set(vals) - {"state", "finished_by", "finish_date"}
+        # State/stamp writes are finish-only: the exact stamp triple
+        # under the finish context, from draft, with every criterion
+        # resolved. Anything else (reopen, stamp rewrite, direct done
+        # with forged stamps) is rejected.
+        if "state" in vals or "finished_by" in vals or "finish_date" in vals:
+            if is_trusted_migration(self.env):
+                pass
+            elif not (
+                self.env.context.get("qc_finish_check")
+                and vals.get("state") == "done"
+                and vals.get("finished_by") == self.env.user.id
+                and vals.get("finish_date") == fields.Date.context_today(self)
+                and set(vals) == {"state", "finished_by", "finish_date"}
+                and all(rec.state == "draft" for rec in self)
+                and all(
+                    rec.line_ids
+                    and all(
+                        line.result != "unset" for line in rec.line_ids
+                    )
+                    for rec in self
+                )
+            ):
+                raise UserError(
+                    self.env._(
+                        "A check can only be finished once all criteria "
+                        "have results; finished checks cannot be changed."
+                    )
+                )
+        if any(rec.state == "done" for rec in self) and not is_trusted_migration(
+            self.env
         ):
             raise UserError(
                 self.env._(
@@ -388,18 +425,40 @@ class QcCheck(models.Model):
         :raises ValidationError: on duplicate checks.
         """
         for check in self:
-            if check.production_id and self.search_count(
-                [
-                    ("production_id", "=", check.production_id.id),
-                    ("id", "!=", check.id),
-                ]
-            ):
-                raise ValidationError(
-                    self.env._(
-                        "Manufacturing order %(mo)s already has a check.",
-                        mo=check.production_id.display_name,
-                    )
+            if check.production_id:
+                siblings = self.search(
+                    [
+                        ("production_id", "=", check.production_id.id),
+                        ("id", "!=", check.id),
+                    ]
                 )
+                if siblings:
+                    # A second check is allowed only while the done
+                    # checks do not yet cover what the MO produced
+                    # (MO quantity raised after the first check).
+                    covered = 0.0
+                    for sibling in siblings.filtered(
+                        lambda s: s.state == "done"
+                    ):
+                        qty = sibling.product_uom_qty
+                        if sibling.uom_id != sibling.product_id.uom_id:
+                            qty = sibling.uom_id._compute_quantity(
+                                qty, sibling.product_id.uom_id
+                            )
+                        covered += qty
+                    produced = (
+                        check.production_id.qty_producing
+                        or check.production_id.product_qty
+                        or 0.0
+                    )
+                    if covered >= produced:
+                        raise ValidationError(
+                            self.env._(
+                                "Manufacturing order %(mo)s already has a "
+                                "check covering its produced quantity.",
+                                mo=check.production_id.display_name,
+                            )
+                        )
             if check.picking_id and self.search_count(
                 [
                     ("picking_id", "=", check.picking_id.id),
@@ -428,7 +487,11 @@ class QcCheck(models.Model):
             raise UserError(
                 self.env._("Every criterion needs a pass/fail result.")
             )
-        self.write(
+        if self.state != "draft":
+            raise UserError(
+                self.env._("Only a draft check can be finished.")
+            )
+        self.with_context(qc_finish_check=True).write(
             {
                 "state": "done",
                 "finished_by": self.env.user.id,

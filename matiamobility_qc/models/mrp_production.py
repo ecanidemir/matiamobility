@@ -58,20 +58,34 @@ class MrpProduction(models.Model):
         """
         self.ensure_one()
         check_model = self.env["matiamobility.qc.check"]
-        check = check_model.search(
-            [("production_id", "=", self.id)], limit=1
-        )
+        checks = check_model.search([("production_id", "=", self.id)])
+        check = checks.filtered(lambda c: c.state == "draft")[:1]
         if not check:
-            check = check_model.create(
-                {
-                    "source_type": "production",
-                    "production_id": self.id,
-                    "product_id": self.product_id.id,
-                    "product_uom_qty": self.product_qty,
-                    "uom_id": self.product_uom_id.id,
-                    "company_id": self.company_id.id,
-                }
-            )
+            # Follow-up check for whatever the done checks do not
+            # cover yet (MO raised after the first check finished).
+            covered = 0.0
+            for sibling in checks.filtered(lambda c: c.state == "done"):
+                qty = sibling.product_uom_qty
+                if sibling.uom_id != sibling.product_id.uom_id:
+                    qty = sibling.uom_id._compute_quantity(
+                        qty, sibling.product_id.uom_id
+                    )
+                covered += qty
+            produced = self.qty_producing or self.product_qty or 0.0
+            remainder = produced - covered
+            if remainder > 0:
+                check = check_model.create(
+                    {
+                        "source_type": "production",
+                        "production_id": self.id,
+                        "product_id": self.product_id.id,
+                        "product_uom_qty": remainder,
+                        "uom_id": self.product_id.uom_id.id,
+                        "company_id": self.company_id.id,
+                    }
+                )
+            elif checks:
+                check = checks[:1]
         return {
             "type": "ir.actions.act_window",
             "name": self.env._("QC Check"),

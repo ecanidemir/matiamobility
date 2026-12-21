@@ -580,6 +580,17 @@ class NcrLine(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().write(vals)
+        # Serialize against submit/decide: lock the parent row(s)
+        # first, then let the state guards below re-read fresh state.
+        parent_ids = sorted(set(self.mapped("ncr_id").ids))
+        if parent_ids:
+            placeholders = ", ".join(["%s"] * len(parent_ids))
+            self.env.cr.execute(
+                "SELECT id FROM matiamobility_ncr WHERE id IN (%s) "
+                "ORDER BY id FOR UPDATE" % placeholders,
+                parent_ids,
+            )
+            self.mapped("ncr_id").invalidate_recordset(["state"])
         if "segregate_move_id" in vals and not self.env.su:
             # Only the internal sudo stamp in _segregate_stock may set
             # or clear the proof; hand-stamping a foreign (or another
@@ -923,15 +934,36 @@ class NcrLine(models.Model):
         available = measure(
             self.env, self.product_id, self.origin_location_id, self.lot_id
         )
-        if credit:
-            unit = self.uom_id or self.product_id.uom_id
-            available += unit._compute_quantity(
-                credit, self.product_id.uom_id
-            )
         unit = self.uom_id or self.product_id.uom_id
         needed = unit._compute_quantity(
             self.product_uom_qty, self.product_id.uom_id
         )
+        if credit:
+            available += unit._compute_quantity(
+                credit, self.product_id.uom_id
+            )
+        if onhand_only:
+            # Batch lines sharing product/lot/origin draw on one
+            # shelf: aggregate them (plus their stamped credits)
+            # instead of re-testing the whole shelf per line.
+            siblings = self.ncr_id.line_ids.filtered(
+                lambda ln: ln.product_id == self.product_id
+                and (ln.lot_id.id or False)
+                == (self.lot_id.id or False)
+                and ln.origin_location_id == self.origin_location_id
+                and ln.id != self.id
+            )
+            for sibling in siblings:
+                sibling_unit = sibling.uom_id or sibling.product_id.uom_id
+                needed += sibling_unit._compute_quantity(
+                    sibling.product_uom_qty, self.product_id.uom_id
+                )
+                stamp = sibling.segregate_move_id
+                if stamp:
+                    stamp_qty = stamp.product_uom._compute_quantity(
+                        stamp.quantity, self.product_id.uom_id
+                    )
+                    available += stamp_qty
         if available < needed:
             raise UserError(
                 self.env._(

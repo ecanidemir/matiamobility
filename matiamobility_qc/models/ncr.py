@@ -1122,10 +1122,80 @@ class Ncr(models.Model):
                 continue
             if rec.decision in ("return_stock", "vendor_return"):
                 if rec.return_picking_id or not rec._use_receipt_return():
+                    transferred = False
+                    picking = rec.return_picking_id
+                    if picking and picking.state == "done":
+                        # Badge only: a done transfer counts only
+                        # when its quantities cover every batch
+                        # (primary plus origin supplementaries).
+                        required = {}
+                        for line in rec.line_ids:
+                            lot = rec._decision_lot_for_line(line)
+                            needed = line.product_uom_qty
+                            if line.uom_id != line.product_id.uom_id:
+                                needed = line.uom_id._compute_quantity(
+                                    needed, line.product_id.uom_id
+                                )
+                            key = (
+                                line.product_id.id,
+                                lot.id if lot else False,
+                            )
+                            required[key] = required.get(key, 0.0) + needed
+                        done_by_key = {}
+
+                        def _add_badge_done(pick):
+                            for move in pick.move_ids:
+                                for move_line in move.move_line_ids:
+                                    qty = move_line.quantity or 0.0
+                                    if (
+                                        move.product_uom
+                                        != move.product_id.uom_id
+                                    ):
+                                        qty = (
+                                            move.product_uom._compute_quantity(
+                                                qty, move.product_id.uom_id
+                                            )
+                                        )
+                                    key = (
+                                        move.product_id.id,
+                                        move_line.lot_id.id or False,
+                                    )
+                                    done_by_key[key] = (
+                                        done_by_key.get(key, 0.0) + qty
+                                    )
+
+                        _add_badge_done(picking)
+                        supplementary = rec.env["stock.picking"].search(
+                            [
+                                ("origin", "=", rec.name),
+                                ("state", "=", "done"),
+                                ("company_id", "=", rec.company_id.id),
+                                ("id", "!=", picking.id),
+                            ]
+                        )
+                        if supplementary:
+                            claimed = rec.env[
+                                "matiamobility.ncr"
+                            ].search(
+                                [
+                                    (
+                                        "return_picking_id",
+                                        "in",
+                                        supplementary.ids,
+                                    ),
+                                    ("id", "!=", rec.id),
+                                ]
+                            ).mapped("return_picking_id").ids
+                            for extra_pick in supplementary:
+                                if extra_pick.id not in claimed:
+                                    _add_badge_done(extra_pick)
+                        transferred = all(
+                            done_by_key.get(key, 0.0) >= qty
+                            for key, qty in required.items()
+                        )
                     rec.execution_status = (
                         "transferred"
-                        if rec.return_picking_id
-                        and rec.return_picking_id.state == "done"
+                        if transferred
                         else "awaiting_transfer"
                     )
                     continue
@@ -1144,7 +1214,10 @@ class Ncr(models.Model):
                     # Badge only: require the full quantity per batch
                     # (primary plus origin-matched supplementaries)
                     # before promising "scrapped"; the close gate
-                    # remains the authoritative check.
+                    # remains the authoritative check. Mirrors the
+                    # gate's pool: lot/location/company-filtered,
+                    # consumed sequentially across lines.
+                    extras_remaining = {}
                     for line in rec.line_ids:
                         scrap = line.scrap_id
                         done_qty = scrap.scrap_qty
@@ -1155,27 +1228,60 @@ class Ncr(models.Model):
                                 )
                             )
                         if done_qty < line.product_uom_qty:
-                            extras = rec.env["stock.scrap"].search(
-                                [
-                                    ("origin", "=", rec.name),
-                                    ("state", "=", "done"),
-                                    ("product_id", "=", line.product_id.id),
-                                    (
-                                        "id",
-                                        "not in",
-                                        rec.line_ids.mapped("scrap_id").ids,
-                                    ),
-                                ]
-                            )
+                            expected_lots = rec._repaired_lot_ids(line)
+                            domain = [
+                                ("origin", "=", rec.name),
+                                ("state", "=", "done"),
+                                ("product_id", "=", line.product_id.id),
+                                (
+                                    "location_id",
+                                    "=",
+                                    rec.ncr_location_id.id,
+                                ),
+                                ("company_id", "=", rec.company_id.id),
+                                (
+                                    "id",
+                                    "not in",
+                                    rec.line_ids.mapped("scrap_id").ids,
+                                ),
+                            ]
+                            if expected_lots:
+                                domain.append(
+                                    ("lot_id", "in", expected_lots)
+                                )
+                            else:
+                                domain.append(("lot_id", "=", False))
+                            extras = rec.env["stock.scrap"].search(domain)
                             for extra in extras:
-                                qty = extra.scrap_qty
+                                remaining = extras_remaining.get(
+                                    extra.id, extra.scrap_qty
+                                )
+                                if remaining <= 0:
+                                    continue
+                                qty = remaining
                                 if extra.product_uom_id != line.uom_id:
                                     qty = (
                                         extra.product_uom_id._compute_quantity(
                                             qty, line.uom_id
                                         )
                                     )
-                                done_qty += qty
+                                shortfall = (
+                                    line.product_uom_qty - done_qty
+                                )
+                                if shortfall <= 0:
+                                    break
+                                take = min(qty, shortfall)
+                                done_qty += take
+                                spent = (
+                                    take
+                                    if extra.product_uom_id == line.uom_id
+                                    else line.uom_id._compute_quantity(
+                                        take, extra.product_uom_id
+                                    )
+                                )
+                                extras_remaining[extra.id] = (
+                                    remaining - spent
+                                )
                         if done_qty < line.product_uom_qty:
                             covered = False
                             break
@@ -1426,6 +1532,15 @@ class Ncr(models.Model):
                 else:
                     key = "children_pending"
             elif not rec.track_stock:
+                key = "ready_close"
+            elif (
+                rec.decision in ("return_stock", "vendor_return")
+                and rec.return_picking_id
+                and rec.return_picking_id.state == "done"
+            ):
+                # Done but partial: Close stays reachable so the
+                # attempt recreates the top-up transfer (badge still
+                # reads awaiting_transfer until coverage completes).
                 key = "ready_close"
             elif rec.execution_status in (
                 "transferred",
@@ -2208,6 +2323,10 @@ class Ncr(models.Model):
                 # The decision transfer is created at the decision step;
                 # a preseeded link would skip its creation entirely.
                 vals.pop("return_picking_id", None)
+                # Segregation is stamped by the submit move, never by
+                # hand (split children carry it under split context).
+                if not self.env.context.get("ncr_split"):
+                    vals.pop("segregated", None)
             if not trusted_migration:
                 self._check_create_lines_single_product(
                     vals.get("line_ids")

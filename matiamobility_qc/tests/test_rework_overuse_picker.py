@@ -427,6 +427,19 @@ class TestReworkOverusePicker(TransactionCase):
         self.job.unlink()
         self.assertFalse(self.job.exists())
 
+    def test_picked_siblings_share_one_shelf_pool(self):
+        """Two picked lines draw on one free-stock pool at finish."""
+        self.env["stock.quant"]._update_available_quantity(
+            self.component, self.warehouse.lot_stock_id, -8.0
+        )
+        for _index in (1, 2):
+            line = self._make_line(2.0)
+            line.write(
+                {"source_location_id": self.warehouse.lot_stock_id.id}
+            )
+        with self.assertRaises(UserError):
+            self.job._check_consumption_stock()
+
     def test_operator_without_reporter_rights_rejected(self):
         """Assigning a group-less user as technician is rejected."""
         outsider = self.env["res.users"].create(

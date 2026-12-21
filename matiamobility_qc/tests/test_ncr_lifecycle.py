@@ -5631,6 +5631,154 @@ class TestNcrContextForgery(TransactionCase):
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
 
+    def test_qc_check_reopen_and_stamp_forge_rejected(self):
+        """Done checks cannot reopen; finish stamps cannot be forged."""
+        self.env["matiamobility.qc.plan"].create(
+            {
+                "name": "Security Check Plan",
+                "product_tmpl_id": self.product.product_tmpl_id.id,
+                "version": 3,
+                "active": True,
+                "line_ids": [(0, 0, {"name": "Visual", "sequence": 1})],
+            }
+        )
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.warehouse.in_type_id.id,
+                "location_dest_id": self.warehouse.lot_stock_id.id,
+            }
+        )
+        check = self.env["matiamobility.qc.check"].create(
+            {
+                "picking_id": picking.id,
+                "source_type": "picking",
+                "product_id": self.product.id,
+                "product_uom_qty": 1.0,
+                "uom_id": self.product.uom_id.id,
+            }
+        )
+        check.line_ids.result = "pass"
+        with self.assertRaises(UserError):
+            check.write(
+                {
+                    "state": "done",
+                    "finished_by": self.reporter.id,
+                    "finish_date": fields.Date.today(),
+                }
+            )
+        check.action_finish()
+        self.assertEqual(check.state, "done")
+        with self.assertRaises(UserError):
+            check.write({"state": "draft"})
+        with self.assertRaises(UserError):
+            check.write({"finished_by": self.reporter.id})
+
+    def test_qc_plan_stamps_not_hand_writable(self):
+        """Approval stamps are set only by approve/edit-revision."""
+        other_product = self.env["product.product"].create(
+            {"name": "Plan Stamp Part", "is_storable": True}
+        )
+        with self.assertRaises(UserError):
+            self.env["matiamobility.qc.plan"].create(
+                {
+                    "name": "Preseeded Approval",
+                    "product_tmpl_id": other_product.product_tmpl_id.id,
+                    "version": 1,
+                    "reviewed_by": self.reporter.id,
+                }
+            )
+        plan = self.env["matiamobility.qc.plan"].create(
+            {
+                "name": "Stamp Guard Plan",
+                "product_tmpl_id": other_product.product_tmpl_id.id,
+                "version": 2,
+            }
+        )
+        with self.assertRaises(UserError):
+            plan.write({"reviewed_by": self.reporter.id})
+        with self.assertRaises(UserError):
+            plan.write({"prepared_by": self.reporter.id})
+        plan.with_user(self.reporter).action_approve()
+        self.assertEqual(plan.reviewed_by, self.reporter)
+
+    def test_segregated_preseed_dropped_at_create(self):
+        """A draft cannot open already segregated by hand."""
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.reporter.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Preseed fixture.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "segregated": True,
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        self.assertFalse(ncr.segregated)
+
+    def test_duplicate_draft_lines_share_one_shelf_ceiling(self):
+        """Two 4-unit lines cannot both pass on a 5-unit shelf."""
+        line = {
+            "product_id": self.product.id,
+            "product_uom_qty": 4.0,
+            "uom_id": self.product.uom_id.id,
+            "origin_location_id": self.warehouse.lot_stock_id.id,
+        }
+        with self.assertRaises(UserError):
+            self.env["matiamobility.ncr"].create(
+                {
+                    "warehouse_id": self.warehouse.id,
+                    "source_location_id": self.warehouse.lot_stock_id.id,
+                    "source_type": "standalone",
+                    "detected_at_location": "warehouse",
+                    "reporter_id": self.reporter.id,
+                    "report_date": fields.Date.today(),
+                    "defect_description": "Duplicate lines fixture.",
+                    "requirement_category_ids": [
+                        (6, 0, self.category.ids)
+                    ],
+                    "severity": "critical",
+                    "corrective_proposal_preset": "scrap",
+                    "supplier_related": "no",
+                    "line_ids": [(0, 0, dict(line)), (0, 0, dict(line))],
+                }
+            )
+
+    def test_rev0_plan_counts_as_plan_in_doc_matrix(self):
+        """A version-0 active plan still counts as having a plan."""
+        tmpl_product = self.env["product.product"].create(
+            {"name": "Rev Zero Part", "is_storable": True}
+        )
+        self.env["matiamobility.qc.plan"].create(
+            {
+                "name": "Rev Zero Plan",
+                "product_tmpl_id": tmpl_product.product_tmpl_id.id,
+                "version": 0,
+                "active": True,
+            }
+        )
+        tmpl_product.product_tmpl_id._compute_qc_doc_status()
+        self.assertTrue(tmpl_product.product_tmpl_id.qc_has_plan)
+
     def test_preseeded_execution_stamps_rejected_at_create(self):
         """Hand-preseeded scrap/closing stamps cannot enter at create."""
         ncr = self._draft_ncr()

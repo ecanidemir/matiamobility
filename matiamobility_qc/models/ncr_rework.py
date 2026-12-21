@@ -1180,6 +1180,24 @@ class NcrRework(models.Model):
         :raises UserError: listing the first short part.
         """
         quant_model = self.env["stock.quant"]
+        # Picked siblings for one shelf/lot draw on one pool:
+        # aggregate their need (product unit) before comparing.
+        picked_needed = {}
+        for line in self.consumption_ids:
+            if not line.product_uom_qty or not line.source_location_id:
+                continue
+            if skip_done_moves and line.move_id.state == "done":
+                continue
+            key = (
+                line.product_id.id,
+                line.source_location_id.id,
+                line.lot_id.id or False,
+            )
+            picked_needed[key] = picked_needed.get(key, 0.0) + (
+                line.uom_id._compute_quantity(
+                    line.product_uom_qty, line.product_id.uom_id
+                )
+            )
         for line in self.consumption_ids:
             if not line.product_uom_qty:
                 continue
@@ -1214,8 +1232,15 @@ class NcrRework(models.Model):
                 quant.quantity - quant.reserved_quantity
                 for quant in quant_model.search(domain)
             )
-            needed = line.uom_id._compute_quantity(
-                line.product_uom_qty, line.product_id.uom_id
+            needed = picked_needed.get(
+                (
+                    line.product_id.id,
+                    line.source_location_id.id,
+                    line.lot_id.id or False,
+                ),
+                line.uom_id._compute_quantity(
+                    line.product_uom_qty, line.product_id.uom_id
+                ),
             )
             if available < needed:
                 raise UserError(
@@ -1928,6 +1953,17 @@ class NcrReworkLine(models.Model):
         """
         if is_trusted_migration(self.env):
             return super().write(vals)
+        # Serialize against finish/start/cancel: lock the job row(s)
+        # first, then _check_job_open re-reads fresh state.
+        job_ids = sorted(set(self.mapped("job_id").ids))
+        if job_ids:
+            placeholders = ", ".join(["%s"] * len(job_ids))
+            self.env.cr.execute(
+                "SELECT id FROM matiamobility_ncr_rework "
+                "WHERE id IN (%s) ORDER BY id FOR UPDATE" % placeholders,
+                job_ids,
+            )
+            self.mapped("job_id").invalidate_recordset(["state"])
         if set(vals) & {"move_id", "child_ncr_id"} and not self.env.context.get(
             "ncr_rework_execute"
         ):
