@@ -7097,25 +7097,69 @@ class Ncr(models.Model):
                                         "move_line_ids.lot_id"
                                     )
                                 )
+                            allocations = []
                             if len(move_lots) == 1:
-                                candidate_keys = [
+                                allocations = [
                                     (
-                                        move.product_id.id,
-                                        move_lots.id,
+                                        (
+                                            move.product_id.id,
+                                            move_lots.id,
+                                        ),
+                                        pending_qty,
                                     )
                                 ]
                             else:
-                                candidate_keys = [
-                                    key
-                                    for key in preliminary
-                                    if key[0] == move.product_id.id
-                                    and preliminary[key] > 0
-                                ]
-                            for pkey in candidate_keys:
+                                # Multi-lot pending move: allocate by
+                                # its own move-line lot quantities
+                                # first, greedy remainder after.
+                                per_lot = {}
+                                for move_line in move.move_line_ids:
+                                    if not move_line.lot_id:
+                                        continue
+                                    line_qty = (
+                                        move_line.quantity
+                                        or move_line.reserved_uom_quantity
+                                        or 0.0
+                                    )
+                                    if line_qty <= 0:
+                                        continue
+                                    per_lot[move_line.lot_id.id] = (
+                                        per_lot.get(move_line.lot_id.id, 0.0)
+                                        + move_line.product_uom_id._compute_quantity(
+                                            line_qty,
+                                            move.product_id.uom_id,
+                                        )
+                                    )
+                                allocated = sum(per_lot.values())
+                                if allocated > 0:
+                                    allocations = [
+                                        (
+                                            (move.product_id.id, lot_id),
+                                            lot_qty,
+                                        )
+                                        for lot_id, lot_qty in per_lot.items()
+                                    ]
+                                    if allocated < pending_qty:
+                                        allocations += [
+                                            (key, pending_qty - allocated)
+                                            for key in preliminary
+                                            if key[0] == move.product_id.id
+                                            and preliminary[key] > 0
+                                        ]
+                                else:
+                                    allocations = [
+                                        (key, pending_qty)
+                                        for key in preliminary
+                                        if key[0] == move.product_id.id
+                                        and preliminary[key] > 0
+                                    ]
+                            for pkey, cap_qty in allocations:
                                 if pending_qty <= 0:
                                     break
                                 applied = min(
-                                    pending_qty, preliminary.get(pkey, 0.0)
+                                    cap_qty,
+                                    pending_qty,
+                                    preliminary.get(pkey, 0.0),
                                 )
                                 if applied > 0:
                                     contributing_pickings |= pending
@@ -7268,6 +7312,40 @@ class Ncr(models.Model):
                 quant.quantity - quant.reserved_quantity
                 for quant in quant_model.search(domain)
             )
+            # Other live NCRs' unstamped batches in the same shared
+            # pool are not this record's to return: subtract their
+            # claims before judging what this cancel left behind.
+            others = self.env["matiamobility.ncr.line"].search(
+                [
+                    ("product_id", "=", line.product_id.id),
+                    ("lot_id", "=", line.lot_id.id or False),
+                    ("ncr_id", "!=", self.id),
+                    ("ncr_id.track_stock", "=", True),
+                    (
+                        "ncr_id.ncr_location_id",
+                        "=",
+                        self.ncr_location_id.id,
+                    ),
+                    "|",
+                    ("ncr_id.state", "in", ("submitted", "decided")),
+                    "&",
+                    ("ncr_id.state", "=", "draft"),
+                    ("ncr_id.segregated", "=", True),
+                ]
+            ).filtered(
+                lambda ln: not ln.segregate_move_id
+                and not (
+                    ln.ncr_id.decision == "split"
+                    and ln.ncr_id._split_child_ids()
+                )
+            )
+            other_claim = sum(
+                other.uom_id._compute_quantity(
+                    other.product_uom_qty, line.product_id.uom_id
+                )
+                for other in others
+            )
+            remaining = max(remaining - other_claim, 0.0)
             if line.product_id.uom_id.compare(remaining, 0.0) > 0:
                 raise UserError(
                     self.env._(
@@ -7917,6 +7995,12 @@ class Ncr(models.Model):
                 candidates = picking.move_ids.filtered(
                     lambda mv: mv.id not in used_move_ids
                     and mv.product_id == line.product_id
+                )
+                move = candidates[:1]
+            if not move and not expected_lot:
+                # Lot-less lines can share a core-merged move.
+                candidates = picking.move_ids.filtered(
+                    lambda mv: mv.product_id == line.product_id
                 )
                 move = candidates[:1]
             if move:

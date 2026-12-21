@@ -656,6 +656,7 @@ class NcrLine(models.Model):
             "origin_location_id",
         }
         returned_by_key = {}
+        pool_credit = {}
         if set(vals) & (identity_keys | {"product_uom_qty"}):
             for line in self.filtered(
                 lambda ln: ln.ncr_id.state == "draft"
@@ -760,6 +761,16 @@ class NcrLine(models.Model):
                         )
                     )
                 excess_qty = min(excess_qty, attributable)
+                if not line.segregate_move_id and not (
+                    set(vals) & identity_keys
+                ):
+                    # Unstamped (partial-gap) line: the quarantined
+                    # remainder attributable to it stays credited
+                    # toward the draft ceiling after the return, so
+                    # a quantity cut is not re-demanded at origin.
+                    pool_credit[line.id] = max(
+                        attributable - excess_qty, 0.0
+                    )
                 if excess_qty > 0:
                     ncr._make_internal_move(
                         line.product_id,
@@ -829,6 +840,7 @@ class NcrLine(models.Model):
                     to_clear |= line
             if to_clear:
                 to_clear.sudo().write({"segregate_move_id": False})
+        stamp_credit.update(pool_credit)
         # Availability is always re-verified on draft edits, whatever
         # the context claims: split children are submitted (never
         # draft), execution writes touch closing documents only, and
@@ -857,8 +869,11 @@ class NcrLine(models.Model):
                         == (line.lot_id.id or False)
                         and ln.origin_location_id
                         == line.origin_location_id
-                        and ln.id in to_clear.ids
                         and ln.id in stamp_credit
+                        and (
+                            ln.id in to_clear.ids
+                            or not ln.segregate_move_id
+                        )
                     ):
                         credit += sibling.uom_id._compute_quantity(
                             stamp_credit[sibling.id], own_unit

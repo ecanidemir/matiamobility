@@ -140,6 +140,53 @@ class TestNcrBackToDraft(TransactionCase):
             quant_model._get_available_quantity(self.product, ncr_loc), 0.0
         )
 
+    def test_partial_gap_reduction_not_blocked(self):
+        """Unstamped partial-gap line: reduction keeps pool credit."""
+        quant_model = self.env["stock.quant"]
+        shelf = self.warehouse.lot_stock_id
+        quant_model._update_available_quantity(self.product, shelf, 4.0)
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": shelf.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.env.user.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Partial gap batch.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 15.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": shelf.id,
+                        },
+                    )
+                ],
+            }
+        )
+        # Six units already quarantined: submit segregates only the
+        # 9-unit gap and leaves the line unstamped.
+        quant_model._update_available_quantity(
+            self.product, ncr.ncr_location_id, 6.0
+        )
+        ncr.action_submit()
+        self.assertTrue(ncr.segregated)
+        self.assertFalse(ncr.line_ids.segregate_move_id)
+        ncr.action_back_to_draft()
+        ncr.line_ids.write({"product_uom_qty": 10.0})
+        self.assertEqual(ncr.line_ids.product_uom_qty, 10.0)
+        ncr.action_submit()
+        ncr.with_user(self.manager_only).action_cancel()
+        self.assertEqual(ncr.state, "cancelled")
+
     def test_manager_can_back_to_draft(self):
         """NCR managers may return a wrongly submitted record."""
         ncr = self._submitted_ncr()

@@ -2140,6 +2140,18 @@ class NcrReworkLine(models.Model):
                         "Repair lines can only be added to an open job."
                     )
                 )
+            if (
+                job.operator_id
+                and job.operator_id != self.env.user
+                and not self.env.user._is_ncr_manager_or_admin()
+            ):
+                raise UserError(
+                    self.env._(
+                        "Only the technician or a manager can change lines "
+                        "of %s.",
+                        job.name,
+                    )
+                )
             if not vals.get("bom_line_id"):
                 if not vals.get("product_id"):
                     raise UserError(
