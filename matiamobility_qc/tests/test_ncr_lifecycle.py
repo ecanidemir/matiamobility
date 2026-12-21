@@ -2923,6 +2923,9 @@ class TestQcDeep08R2(TransactionCase):
         proxy_mirror = dict(mirror)
         proxy_mirror["rework_verification"] = "Manager proxy attempt."
         proxy_mirror["rework_verified_by"] = self.outsider.id
+        proxy_mirror["rework_verify_date"] = fields.Date.subtract(
+            fields.Date.today(), days=1
+        )
         with self.assertRaisesRegex(UserError, "needs findings"):
             ncr.with_user(self.env.user).with_context(
                 ncr_finish=True
@@ -2933,6 +2936,7 @@ class TestQcDeep08R2(TransactionCase):
         self.assertEqual(ncr.rework_verdict, "fail")
         manager_mirror = dict(proxy_mirror)
         manager_mirror["rework_verified_by"] = self.env.user.id
+        manager_mirror["rework_verify_date"] = fields.Date.today()
         ncr.with_user(self.env.user).with_context(ncr_finish=True).write(
             manager_mirror
         )
