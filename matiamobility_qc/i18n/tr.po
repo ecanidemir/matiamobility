@@ -7620,3 +7620,13 @@ msgstr "Yürütme"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Legacy Note"
 msgstr "Eski Kayıt Notu"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
+msgid "Lot/Serial → Repaired Lot"
+msgstr "Lot/Seri → Tamir Lotu"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
+msgid "Work & Verification"
+msgstr "Yapılan İş ve Doğrulama"

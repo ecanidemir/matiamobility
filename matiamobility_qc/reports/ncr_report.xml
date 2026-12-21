@@ -230,32 +230,27 @@
                             <h3>Repair Jobs</h3>
                             <table class="table table-sm matia-compact matia-frame">
                                 <colgroup>
+                                    <col style="width: 15%"/>
+                                    <col style="width: 20%"/>
+                                    <col style="width: 8%"/>
+                                    <col style="width: 10%"/>
                                     <col style="width: 12%"/>
-                                    <col style="width: 16%"/>
+                                    <col style="width: 14%"/>
                                     <col style="width: 7%"/>
-                                    <col style="width: 9%"/>
-                                    <col style="width: 9%"/>
-                                    <col style="width: 11%"/>
-                                    <col style="width: 11%"/>
-                                    <col style="width: 7%"/>
-                                    <col style="width: 7%"/>
-                                    <col style="width: 11%"/>
+                                    <col style="width: 14%"/>
                                 </colgroup>
-                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Status</th><th>Technician</th><th>Lot/Serial</th><th>Repaired Lot</th><th>Labor (min)</th><th>Verdict</th><th>Verification Findings</th><th>Work Performed &amp; Result</th></tr></thead>
+                                <thead><tr><th>Job Number</th><th>Product</th><th>Quantity</th><th>Status</th><th>Technician</th><th>Lot/Serial → Repaired Lot</th><th>Labor (min)</th><th>Work &amp; Verification</th></tr></thead>
                                 <tbody>
                                     <t t-foreach="doc.rework_job_ids" t-as="job">
                                         <tr>
-                                            <td><span t-field="job.name"/><div>Round <span t-field="job.round"/></div></td>
+                                            <td><span t-field="job.name"/></td>
                                             <td><span t-field="job.product_id"/></td>
                                             <td class="num"><span t-field="job.product_uom_qty"/></td>
                                             <td><span t-field="job.state"/></td>
                                             <td><span t-field="job.operator_id"/></td>
-                                            <td><span t-field="job.lot_id"/></td>
-                                            <td><span t-field="job.repaired_lot_id"/><div t-if="job.lot_move_id"><span t-field="job.lot_move_id"/></div></td>
+                                            <td><span t-if="job.lot_id" t-field="job.lot_id"/><span t-if="job.lot_id and job.repaired_lot_id"> → </span><span t-if="job.repaired_lot_id" t-field="job.repaired_lot_id"/></td>
                                             <td class="num"><span t-if="job.labor_hours" t-field="job.labor_hours"/></td>
-                                            <td><span t-if="job.verify_verdict" t-field="job.verify_verdict"/></td>
-                                            <td><span t-if="job.verify_note" t-field="job.verify_note"/></td>
-                                            <td><span t-field="job.work_note"/></td>
+                                            <td><span t-field="job.work_note"/><div t-if="job.verify_verdict"><span t-field="job.verify_verdict"/><span t-if="job.verify_note"> — <span t-field="job.verify_note"/></span></div></td>
                                         </tr>
                                     </t>
                                 </tbody>
