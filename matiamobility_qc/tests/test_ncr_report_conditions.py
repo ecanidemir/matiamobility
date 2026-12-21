@@ -31,19 +31,26 @@ _IMPACT_FLAGS = (
 _CONDITION = re.compile(
     r"doc\.(%s)\b(\s*[!=]=\s*'yes')?" % "|".join(_IMPACT_FLAGS)
 )
+_IF_ATTR = re.compile(r't-if="([^"]+)"')
 
 
 class TestNcrReportConditions(unittest.TestCase):
     """Impact flags are only ever compared to ``'yes'`` in the report."""
 
     def test_impact_flags_compare_to_yes(self):
-        """No bare truthiness check remains on a Yes/No flag."""
+        """No bare truthiness check remains on a Yes/No flag.
+
+        Only ``t-if`` conditions count: plain ``t-field`` displays
+        of the flag value itself are fine.
+        """
         text = _REPORT.read_text(encoding="utf-8")
-        bare = [
-            match.group(0)
-            for match in _CONDITION.finditer(text)
-            if not match.group(2)
-        ]
+        bare = []
+        for attr in _IF_ATTR.findall(text):
+            bare.extend(
+                match.group(0)
+                for match in _CONDITION.finditer(attr)
+                if not match.group(2)
+            )
         self.assertEqual(
             bare,
             [],
@@ -105,6 +112,26 @@ class TestNcrReportConditions(unittest.TestCase):
             text,
         )
         self.assertIn("No parts were consumed from stock.", text)
+
+    def test_report_shows_source_docs_and_impact_answers(self):
+        """Source documents, Yes/No answers and supplementary docs print."""
+        text = _REPORT.read_text(encoding="utf-8")
+        for field in (
+            "doc.picking_id",
+            "doc.production_id",
+            "doc.qc_check_id",
+            "doc.x_purchase_order_id",
+            "doc.distributed_affected",
+            "doc.customer_notification_required",
+            "doc.advisory_required",
+            "doc.supplier_notified",
+            "doc.capa_required",
+            "supp_pickings",
+            "supp_scraps",
+            "job.labor_hours",
+            "job.verify_verdict",
+        ):
+            self.assertIn(field, text)
 
 
 class _Fake:
