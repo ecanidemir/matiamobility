@@ -1191,6 +1191,11 @@ class Ncr(models.Model):
                                 ("origin", "=", rec.name),
                                 ("state", "=", "done"),
                                 ("company_id", "=", rec.company_id.id),
+                                (
+                                    "location_id",
+                                    "=",
+                                    rec.ncr_location_id.id,
+                                ),
                                 ("id", "!=", picking.id),
                             ]
                         )
@@ -2361,8 +2366,9 @@ class Ncr(models.Model):
         """
         trusted_migration = is_trusted_migration(self.env)
         for vals in vals_list:
-            if not trusted_migration and not self.env.context.get(
-                "ncr_split"
+            if not trusted_migration and not (
+                self.env.context.get("ncr_split")
+                and self.env.user._is_ncr_manager_or_admin()
             ):
                 # The plan is assigned automatically after the batches
                 # settle (see _sync_plan); a picked plan in the call is
@@ -2413,10 +2419,23 @@ class Ncr(models.Model):
                 warehouse = self.env["stock.warehouse"].browse(
                     vals.get("warehouse_id")
                 )
-            if not vals.get("ncr_location_id") and warehouse.exists():
-                vals["ncr_location_id"] = resolve_ncr_location(
+            if warehouse.exists() and warehouse.company_id != company:
+                raise UserError(
+                    self.env._(
+                        "Warehouse %(wh)s does not belong to company "
+                        "%(company)s.",
+                        wh=warehouse.display_name,
+                        company=company.display_name,
+                    )
+                )
+            if warehouse.exists():
+                # The NCR location is system-resolved, never user
+                # choice: a preseeded value must be the resolved one.
+                resolved_location = resolve_ncr_location(
                     self.env, warehouse
-                ).id
+                )
+                if vals.get("ncr_location_id") != resolved_location.id:
+                    vals["ncr_location_id"] = resolved_location.id
             if not vals.get("ncr_location_id"):
                 # The NCR location is system-resolved (never typed by the
                 # user and no longer shown on the form), so a missing value
@@ -2648,10 +2667,12 @@ class Ncr(models.Model):
                             "faults; choose Yes for Supplier Related first."
                         )
                     )
-                # Presence alone is not a touch: blank forms submit
-                # falsy defaults (blank selections, empty x2many
-                # commands). Only a real value trips the phase guard,
-                # so an untouched draft create always passes.
+            # Presence alone is not a touch: blank forms submit
+            # falsy defaults (blank selections, empty x2many
+            # commands). Only a real value trips the phase guard,
+            # so an untouched draft create always passes. Applies to
+            # removed-part follow-ups too (no preseeded decision).
+            if not (migration or split_child):
                 late = {
                     field
                     for field in (
@@ -3475,6 +3496,20 @@ class Ncr(models.Model):
             # (superuser carries no groups), hence this narrow
             # bypass; user input still uses the normal guards.
             return super().write(vals)
+        if "ncr_location_id" in vals:
+            # System-resolved like the plan: only the resolved value
+            # for each record's warehouse may be written.
+            for rec in self:
+                resolved = resolve_ncr_location(
+                    self.env, rec.warehouse_id
+                )
+                if vals.get("ncr_location_id") != resolved.id:
+                    raise UserError(
+                        self.env._(
+                            "The NCR location is assigned automatically "
+                            "and cannot be changed."
+                        )
+                    )
         if set(vals) & {"plan_id", "plan_version"}:
             if not self.env.context.get("ncr_sync_plan"):
                 raise UserError(
@@ -6556,6 +6591,7 @@ class Ncr(models.Model):
                 ("origin", "=", self.name),
                 ("state", "=", "done"),
                 ("company_id", "=", self.company_id.id),
+                ("location_id", "=", self.ncr_location_id.id),
                 ("id", "!=", picking.id),
             ]
         )

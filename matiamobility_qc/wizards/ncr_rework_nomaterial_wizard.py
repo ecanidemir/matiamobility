@@ -11,7 +11,7 @@ flag, so every other guard still applies in the same transaction.
 Jobs without any consumption row (no BOM) never see this wizard.
 """
 
-from odoo import fields, models
+from odoo import _, fields, models
 
 
 class NcrReworkNomaterialWizard(models.TransientModel):
@@ -39,5 +39,15 @@ class NcrReworkNomaterialWizard(models.TransientModel):
         :return: close-window action.
         """
         self.ensure_one()
-        self.job_id.with_context(ncr_nomaterial_confirmed=True).action_finish()
+        self.job_id.ncr_id.message_post(
+            body=_(
+                "No-material finish confirmed by %(user)s for %(job)s.",
+                user=self.env.user.display_name,
+                job=self.job_id.display_name,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
+        self.job_id.with_context(
+            ncr_nomaterial_wizard_id=self.id
+        ).action_finish()
         return {"type": "ir.actions.act_window_close"}

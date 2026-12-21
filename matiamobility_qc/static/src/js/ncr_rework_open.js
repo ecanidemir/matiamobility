@@ -16,7 +16,8 @@ patch(X2ManyField.prototype, {
         try {
             if (
                 this.props &&
-                this.props.name === "rework_job_ids" &&
+                (this.props.name === "rework_job_ids" ||
+                    this.props.name === "x_rework_job_ids") &&
                 this.props.record &&
                 this.props.record.resModel === "matiamobility.ncr" &&
                 record &&

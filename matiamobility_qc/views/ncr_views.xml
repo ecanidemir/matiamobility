@@ -42,7 +42,7 @@
                          enforcing fallback. -->
                     <button name="action_submit" string="Submit for Review" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_back_to_draft" string="Back to Draft" type="object" groups="base.group_system" invisible="state != 'submitted'" confirm="Send this NCR back to draft? Segregated stock stays in the NCR location."/>
-                    <button name="action_open_split" string="Split by Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state not in ('submitted', 'decided') or parent_id or not x_splittable or decision != 'split'"/>
+                    <button name="action_open_split" string="Split by Decision" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="state not in ('submitted', 'decided') or parent_id or not x_splittable or (state == 'decided' and decision != 'split')"/>
                     <!-- Initial decision (ncr-ux-05): the header opens the
                          decision mini-form; entry lives only there, the
                          Evaluation fields below stay a readonly report. -->
@@ -233,6 +233,17 @@
                              (model fields and gates stay untouched). -->
                         <page string="2. Decide" invisible="state == 'draft'">
                             <p class="text-muted">Record one decision. Draft execution documents are created at decision; closing completes them. Impact and notifications are completed under 3. Impact &amp; Notifications before closing.</p>
+                            <!-- Legacy records submitted without
+                                 segregation have no containment tags yet;
+                                 the decide gate needs them, so managers
+                                 can set them here (normal records are
+                                 auto-segregated and never show this). -->
+                            <group col="4" invisible="segregated">
+                                <label for="containment_actions"/>
+                                <field name="containment_actions" nolabel="1" readonly="not x_is_ncr_manager"/>
+                                <label for="containment_actions_note"/>
+                                <field name="containment_actions_note" nolabel="1" readonly="not x_is_ncr_manager"/>
+                            </group>
                             <div class="alert alert-warning" role="alert" invisible="not x_impact_progress"><field name="x_impact_progress" readonly="1" nolabel="1"/></div>
                             <group col="4">
                                 <label for="decision" class="matia-ncr-required"/>

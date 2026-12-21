@@ -440,6 +440,31 @@ class TestReworkOverusePicker(TransactionCase):
         with self.assertRaises(UserError):
             self.job._check_consumption_stock()
 
+    def test_forged_overuse_flag_does_not_finish(self):
+        """The bare context flag no longer confirms overuse."""
+        self._make_line(3.0)
+        self._start_filled()
+        result = self.job.with_context(
+            ncr_overuse_confirmed=True
+        ).action_finish()
+        self.assertEqual(
+            result.get("res_model"),
+            "matiamobility.ncr.rework.overuse.wizard",
+        )
+        self.assertEqual(self.job.state, "in_progress")
+
+    def test_open_job_scope_locked(self):
+        """Scope fields cannot change even before starting."""
+        with self.assertRaises(UserError):
+            self.job.write({"product_uom_qty": 99.0})
+
+    def test_pick_stock_blocked_on_cancelled_job(self):
+        """The picker refuses to open from a cancelled job."""
+        line = self._make_line(1.0)
+        self.job.action_cancel()
+        with self.assertRaises(UserError):
+            line.action_open_stock_picker()
+
     def test_operator_without_reporter_rights_rejected(self):
         """Assigning a group-less user as technician is rejected."""
         outsider = self.env["res.users"].create(

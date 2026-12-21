@@ -12,7 +12,7 @@ the ``ncr_overuse_confirmed`` context flag, so every other guard
 in the same transaction.
 """
 
-from odoo import fields, models
+from odoo import _, fields, models
 
 
 class NcrReworkOveruseWizard(models.TransientModel):
@@ -40,5 +40,13 @@ class NcrReworkOveruseWizard(models.TransientModel):
         :return: close-window action.
         """
         self.ensure_one()
-        self.job_id.with_context(ncr_overuse_confirmed=True).action_finish()
+        self.job_id.ncr_id.message_post(
+            body=_(
+                "BOM overuse confirmed by %(user)s for %(job)s.",
+                user=self.env.user.display_name,
+                job=self.job_id.display_name,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
+        self.job_id.with_context(ncr_overuse_wizard_id=self.id).action_finish()
         return {"type": "ir.actions.act_window_close"}

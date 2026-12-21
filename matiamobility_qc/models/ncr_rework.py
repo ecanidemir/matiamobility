@@ -698,6 +698,14 @@ class NcrRework(models.Model):
                         job=job.name,
                     )
                 )
+            if set(vals) & self._LOCKED_AFTER_START:
+                raise UserError(
+                    self.env._(
+                        "Scope of %(job)s is locked after creation; only "
+                        "execution details can change.",
+                        job=job.name,
+                    )
+                )
             if target:
                 allowed = {
                     "open": ("in_progress", "cancelled"),
@@ -731,10 +739,10 @@ class NcrRework(models.Model):
                     )
                 if target == "done":
                     job._check_finish_ready(vals)
-            elif job.state != "open" and set(vals) & self._LOCKED_AFTER_START:
+            elif set(vals) & self._LOCKED_AFTER_START:
                 raise UserError(
                     self.env._(
-                        "Scope of %(job)s is locked after starting; only "
+                        "Scope of %(job)s is locked after creation; only "
                         "execution details can change.",
                         job=job.name,
                     )
@@ -755,18 +763,35 @@ class NcrRework(models.Model):
         :raises UserError: on missing data, missing moves, or short stock.
         """
         self.ensure_one()
+        if self.lot_id and self.lot_id.product_id != self.product_id:
+            raise UserError(
+                self.env._(
+                    "The lot of %(job)s does not belong to its product.",
+                    job=self.name,
+                )
+            )
+        if (
+            self.ncr_line_id
+            and self.ncr_line_id.product_id != self.product_id
+        ):
+            raise UserError(
+                self.env._(
+                    "The batch line of %(job)s does not match its product.",
+                    job=self.name,
+                )
+            )
         operator = vals.get("operator_id", self.operator_id.id or False)
         if not operator:
             raise UserError(
                 self.env._("Set the technician of %s first.", self.name)
             )
         labor = vals.get("labor_hours", self.labor_hours or False)
-        if not labor:
+        if not labor or labor < 0:
             raise UserError(
                 self.env._("Enter the labor duration (minutes) of %s first.", self.name)
             )
         note = vals.get("work_note", self.work_note or False)
-        if not note:
+        if not (note or "").strip():
             raise UserError(
                 self.env._("Describe the work result of %s first.", self.name)
             )
@@ -897,11 +922,11 @@ class NcrRework(models.Model):
             raise UserError(
                 self.env._("Set the technician of %s first.", self.name)
             )
-        if not self.labor_hours:
+        if not self.labor_hours or self.labor_hours < 0:
             raise UserError(
                 self.env._("Enter the labor duration (minutes) of %s first.", self.name)
             )
-        if not self.work_note:
+        if not (self.work_note or "").strip():
             raise UserError(
                 self.env._("Describe the work result of %s first.", self.name)
             )
@@ -955,6 +980,26 @@ class NcrRework(models.Model):
                 {"state": "in_progress"}
             )
         return True
+
+    def _confirmation_wizard_ok(self, kind):
+        """Whether a finish confirmation came from its wizard record.
+
+        :param kind: ``"overuse"`` or ``"nomaterial"``.
+        :return: True only for an existing wizard of this kind whose
+            job is this record and whose creator is the caller.
+        """
+        self.ensure_one()
+        wizard_id = self.env.context.get(f"ncr_{kind}_wizard_id")
+        if not wizard_id:
+            return False
+        wizard = self.env[
+            f"matiamobility.ncr.rework.{kind}.wizard"
+        ].browse(wizard_id)
+        return bool(
+            wizard.exists()
+            and wizard.job_id == self
+            and wizard.create_uid == self.env.user
+        )
 
     def action_finish(self):
         """Validate, execute consumption, and finish.
@@ -1031,10 +1076,10 @@ class NcrRework(models.Model):
                 )
             )
         overuse = self._overuse_lines()
-        if overuse and not self.env.context.get("ncr_overuse_confirmed"):
+        if overuse and not self._confirmation_wizard_ok("overuse"):
             return self._overuse_wizard_action(overuse)
         if (
-            not self.env.context.get("ncr_nomaterial_confirmed")
+            not self._confirmation_wizard_ok("nomaterial")
             and self.consumption_ids
             and not any(self.consumption_ids.mapped("product_uom_qty"))
         ):
@@ -1544,6 +1589,7 @@ class NcrReworkLine(models.Model):
         :return: ``act_window`` dict opening the picker in a modal.
         """
         self.ensure_one()
+        self._check_job_open()
         wizard = self.env["matiamobility.ncr.rework.pick.wizard"].create(
             {"line_id": self.id}
         )

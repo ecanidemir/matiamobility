@@ -5993,6 +5993,88 @@ class TestNcrContextForgery(TransactionCase):
             )
         )
 
+    def test_preseeded_ncr_location_replaced_by_resolved(self):
+        """A preseeded quarantine location is overwritten by resolve."""
+        ncr = self.env["matiamobility.ncr"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "source_location_id": self.warehouse.lot_stock_id.id,
+                "ncr_location_id": self.warehouse.lot_stock_id.id,
+                "source_type": "standalone",
+                "detected_at_location": "warehouse",
+                "reporter_id": self.reporter.id,
+                "report_date": fields.Date.today(),
+                "defect_description": "Preseed location fixture.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+                "supplier_related": "no",
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "uom_id": self.product.uom_id.id,
+                            "origin_location_id": (
+                                self.warehouse.lot_stock_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        self.assertNotEqual(
+            ncr.ncr_location_id, self.warehouse.lot_stock_id
+        )
+        self.assertTrue(ncr.ncr_location_id)
+
+    def test_foreign_warehouse_rejected_at_create(self):
+        """A warehouse of another company is rejected at create."""
+        company2 = self.env["res.company"].create(
+            {"name": "Preseed Other Co"}
+        )
+        warehouse2 = self.env["stock.warehouse"].create(
+            {
+                "name": "Preseed Other WH",
+                "code": "PSX2",
+                "company_id": company2.id,
+            }
+        )
+        with self.assertRaisesRegex(UserError, "does not belong"):
+            self.env["matiamobility.ncr"].create(
+                {
+                    "warehouse_id": warehouse2.id,
+                    "source_location_id": self.warehouse.lot_stock_id.id,
+                    "source_type": "standalone",
+                    "detected_at_location": "warehouse",
+                    "reporter_id": self.reporter.id,
+                    "report_date": fields.Date.today(),
+                    "defect_description": "Foreign warehouse fixture.",
+                    "requirement_category_ids": [
+                        (6, 0, self.category.ids)
+                    ],
+                    "severity": "critical",
+                    "corrective_proposal_preset": "scrap",
+                    "supplier_related": "no",
+                    "line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": self.product.id,
+                                "product_uom_qty": 1.0,
+                                "uom_id": self.product.uom_id.id,
+                                "origin_location_id": (
+                                    self.warehouse.lot_stock_id.id
+                                ),
+                            },
+                        )
+                    ],
+                }
+            )
+
     def test_preseeded_execution_stamps_rejected_at_create(self):
         """Hand-preseeded scrap/closing stamps cannot enter at create."""
         ncr = self._draft_ncr()
