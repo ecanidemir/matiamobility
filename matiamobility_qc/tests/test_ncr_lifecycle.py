@@ -5430,6 +5430,7 @@ class TestCloseIntReady(TransactionCase):
         self.assertIn(ncr.name, html)
         plan = self.env["matiamobility.qc.plan"].create(
             {
+                "name": "Render Plan",
                 "product_tmpl_id": self.product.product_tmpl_id.id,
                 "line_ids": [
                     (0, 0, {"name": "Visual check", "target_value": "OK"})
