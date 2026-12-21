@@ -144,7 +144,7 @@ class TestNcrBackToDraft(TransactionCase):
         """Unstamped partial-gap line: reduction keeps pool credit."""
         quant_model = self.env["stock.quant"]
         shelf = self.warehouse.lot_stock_id
-        quant_model._update_available_quantity(self.product, shelf, 4.0)
+        quant_model._update_available_quantity(self.product, shelf, 10.0)
         ncr = self.env["matiamobility.ncr"].create(
             {
                 "warehouse_id": self.warehouse.id,
@@ -172,8 +172,13 @@ class TestNcrBackToDraft(TransactionCase):
                 ],
             }
         )
-        # Six units already quarantined: submit segregates only the
-        # 9-unit gap and leaves the line unstamped.
+        # Six units already quarantined (moved from the origin shelf
+        # after the draft was created at the full 15-unit ceiling):
+        # submit segregates only the 9-unit gap and leaves the line
+        # unstamped, with the origin shelf empty afterwards.
+        quant_model._update_available_quantity(
+            self.product, shelf, -6.0
+        )
         quant_model._update_available_quantity(
             self.product, ncr.ncr_location_id, 6.0
         )
