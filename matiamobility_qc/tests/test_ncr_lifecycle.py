@@ -5698,8 +5698,22 @@ class TestNcrContextForgery(TransactionCase):
             plan.write({"reviewed_by": self.reporter.id})
         with self.assertRaises(UserError):
             plan.write({"prepared_by": self.reporter.id})
-        plan.with_user(self.reporter).action_approve()
-        self.assertEqual(plan.reviewed_by, self.reporter)
+        manager2 = self.env["res.users"].create(
+            {
+                "name": "Plan Reviewer Manager",
+                "login": "qc_plan_reviewer",
+                "group_ids": [
+                    (
+                        4,
+                        self.env.ref(
+                            "matiamobility_qc.group_ncr_manager"
+                        ).id,
+                    )
+                ],
+            }
+        )
+        plan.with_user(manager2).action_approve()
+        self.assertEqual(plan.reviewed_by, manager2)
 
     def test_segregated_preseed_dropped_at_create(self):
         """A draft cannot open already segregated by hand."""
@@ -5971,7 +5985,21 @@ class TestNcrContextForgery(TransactionCase):
                 "line_ids": [(0, 0, {"name": "Frozen criterion"})],
             }
         )
-        plan.write({"reviewed_by": self.env.user.id})
+        approver = self.env["res.users"].create(
+            {
+                "name": "Frozen Plan Approver",
+                "login": "qc_frozen_approver",
+                "group_ids": [
+                    (
+                        4,
+                        self.env.ref(
+                            "matiamobility_qc.group_ncr_manager"
+                        ).id,
+                    )
+                ],
+            }
+        )
+        plan.with_user(approver).action_approve()
         # The approved-revision lock guard fires first (before the
         # read-only reporter ACL check) and the criterion text stays
         # untouched either way.
