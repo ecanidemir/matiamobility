@@ -19,11 +19,6 @@ class TestBaseSanity(TransactionCase):
         self.assertTrue(mod, 'matiamobility_base kaydi yok')
         self.assertEqual(mod.state, 'installed')
 
-    def test_01_tax_office_registry_seeded(self):
-        """Vergi dairesi kaydi yuklu olmali (GIB, 1000+ satir)."""
-        n = self.env['l10n.tr.tax.office'].search_count([])
-        self.assertGreater(n, 1000, 'vergi dairesi kaydi eksik: %d' % n)
-
     def test_02_try_currency_present(self):
         """TRY para birimi kayitli olmali; aktifligi ortama baglidir.
 

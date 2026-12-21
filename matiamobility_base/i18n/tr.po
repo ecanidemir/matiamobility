@@ -17,51 +17,6 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: matiamobility_base
-#: model:ir.model,name:matiamobility_base.model_l10n_tr_tax_office
-msgid "TR Tax Office"
-msgstr "Vergi Dairesi (TR)"
-
-#. module: matiamobility_base
-#: model:ir.model.fields,field_description:matiamobility_base.field_res_partner__x_vergi_dairesi_id
-msgid "Tax Office (TR)"
-msgstr "Vergi Dairesi"
-
-#. module: matiamobility_base
-#: model:ir.model.fields,help:matiamobility_base.field_res_partner__x_vergi_dairesi_id
-msgid "Turkish tax office (vergi dairesi), migrated from Odoo 15."
-msgstr "Odoo 15'ten taşınan Türk vergi dairesi adı."
-
-#. module: matiamobility_base
-#: model:ir.model.fields,field_description:matiamobility_base.field_l10n_tr_tax_office__code
-msgid "Code"
-msgstr "Kod"
-
-#. module: matiamobility_base
-#: model:ir.model.fields,field_description:matiamobility_base.field_l10n_tr_tax_office__name
-msgid "Name"
-msgstr "Vergi Dairesi Adı"
-
-#. module: matiamobility_base
-#: model:ir.model.fields,field_description:matiamobility_base.field_l10n_tr_tax_office__active
-msgid "Active"
-msgstr "Aktif"
-
-#. module: matiamobility_base
-#: model:ir.model.fields,field_description:matiamobility_base.field_l10n_tr_tax_office__name_search_key
-msgid "Search Key"
-msgstr "Arama Anahtarı"
-
-#. module: matiamobility_base
-#: model:ir.model.fields,help:matiamobility_base.field_l10n_tr_tax_office__name_search_key
-msgid "Lowercase Turkish-folded name for case-insensitive search (dotted/dotless I problem)."
-msgstr "Büyük/küçük harf duyarsız arama için Türkçe karakter katlanmış anahtar (İ/ı sorunu)."
-
-#. module: matiamobility_base
-#: model:ir.model.constraint,message:matiamobility_base.constraint_l10n_tr_tax_office_code_unique
-msgid "Tax office code must be unique."
-msgstr "Vergi dairesi kodu benzersiz olmalıdır."
-
-#. module: matiamobility_base
 #: model_terms:ir.ui.view,arch_db:matiamobility_base.view_currency_form_tcmb_button
 msgid "Update TCMB Rates"
 msgstr "TCMB Kurlarını Güncelle"
