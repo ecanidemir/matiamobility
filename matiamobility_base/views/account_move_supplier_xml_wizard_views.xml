@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Preview/confirm form for creating or updating a supplier from XML. -->
+    <record id="view_account_move_supplier_xml_wizard_form" model="ir.ui.view">
+        <field name="name">account.move.supplier.xml.wizard.form</field>
+        <field name="model">account.move.supplier.xml.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div invisible="not note" class="alert alert-warning">
+                        <field name="note" widget="text" nolabel="1"/>
+                    </div>
+                    <group>
+                        <field name="move_id" readonly="1"/>
+                        <field name="partner_id" readonly="1"
+                               invisible="not partner_id"/>
+                        <field name="is_company" readonly="1"/>
+                        <field name="old_is_company" readonly="1"
+                               invisible="not partner_id"/>
+                        <field name="tags_display" readonly="1"
+                               invisible="not tags_display"/>
+                    </group>
+                    <group string="Current Values (on Partner Card)">
+                        <field name="old_name" readonly="1"/>
+                        <field name="old_vat" readonly="1"/>
+                        <field name="old_email" readonly="1"/>
+                        <field name="old_phone" readonly="1"/>
+                        <field name="old_street" readonly="1"/>
+                        <field name="old_city" readonly="1"/>
+                        <field name="old_zip" readonly="1"/>
+                        <field name="old_country_id" readonly="1"/>
+                        <field name="old_state_id" readonly="1"/>
+                        <field name="old_tax_office_id" readonly="1"/>
+                    </group>
+                    <group string="From XML (new)">
+                        <field name="new_name"/>
+                        <field name="new_vat"/>
+                        <field name="new_email"/>
+                        <field name="new_phone"/>
+                        <field name="new_street"/>
+                        <field name="new_city"/>
+                        <field name="new_zip"/>
+                        <field name="new_country_id"/>
+                        <field name="new_state_id"/>
+                        <field name="new_tax_office_id"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_confirm"
+                            type="object"
+                            string="Confirm and Apply"
+                            class="btn-primary"/>
+                    <button special="cancel" string="Cancel"
+                            class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_account_move_supplier_xml_wizard" model="ir.actions.act_window">
+        <field name="name">Create/Update Supplier from XML</field>
+        <field name="res_model">account.move.supplier.xml.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

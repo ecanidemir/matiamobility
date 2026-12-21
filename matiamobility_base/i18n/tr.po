@@ -60,3 +60,231 @@ msgstr "Yükseltilecek kurulu Matia modülü bulunamadı."
 #: code:addons/matiamobility_base/models/ir_module.py:0
 msgid "Matia Apps"
 msgstr "Matia Uygulamaları"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,name:matiamobility_base.action_account_move_supplier_xml_wizard
+#: model_terms:ir.ui.view,arch_db:matiamobility_base.view_move_form_supplier_xml_button
+#: code:addons/matiamobility_base/models/supplier_xml_wizard.py:0
+msgid "Create/Update Supplier from XML"
+msgstr "Tedarikçiyi XML'den Oluştur/Güncelle"
+
+#. module: matiamobility_base
+#: model:account.move,field_description:matiamobility_base.field_account_move_has_supplier_xml_attachment
+msgid "Has Supplier XML Attachment"
+msgstr "XML Eki Var"
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/account_move.py:0
+msgid "No XML attachment found on this bill. Attach the supplier XML file first."
+msgstr "Bu fatura için XML eki bulunamadı. Önce tedarikçi XML dosyasını ekleyin."
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/account_move.py:0
+msgid "Could not read a supplier party from the attached XML file."
+msgstr "Ekli XML dosyasından tedarikçi bilgisi okunamadı."
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_move_id
+msgid "Vendor Bill"
+msgstr "Tedarikçi Faturası"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_partner_id
+msgid "Supplier Partner"
+msgstr "Tedarikçi"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_partner_id
+msgid "Existing partner that will be updated. Empty means a new partner will be created on confirm."
+msgstr "Güncellenecek mevcut tedarikçi. Boşsa onayda yeni bir tedarikçi oluşturulur."
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_is_company
+msgid "Is a Company"
+msgstr "Şirket mi"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_is_company
+msgid "Current Is a Company"
+msgstr "Mevcut: Şirket mi"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_note
+msgid "Notes"
+msgstr "Notlar"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_tags_display
+msgid "Tags to Add"
+msgstr "Eklenecek Etiketler"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_name
+msgid "Current Name"
+msgstr "Mevcut Ad"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_vat
+msgid "Current Tax ID"
+msgstr "Mevcut Vergi No"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_email
+msgid "Current Email"
+msgstr "Mevcut E-posta"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_phone
+msgid "Current Phone"
+msgstr "Mevcut Telefon"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_street
+msgid "Current Street"
+msgstr "Mevcut Adres"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_city
+msgid "Current City"
+msgstr "Mevcut Şehir"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_zip
+msgid "Current ZIP"
+msgstr "Mevcut Posta Kodu"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_country_id
+msgid "Current Country"
+msgstr "Mevcut Ülke"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_state_id
+msgid "Current State"
+msgstr "Mevcut İl"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_old_tax_office_id
+msgid "Current Tax Office"
+msgstr "Mevcut Vergi Dairesi"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_name
+msgid "New Name"
+msgstr "Yeni Ad"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_vat
+msgid "New Tax ID"
+msgstr "Yeni Vergi No"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_email
+msgid "New Email"
+msgstr "Yeni E-posta"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_phone
+msgid "New Phone"
+msgstr "Yeni Telefon"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_street
+msgid "New Street"
+msgstr "Yeni Adres"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_city
+msgid "New City"
+msgstr "Yeni Şehir"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_zip
+msgid "New ZIP"
+msgstr "Yeni Posta Kodu"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_country_id
+msgid "New Country"
+msgstr "Yeni Ülke"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_state_id
+msgid "New State"
+msgstr "Yeni İl"
+
+#. module: matiamobility_base
+#: model:account.move.supplier.xml.wizard,field_description:matiamobility_base.field_account_move_supplier_xml_wizard_new_tax_office_id
+msgid "New Tax Office"
+msgstr "Yeni Vergi Dairesi"
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/supplier_xml_wizard.py:0
+msgid "Country '%s' from the XML was not matched to a country record; the country field was left empty."
+msgstr "XML'deki '%s' ülkesi bir ülke kaydıyla eşleşmedi; ülke alanı boş bırakıldı."
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/supplier_xml_wizard.py:0
+msgid "Tax office '%s' from the XML was not matched to an existing tax office record; the tax office field was left empty."
+msgstr "XML'deki '%s' vergi dairesi mevcut bir kayıtla eşleşmedi; vergi dairesi alanı boş bırakıldı."
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/supplier_xml_wizard.py:0
+msgid "Supplier name is empty. A new partner cannot be created without a name."
+msgstr "Tedarikçi adı boş. Adı olmayan yeni bir tedarikçi oluşturulamaz."
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/supplier_xml_wizard.py:0
+msgid "Supplier '%s' created from XML."
+msgstr "'%s' tedarikçisi XML'den oluşturuldu."
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/supplier_xml_wizard.py:0
+msgid "Supplier '%s' updated from XML."
+msgstr "'%s' tedarikçisi XML'den güncellendi."
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/supplier_xml_wizard.py:0
+msgid "Supplier from XML"
+msgstr "XML'den Tedarikçi"
+
+#. module: matiamobility_base
+#: model_terms:ir.ui.view,arch_db:matiamobility_base.view_account_move_supplier_xml_wizard_form
+msgid "Current Values (on Partner Card)"
+msgstr "Mevcut Değerler (Tedarikçi Kartı)"
+
+#. module: matiamobility_base
+#: model_terms:ir.ui.view,arch_db:matiamobility_base.view_account_move_supplier_xml_wizard_form
+msgid "From XML (new)"
+msgstr "XML'den (yeni)"
+
+#. module: matiamobility_base
+#: model_terms:ir.ui.view,arch_db:matiamobility_base.view_account_move_supplier_xml_wizard_form
+msgid "Confirm and Apply"
+msgstr "Onayla ve Uygula"
+
+#. module: matiamobility_base
+#: model_terms:ir.ui.view,arch_db:matiamobility_base.view_account_move_supplier_xml_wizard_form
+msgid "Cancel"
+msgstr "Vazgeç"
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/account_move.py:0
+#: code:addons/matiamobility_base/models/supplier_xml_wizard.py:0
+msgid "Only draft vendor bills can use the supplier-from-XML wizard."
+msgstr "Tedarikçi XML sihirbazı yalnızca taslak tedarikçi faturalarında kullanılabilir."
+
+#. module: matiamobility_base
+#. odoo-python
+#: code:addons/matiamobility_base/models/account_move.py:0
+msgid "The XML attachment is too large (maximum 5 MB)."
+msgstr "XML eki çok büyük (en fazla 5 MB)."

@@ -7,3 +7,4 @@ Calistirma (staging, --test-tags ile sinirli):
 """
 from . import test_sanity
 from . import test_conventions
+from . import test_supplier_xml_wizard
