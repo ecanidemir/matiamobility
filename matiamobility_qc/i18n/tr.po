@@ -7677,3 +7677,9 @@ msgstr "NCR yalnız başarısız kontrolden açılabilir."
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
 msgid "Could not create the NCR."
 msgstr "NCR oluşturulamadı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr.py:0
+msgid "Only an NCR Manager can split %(ncr)s."
+msgstr "Yalnızca NCR Yöneticisi %(ncr)s kaydını bölebilir."
