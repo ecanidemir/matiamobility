@@ -272,7 +272,11 @@ class TestReworkOverusePicker(TransactionCase):
         self.assertTrue(view, "Repair job form view must exist.")
         arch = view.arch_db
         self.assertIn("action_open_stock_picker", arch)
-        self.assertIn('invisible="not job_is_open or not product_uom_qty"', arch)
+        self.assertIn(
+            'invisible="not job_is_open or not product_uom_qty '
+            'or x_other_operator"',
+            arch,
+        )
         self.assertNotIn("action_open_product_forecast", arch)
         list_view = self.env["ir.ui.view"].search(
             [("name", "=", "matiamobility.ncr.rework.list")], limit=1
