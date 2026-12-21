@@ -25,8 +25,10 @@
                             <tr t-if="doc.production_id"><td>Source MO</td><td><span t-field="doc.production_id"/></td><td>Plan</td><td><span t-field="doc.plan_id"/></td></tr>
                             <tr t-if="not doc.picking_id and not doc.production_id"><td>Plan</td><td colspan="3"><span t-field="doc.plan_id"/></td></tr>
                         </table>
-                        <h4>Instruction</h4>
-                        <div><span t-field="doc.plan_html"/></div>
+                        <t t-if="doc.plan_html">
+                            <h4>Instruction</h4>
+                            <div><span t-field="doc.plan_html"/></div>
+                        </t>
                         <h4>Criteria Results</h4>
                         <table class="table table-sm">
                             <thead><tr><th>Sequence</th><th>Criterion</th><th>Target Value</th><th>Result</th><th>Note</th></tr></thead>
@@ -57,13 +59,15 @@
                                 </tbody>
                             </table>
                         </t>
-                        <h4>Evidence</h4>
                         <t t-set="attachments" t-value="doc.env['ir.attachment'].search([('res_model', '=', 'matiamobility.qc.check'), ('res_id', '=', doc.id)], limit=100)"/>
-                        <ul>
-                            <t t-foreach="attachments" t-as="att">
-                                <li><t t-out="att.name"/> (<span t-field="att.create_date"/>)</li>
-                            </t>
-                        </ul>
+                        <t t-if="attachments">
+                            <h4>Evidence</h4>
+                            <ul>
+                                <t t-foreach="attachments" t-as="att">
+                                    <li><t t-out="att.name"/> (<span t-field="att.create_date"/>)</li>
+                                </t>
+                            </ul>
+                        </t>
                     </div>
                 </t>
             </t>

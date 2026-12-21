@@ -7656,8 +7656,8 @@ msgstr "Lot/Seri → Tamir Lotu"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Work &amp; Verification"
 msgstr "Yapılan İş ve Doğrulama"
+
 #. module: matiamobility_qc
-#. odoo-python
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
 msgid "Auto-segregated at submit"
 msgstr "Submit anında otomatik ayrıştırıldı"

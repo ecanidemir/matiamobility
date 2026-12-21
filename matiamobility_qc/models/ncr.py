@@ -6540,6 +6540,17 @@ class Ncr(models.Model):
         dest_ids = set(self.line_ids.mapped("origin_location_id").ids)
         if self.decision == "vendor_return" and self.vendor_id:
             vendor_dest = self.vendor_id.property_stock_supplier
+            if not vendor_dest:
+                # Same fallback the standalone vendor branch creates.
+                vendor_dest = self.env["stock.location"].search(
+                    [
+                        ("usage", "=", "supplier"),
+                        "|",
+                        ("company_id", "=", False),
+                        ("company_id", "=", self.company_id.id),
+                    ],
+                    limit=1,
+                )
             if vendor_dest:
                 dest_ids.add(vendor_dest.id)
         return dest_ids
@@ -6919,8 +6930,17 @@ class Ncr(models.Model):
                         )
                     # A partial validation may already have spawned
                     # a backorder carrying the rest: its demand is
-                    # pending coverage, not missing quantity.
-                    pending_by_key = {}
+                    # pending coverage, not missing quantity. Core
+                    # backorder moves may carry no move lines (the
+                    # lot split is lost), so lot-less pending demand
+                    # is allocated across this product's still-missing
+                    # lot keys instead of being keyed to False.
+                    preliminary = {
+                        key: max(
+                            qty - done_by_key.get(key, 0.0), 0.0
+                        )
+                        for key, qty in required_by_key.items()
+                    }
                     pending_pickings = self.env["stock.picking"].search(
                         [
                             ("origin", "=", self.name),
@@ -6943,7 +6963,6 @@ class Ncr(models.Model):
                                 not in allowed_dest
                             ):
                                 continue
-                            move_lot = move.move_line_ids[:1].lot_id
                             pending_qty = move.product_uom_qty
                             if (
                                 move.product_uom
@@ -6955,23 +6974,34 @@ class Ncr(models.Model):
                                         move.product_id.uom_id,
                                     )
                                 )
-                            pkey = (
-                                move.product_id.id,
-                                move_lot.id if move_lot else False,
+                            move_lots = move.move_line_ids.mapped(
+                                "lot_id"
                             )
-                            pending_by_key[pkey] = (
-                                pending_by_key.get(pkey, 0.0)
-                                + pending_qty
-                            )
-                    remaining_by_key = {
-                        key: max(
-                            qty
-                            - done_by_key.get(key, 0.0)
-                            - pending_by_key.get(key, 0.0),
-                            0.0,
-                        )
-                        for key, qty in required_by_key.items()
-                    }
+                            if len(move_lots) == 1:
+                                candidate_keys = [
+                                    (
+                                        move.product_id.id,
+                                        move_lots.id,
+                                    )
+                                ]
+                            else:
+                                candidate_keys = [
+                                    key
+                                    for key in preliminary
+                                    if key[0] == move.product_id.id
+                                    and preliminary[key] > 0
+                                ]
+                            for pkey in candidate_keys:
+                                if pending_qty <= 0:
+                                    break
+                                applied = min(
+                                    pending_qty, preliminary.get(pkey, 0.0)
+                                )
+                                preliminary[pkey] = (
+                                    preliminary.get(pkey, 0.0) - applied
+                                )
+                                pending_qty -= applied
+                    remaining_by_key = preliminary
                     if pending_pickings and all(
                         qty <= 0 for qty in remaining_by_key.values()
                     ):
@@ -6987,35 +7017,9 @@ class Ncr(models.Model):
                 if self.return_picking_id
                 else False
             )
-            self._prepare_execution_picking()
-            if remaining_by_key is not None and self.return_picking_id:
-                # Trim the recreated (full-demand) picking down to
-                # the missing remainder per product/lot.
-                for move in list(self.return_picking_id.move_ids):
-                    move_lot = move.move_line_ids[:1].lot_id
-                    key = (
-                        move.product_id.id,
-                        move_lot.id if move_lot else False,
-                    )
-                    remaining = remaining_by_key.get(key)
-                    if remaining is None:
-                        continue
-                    if move.product_uom != move.product_id.uom_id:
-                        remaining = move.product_id.uom_id._compute_quantity(
-                            remaining, move.product_uom
-                        )
-                    move_qty = move.product_uom_qty
-                    applied = min(move_qty, remaining)
-                    # Track in product unit to stay exact across moves.
-                    remaining_by_key[key] = remaining_by_key.get(
-                        key, 0.0
-                    ) - move.product_uom._compute_quantity(
-                        applied, move.product_id.uom_id
-                    )
-                    if applied <= 0:
-                        move.unlink()
-                    elif applied < move_qty:
-                        move.product_uom_qty = applied
+            self._prepare_execution_picking(
+                remaining_by_key=remaining_by_key
+            )
             return bool(self.return_picking_id) and (
                 self.return_picking_id.id != before
             )
@@ -7593,8 +7597,12 @@ class Ncr(models.Model):
             )
         )
 
-    def _prepare_execution_picking(self):
+    def _prepare_execution_picking(self, remaining_by_key=None):
         """Create the decision transfer, confirmed (internal/vendor return).
+
+        :param remaining_by_key: optional ``(product, lot) -> qty``
+            in product unit; when given, each line's demand is
+            trimmed to the still-missing remainder for its key.
 
         The transfer opens confirmed instead of draft, so the
         warehouse catches it on its main Inventory screen and the
@@ -7682,9 +7690,37 @@ class Ncr(models.Model):
                 order="id desc",
                 limit=1,
             ).repaired_lot_id
+            expected_lot = (
+                False
+                if self.decision == "rework"
+                else (repaired or line.lot_id or False)
+            )
+            demand_qty = line.product_uom_qty
+            if remaining_by_key is not None:
+                key = (
+                    line.product_id.id,
+                    expected_lot.id if expected_lot else False,
+                )
+                remaining = remaining_by_key.get(key, 0.0)
+                if remaining <= 0:
+                    continue
+                demand_product = line.product_uom_qty
+                if line.uom_id != line.product_id.uom_id:
+                    demand_product = line.uom_id._compute_quantity(
+                        demand_product, line.product_id.uom_id
+                    )
+                applied_product = min(demand_product, remaining)
+                remaining_by_key[key] = (
+                    remaining_by_key.get(key, 0.0) - applied_product
+                )
+                demand_qty = applied_product
+                if line.uom_id != line.product_id.uom_id:
+                    demand_qty = line.product_id.uom_id._compute_quantity(
+                        demand_qty, line.uom_id
+                    )
             move_vals = {
                 "product_id": line.product_id.id,
-                "product_uom_qty": line.product_uom_qty,
+                "product_uom_qty": demand_qty,
                 "product_uom": line.uom_id.id,
                 "location_id": self.ncr_location_id.id,
                 "location_dest_id": line_dest.id,
@@ -7697,18 +7733,10 @@ class Ncr(models.Model):
                         {
                             "product_id": line.product_id.id,
                             "product_uom_id": line.uom_id.id,
-                            "quantity": line.product_uom_qty,
+                            "quantity": demand_qty,
                             "location_id": self.ncr_location_id.id,
                             "location_dest_id": line_dest.id,
-                            "lot_id": (
-                                False
-                                if self.decision == "rework"
-                                else (
-                                    repaired.id
-                                    or line.lot_id.id
-                                    or False
-                                )
-                            ),
+                            "lot_id": expected_lot.id or False,
                         },
                     )
                 ],

@@ -1235,21 +1235,28 @@ class NcrRework(models.Model):
         def _fmt_qty(value):
             return ("%f" % value).rstrip("0").rstrip(".") or "0"
 
-        # Aggregate per BOM row and unit: sibling lines draw on one
-        # BOM row, so the entered total is what exceeds it.
+        # Aggregate per BOM row in the BOM line unit: sibling lines
+        # draw on one BOM row, so the entered total is what exceeds
+        # it (per-unit expected values would otherwise repeat).
         totals = {}
         for line, expected in overuse:
-            key = (line.bom_line_id.id, line.uom_id.id)
+            bom_line = line.bom_line_id.sudo()
+            bom_uom = bom_line.product_uom_id or line.uom_id
+            entered_bom = line.uom_id._compute_quantity(
+                line.product_uom_qty, bom_uom
+            )
             entry = totals.setdefault(
-                key,
+                bom_line.id,
                 {
                     "product": line.product_id,
-                    "uom": line.uom_id,
+                    "uom": bom_uom,
                     "entered": 0.0,
-                    "expected": expected,
+                    "expected": line.uom_id._compute_quantity(
+                        expected, bom_uom
+                    ),
                 },
             )
-            entry["entered"] += line.product_uom_qty
+            entry["entered"] += entered_bom
         lines_text = "\n".join(
             self.env._(
                 "%(product)s: entered %(entered)s %(uom)s, "

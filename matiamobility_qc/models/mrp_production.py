@@ -119,7 +119,9 @@ class MrpProduction(models.Model):
         :return: super result.
         """
         self._check_qc_gate(
-            notify_bypass=self.env.context.get("skip_produce_wizard", True)
+            notify_bypass=bool(
+                self.env.context.get("skip_produce_wizard")
+            )
         )
         return super().button_mark_done()
 

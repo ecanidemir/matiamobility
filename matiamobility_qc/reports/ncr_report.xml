@@ -359,8 +359,8 @@
                                         </t>
                                     </td>
                                 </tr>
-                                <tr><td class="matia-label">Closing Date</td><td><span t-field="doc.close_date"/></td></tr>
-                                <tr><td class="matia-label">Closed By</td><td><span t-field="doc.closed_by"/></td></tr>
+                                <tr t-if="doc.close_date"><td class="matia-label">Closing Date</td><td><span t-field="doc.close_date"/></td></tr>
+                                <tr t-if="doc.closed_by"><td class="matia-label">Closed By</td><td><span t-field="doc.closed_by"/></td></tr>
                                 <tr><td class="matia-label">Days Open</td><td><span t-field="doc.days_open"/></td></tr>
                                 <tr><td class="matia-label">Days to Decide</td><td><span t-field="doc.days_to_decide"/></td></tr>
                             </tbody>
