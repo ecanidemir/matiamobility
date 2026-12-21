@@ -1272,7 +1272,6 @@ msgstr "Bu üründen elinde stok bulunduran Stok ve Yedek Parça lokasyonları; 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_line__available_qty
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_wizard_line__available_qty
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__onhand_qty
 msgid "On Hand"
 msgstr "Eldeki"
 
@@ -3609,28 +3608,28 @@ msgstr "Stoktan alınan yeni bileşen (yukarıdaki ürün ağacı satırından).
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__expected_qty
-msgid "Expected Quantity"
-msgstr "Beklenen Miktar"
+msgid "Expected in NCR Location"
+msgstr "NCR Alanında Beklenen"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_audit_line__expected_qty
-msgid "Open NCR lines expect this much here."
-msgstr "Açık NCR satırları burada bu kadar bekliyor."
+msgid "Quantity that open NCR lines should hold in this NCR location."
+msgstr "Açık NCR satırlarının bu NCR alanında tutması gereken miktar."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_audit_line__onhand_qty
-msgid "Physical quantity in the NCR location."
-msgstr "NCR alanındaki fiziksel miktar."
+msgid "Physical quantity actually found in this NCR location."
+msgstr "Bu NCR alanında fiilen bulunan miktar."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__diff_qty
-msgid "Difference (On Hand - Expected)"
-msgstr "Fark (Eldeki - Beklenen)"
+msgid "Difference (Actual - Expected)"
+msgstr "Fark (Gerçek - Beklenen)"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_audit_line__diff_qty
-msgid "On hand minus expected."
-msgstr "Eldeki eksi beklenen."
+msgid "Negative: stock is missing. Positive: extra stock with no open NCR."
+msgstr "Negatif: stok eksik. Pozitif: açık NCR'a bağlı olmayan fazla stok."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__status
@@ -3639,8 +3638,8 @@ msgstr "Bulgu"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_audit_line__status
-msgid "Missing: expected stock is missing. Unexplained: stock has no open NCR covering it."
-msgstr "Eksik: beklenen stok yok. Açıklanamayan: stoğu karşılayan açık NCR yok."
+msgid "Missing Stock: less stock is here than the open NCRs expect. Extra Stock: more stock is here than the open NCRs expect."
+msgstr "Eksik Stok: burada, açık NCR'ların beklediğinden az stok var. Fazla Stok: burada, açık NCR'ların beklediğinden fazla stok var."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_audit_line__status__short
@@ -3649,8 +3648,8 @@ msgstr "Eksik Stok"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_audit_line__status__unexpected
-msgid "Unexplained Stock"
-msgstr "Açıklanamayan Stok"
+msgid "Extra Stock"
+msgstr "Fazla Stok"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_audit_line__ncr_names
@@ -3802,8 +3801,8 @@ msgstr "Çıkarılan arızalı parçalar. Hurda kayıt amaçlıdır (parça hiç
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_audit_wizard_form
-msgid "NCR locations versus open NCR lines. Only mismatches are listed: fix the stock in Inventory, then reopen this audit."
-msgstr "NCR alanları ve açık NCR satırları karşılaştırması. Yalnızca uyumsuzluklar listelenir: stoğu Stokta düzeltip denetimi yeniden açın."
+msgid "This audit compares the stock that open NCR lines should hold in NCR locations with the physical stock actually there. Only mismatches are listed. Missing Stock (red): fewer units are quarantined than the open NCRs expect. Extra Stock: more units are there than any open NCR expects. Fix the stock in Inventory, then reopen this audit."
+msgstr "Bu denetim, açık NCR satırlarının NCR alanlarında tutması gereken stok ile orada fiilen bulunan stoğu karşılaştırır. Yalnızca uyumsuzluklar listelenir. Eksik Stok (kırmızı): karantinada, açık NCR'ların beklediğinden az birim var. Fazla Stok: hiçbir açık NCR'ın beklemediğinden fazla birim var. Stoğu Stok uygulamasında düzeltip denetimi yeniden açın."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
@@ -3858,8 +3857,8 @@ msgstr "Böl ve Kararlaştır"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__ncr_names
-msgid "Covering NCRs"
-msgstr "Kapsayan NCR'ler"
+msgid "Open NCRs Expecting It"
+msgstr "Bunu Bekleyen Açık NCR'lar"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
@@ -7687,3 +7686,8 @@ msgstr "Yönetici bu NCR için bir karar kaydetti. Lütfen kapatmadan önce Etki
 #: code:addons/matiamobility_qc/models/ncr_notify.py:0
 msgid "The manager recorded a decision on this NCR (decision: %s). Please complete the Impact tab before closing and carry out the required action."
 msgstr "Yönetici bu NCR için bir karar kaydetti (karar: %s). Lütfen kapatmadan önce Etki sekmesini doldurun ve gerekli işlemi yapın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__onhand_qty
+msgid "Actual in NCR Location"
+msgstr "NCR Alanındaki Gerçek Miktar"

@@ -43,35 +43,38 @@ class NcrLocationAuditLine(models.TransientModel):
         readonly=True,
     )
     expected_qty = fields.Float(
-        string="Expected Quantity",
+        string="Expected in NCR Location",
         readonly=True,
         digits="Product Unit",
-        help="Open NCR lines expect this much here.",
+        help="Quantity that open NCR lines should hold in this "
+        "NCR location.",
     )
     onhand_qty = fields.Float(
-        string="On Hand",
+        string="Actual in NCR Location",
         readonly=True,
         digits="Product Unit",
-        help="Physical quantity in the NCR location.",
+        help="Physical quantity actually found in this NCR location.",
     )
     diff_qty = fields.Float(
-        string="Difference (On Hand - Expected)",
+        string="Difference (Actual - Expected)",
         readonly=True,
         digits="Product Unit",
-        help="On hand minus expected.",
+        help="Negative: stock is missing. Positive: extra stock "
+        "with no open NCR.",
     )
     status = fields.Selection(
         string="Finding",
         selection=[
             ("short", "Missing Stock"),
-            ("unexpected", "Unexplained Stock"),
+            ("unexpected", "Extra Stock"),
         ],
         readonly=True,
-        help="Missing: expected stock is missing. Unexplained: stock "
-        "has no open NCR covering it.",
+        help="Missing Stock: less stock is here than the open NCRs "
+        "expect. Extra Stock: more stock is here than the open "
+        "NCRs expect.",
     )
     ncr_names = fields.Char(
-        string="Covering NCRs",
+        string="Open NCRs Expecting It",
         readonly=True,
         help="Open NCRs expecting this stock.",
     )
