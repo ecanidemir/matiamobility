@@ -5819,6 +5819,8 @@ class TestNcrContextForgery(TransactionCase):
         self.assertTrue(draft_scrap)
         draft_scrap.unlink()
         ncr.line_ids.invalidate_recordset(["scrap_id"])
+        ncr._compute_execution_status()
+        self.assertEqual(ncr.execution_status, "awaiting_scrap")
         ncr._compute_x_next_step()
         self.assertEqual(ncr.x_next_step, "ready_close")
         result = ncr.action_close()

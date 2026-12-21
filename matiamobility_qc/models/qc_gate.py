@@ -265,6 +265,9 @@ class StockPickingQcGate(models.Model):
             return []
         if self.picking_type_id.code != "incoming":
             return []
+        if self.return_id:
+            # Returns ship back out; the gate ran on the source receipt.
+            return []
         if self._qc_gate_is_execution_doc():
             return []
         moves = self.move_ids.filtered(

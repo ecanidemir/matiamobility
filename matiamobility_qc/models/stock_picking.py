@@ -146,7 +146,9 @@ class StockPicking(models.Model):
             .mapped("product_tmpl_id.id")
         )
         grouped = {}
-        for move in self.move_ids.filtered("product_id"):
+        for move in self.move_ids.filtered(
+            lambda m: m.product_id and m.state != "cancel"
+        ):
             product = move.product_id
             if product.product_tmpl_id.id not in planned_templates:
                 continue
@@ -164,6 +166,10 @@ class StockPicking(models.Model):
                         }
                     grouped[key]["quantity"] += line.quantity
             else:
+                if product.tracking in ("lot", "serial"):
+                    # No lot assigned yet: a lot-less check would be
+                    # rejected at creation; wait for assignment.
+                    continue
                 qty = move.quantity or move.product_uom_qty
                 if not qty:
                     continue

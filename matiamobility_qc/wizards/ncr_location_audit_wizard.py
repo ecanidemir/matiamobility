@@ -120,7 +120,13 @@ class NcrLocationAuditWizard(models.TransientModel):
             company_ids = self.env.user.company_ids.ids or [False]
         open_ncrs = self.env["matiamobility.ncr"].search(
             [
-                ("state", "not in", ("draft", "closed", "cancelled")),
+                ("state", "not in", ("closed", "cancelled")),
+                "|",
+                ("state", "!=", "draft"),
+                "&",
+                ("state", "=", "draft"),
+                ("segregated", "=", True),
+                ("track_stock", "=", True),
                 ("company_id", "in", company_ids),
             ]
         )

@@ -4922,40 +4922,6 @@ class Ncr(models.Model):
             "target": "new",
         }
 
-    def action_open_return_picking(self):
-        """Open the linked vendor-return transfer(s).
-
-        Direct decisions open their transfer form; receipt-based
-        returns open the effective receipt's return list instead.
-
-        :return: window action for the transfer or the return list.
-        """
-        self.ensure_one()
-        if self.return_picking_id:
-            return {
-                "name": self.env._("Decision Transfer"),
-                "type": "ir.actions.act_window",
-                "res_model": "stock.picking",
-                "res_id": self.return_picking_id.id,
-                "view_mode": "form",
-            }
-        receipt = self._effective_return_receipt()
-        if not receipt.exists():
-            raise UserError(
-                self.env._(
-                    "No decision transfer on %(ncr)s; record it "
-                    "again.",
-                    ncr=self.name,
-                )
-            )
-        return {
-            "name": self.env._("Decision Transfer"),
-            "type": "ir.actions.act_window",
-            "res_model": "stock.picking",
-            "view_mode": "list,form",
-            "domain": [("return_id", "=", receipt.id)],
-        }
-
     def _check_segregate_link(self, line):
         """Verify a stamped segregation move really segregated this batch.
 
@@ -5087,18 +5053,22 @@ class Ncr(models.Model):
                         ("product_id", "=", line.product_id.id),
                         ("lot_id", "=", line.lot_id.id or False),
                         ("ncr_id", "!=", self.id),
-                        "|",
-                        ("ncr_id.state", "in", ("submitted", "decided")),
-                        "&",
-                        ("ncr_id.state", "=", "draft"),
-                        ("ncr_id.segregated", "=", True),
                         ("ncr_id.track_stock", "=", True),
                         (
                             "ncr_id.ncr_location_id",
                             "=",
                             self.ncr_location_id.id,
                         ),
+                        "|",
+                        ("ncr_id.state", "in", ("submitted", "decided")),
+                        "&",
+                        ("ncr_id.state", "=", "draft"),
+                        ("ncr_id.segregated", "=", True),
                     ]
+                )
+                # Split parents hold no stock themselves (children do).
+                others = others.filtered(
+                    lambda ln: not ln.ncr_id._split_child_ids()
                 )
                 other_claim = sum(
                     other.uom_id._compute_quantity(

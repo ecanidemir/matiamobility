@@ -974,6 +974,13 @@ class NcrRework(models.Model):
         :raises UserError: on missing data or insufficient stock.
         """
         self.ensure_one()
+        # Lock order NCR -> job (same as re-decide): the mirror write
+        # at finish end takes the NCR row second, so taking it first
+        # here keeps one global order and avoids deadlock aborts.
+        self.env.cr.execute(
+            "SELECT id FROM matiamobility_ncr WHERE id = %s FOR UPDATE",
+            (self.ncr_id.id,),
+        )
         # Serialize concurrent finishes on this job row; re-read the
         # state under the lock so a second finish cannot execute the
         # same consumption twice.

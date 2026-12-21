@@ -10,6 +10,8 @@ these rows (see ``ncr_notify.py``); there are no hardcoded recipients
 in the flow anymore.
 """
 
+from psycopg2 import IntegrityError
+
 from odoo import _, api, fields, models
 
 
@@ -121,5 +123,13 @@ class NcrNotifyRule(models.Model):
         if not rule:
             vals = {"stage": stage, "active": True}
             vals.update(self._defaults_for(stage))
-            rule = self.create(vals)
+            try:
+                with self.env.cr.savepoint():
+                    rule = self.create(vals)
+            except IntegrityError:
+                # Concurrent submit created the row first (UNIQUE
+                # stage): fall back to the winner's record.
+                rule = self.with_context(active_test=False).search(
+                    [("stage", "=", stage)], limit=1
+                )
         return rule
