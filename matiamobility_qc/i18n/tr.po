@@ -7656,3 +7656,18 @@ msgstr "Lot/Seri → Tamir Lotu"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.ncr_report_document
 msgid "Work &amp; Verification"
 msgstr "Yapılan İş ve Doğrulama"
+#. module: matiamobility_qc
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+msgid "Auto-segregated at submit"
+msgstr "Submit anında otomatik ayrıştırıldı"
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/wizards/ncr_rework_pick_wizard.py:0
+msgid "That stock no longer covers the entered quantity; pick again or clear the pick."
+msgstr "O stok artık girilen miktarı karşılamıyor; yeniden seçin veya seçimi temizleyin."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "An NCR can only be opened from a failed check."
+msgstr "NCR yalnız başarısız kontrolden açılabilir."

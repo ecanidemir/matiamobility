@@ -5394,6 +5394,30 @@ class TestCloseIntReady(TransactionCase):
         ncr.action_close()
         self.assertEqual(ncr.state, "closed")
 
+    def test_partial_transfer_close_tops_up_remainder_only(self):
+        """A done-but-short transfer is topped up by the remainder."""
+        ncr = self._decided_return_stock()
+        old = ncr.return_picking_id
+        total = sum(old.move_ids.mapped("product_uom_qty"))
+        self.assertGreater(total, 0)
+        for move in old.move_ids:
+            move.quantity = move.product_uom_qty * 0.5
+        old.button_validate()
+        self.assertEqual(old.state, "done")
+        ncr.action_close()
+        self.assertEqual(ncr.state, "decided")
+        new = ncr.return_picking_id
+        self.assertTrue(new.exists())
+        self.assertNotEqual(new.id, old.id)
+        self.assertEqual(
+            sum(new.move_ids.mapped("product_uom_qty")), total * 0.5
+        )
+        for move in new.move_ids:
+            move.quantity = move.product_uom_qty
+        new.button_validate()
+        ncr.action_close()
+        self.assertEqual(ncr.state, "closed")
+
     def test_execution_doc_exempts_only_decided_or_closed(self):
         """A transfer is gate-exempt only for a decided/closed NCR.
 

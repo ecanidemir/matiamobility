@@ -143,7 +143,7 @@
                             </colgroup>
                             <tbody>
                                 <tr><td class="matia-label">NCR Location</td><td><span t-if="doc.ncr_location_id" t-field="doc.ncr_location_id"/><span t-if="not doc.ncr_location_id">N/A</span></td></tr>
-                                <tr><td class="matia-label">Containment Actions</td><td><span t-if="doc.containment_actions" t-out="', '.join(doc.containment_actions.mapped('display_name'))"/><span t-if="not doc.containment_actions">N/A</span></td></tr>
+                                <tr><td class="matia-label">Containment Actions</td><td><span t-if="doc.containment_actions" t-out="', '.join(doc.containment_actions.mapped('display_name'))"/><span t-if="not doc.containment_actions and doc.segregated">Auto-segregated at submit</span><span t-if="not doc.containment_actions and not doc.segregated">N/A</span></td></tr>
                                 <tr t-if="doc.containment_actions_note"><td class="matia-label">Containment Details</td><td><span t-field="doc.containment_actions_note"/></td></tr>
                             </tbody>
                         </table>
@@ -159,7 +159,7 @@
                                 <tr t-if="doc.distributed_affected == 'yes'"><td class="matia-label">Delivery Impact</td><td><span t-field="doc.distributed_impact"/></td></tr>
                                 <tr t-if="doc.customer_notification_required == 'yes'"><td class="matia-label">Customer Notification Date</td><td><span t-field="doc.customer_notify_date"/></td></tr>
                                 <tr t-if="doc.advisory_required == 'yes'"><td class="matia-label">Advisory Notice Reference</td><td><span t-field="doc.advisory_ref"/></td></tr>
-                                <tr t-if="doc.advisory_required != 'yes' and doc.advisory_no_reason"><td class="matia-label">No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
+                                <tr t-if="doc.advisory_required != 'yes' and doc.distributed_affected != 'yes' and doc.advisory_no_reason"><td class="matia-label">No Advisory Notice Rationale</td><td><span t-field="doc.advisory_no_reason"/></td></tr>
                                 <tr t-if="doc.supplier_notified == 'yes'"><td class="matia-label">External Party Notification Date</td><td><span t-field="doc.supplier_notify_date"/></td></tr>
                                 <tr t-if="doc.supplier_notified == 'yes'"><td class="matia-label">External Party Notification Notes</td><td><span t-field="doc.external_party_note"/></td></tr>
                             </tbody>
@@ -313,7 +313,7 @@
                                             <td><span t-out="', '.join(child.line_ids.mapped('lot_id.name'))"/></td>
                                             <td><span t-field="child.decision"/></td>
                                             <td><span t-field="child.state"/></td>
-                                            <td><span t-field="child.execution_status"/></td>
+                                            <td><span t-field="child.execution_status"/><t t-set="child_supp" t-value="doc.env['stock.picking'].search([('origin', '=', child.name), ('state', '!=', 'cancel'), ('id', '!=', child.return_picking_id.id)])"/><div t-if="child_supp"><span t-out="', '.join(child_supp.mapped('name'))"/></div></td>
                                         </tr>
                                     </t>
                                 </tbody>

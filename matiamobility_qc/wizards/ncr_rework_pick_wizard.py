@@ -154,11 +154,15 @@ class NcrReworkPickWizard(models.TransientModel):
                 ]
             )
         )
-        if free_now <= 0:
+        needed_now = self.line_id.uom_id._compute_quantity(
+            self.line_id.product_uom_qty,
+            self.line_id.product_id.uom_id,
+        )
+        if free_now < needed_now:
             raise UserError(
                 self.env._(
-                    "That stock is no longer free; pick again or "
-                    "clear the pick."
+                    "That stock no longer covers the entered quantity; "
+                    "pick again or clear the pick."
                 )
             )
         self.line_id.write(

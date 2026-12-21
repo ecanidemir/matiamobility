@@ -1186,6 +1186,11 @@ class Ncr(models.Model):
 
                         def _add_badge_done(pick):
                             for move in pick.move_ids:
+                                if (
+                                    move.location_dest_id.id
+                                    not in rec._allowed_dest_ids()
+                                ):
+                                    continue
                                 for move_line in move.move_line_ids:
                                     qty = move_line.quantity or 0.0
                                     if (
@@ -6512,6 +6517,71 @@ class Ncr(models.Model):
         ).repaired_lot_id
         return repaired or line.lot_id
 
+    def _allowed_dest_ids(self):
+        """Destinations a supplementary transfer may legitimately use.
+
+        :return: set of location ids (line origins, vendor location).
+        """
+        self.ensure_one()
+        dest_ids = set(self.line_ids.mapped("origin_location_id").ids)
+        if self.decision == "vendor_return" and self.vendor_id:
+            vendor_dest = self.vendor_id.property_stock_supplier
+            if vendor_dest:
+                dest_ids.add(vendor_dest.id)
+        return dest_ids
+
+    def _execution_done_by_key(self, picking):
+        """Done quantities per (product, lot) across execution picks.
+
+        Sums the primary picking plus origin-matched supplementary
+        transfers sourced at the NCR location and destined for an
+        allowed location, excluding transfers claimed by other NCRs.
+
+        :param picking: primary decision transfer record.
+        :return: dict ``(product_id, lot_id) -> qty`` in product unit.
+        """
+        self.ensure_one()
+        done_by_key = {}
+        allowed_dest = self._allowed_dest_ids()
+
+        def _add_done(pick):
+            for move in pick.move_ids:
+                if move.location_dest_id.id not in allowed_dest:
+                    continue
+                for move_line in move.move_line_ids:
+                    qty = move_line.quantity or 0.0
+                    if move.product_uom != move.product_id.uom_id:
+                        qty = move.product_uom._compute_quantity(
+                            qty, move.product_id.uom_id
+                        )
+                    key = (
+                        move.product_id.id,
+                        move_line.lot_id.id or False,
+                    )
+                    done_by_key[key] = done_by_key.get(key, 0.0) + qty
+
+        _add_done(picking)
+        supplementary = self.env["stock.picking"].search(
+            [
+                ("origin", "=", self.name),
+                ("state", "=", "done"),
+                ("company_id", "=", self.company_id.id),
+                ("location_id", "=", self.ncr_location_id.id),
+                ("id", "!=", picking.id),
+            ]
+        )
+        if supplementary:
+            claimed_ids = self.env["matiamobility.ncr"].search(
+                [
+                    ("return_picking_id", "in", supplementary.ids),
+                    ("id", "!=", self.id),
+                ]
+            ).mapped("return_picking_id").ids
+            for extra in supplementary:
+                if extra.id not in claimed_ids:
+                    _add_done(extra)
+        return done_by_key
+
     def _check_close_execution(self):
         """Require the decision transfer to be completed before closing.
 
@@ -6592,45 +6662,10 @@ class Ncr(models.Model):
                 },
             )
             entry["qty"] += needed
-        done_by_key = {}
-
-        def _add_done(pick):
-            for move in pick.move_ids:
-                for move_line in move.move_line_ids:
-                    qty = move_line.quantity or 0.0
-                    if move.product_uom != move.product_id.uom_id:
-                        qty = move.product_uom._compute_quantity(
-                            qty, move.product_id.uom_id
-                        )
-                    key = (
-                        move.product_id.id,
-                        move_line.lot_id.id or False,
-                    )
-                    done_by_key[key] = done_by_key.get(key, 0.0) + qty
-
-        _add_done(picking)
         # Supplementary transfers recreated after a partial
         # validation carry this NCR's origin: their done quantities
         # complete the coverage (never another NCR's transfer).
-        supplementary = self.env["stock.picking"].search(
-            [
-                ("origin", "=", self.name),
-                ("state", "=", "done"),
-                ("company_id", "=", self.company_id.id),
-                ("location_id", "=", self.ncr_location_id.id),
-                ("id", "!=", picking.id),
-            ]
-        )
-        if supplementary:
-            claimed_ids = self.env["matiamobility.ncr"].search(
-                [
-                    ("return_picking_id", "in", supplementary.ids),
-                    ("id", "!=", self.id),
-                ]
-            ).mapped("return_picking_id").ids
-            for extra in supplementary:
-                if extra.id not in claimed_ids:
-                    _add_done(extra)
+        done_by_key = self._execution_done_by_key(picking)
         for key, entry in required.items():
             done = done_by_key.get(key, 0.0)
             if float_compare(
@@ -6837,19 +6872,43 @@ class Ncr(models.Model):
                 # A cancelled transfer can never be validated; unlock a
                 # fresh document so the warehouse still has the work.
                 self.return_picking_id = False
+            remaining_by_key = None
+            required_by_key = {}
             if (
                 self.return_picking_id
                 and self.return_picking_id.state == "done"
             ):
                 # Done but short (partial validation/backorder):
-                # recreate the transfer. The recreated picking
-                # carries full demand by design (decide-time shape);
-                # the warehouse validates only the remainder still
-                # on the shelf, and closing sums every origin-matched
-                # done transfer.
+                # recreate the transfer carrying only the missing
+                # remainder, so validating it can never move the
+                # already-returned units a second time. Closing sums
+                # every origin-matched done transfer.
                 try:
                     self._check_close_execution()
                 except UserError:
+                    done_by_key = self._execution_done_by_key(
+                        self.return_picking_id
+                    )
+                    for line in self.line_ids:
+                        needed = line.product_uom_qty
+                        if line.uom_id != line.product_id.uom_id:
+                            needed = line.uom_id._compute_quantity(
+                                needed, line.product_id.uom_id
+                            )
+                        expected_lot = self._decision_lot_for_line(line)
+                        key = (
+                            line.product_id.id,
+                            expected_lot.id if expected_lot else False,
+                        )
+                        required_by_key[key] = (
+                            required_by_key.get(key, 0.0) + needed
+                        )
+                    remaining_by_key = {
+                        key: max(
+                            qty - done_by_key.get(key, 0.0), 0.0
+                        )
+                        for key, qty in required_by_key.items()
+                    }
                     self.return_picking_id = False
                 else:
                     return False
@@ -6859,6 +6918,34 @@ class Ncr(models.Model):
                 else False
             )
             self._prepare_execution_picking()
+            if remaining_by_key is not None and self.return_picking_id:
+                # Trim the recreated (full-demand) picking down to
+                # the missing remainder per product/lot.
+                for move in list(self.return_picking_id.move_ids):
+                    move_lot = move.move_line_ids[:1].lot_id
+                    key = (
+                        move.product_id.id,
+                        move_lot.id if move_lot else False,
+                    )
+                    remaining = remaining_by_key.get(key)
+                    if remaining is None:
+                        continue
+                    if move.product_uom != move.product_id.uom_id:
+                        remaining = move.product_id.uom_id._compute_quantity(
+                            remaining, move.product_uom
+                        )
+                    move_qty = move.product_uom_qty
+                    applied = min(move_qty, remaining)
+                    # Track in product unit to stay exact across moves.
+                    remaining_by_key[key] = remaining_by_key.get(
+                        key, 0.0
+                    ) - move.product_uom._compute_quantity(
+                        applied, move.product_id.uom_id
+                    )
+                    if applied <= 0:
+                        move.unlink()
+                    elif applied < move_qty:
+                        move.product_uom_qty = applied
             return bool(self.return_picking_id) and (
                 self.return_picking_id.id != before
             )

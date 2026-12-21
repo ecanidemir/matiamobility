@@ -532,8 +532,15 @@ class QcCheck(models.Model):
         """Open the NCR wizard prefilled from this check.
 
         :return: wizard window action.
+        :raises UserError: when the check did not fail.
         """
         self.ensure_one()
+        if self.verdict != "fail":
+            raise UserError(
+                self.env._(
+                    "An NCR can only be opened from a failed check."
+                )
+            )
         picking = self.picking_id
         production = self.production_id
         return {
