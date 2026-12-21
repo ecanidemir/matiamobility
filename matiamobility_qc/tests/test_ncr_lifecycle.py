@@ -5412,7 +5412,7 @@ class TestCloseIntReady(TransactionCase):
                 wizard_model.browse(result["res_id"])
                 if result.get("res_id")
                 else wizard_model.search(
-                    [("picking_ids", "in", old.ids)], limit=1
+                    [("pick_ids", "in", old.ids)], limit=1
                 )
             )
             wizard.process()
