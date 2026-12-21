@@ -53,7 +53,7 @@
                     <div class="page matia-ncr">
                         <style>
                             .matia-ncr h2 { font-size: 20px; margin: 0 0 6px; }
-                            .matia-ncr h3 { font-size: 13px; margin: 8px 0 3px; font-weight: bold; }
+                            .matia-ncr h3 { font-size: 13px; margin: 8px 0 3px; font-weight: bold; page-break-after: avoid; break-after: avoid; }
                             .matia-ncr table.matia-compact { font-size: 8pt; table-layout: fixed; width: 100%; }
                             .matia-ncr table.matia-compact th,
                             .matia-ncr table.matia-compact td { padding: 1px 3px; line-height: 1.25; vertical-align: top; word-wrap: break-word; }
