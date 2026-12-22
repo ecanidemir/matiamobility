@@ -544,17 +544,6 @@ class QcPlanLine(models.Model):
         ondelete="cascade",
         help="Parent inspection plan.",
     )
-    plan_type = fields.Selection(
-        string="Plan Type",
-        selection=[
-            ("incoming", "Incoming QC"),
-            ("production_tracking", "Production Tracking"),
-        ],
-        related="plan_id.plan_type",
-        readonly=True,
-        help="Type of the parent plan; drives which criterion column "
-        "the plan form shows.",
-    )
     sequence = fields.Integer(
         string="Sequence",
         default=10,
