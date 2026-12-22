@@ -48,8 +48,6 @@
                 <filter name="filter_purchased" string="Purchased" domain="[('qc_doc_group', '=', 'purchased')]"/>
                 <filter name="filter_subcontract" string="Subcontracted" domain="[('qc_doc_group', 'in', ('subcontract', 'subcontract_manufactured'))]"/>
                 <filter name="filter_subcontract_mfg" string="Subcontract &amp; Manufactured" domain="[('qc_doc_group', '=', 'subcontract_manufactured')]"/>
-                <filter name="filter_has_instruction" string="Has Instruction" domain="[('qc_has_instruction', '=', True)]"/>
-                <filter name="filter_no_instruction_mfg" string="No Instruction (Manufactured)" domain="[('qc_doc_group', 'in', ('manufactured', 'subcontract', 'subcontract_manufactured')), ('qc_has_instruction', '=', False)]"/>
                 <separator/>
                 <filter name="group_qc_doc_group" string="Product Group" context="{'group_by': 'qc_doc_group'}"/>
                 <filter name="group_qc_workcenter" string="Work Center" context="{'group_by': 'qc_workcenter_id'}"/>
