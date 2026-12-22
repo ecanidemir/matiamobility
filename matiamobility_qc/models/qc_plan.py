@@ -64,6 +64,19 @@ class QcPlan(models.Model):
         readonly=False,
         help="Registered suppliers of the template; add or remove lines here.",
     )
+    plan_type = fields.Selection(
+        string="Plan Type",
+        selection=[
+            ("incoming", "Incoming QC"),
+            ("production_tracking", "Production Tracking"),
+        ],
+        required=True,
+        default="incoming",
+        help="Incoming QC plans run at warehouse receipt. Production "
+        "tracking plans hold the producer's own assembly tests, run "
+        "during the manufacturing order (electronics work center). "
+        "One active plan per type and template.",
+    )
     version = fields.Integer(
         string="Revision",
         required=True,
@@ -124,7 +137,7 @@ class QcPlan(models.Model):
     )
 
     _name_version_unique = models.Constraint(
-        "UNIQUE(product_tmpl_id, version)",
+        "UNIQUE(product_tmpl_id, plan_type, version)",
         # pylint: disable-next=prefer-env-translation
         _("Plan revision must be unique per product template."),
     )
@@ -153,13 +166,16 @@ class QcPlan(models.Model):
             if plan.active and self.search_count(
                 [
                     ("product_tmpl_id", "=", plan.product_tmpl_id.id),
+                    ("plan_type", "=", plan.plan_type),
                     ("active", "=", True),
                     ("id", "!=", plan.id),
                 ]
             ):
                 raise ValidationError(
                     self.env._(
-                        "Only one active plan is allowed for %(tmpl)s.",
+                        "Only one active %(plan_type)s plan is allowed "
+                        "for %(tmpl)s.",
+                        plan_type=plan.plan_type,
                         tmpl=plan.product_tmpl_id.display_name,
                     )
                 )
@@ -550,6 +566,11 @@ class QcPlanLine(models.Model):
         string="Target Value",
         help="Nominal value for numeric criteria "
         "(e.g. 42.0 mm). Leave empty for attribute checks.",
+    )
+    description = fields.Text(
+        string="Method",
+        help="Step-by-step method for this criterion, shown to the "
+        "person performing the test (production tracking forms).",
     )
     @api.onchange("criterion_id")
     def _onchange_criterion_id(self):

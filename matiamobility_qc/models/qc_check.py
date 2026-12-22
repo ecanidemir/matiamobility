@@ -97,6 +97,27 @@ class QcCheck(models.Model):
         sanitize=True,
         help="Plan instruction frozen at check time.",
     )
+    plan_type = fields.Selection(
+        string="Plan Type",
+        selection=[
+            ("incoming", "Incoming QC"),
+            ("production_tracking", "Production Tracking"),
+        ],
+        related="plan_id.plan_type",
+        readonly=True,
+        help="Type of the frozen plan (incoming warehouse QC or the "
+        "producer's production tracking tests).",
+    )
+    traceability_info = fields.Text(
+        string="Traceability Info",
+        help="Component serials, lot numbers and firmware versions "
+        "used in this unit/lot (production tracking forms).",
+    )
+    rework_note = fields.Text(
+        string="Rework / Nonconformity Notes",
+        help="Failure descriptions and rework performed before retest, "
+        "with confirmation that performance is not negatively affected.",
+    )
     inspector_id = fields.Many2one(
         string="Inspector",
         comodel_name="res.users",
@@ -266,12 +287,8 @@ class QcCheck(models.Model):
             # carry exactly the active template plan's snapshot.
             for rec in self:
                 template = rec.product_id.product_tmpl_id
-                expected = self.env["matiamobility.qc.plan"].search(
-                    [
-                        ("product_tmpl_id", "=", template.id),
-                        ("active", "=", True),
-                    ],
-                    limit=1,
+                expected = rec._expected_active_plan(
+                    template, rec.production_id.id if rec.production_id else False
                 )
                 expected_vals = {
                     "plan_id": expected.id or False,
@@ -328,6 +345,33 @@ class QcCheck(models.Model):
             )
         return super().write(vals)
 
+    def _expected_active_plan(self, template, production_id=False):
+        """Pick the active plan a check of this template must freeze.
+
+        Manufacturing-order checks use the production tracking plan
+        when one exists (the producer's own assembly tests); every
+        other check uses the incoming plan. Falls back to whichever
+        type is active when only one exists.
+
+        :param template: product template record.
+        :param production_id: source MO id, if any.
+        :return: plan recordset (empty when none is active).
+        """
+        plans = self.env["matiamobility.qc.plan"].search(
+            [("product_tmpl_id", "=", template.id), ("active", "=", True)]
+        )
+        tracking = plans.filtered(
+            lambda plan: plan.plan_type == "production_tracking"
+        )
+        incoming = plans.filtered(
+            lambda plan: plan.plan_type == "incoming"
+        )
+        if production_id and tracking:
+            return tracking[:1]
+        if incoming:
+            return incoming[:1]
+        return tracking[:1]
+
     def _freeze_plan(self):
         """Copy the active template plan (revision + criteria) into the check.
 
@@ -335,9 +379,8 @@ class QcCheck(models.Model):
         """
         self.ensure_one()
         template = self.product_id.product_tmpl_id
-        plan = self.env["matiamobility.qc.plan"].search(
-            [("product_tmpl_id", "=", template.id), ("active", "=", True)],
-            limit=1,
+        plan = self._expected_active_plan(
+            template, self.production_id.id if self.production_id else False
         )
         if not plan:
             raise UserError(
@@ -369,6 +412,7 @@ class QcCheck(models.Model):
                     "sequence": line.sequence,
                     "criterion": line.name,
                     "target_value": line.target_value,
+                    "description": line.description,
                 },
             )
             for line in plan.line_ids
@@ -601,6 +645,11 @@ class QcCheckLine(models.Model):
         string="Target Value",
         readonly=True,
         help="Target value frozen from the plan revision.",
+    )
+    description = fields.Text(
+        string="Method",
+        readonly=True,
+        help="Method frozen from the plan revision.",
     )
     result = fields.Selection(
         string="Result",

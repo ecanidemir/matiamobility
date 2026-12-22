@@ -7716,3 +7716,74 @@ msgstr "Kontrol Planı Yok (Üretim)"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
 msgid "No Photo"
 msgstr "Fotoğraf Yok"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__plan_type
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__plan_type
+msgid "Plan Type"
+msgstr "Plan Tipi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan__plan_type__incoming
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__plan_type__incoming
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
+msgid "Incoming QC"
+msgstr "Giriş Kalite"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan__plan_type__production_tracking
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__plan_type__production_tracking
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
+msgid "Production Tracking"
+msgstr "Üretim Takip"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__traceability_info
+msgid "Traceability Info"
+msgstr "İzlenebilirlik Bilgisi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__traceability_info
+msgid "Component serials, lot numbers and firmware versions used in this unit/lot (production tracking forms)."
+msgstr "Bu ünite/lotta kullanılan bileşen seri numaraları, lot numaraları ve ürün yazılımı sürümleri (üretim takip formları)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__rework_note
+msgid "Rework / Nonconformity Notes"
+msgstr "Tamir (Rework) / Uygunsuzluk Açıklamaları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__rework_note
+msgid "Failure descriptions and rework performed before retest, with confirmation that performance is not negatively affected."
+msgstr "Hata açıklamaları ve tekrar teste öncesi yapılan tamir işlemleri; performansın olumsuz etkilenmediğinin teyidi ile birlikte."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__description
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__description
+msgid "Method"
+msgstr "Yöntem"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__plan_type
+msgid "Type of the frozen plan (incoming warehouse QC or the producer's production tracking tests)."
+msgstr "Dondurulan planın tipi (depo giriş kalite kontrolü veya üreticinin üretim takip testleri)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_line__description
+msgid "Method frozen from the plan revision."
+msgstr "Plan revizyonundan dondurulan yöntem."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__plan_type
+msgid "Incoming QC plans run at warehouse receipt. Production tracking plans hold the producer's own assembly tests, run during the manufacturing order (electronics work center). One active plan per type and template."
+msgstr "Giriş kalite planları depo kabulünde çalışır. Üretim takip planları, üretim emri sırasında yapılan üreticinin kendi montaj testlerini tutar (elektronik iş merkezi). Her tip ve şablon için tek aktif plan."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__description
+msgid "Step-by-step method for this criterion, shown to the person performing the test (production tracking forms)."
+msgstr "Bu kriterin adım adım yöntemi; testi yapan kişiye gösterilir (üretim takip formları)."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Only one active %(plan_type)s plan is allowed for %(tmpl)s."
+msgstr "%(tmpl)s için tip başına yalnızca bir aktif %(plan_type)s planı olabilir."

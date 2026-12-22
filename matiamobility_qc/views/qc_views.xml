@@ -8,6 +8,7 @@
             <list string="Inspection Plans" default_order="product_tmpl_id,version desc">
                 <field name="product_tmpl_id"/>
                 <field name="name"/>
+                <field name="plan_type"/>
                 <field name="version"/>
                 <field name="active"/>
                 <field name="prepared_by"/>
@@ -31,6 +32,7 @@
                         <group>
                             <field name="product_tmpl_id"/>
                             <field name="name"/>
+                            <field name="plan_type"/>
                             <field name="version"/>
                             <field name="active"/>
                         </group>
@@ -55,6 +57,7 @@
                                     <field name="criterion_id" string="Criterion"/>
                                     <field name="name" column_invisible="1"/>
                                     <field name="target_value"/>
+                                    <field name="description" optional="hide"/>
                                 </list>
                             </field>
                             <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>
@@ -94,6 +97,9 @@
                 <field name="reviewed_by"/>
                 <filter string="Active" name="active" domain="[('active', '=', True)]"/>
                 <filter string="Approved" name="approved" domain="[('reviewed_by', '!=', False)]"/>
+                <filter string="Incoming QC" name="incoming" domain="[('plan_type', '=', 'incoming')]"/>
+                <filter string="Production Tracking" name="tracking" domain="[('plan_type', '=', 'production_tracking')]"/>
+                <filter string="Plan Type" name="group_plan_type" context="{'group_by': 'plan_type'}"/>
             </search>
         </field>
     </record>
@@ -117,6 +123,7 @@
                 <field name="product_id"/>
                 <field name="lot_id"/>
                 <field name="plan_id" optional="show" options="{'no_open': True}"/>
+                <field name="plan_type" optional="show"/>
                 <field name="verdict" decoration-success="verdict == 'pass'" decoration-danger="verdict == 'fail'"/>
                 <field name="state" decoration-success="state == 'done'"/>
                 <field name="inspector_id"/>
@@ -156,9 +163,14 @@
                             <field name="finished_by"/>
                             <field name="finish_date"/>
                             <field name="plan_id" readonly="1" options="{'no_open': True, 'no_create': True}"/>
+                            <field name="plan_type" readonly="1"/>
                             <field name="plan_version"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
+                    </group>
+                    <group>
+                        <field name="traceability_info"/>
+                        <field name="rework_note"/>
                     </group>
                     <notebook>
                         <page string="Instruction &amp; Results">
@@ -170,6 +182,7 @@
                                     <field name="sequence" column_invisible="1"/>
                                     <field name="criterion"/>
                                     <field name="target_value"/>
+                                    <field name="description" optional="hide"/>
                                     <field name="result"/>
                                     <field name="note"/>
                                 </list>
