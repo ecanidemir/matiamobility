@@ -412,7 +412,6 @@ class QcCheck(models.Model):
                     "sequence": line.sequence,
                     "criterion": line.name,
                     "target_value": line.target_value,
-                    "description": line.description,
                 },
             )
             for line in plan.line_ids
@@ -645,11 +644,6 @@ class QcCheckLine(models.Model):
         string="Target Value",
         readonly=True,
         help="Target value frozen from the plan revision.",
-    )
-    description = fields.Text(
-        string="Method",
-        readonly=True,
-        help="Method frozen from the plan revision.",
     )
     result = fields.Selection(
         string="Result",

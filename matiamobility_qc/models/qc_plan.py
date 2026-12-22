@@ -578,11 +578,6 @@ class QcPlanLine(models.Model):
         help="Nominal value for numeric criteria "
         "(e.g. 42.0 mm). Leave empty for attribute checks.",
     )
-    description = fields.Text(
-        string="Method",
-        help="Step-by-step method for this criterion, shown to the "
-        "person performing the test (production tracking forms).",
-    )
     @api.onchange("criterion_id")
     def _onchange_criterion_id(self):
         """Copy the picked library entry's defaults into this line.
