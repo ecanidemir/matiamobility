@@ -3,6 +3,9 @@
 """Document & QC readiness matrix on product.template and product.document."""
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
+
+from . import product_pdf as pdf_helper
 
 KIT_BOM_PRODUCT_NAMES = (
     "TekRMD Common Parts v2",
@@ -70,6 +73,7 @@ class ProductTemplate(models.Model):
     qc_has_plan = fields.Boolean(
         string="Has QC Plan",
         compute="_compute_qc_doc_status",
+        search="_search_qc_has_plan",
         help="True when an active QC inspection plan exists.",
     )
     qc_plan_version = fields.Integer(
@@ -80,6 +84,7 @@ class ProductTemplate(models.Model):
     qc_has_instruction = fields.Boolean(
         string="Has Instruction",
         compute="_compute_qc_doc_status",
+        search="_search_qc_has_instruction",
         help="True when a Production Instruction document is attached.",
     )
     qc_instruction_rev = fields.Char(
@@ -90,11 +95,13 @@ class ProductTemplate(models.Model):
     qc_has_drawing = fields.Boolean(
         string="Has Drawing (PDF)",
         compute="_compute_qc_doc_status",
+        search="_search_qc_has_drawing",
         help="True when a Technical Drawing PDF is attached.",
     )
     qc_has_image = fields.Boolean(
         string="Has Photo",
         compute="_compute_qc_doc_status",
+        search="_search_qc_has_image",
         help="True when a product photo is uploaded.",
     )
 
@@ -213,6 +220,144 @@ class ProductTemplate(models.Model):
             "view_mode": "list,form",
             "domain": [("product_tmpl_id", "=", self.id)],
             "context": {"default_product_tmpl_id": self.id},
+        }
+
+    @staticmethod
+    def _status_domain(template_ids, operator, value):
+        """Build the domain matching templates with/without a doc status.
+
+        :param template_ids: ids of templates having the status.
+        :param operator: search operator (``=``/``!=`` expected).
+        :param value: searched boolean value.
+        :return: domain list on ``id``.
+        """
+        want = bool(value)
+        if operator in ("!=", "<>"):
+            want = not want
+        return [("id", "in" if want else "not in", sorted(template_ids))]
+
+    def _search_qc_has_plan(self, operator, value):
+        """Search templates by active QC plan presence.
+
+        :param operator: search operator.
+        :param value: searched boolean value.
+        :return: domain list on ``id``.
+        """
+        plans = self.env["matiamobility.qc.plan"].search(
+            [("active", "=", True)]
+        )
+        return self._status_domain(
+            set(plans.mapped("product_tmpl_id").ids), operator, value
+        )
+
+    def _search_qc_has_instruction(self, operator, value):
+        """Search templates by Production Instruction document presence.
+
+        :param operator: search operator.
+        :param value: searched boolean value.
+        :return: domain list on ``id``.
+        """
+        docs = self.env["product.document"].search(
+            [
+                ("res_model", "=", "product.template"),
+                ("active", "=", True),
+                ("qc_doc_type", "=", "instruction"),
+            ]
+        )
+        return self._status_domain(set(docs.mapped("res_id")), operator, value)
+
+    def _search_qc_has_drawing(self, operator, value):
+        """Search templates by technical drawing presence (compute rule).
+
+        :param operator: search operator.
+        :param value: searched boolean value.
+        :return: domain list on ``id``.
+        """
+        docs = self.env["product.document"].search(
+            [
+                ("res_model", "=", "product.template"),
+                ("active", "=", True),
+                "|",
+                ("qc_doc_type", "=", "drawing"),
+                "&",
+                ("mimetype", "=", "application/pdf"),
+                ("qc_doc_type", "=", "other"),
+            ]
+        )
+        return self._status_domain(set(docs.mapped("res_id")), operator, value)
+
+    def _search_qc_has_image(self, operator, value):
+        """Search templates by product photo presence.
+
+        :param operator: search operator.
+        :param value: searched boolean value.
+        :return: domain list on ``id``.
+        """
+        tmpls = self.env["product.template"].search(
+            [("image_128", "!=", False)]
+        )
+        return self._status_domain(set(tmpls.ids), operator, value)
+
+    def action_open_drawing_pdf(self):
+        """Open this template's technical drawing PDF in a large popup.
+
+        Same convention and popup as the plan/NCR drawing buttons. The
+        button is visible only when such a PDF exists; the error below
+        serves direct RPC callers.
+
+        :return: ``ir.actions.act_window`` dict.
+        """
+        self.ensure_one()
+        return pdf_helper.open_product_pdf_action(
+            self.env, self, self.display_name
+        )
+
+    def action_open_instruction_pdf(self):
+        """Open the latest Production Instruction PDF in a large popup.
+
+        Picks the active instruction document with the highest revision
+        (then newest record). The button is visible only when one
+        exists; the error below serves direct RPC callers.
+
+        :return: ``ir.actions.act_window`` dict.
+        """
+        self.ensure_one()
+        docs = self.env["product.document"].search(
+            [
+                ("res_model", "=", "product.template"),
+                ("res_id", "=", self.id),
+                ("active", "=", True),
+                ("qc_doc_type", "=", "instruction"),
+            ],
+            order="qc_revision desc, id desc",
+        )
+        if not docs:
+            raise UserError(
+                self.env._(
+                    "No production instruction is attached to %(product)s."
+                )
+                % {"product": self.display_name}
+            )
+        picked = docs[0]
+        preview = self.env["matiamobility.ncr.pdf.preview"].create(
+            {
+                "name": picked.name,
+                "attachment_id": picked.ir_attachment_id.id,
+            }
+        )
+        return {
+            "type": "ir.actions.act_window",
+            "name": picked.name,
+            "res_model": "matiamobility.ncr.pdf.preview",
+            "res_id": preview.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref("matiamobility_qc.view_ncr_pdf_preview_form").id,
+                    "form",
+                )
+            ],
+            "target": "new",
         }
 
     def action_open_product_documents(self):

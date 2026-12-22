@@ -7701,3 +7701,18 @@ msgstr "Talimatı Var"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
 msgid "No Instruction (Manufactured)"
 msgstr "Talimatı Yok (Üretim)"
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
+msgid "No production instruction is attached to %(product)s."
+msgstr "%(product)s ürününe üretim talimatı ekli değil."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
+msgid "No QC Plan (Manufactured)"
+msgstr "Kontrol Planı Yok (Üretim)"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
+msgid "No Photo"
+msgstr "Fotoğraf Yok"
