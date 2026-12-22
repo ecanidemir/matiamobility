@@ -70,13 +70,6 @@ class ProductTemplate(models.Model):
         store=True,
         help="Primary work center from the product's active manufacturing BoM.",
     )
-    qc_self_id = fields.Many2one(
-        string="Product",
-        comodel_name="product.template",
-        compute="_compute_qc_self_id",
-        help="Self link for the tracking matrix: renders as the "
-        "classic [code] name and opens the product form on click.",
-    )
     qc_has_plan = fields.Boolean(
         string="Has QC Plan",
         compute="_compute_qc_doc_status",
@@ -119,15 +112,6 @@ class ProductTemplate(models.Model):
         search="_search_qc_has_image",
         help="True when a product photo is uploaded.",
     )
-
-    @api.depends()
-    def _compute_qc_self_id(self):
-        """Point the matrix product link at the template itself.
-
-        :return: None (writes computed field).
-        """
-        for tmpl in self:
-            tmpl.qc_self_id = tmpl.id
 
     @api.depends(
         "bom_ids",

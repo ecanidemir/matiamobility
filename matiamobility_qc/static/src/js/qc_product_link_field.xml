@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="matiamobility_qc.QcProductLinkField">
+        <a href="#" class="qc-product-link" t-on-click.stop.prevent="onOpenProduct">
+            <t t-esc="value"/>
+        </a>
+    </t>
+</templates>
