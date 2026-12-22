@@ -32,7 +32,7 @@
         <field name="model">product.template</field>
         <field name="arch" type="xml">
             <list string="Document Tracking" create="false" edit="false" delete="false">
-                <field name="display_name" string="Product"/>
+                <field name="qc_self_id"/>
                 <field name="qc_doc_group" string="Group" optional="hide"/>
                 <field name="qc_workcenter_id" string="Work Center" optional="show"/>
                 <field name="qc_is_kit_component" string="Main Kit" widget="boolean"/>

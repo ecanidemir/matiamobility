@@ -7810,3 +7810,8 @@ msgstr "Ürün Fotoğrafı"
 #: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
 msgid "No active QC plan is attached to %(product)s."
 msgstr "%(product)s ürününe aktif kontrol planı ekli değil."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_self_id
+msgid "Self link for the tracking matrix: renders as the classic [code] name and opens the product form on click."
+msgstr "Takip matrisi için kendine link: klasik [kod] ad formatında görünür ve tıklanınca ürün formunu açar."
