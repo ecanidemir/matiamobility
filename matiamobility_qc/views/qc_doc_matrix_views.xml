@@ -38,13 +38,9 @@
                 <field name="qc_workcenter_id" string="Work Center" optional="show"/>
                 <field name="qc_is_kit_component" string="Main Kit" widget="boolean"/>
                 <field name="qc_active_plan_id" string="QC Plan"/>
-                <field name="qc_has_plan" column_invisible="1"/>
-                <field name="qc_has_instruction" column_invisible="1"/>
-                <field name="qc_has_drawing" column_invisible="1"/>
-                <field name="qc_has_image" column_invisible="1"/>
-                <button name="action_open_instruction_pdf" type="object" string="Instruction" icon="fa-file-o" invisible="not qc_has_instruction"/>
-                <button name="action_open_drawing_pdf" type="object" string="Drawing" icon="fa-file-pdf-o" invisible="not qc_has_drawing"/>
-                <button name="action_open_product_image" type="object" string="Photo" icon="fa-camera" invisible="not qc_has_image"/>
+                <field name="qc_has_instruction" string="Instruction" widget="qc_status_link" options="{'qc_action': 'action_open_instruction_pdf'}"/>
+                <field name="qc_has_drawing" string="Drawing (PDF)" widget="qc_status_link" options="{'qc_action': 'action_open_drawing_pdf'}"/>
+                <field name="qc_has_image" string="Photo" widget="qc_status_link" options="{'qc_action': 'action_open_product_image'}"/>
             </list>
         </field>
     </record>
