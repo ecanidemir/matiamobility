@@ -1,43 +1,36 @@
 /** @odoo-module **/
 
-import { Component } from "@odoo/owl";
 import { registry } from "@web/core/registry";
-import { standardFieldProps } from "@web/views/fields/standard_field_props";
+import { BooleanField } from "@web/views/fields/boolean/boolean_field";
 
 /**
  * Boolean status rendered as a clickable link icon.
  *
- * Used by the Document Tracking matrix: the column keeps its normal
- * boolean header (Instruction / Drawing / Photo), but a tick becomes
- * a link that calls the method named in the ``qc_action`` option on
- * the record and opens the returned action (PDF popup). Empty when
- * the boolean is false. Only used in the readonly tracking list.
+ * Extends the core BooleanField (official how-to pattern): the
+ * template inherits ``web.BooleanField`` and replaces the checkbox
+ * with a link when the value is true. Clicking calls the method
+ * named in the ``qc_action`` option through the action service
+ * (``doActionButton``, the same path as view buttons) and opens the
+ * returned popup action. Used only in the readonly Document
+ * Tracking list; clicks are ignored when readonly.
  */
-export class QcStatusLinkField extends Component {
+export class QcStatusLinkField extends BooleanField {
     static template = "matiamobility_qc.QcStatusLinkField";
     static props = {
-        ...standardFieldProps,
+        ...BooleanField.props,
         actionName: { type: String, optional: true },
     };
 
-    get value() {
-        return this.props.record.data[this.props.name];
-    }
-
-    async onLinkClick(ev) {
-        ev.preventDefault();
-        if (!this.props.actionName || !this.props.record.resId) {
+    async onLinkClick() {
+        if (this.props.readonly || !this.props.actionName) {
             return;
         }
-        const orm = this.env.services.orm;
-        const result = await orm.call(
-            this.props.record.model,
-            this.props.actionName,
-            [[this.props.record.resId]]
-        );
-        if (result) {
-            await this.env.services.action.doAction(result);
-        }
+        await this.env.services.action.doActionButton({
+            name: this.props.actionName,
+            type: "object",
+            resModel: this.props.record.resModel,
+            resId: this.props.record.resId,
+        });
     }
 }
 

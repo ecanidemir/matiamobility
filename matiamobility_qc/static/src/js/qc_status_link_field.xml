@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <t t-name="matiamobility_qc.QcStatusLinkField">
-        <a t-if="value" href="#" class="qc-status-link" t-on-click="onLinkClick">
-            <i class="fa fa-check"/>
-        </a>
+    <t t-name="matiamobility_qc.QcStatusLinkField" t-inherit="web.BooleanField" t-inherit-mode="extension">
+        <xpath expr="//CheckBox" position="replace">
+            <a t-if="state.value" href="#" class="qc-status-link" t-on-click.stop.prevent="onLinkClick">
+                <i class="fa fa-check"/>
+            </a>
+            <CheckBox t-else="" value="state.value" disabled="props.readonly" onChange="onChange"/>
+        </xpath>
     </t>
 </templates>
