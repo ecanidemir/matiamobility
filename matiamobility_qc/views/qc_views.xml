@@ -54,8 +54,9 @@
                             <field name="line_ids">
                                 <list string="Criteria" editable="bottom">
                                     <field name="sequence" column_invisible="1"/>
-                                    <field name="criterion_id" string="Criterion"/>
-                                    <field name="name" column_invisible="1"/>
+                                    <field name="plan_type" column_invisible="1"/>
+                                    <field name="criterion_id" string="Criterion" column_invisible="plan_type == 'production_tracking'"/>
+                                    <field name="name" column_invisible="plan_type != 'production_tracking'"/>
                                     <field name="target_value"/>
                                     <field name="description" optional="hide"/>
                                 </list>

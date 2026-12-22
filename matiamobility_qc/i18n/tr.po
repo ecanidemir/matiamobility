@@ -7720,12 +7720,14 @@ msgstr "Fotoğraf Yok"
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__plan_type
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__plan_type
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__plan_type
 msgid "Plan Type"
 msgstr "Plan Tipi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan__plan_type__incoming
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__plan_type__incoming
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__plan_type__incoming
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 msgid "Incoming QC"
 msgstr "Giriş Kalite"
@@ -7733,6 +7735,7 @@ msgstr "Giriş Kalite"
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan__plan_type__production_tracking
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__plan_type__production_tracking
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__plan_type__production_tracking
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 msgid "Production Tracking"
 msgstr "Üretim Takip"
@@ -7787,3 +7790,8 @@ msgstr "Bu kriterin adım adım yöntemi; testi yapan kişiye gösterilir (üret
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Only one active %(plan_type)s plan is allowed for %(tmpl)s."
 msgstr "%(tmpl)s için tip başına yalnızca bir aktif %(plan_type)s planı olabilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__plan_type
+msgid "Type of the parent plan; drives which criterion column the plan form shows."
+msgstr "Üst planın tipi; plan formunda hangi kriter sütununun gösterileceğini belirler."
