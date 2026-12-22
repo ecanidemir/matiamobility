@@ -7691,3 +7691,13 @@ msgstr "Yönetici bu NCR için bir karar kaydetti (karar: %s). Lütfen kapatmada
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_audit_line__onhand_qty
 msgid "Actual in NCR Location"
 msgstr "NCR Alanındaki Gerçek Miktar"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
+msgid "Has Instruction"
+msgstr "Talimatı Var"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_search
+msgid "No Instruction (Manufactured)"
+msgstr "Talimatı Yok (Üretim)"
