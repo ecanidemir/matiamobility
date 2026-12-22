@@ -227,6 +227,34 @@ class ProductTemplate(models.Model):
             tmpl.qc_has_drawing = tmpl.id in drawing_set
             tmpl.qc_has_image = bool(tmpl.image_128)
 
+    def action_open_active_qc_plan(self):
+        """Open the active plan form (incoming preferred, else tracking).
+
+        Same selection rule as the matrix link column. The button is
+        visible only when an active plan exists; the error below
+        serves direct RPC callers.
+
+        :return: ``ir.actions.act_window`` dict (form, current target).
+        """
+        self.ensure_one()
+        plans = self.env["matiamobility.qc.plan"].search(
+            [("product_tmpl_id", "=", self.id), ("active", "=", True)]
+        )
+        plan = plans.filtered(lambda p: p.plan_type == "incoming")[:1] or plans[:1]
+        if not plan:
+            raise UserError(
+                self.env._("No active QC plan is attached to %(product)s.")
+                % {"product": self.display_name}
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": plan.name,
+            "res_model": "matiamobility.qc.plan",
+            "res_id": plan.id,
+            "view_mode": "form",
+            "views": [[False, "form"]],
+        }
+
     def action_open_qc_plans(self):
         """Open QC inspection plans for this product template."""
         self.ensure_one()

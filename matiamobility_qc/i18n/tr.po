@@ -7805,3 +7805,8 @@ msgstr "Takip matrisinden bağlantılı aktif plan: iki tip de varsa giriş plan
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_product_image_popup
 msgid "Product Photo"
 msgstr "Ürün Fotoğrafı"
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
+msgid "No active QC plan is attached to %(product)s."
+msgstr "%(product)s ürününe aktif kontrol planı ekli değil."

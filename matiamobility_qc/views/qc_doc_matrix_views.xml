@@ -37,7 +37,7 @@
                 <field name="qc_doc_group" string="Group" optional="hide"/>
                 <field name="qc_workcenter_id" string="Work Center" optional="show"/>
                 <field name="qc_is_kit_component" string="Main Kit" widget="boolean"/>
-                <field name="qc_active_plan_id" string="QC Plan"/>
+                <field name="qc_has_plan" string="QC Plan" widget="qc_status_link" options="{'qc_action': 'action_open_active_qc_plan', 'qc_label': 'Form'}"/>
                 <field name="qc_has_instruction" string="Instruction" widget="qc_status_link" options="{'qc_action': 'action_open_instruction_pdf'}"/>
                 <field name="qc_has_drawing" string="Drawing (PDF)" widget="qc_status_link" options="{'qc_action': 'action_open_drawing_pdf'}"/>
                 <field name="qc_has_image" string="Photo" widget="qc_status_link" options="{'qc_action': 'action_open_product_image'}"/>
