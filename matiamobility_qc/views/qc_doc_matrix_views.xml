@@ -35,8 +35,8 @@
                 <field name="qc_self_id"/>
                 <field name="qc_doc_group" string="Group" optional="hide"/>
                 <field name="qc_workcenter_id" string="Work Center" optional="show"/>
-                <field name="qc_is_kit_component" string="Main Kit" widget="boolean"/>
-                <field name="qc_has_plan" string="QC Plan" widget="qc_status_link" options="{'qc_action': 'action_open_active_qc_plan', 'qc_label': 'Form'}"/>
+                <field name="qc_is_kit_component" string="Main Kit" widget="qc_status_link"/>
+                <field name="qc_has_plan" string="QC Plan" widget="qc_status_link" options="{'qc_action': 'action_open_active_qc_plan'}"/>
                 <field name="qc_has_instruction" string="Instruction" widget="qc_status_link" options="{'qc_action': 'action_open_instruction_pdf'}"/>
                 <field name="qc_has_drawing" string="Drawing (PDF)" widget="qc_status_link" options="{'qc_action': 'action_open_drawing_pdf'}"/>
                 <field name="qc_has_image" string="Photo" widget="qc_status_link" options="{'qc_action': 'action_open_product_image'}"/>
@@ -61,6 +61,7 @@
                 <filter name="filter_has_plan" string="Has QC Plan" domain="[('qc_has_plan', '=', True)]"/>
                 <filter name="filter_no_plan_mfg" string="No QC Plan (Manufactured)" domain="[('qc_doc_group', 'in', ('manufactured', 'subcontract', 'subcontract_manufactured')), ('qc_has_plan', '=', False)]"/>
                 <filter name="filter_no_photo" string="No Photo" domain="[('qc_has_image', '=', False)]"/>
+                <filter name="filter_main_kit" string="Main Kit" domain="[('qc_is_kit_component', '=', True)]"/>
                 <separator/>
                 <filter name="group_qc_doc_group" string="Product Group" context="{'group_by': 'qc_doc_group'}"/>
                 <filter name="group_qc_workcenter" string="Work Center" context="{'group_by': 'qc_workcenter_id'}"/>
