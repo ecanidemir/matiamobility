@@ -81,6 +81,14 @@ class ProductTemplate(models.Model):
         compute="_compute_qc_doc_status",
         help="Active QC plan revision number.",
     )
+    qc_active_plan_id = fields.Many2one(
+        string="QC Plan",
+        comodel_name="matiamobility.qc.plan",
+        compute="_compute_qc_doc_status",
+        help="Active plan linked from the tracking matrix: the incoming "
+        "plan when both types exist, otherwise the tracking plan. "
+        "Clicking the link opens the plan form.",
+    )
     qc_has_instruction = fields.Boolean(
         string="Has Instruction",
         compute="_compute_qc_doc_status",
@@ -180,7 +188,15 @@ class ProductTemplate(models.Model):
         plans = self.env["matiamobility.qc.plan"].search(
             [("product_tmpl_id", "in", self.ids), ("active", "=", True)]
         )
-        plan_map = {p.product_tmpl_id.id: p.version for p in plans}
+        # Linked plan for the matrix: incoming wins when both types
+        # exist, otherwise the tracking plan.
+        plan_map = {}
+        for plan in plans.filtered(lambda p: p.plan_type == "incoming"):
+            plan_map[plan.product_tmpl_id.id] = plan
+        for plan in plans.filtered(
+            lambda p: p.plan_type == "production_tracking"
+        ):
+            plan_map.setdefault(plan.product_tmpl_id.id, plan)
 
         docs = self.env["product.document"].search(
             [
@@ -201,9 +217,10 @@ class ProductTemplate(models.Model):
                 drawing_set.add(doc.res_id)
 
         for tmpl in self:
-            plan_ver = plan_map.get(tmpl.id, 0)
-            tmpl.qc_has_plan = tmpl.id in plan_map
-            tmpl.qc_plan_version = plan_ver
+            linked_plan = plan_map.get(tmpl.id)
+            tmpl.qc_has_plan = bool(linked_plan)
+            tmpl.qc_plan_version = linked_plan.version if linked_plan else 0
+            tmpl.qc_active_plan_id = linked_plan.id if linked_plan else False
             instr_rev = instr_map.get(tmpl.id, "")
             tmpl.qc_has_instruction = bool(instr_rev)
             tmpl.qc_instruction_rev = instr_rev
@@ -354,6 +371,27 @@ class ProductTemplate(models.Model):
             "views": [
                 (
                     self.env.ref("matiamobility_qc.view_ncr_pdf_preview_form").id,
+                    "form",
+                )
+            ],
+            "target": "new",
+        }
+
+    def action_open_product_image(self):
+        """Open the product photo in a large popup.
+
+        :return: ``ir.actions.act_window`` dict (``target=new``).
+        """
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.display_name,
+            "res_model": "product.template",
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref("matiamobility_qc.view_qc_product_image_popup").id,
                     "form",
                 )
             ],
