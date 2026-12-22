@@ -26,7 +26,7 @@ export class QcStatusLinkField extends BooleanField {
     };
 
     async onLinkClick() {
-        if (!this.props.actionName) {
+        if (!this.props.actionName || !this.props.record.resId) {
             return;
         }
         await this.env.services.action.doActionButton({
