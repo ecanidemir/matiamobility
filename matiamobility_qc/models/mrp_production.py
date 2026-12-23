@@ -409,7 +409,11 @@ class MrpProduction(models.Model):
             order.x_has_qc_plan = bool(
                 template
                 and plan_model.search(
-                    [("product_tmpl_id", "=", template.id), ("active", "=", True)],
+                    [
+                        ("product_tmpl_id", "=", template.id),
+                        ("plan_type", "in", ("incoming", "production_tracking")),
+                        ("active", "=", True),
+                    ],
                     limit=1,
                 )
             )

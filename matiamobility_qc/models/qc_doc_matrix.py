@@ -197,6 +197,11 @@ class ProductTemplate(models.Model):
             lambda p: p.plan_type == "production_tracking"
         ):
             plan_map.setdefault(plan.product_tmpl_id.id, plan)
+        # Instruction plans also count as "instruction available".
+        instr_plan_ver = {
+            p.product_tmpl_id.id: p.version
+            for p in plans.filtered(lambda p: p.plan_type == "instruction")
+        }
 
         docs = self.env["product.document"].search(
             [
@@ -222,6 +227,8 @@ class ProductTemplate(models.Model):
             tmpl.qc_plan_version = linked_plan.version if linked_plan else 0
             tmpl.qc_active_plan_id = linked_plan.id if linked_plan else False
             instr_rev = instr_map.get(tmpl.id, "")
+            if not instr_rev and tmpl.id in instr_plan_ver:
+                instr_rev = str(instr_plan_ver[tmpl.id])
             tmpl.qc_has_instruction = bool(instr_rev)
             tmpl.qc_instruction_rev = instr_rev
             tmpl.qc_has_drawing = tmpl.id in drawing_set
@@ -289,7 +296,7 @@ class ProductTemplate(models.Model):
         :return: domain list on ``id``.
         """
         plans = self.env["matiamobility.qc.plan"].search(
-            [("active", "=", True)]
+            [("active", "=", True), ("plan_type", "!=", "instruction")]
         )
         return self._status_domain(
             set(plans.mapped("product_tmpl_id").ids), operator, value
@@ -309,7 +316,13 @@ class ProductTemplate(models.Model):
                 ("qc_doc_type", "=", "instruction"),
             ]
         )
-        return self._status_domain(set(docs.mapped("res_id")), operator, value)
+        tmpl_ids = set(docs.mapped("res_id"))
+        # Step-by-step instruction plans count as available too.
+        instr_plans = self.env["matiamobility.qc.plan"].search(
+            [("plan_type", "=", "instruction"), ("active", "=", True)]
+        )
+        tmpl_ids |= set(instr_plans.mapped("product_tmpl_id").ids)
+        return self._status_domain(tmpl_ids, operator, value)
 
     def _search_qc_has_drawing(self, operator, value):
         """Search templates by technical drawing presence (compute rule).

@@ -428,6 +428,10 @@ class QcCheck(models.Model):
         if wanted_type:
             typed = plans.filtered(lambda plan: plan.plan_type == wanted_type)
             return typed[:1]
+        # Instruction plans are documents, never frozen into checks.
+        plans = plans.filtered(
+            lambda plan: plan.plan_type in ("incoming", "production_tracking")
+        )
         tracking = plans.filtered(
             lambda plan: plan.plan_type == "production_tracking"
         )

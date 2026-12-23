@@ -69,6 +69,7 @@ class QcPlan(models.Model):
         selection=[
             ("incoming", "Incoming QC"),
             ("production_tracking", "Production Tracking"),
+            ("instruction", "Instruction Steps"),
         ],
         required=True,
         default="incoming",
@@ -566,6 +567,11 @@ class QcPlanLine(models.Model):
         string="Target Value",
         help="Nominal value for numeric criteria "
         "(e.g. 42.0 mm). Leave empty for attribute checks.",
+    )
+    step_image = fields.Image(
+        string="Step Image",
+        help="Step photo for instruction plans (shown to the operator "
+        "alongside the step text).",
     )
     @api.onchange("criterion_id")
     def _onchange_criterion_id(self):

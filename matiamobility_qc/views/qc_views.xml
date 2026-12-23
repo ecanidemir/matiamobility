@@ -57,6 +57,7 @@
                                     <field name="name" string="Criterion"/>
                                     <field name="criterion_id" string="Criterion Library" optional="hide"/>
                                     <field name="target_value"/>
+                                    <field name="step_image" optional="hide"/>
                                 </list>
                             </field>
                             <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>

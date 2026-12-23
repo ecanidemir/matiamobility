@@ -546,9 +546,14 @@ class MrpProductionQcGate(models.Model):
         )
         if not active_plans:
             return []
-        # Type-aware gate: every active plan type (incoming warehouse
-        # check and production tracking) must pass on its own checks.
-        required_types = sorted(set(active_plans.mapped("plan_type")))
+        # Type-aware gate: every active inspection plan type
+        # (incoming warehouse check and production tracking) must pass
+        # on its own checks. Instruction plans are documents, not gates.
+        required_types = sorted(
+            set(active_plans.mapped("plan_type")) - {"instruction"}
+        )
+        if not required_types:
+            return []
         type_by_plan = {plan.id: plan.plan_type for plan in active_plans}
         check_rows = (
             self.env["matiamobility.qc.check"]

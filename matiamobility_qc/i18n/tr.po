@@ -2161,6 +2161,7 @@ msgstr "Tedarikçiye İade"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__version
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
 msgid "Revision"
 msgstr "Revizyon"
 
@@ -8729,3 +8730,51 @@ msgstr "Depo kalite kontrolü geçti: %(name)s"
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "Incoming check %(name)s passed. Review the tracking and warehouse forms, then close the order."
 msgstr "Giriş kontrolü %(name)s geçti. Takip ve depo formlarını inceleyip emri kapatın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan__plan_type__instruction
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
+msgid "Instruction Steps"
+msgstr "Talimat Adımları"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__step_image
+msgid "Step Image"
+msgstr "Adım Görseli"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__step_image
+msgid "Step photo for instruction plans (shown to the operator alongside the step text)."
+msgstr "Talimat planlarında adım fotoğrafı (operatöre adım metniyle birlikte gösterilir)."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
+msgid "Instruction"
+msgstr "Talimat"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
+msgid "Steps"
+msgstr "Adımlar"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
+msgid "Step Photo"
+msgstr "Adım Fotoğrafı"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
+msgid "Step"
+msgstr "Adım"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
+msgid "#"
+msgstr "#"

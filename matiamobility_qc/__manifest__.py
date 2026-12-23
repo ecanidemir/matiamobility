@@ -1,6 +1,6 @@
 {
     "name": "Matia QC (Quality Control & NCR)",
-    "version": "19.0.1.3.434",
+    "version": "19.0.1.3.435",
     "category": "Matia",
     "summary": "ISO 13485 quality control: inspection plans, checks, NCR lifecycle.",
     "description": """
@@ -47,6 +47,7 @@ ISO 13485 quality control for medical devices (no OCA/standard Quality app).
         "views/qc_settings_views.xml",
         "views/qc_doc_matrix_views.xml",
         "views/qc_operator_views.xml",
+        "views/qc_instruction_views.xml",
         "views/picking_views.xml",
         "views/production_views.xml",
         "views/menu.xml",

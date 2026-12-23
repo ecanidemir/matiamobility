@@ -411,12 +411,39 @@ class MrpWorkorder(models.Model):
         return True
 
     def action_open_operator_instruction(self):
-        """Open the product instruction PDF popup for this order.
+        """Open instruction steps for this order's product.
+
+        When an active instruction plan exists, its step list (text +
+        photos) opens as a popup; otherwise the instruction PDF
+        popup is used as before.
 
         :return: ``ir.actions.act_window`` dict.
         """
         self.ensure_one()
         template = self.production_id.product_tmpl_id
+        plan = self.env["matiamobility.qc.plan"].search(
+            [
+                ("product_tmpl_id", "=", template.id),
+                ("plan_type", "=", "instruction"),
+                ("active", "=", True),
+            ],
+            limit=1,
+        )
+        if plan:
+            return {
+                "type": "ir.actions.act_window",
+                "name": plan.name,
+                "res_model": "matiamobility.qc.plan",
+                "res_id": plan.id,
+                "view_mode": "form",
+                "views": [
+                    (
+                        self.env.ref("matiamobility_qc.view_qc_plan_instruction_form").id,
+                        "form",
+                    )
+                ],
+                "target": "new",
+            }
         return template.action_open_instruction_pdf()
 
     def action_open_operator_tracking(self):
