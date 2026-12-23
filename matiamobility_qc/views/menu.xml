@@ -3,7 +3,6 @@
     <menuitem id="menu_qc_root" name="Quality" groups="matiamobility_qc.group_ncr_user,base.group_system" web_icon="matiamobility_qc,static/description/icon.png" sequence="90"/>
     <menuitem id="menu_qc_check_list" name="Inspection Checks" parent="menu_qc_root" action="action_qc_check" sequence="10" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_plan_list" name="Inspection Plans" parent="menu_qc_root" action="action_qc_plan" sequence="20" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
-    <menuitem id="menu_qc_operator" name="Operator Page" parent="menu_qc_root" action="action_qc_operator_workorders" sequence="24" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_ncr_list" name="Nonconforming Products" parent="menu_qc_root" action="action_ncr" sequence="30" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_ncr_rework_list" name="Repair Jobs" parent="menu_qc_root" action="action_ncr_rework" sequence="35" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_settings" name="Settings" parent="menu_qc_root" sequence="80" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>

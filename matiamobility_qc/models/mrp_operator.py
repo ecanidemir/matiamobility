@@ -10,7 +10,7 @@ prefilled from the operator entry. No core work order timer is used.
 """
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class MrpBom(models.Model):
@@ -74,6 +74,27 @@ class MrpWorkorder(models.Model):
         help="Minutes entered by the operator at finish; the produce "
         "wizard prefills the official duration from this value.",
     )
+    x_scrap_qty = fields.Float(
+        string="Scrap Qty",
+        help="Finished units scrapped during this work order, declared "
+        "by the operator; the manager processes the scrap at close.",
+    )
+    x_scrap_note = fields.Text(
+        string="Scrap Note",
+        help="What was scrapped and why (operator declaration).",
+    )
+
+    @api.constrains("x_operator_minutes", "x_scrap_qty")
+    def _check_operator_numbers(self):
+        """Block negative operator minutes / scrap quantities.
+
+        :raises ValidationError: on negative values.
+        """
+        for wo in self:
+            if wo.x_operator_minutes < 0 or wo.x_scrap_qty < 0:
+                raise ValidationError(
+                    self.env._("Operator minutes and scrap quantity cannot be negative.")
+                )
     x_operator_status = fields.Selection(
         string="Operator Status",
         selection=[
@@ -196,16 +217,28 @@ class MrpWorkorder(models.Model):
         for wo in self:
             lines = []
             for move in wo.production_id.move_raw_ids:
+                if move.state in ("done", "cancel"):
+                    continue
+                product = move.product_id
+                code = product.default_code or product.display_name
+                required = move.product_uom._compute_quantity(
+                    move.product_uom_qty, product.uom_id
+                )
+                reserved = 0.0
+                lot_names = []
                 for ml in move.move_line_ids:
                     if ml.quantity and ml.quantity > 0:
-                        code = (
-                            ml.product_id.default_code
-                            or ml.product_id.display_name
+                        reserved += ml.product_uom_id._compute_quantity(
+                            ml.quantity, product.uom_id
                         )
-                        lot = ml.lot_id.name if ml.lot_id else ""
-                        lines.append(f"{code} {lot} x{ml.quantity:g}")
+                        if ml.lot_id:
+                            lot_names.append(ml.lot_id.name)
+                lots_txt = f" [{', '.join(lot_names)}]" if lot_names else ""
+                lines.append(
+                    f"{code}: {reserved:g}/{required:g} {product.uom_id.name}{lots_txt}"
+                )
             wo.x_component_lots_info = (
-                "\n".join(lines) if lines else self.env._("No reserved lots")
+                "\n".join(lines) if lines else self.env._("No components")
             )
 
     @api.depends("production_id")
@@ -281,6 +314,13 @@ class MrpWorkorder(models.Model):
         if production.state not in ("confirmed", "progress"):
             raise UserError(
                 self.env._("Only a confirmed manufacturing order can be started.")
+            )
+        if not production.x_release_dt:
+            raise UserError(
+                self.env._(
+                    "This order is not released to the operator page yet. "
+                    "The production manager releases it first."
+                )
             )
         self.write(
             {

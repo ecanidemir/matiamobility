@@ -18,6 +18,63 @@ class MrpProduction(models.Model):
         help="Whether the product template has an active inspection plan. "
         "Technical view aid for the QC button; never stored.",
     )
+    x_release_dt = fields.Datetime(
+        string="Released to Operator",
+        readonly=True,
+        help="When the production manager released this order to the "
+        "shop floor (quantity chosen, materials prepared).",
+    )
+    x_release_by = fields.Many2one(
+        string="Released By",
+        comodel_name="res.users",
+        readonly=True,
+        help="Manager who released this order to the operator page.",
+    )
+
+    def action_release_to_operator(self):
+        """Release this order to the operator page (shop floor).
+
+        The manager first sets the quantity to produce now
+        (``qty_producing``), checks component availability and prints
+        the order form; releasing stamps the hand-off so the work
+        orders appear on the operator page. Only the production
+        manager or the order's responsible user may release.
+
+        :raises UserError: when already released, wrong state, no
+            quantity set, or the user may not release.
+        :return: True.
+        """
+        self.ensure_one()
+        if self.x_release_dt:
+            raise UserError(self.env._("This order is already released."))
+        if self.state not in ("confirmed", "progress"):
+            raise UserError(
+                self.env._("Only a confirmed order can be released.")
+            )
+        if not self.qty_producing or self.qty_producing <= 0:
+            raise UserError(
+                self.env._(
+                    "Set the quantity to produce now (Qty Producing) "
+                    "before releasing to the operator."
+                )
+            )
+        if not (
+            self.env.user.has_group("mrp.group_mrp_manager")
+            or self.env.user == self.user_id
+        ):
+            raise UserError(
+                self.env._(
+                    "Only the production manager or the order responsible "
+                    "can release this order."
+                )
+            )
+        self.write(
+            {
+                "x_release_dt": fields.Datetime.now(),
+                "x_release_by": self.env.user.id,
+            }
+        )
+        return True
 
     def action_open_ncr(self):
         """Open the NCR wizard prefilled from this order.

@@ -8200,3 +8200,104 @@ msgstr "Rework ile Tekrar Test"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
 msgid "Snapshot the failed attempt and reset all results for a retest?"
 msgstr "Başarısız deneme dondurulsun ve tüm sonuçlar tekrar test için sıfırlansın mı?"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_release_dt
+msgid "Released to Operator"
+msgstr "Operatöre Verildi"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_release_dt
+msgid "When the production manager released this order to the shop floor (quantity chosen, materials prepared)."
+msgstr "Üretim yöneticisinin bu emri atölyeye verdiği zaman (miktar seçildi, malzemeler hazır)."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_release_by
+msgid "Released By"
+msgstr "Serbest Bırakan"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_release_by
+msgid "Manager who released this order to the operator page."
+msgstr "Bu emri operatör sayfasına veren yönetici."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "This order is already released."
+msgstr "Bu emir zaten serbest bırakıldı."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Only a confirmed order can be released."
+msgstr "Yalnız onaylanmış bir emir serbest bırakılabilir."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Set the quantity to produce now (Qty Producing) before releasing to the operator."
+msgstr "Serbest bırakmadan önce şimdi üretilecek miktarı (Üretilen Miktar) girin."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Only the production manager or the order responsible can release this order."
+msgstr "Bu emri yalnız üretim yöneticisi veya emir sorumlusu serbest bırakabilir."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_scrap_qty
+msgid "Scrap Qty"
+msgstr "Fire Adedi"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_scrap_qty
+msgid "Finished units scrapped during this work order, declared by the operator; the manager processes the scrap at close."
+msgstr "Operatörün beyan ettiği, bu iş emrinde fireye çıkan bitmiş ürün adedi; yönetici kapatırken fire işlemini yapar."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_scrap_note
+msgid "Scrap Note"
+msgstr "Fire Notu"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_scrap_note
+msgid "What was scrapped and why (operator declaration)."
+msgstr "Neyin, neden fireye çıktığı (operatör beyanı)."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Operator minutes and scrap quantity cannot be negative."
+msgstr "Operatör dakikası ve fire adedi negatif olamaz."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "No components"
+msgstr "Bileşen yok"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "This order is not released to the operator page yet. The production manager releases it first."
+msgstr "Bu emir henüz operatör sayfasına verilmemiş. Önce üretim yöneticisi serbest bırakır."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
+msgid "Release to Operator"
+msgstr "Operatöre Serbest Bırak"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
+msgid "Release this order to the operator page with the quantity to produce now?"
+msgstr "Bu emir, şimdi üretilecek miktarla operatör sayfasına serbest bırakılsın mı?"
