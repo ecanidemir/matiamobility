@@ -33,6 +33,26 @@ class StockMove(models.Model):
         compute="_compute_x_lot_names",
         help="Reserved lot/serial numbers of this move.",
     )
+    x_reserved_qty = fields.Float(
+        string="Reserved",
+        compute="_compute_x_reserved_qty",
+        help="Reserved quantity of this move in the product unit of measure.",
+    )
+
+    @api.depends("move_line_ids.quantity", "move_line_ids.product_uom_id")
+    def _compute_x_reserved_qty(self):
+        """Sum reserved quantities converted to the product UoM.
+
+        :return: None (writes computed field).
+        """
+        for move in self:
+            total = 0.0
+            for ml in move.move_line_ids:
+                if ml.quantity and ml.quantity > 0:
+                    total += ml.product_uom_id._compute_quantity(
+                        ml.quantity, move.product_id.uom_id
+                    )
+            move.x_reserved_qty = total
 
     @api.constrains("x_operator_fire_qty")
     def _check_fire_qty(self):

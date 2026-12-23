@@ -88,7 +88,7 @@
                         <list string="Components" editable="bottom" create="false" delete="false">
                             <field name="product_id" readonly="1" options="{'no_open': True}"/>
                             <field name="product_uom_qty" string="Required" readonly="1"/>
-                            <field name="reserved_availability" string="Reserved" readonly="1"/>
+                            <field name="x_reserved_qty" readonly="1"/>
                             <field name="x_lot_names" string="Lots" readonly="1"/>
                             <field name="x_operator_fire_qty" string="Fire Qty"/>
                             <field name="x_operator_note" string="Operator Note"/>

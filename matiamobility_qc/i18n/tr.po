@@ -8354,3 +8354,32 @@ msgstr "Üretim Takip Formu"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
 msgid "Components"
 msgstr "Bileşenler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_stock_move__x_reserved_qty
+msgid "Reserved"
+msgstr "Rezerve Edilen"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_stock_move__x_reserved_qty
+msgid "Reserved quantity of this move in the product unit of measure."
+msgstr "Bu hareketin ürün ölçü birimindeki rezerve miktarı."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_component_move_ids
+msgid "Component moves of the order, shown on the operator page with per-component fire quantity and note."
+msgstr "Emrin bileşen hareketleri; operatör sayfasında bileşen başına fire miktarı ve not ile gösterilir."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Operator minutes cannot be negative."
+msgstr "Operatör dakikası negatif olamaz."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Required"
+msgstr "Gerekli"
