@@ -8301,3 +8301,56 @@ msgstr "Operatöre Serbest Bırak"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
 msgid "Release this order to the operator page with the quantity to produce now?"
 msgstr "Bu emir, şimdi üretilecek miktarla operatör sayfasına serbest bırakılsın mı?"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_stock_move__x_operator_fire_qty
+msgid "Fire Qty"
+msgstr "Fire Adedi"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_stock_move__x_operator_fire_qty
+msgid "Component quantity scrapped during assembly, declared by the operator on the component row."
+msgstr "Operatörün satırda beyan ettiği, montaj sırasında fireye çıkan bileşen miktarı."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_stock_move__x_operator_note
+msgid "Operator Note"
+msgstr "Operatör Notu"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_stock_move__x_operator_note
+msgid "Operator note for this component (late-delivered lot number, remarks)."
+msgstr "Bu bileşen için operatör notu (sonradan teslim edilen lot numarası, açıklamalar)."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_stock_move__x_lot_names
+msgid "Lots"
+msgstr "Lotlar"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_stock_move__x_lot_names
+msgid "Reserved lot/serial numbers of this move."
+msgstr "Bu hareketin rezerve lot/seri numaraları."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Fire quantity cannot be negative."
+msgstr "Fire miktarı negatif olamaz."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Production Tracking Form"
+msgstr "Üretim Takip Formu"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Components"
+msgstr "Bileşenler"

@@ -56,7 +56,6 @@
             <form string="Operator Work Order">
                 <header>
                     <button name="action_operator_start" string="Start" type="object" class="btn-primary" invisible="x_operator_start_dt"/>
-                    <button name="action_open_operator_tracking" string="Open Tracking Form" type="object" invisible="not x_operator_start_dt or x_operator_finish_dt"/>
                     <button name="action_operator_finish" string="Finish" type="object" class="btn-primary" invisible="not x_operator_start_dt or x_operator_finish_dt"/>
                     <button name="action_operator_reset" string="Reset Stamp" type="object" groups="mrp.group_mrp_manager" invisible="not x_operator_start_dt"/>
                 </header>
@@ -64,11 +63,11 @@
                     <group>
                         <group string="Work Order">
                             <field name="x_production_ref" readonly="1"/>
-                            <field name="name" string="Operation" readonly="1"/>
                             <field name="x_product_display" readonly="1"/>
                             <field name="workcenter_id" readonly="1"/>
                             <field name="x_product_qty" readonly="1"/>
                             <field name="x_qty_producing" readonly="1"/>
+                            <field name="x_finished_lot_info" readonly="1"/>
                         </group>
                         <group string="Operator">
                             <field name="x_operator_status" readonly="1"/>
@@ -76,16 +75,25 @@
                             <field name="x_operator_start_dt" readonly="1"/>
                             <field name="x_operator_finish_dt" readonly="1"/>
                             <field name="x_operator_minutes" readonly="x_operator_finish_dt"/>
-                            <field name="x_scrap_qty" readonly="x_operator_finish_dt"/>
-                            <field name="x_scrap_note" readonly="x_operator_finish_dt"/>
-                            <field name="x_tracking_info" readonly="1"/>
                         </group>
                     </group>
-                    <field name="x_has_instruction" invisible="1"/>
-                    <button name="action_open_operator_instruction" string="Instruction (PDF)" type="object" icon="fa-file-pdf-o" class="btn-secondary" invisible="not x_has_instruction"/>
-                    <separator string="Component Lots"/>
-                    <field name="x_finished_lot_info" nolabel="1" readonly="1"/>
-                    <field name="x_component_lots_info" nolabel="1" readonly="1"/>
+                    <group>
+                        <field name="x_has_instruction" invisible="1"/>
+                        <button name="action_open_operator_instruction" string="Instruction (PDF)" type="object" icon="fa-file-pdf-o" class="btn-secondary" invisible="not x_has_instruction"/>
+                        <button name="action_open_operator_tracking" string="Production Tracking Form" type="object" icon="fa-check-square-o" class="btn-secondary"/>
+                        <field name="x_tracking_info" readonly="1" nolabel="1"/>
+                    </group>
+                    <separator string="Components"/>
+                    <field name="x_component_move_ids">
+                        <list string="Components" editable="bottom" create="false" delete="false">
+                            <field name="product_id" readonly="1" options="{'no_open': True}"/>
+                            <field name="product_uom_qty" string="Required" readonly="1"/>
+                            <field name="reserved_availability" string="Reserved" readonly="1"/>
+                            <field name="x_lot_names" string="Lots" readonly="1"/>
+                            <field name="x_operator_fire_qty" string="Fire Qty"/>
+                            <field name="x_operator_note" string="Operator Note"/>
+                        </list>
+                    </field>
                 </sheet>
             </form>
         </field>

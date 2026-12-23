@@ -13,6 +13,54 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 
+class StockMove(models.Model):
+    """Component move extension: operator fire quantity and note."""
+
+    _inherit = "stock.move"
+
+    x_operator_fire_qty = fields.Float(
+        string="Fire Qty",
+        help="Component quantity scrapped during assembly, declared "
+        "by the operator on the component row.",
+    )
+    x_operator_note = fields.Char(
+        string="Operator Note",
+        help="Operator note for this component (late-delivered lot "
+        "number, remarks).",
+    )
+    x_lot_names = fields.Char(
+        string="Lots",
+        compute="_compute_x_lot_names",
+        help="Reserved lot/serial numbers of this move.",
+    )
+
+    @api.constrains("x_operator_fire_qty")
+    def _check_fire_qty(self):
+        """Block negative fire quantities.
+
+        :raises ValidationError: on negative values.
+        """
+        for move in self:
+            if move.x_operator_fire_qty < 0:
+                raise ValidationError(
+                    self.env._("Fire quantity cannot be negative.")
+                )
+
+    @api.depends("move_line_ids.lot_id", "move_line_ids.quantity")
+    def _compute_x_lot_names(self):
+        """Join reserved lot names of the move.
+
+        :return: None (writes computed field).
+        """
+        for move in self:
+            names = []
+            for ml in move.move_line_ids:
+                if ml.lot_id and ml.quantity and ml.quantity > 0:
+                    if ml.lot_id.name not in names:
+                        names.append(ml.lot_id.name)
+            move.x_lot_names = ", ".join(names)
+
+
 class MrpBom(models.Model):
     """BoM extension: operator-page tracking flag and plan indicator."""
 
@@ -74,26 +122,16 @@ class MrpWorkorder(models.Model):
         help="Minutes entered by the operator at finish; the produce "
         "wizard prefills the official duration from this value.",
     )
-    x_scrap_qty = fields.Float(
-        string="Scrap Qty",
-        help="Finished units scrapped during this work order, declared "
-        "by the operator; the manager processes the scrap at close.",
-    )
-    x_scrap_note = fields.Text(
-        string="Scrap Note",
-        help="What was scrapped and why (operator declaration).",
-    )
-
-    @api.constrains("x_operator_minutes", "x_scrap_qty")
+    @api.constrains("x_operator_minutes")
     def _check_operator_numbers(self):
-        """Block negative operator minutes / scrap quantities.
+        """Block negative operator minutes.
 
         :raises ValidationError: on negative values.
         """
         for wo in self:
-            if wo.x_operator_minutes < 0 or wo.x_scrap_qty < 0:
+            if wo.x_operator_minutes < 0:
                 raise ValidationError(
-                    self.env._("Operator minutes and scrap quantity cannot be negative.")
+                    self.env._("Operator minutes cannot be negative.")
                 )
     x_operator_status = fields.Selection(
         string="Operator Status",
@@ -136,10 +174,13 @@ class MrpWorkorder(models.Model):
         compute="_compute_x_tracking_info",
         help="Production tracking form state for this order.",
     )
-    x_component_lots_info = fields.Text(
-        string="Component Lots",
-        compute="_compute_x_component_lots_info",
-        help="Reserved component lots of this order (read-only summary).",
+    x_component_move_ids = fields.One2many(
+        string="Components",
+        comodel_name="stock.move",
+        related="production_id.move_raw_ids",
+        readonly=False,
+        help="Component moves of the order, shown on the operator page "
+        "with per-component fire quantity and note.",
     )
     x_finished_lot_info = fields.Char(
         string="Finished Lot/Serial",
@@ -207,39 +248,6 @@ class MrpWorkorder(models.Model):
                     total=len(check.line_ids),
                     rep=check.repeat_no,
                 )
-
-    @api.depends("production_id")
-    def _compute_x_component_lots_info(self):
-        """List reserved component lots of the order (read-only).
-
-        :return: None (writes computed field).
-        """
-        for wo in self:
-            lines = []
-            for move in wo.production_id.move_raw_ids:
-                if move.state in ("done", "cancel"):
-                    continue
-                product = move.product_id
-                code = product.default_code or product.display_name
-                required = move.product_uom._compute_quantity(
-                    move.product_uom_qty, product.uom_id
-                )
-                reserved = 0.0
-                lot_names = []
-                for ml in move.move_line_ids:
-                    if ml.quantity and ml.quantity > 0:
-                        reserved += ml.product_uom_id._compute_quantity(
-                            ml.quantity, product.uom_id
-                        )
-                        if ml.lot_id:
-                            lot_names.append(ml.lot_id.name)
-                lots_txt = f" [{', '.join(lot_names)}]" if lot_names else ""
-                lines.append(
-                    f"{code}: {reserved:g}/{required:g} {product.uom_id.name}{lots_txt}"
-                )
-            wo.x_component_lots_info = (
-                "\n".join(lines) if lines else self.env._("No components")
-            )
 
     @api.depends("production_id")
     def _compute_x_finished_lot_info(self):
