@@ -30,23 +30,54 @@ class MrpProduction(models.Model):
         readonly=True,
         help="Manager who released this order to the operator page.",
     )
+    x_release_qty = fields.Float(
+        string="Release Qty",
+        readonly=True,
+        help="Quantity of the current release tranche, frozen at release.",
+    )
+    x_released_cum_qty = fields.Float(
+        string="Released Total Qty",
+        readonly=True,
+        help="Cumulative released quantity over all tranches; never "
+        "exceeds the order quantity. Revoking a tranche subtracts it.",
+    )
+
+    def _check_release_permission(self):
+        """Raise when the current user may not release/revoke.
+
+        :raises UserError: when the user is neither production
+            manager nor the order's responsible user.
+        """
+        if not (
+            self.env.user.has_group("mrp.group_mrp_manager")
+            or self.env.user == self.user_id
+        ):
+            raise UserError(
+                self.env._(
+                    "Only the production manager or the order responsible "
+                    "can release this order."
+                )
+            )
 
     def action_release_to_operator(self):
-        """Release this order to the operator page (shop floor).
+        """Release a tranche of this order to the operator page.
 
         The manager first sets the quantity to produce now
         (``qty_producing``), checks component availability and prints
-        the order form; releasing stamps the hand-off so the work
-        orders appear on the operator page. Only the production
-        manager or the order's responsible user may release.
+        the order form; releasing freezes that quantity as the
+        tranche snapshot and stamps the hand-off. A new tranche may
+        be released once the previous one is fully produced; until
+        then the release can be revoked (see
+        :meth:`action_revoke_release`). Only the production manager
+        or the order's responsible user may release.
 
-        :raises UserError: when already released, wrong state, no
-            quantity set, or the user may not release.
+        :raises UserError: when the previous tranche is still open,
+            wrong state, no quantity set, quantity exceeds the
+            order total, or the user may not release.
         :return: True.
         """
         self.ensure_one()
-        if self.x_release_dt:
-            raise UserError(self.env._("This order is already released."))
+        self._check_release_permission()
         if self.state not in ("confirmed", "progress"):
             raise UserError(
                 self.env._("Only a confirmed order can be released.")
@@ -58,21 +89,100 @@ class MrpProduction(models.Model):
                     "before releasing to the operator."
                 )
             )
-        if not (
-            self.env.user.has_group("mrp.group_mrp_manager")
-            or self.env.user == self.user_id
-        ):
+        if self.x_release_dt and self.qty_produced < self.x_released_cum_qty:
             raise UserError(
                 self.env._(
-                    "Only the production manager or the order responsible "
-                    "can release this order."
+                    "The previous release tranche is not produced yet. "
+                    "Revoke it first if the operator has not started."
                 )
             )
+        tranche_qty = self.qty_producing
+        new_cum = self.x_released_cum_qty + tranche_qty
+        if new_cum > self.product_qty:
+            raise UserError(
+                self.env._(
+                    "Released total (%(cum)s) would exceed the order "
+                    "quantity (%(total)s).",
+                    cum=new_cum,
+                    total=self.product_qty,
+                )
+            )
+        previous_cum = self.x_released_cum_qty
         self.write(
             {
                 "x_release_dt": fields.Datetime.now(),
                 "x_release_by": self.env.user.id,
+                "x_release_qty": tranche_qty,
+                "x_released_cum_qty": new_cum,
             }
+        )
+        if previous_cum:
+            # New tranche: clear last tranche's operator stamps so the
+            # operator starts fresh on this tranche.
+            self.workorder_ids.write(
+                {
+                    "x_operator_id": False,
+                    "x_operator_start_dt": False,
+                    "x_operator_finish_dt": False,
+                    "x_operator_minutes": 0.0,
+                }
+            )
+        self.message_post(
+            body=self.env._(
+                "Released to the operator page: %(qty)s unit(s) "
+                "(total released: %(cum)s/%(total)s).",
+                qty=tranche_qty,
+                cum=new_cum,
+                total=self.product_qty,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
+        return True
+
+    def action_revoke_release(self):
+        """Revoke the current release tranche before work starts.
+
+        Allowed only while no work order has started and the tranche
+        was not produced yet; the cumulative released quantity is
+        subtracted and the tranche can be re-released with another
+        quantity afterwards. The chatter keeps the audit trail.
+
+        :raises UserError: when nothing is released, work already
+            started/produced, or the user may not revoke.
+        :return: True.
+        """
+        self.ensure_one()
+        self._check_release_permission()
+        if not self.x_release_dt:
+            raise UserError(self.env._("This order is not released."))
+        if self.qty_produced >= self.x_released_cum_qty and self.x_released_cum_qty:
+            raise UserError(
+                self.env._(
+                    "This tranche is already produced and cannot be revoked."
+                )
+            )
+        if self.workorder_ids.filtered("x_operator_start_dt"):
+            raise UserError(
+                self.env._(
+                    "The operator already started; reset the operator "
+                    "stamp first, then revoke the release."
+                )
+            )
+        revoked_qty = self.x_release_qty
+        self.write(
+            {
+                "x_release_dt": False,
+                "x_release_by": False,
+                "x_release_qty": 0.0,
+                "x_released_cum_qty": self.x_released_cum_qty - revoked_qty,
+            }
+        )
+        self.message_post(
+            body=self.env._(
+                "Operator release revoked (was %(qty)s unit(s)).",
+                qty=revoked_qty,
+            ),
+            subtype_xmlid="mail.mt_note",
         )
         return True
 

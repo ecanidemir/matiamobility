@@ -8385,3 +8385,86 @@ msgstr "Operatör dakikası negatif olamaz."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
 msgid "Required"
 msgstr "Gerekli"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_release_qty
+msgid "Release Qty"
+msgstr "Serbest Bırakılan Miktar"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_release_qty
+msgid "Quantity of the current release tranche, frozen at release."
+msgstr "Güncel serbest bırakma diliminin miktarı; bırakma anında dondurulur."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_released_cum_qty
+msgid "Released Total Qty"
+msgstr "Toplam Serbest Bırakılan"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_released_cum_qty
+msgid "Cumulative released quantity over all tranches; never exceeds the order quantity. Revoking a tranche subtracts it."
+msgstr "Tüm dilimlerde toplam serbest bırakılan miktar; emir miktarını aşamaz. Geri alma dilimi düşer."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Only the production manager or the order responsible can release this order."
+msgstr "Bu emri yalnız üretim yöneticisi veya emir sorumlusu serbest bırakabilir."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "The previous release tranche is not produced yet. Revoke it first if the operator has not started."
+msgstr "Önceki serbest bırakma dilimi henüz üretilmedi. Operatör başlamadıysa önce geri alın."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Released total (%(cum)s) would exceed the order quantity (%(total)s)."
+msgstr "Serbest bırakılan toplam (%(cum)s), emir miktarını (%(total)s) aşıyor."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Released to the operator page: %(qty)s unit(s) (total released: %(cum)s/%(total)s)."
+msgstr "Operatör sayfasına verildi: %(qty)s adet (toplam serbest: %(cum)s/%(total)s)."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "This order is not released."
+msgstr "Bu emir serbest bırakılmamış."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "This tranche is already produced and cannot be revoked."
+msgstr "Bu dilim zaten üretildi, geri alınamaz."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "The operator already started; reset the operator stamp first, then revoke the release."
+msgstr "Operatör zaten başladı; önce operatör damgasını sıfırlayın, sonra serbest bırakmayı geri alın."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Operator release revoked (was %(qty)s unit(s))."
+msgstr "Operatör serbest bırakması geri alındı (önceki: %(qty)s adet)."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
+msgid "Revoke Release"
+msgstr "Serbest Bırakmayı Geri Al"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
+msgid "Revoke the current operator release? The tranche quantity will be subtracted from the released total."
+msgstr "Güncel operatör serbest bırakması geri alınsın mı? Dilim miktarı serbest bırakılan toplamdan düşülecek."

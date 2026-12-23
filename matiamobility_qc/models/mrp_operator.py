@@ -304,7 +304,11 @@ class MrpWorkorder(models.Model):
             return draft[:1]
         if checks:
             return checks[:1]
-        qty = production.qty_producing or production.product_qty
+        qty = (
+            production.x_release_qty
+            or production.qty_producing
+            or production.product_qty
+        )
         return self.env["matiamobility.qc.check"].create(
             {
                 "source_type": "production",
