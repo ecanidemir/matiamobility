@@ -21,7 +21,7 @@ from ..qc_location import resolve_qc_location
 # (not a dependency of this module) has not loaded yet, so its
 # res.partner.group_rfq column (NOT NULL in the DB) rejects every
 # partner insert. Post-install the full registry is present.
-@tagged("standard", "post_install")
+@tagged("post_install", "-at_install")
 class TestQcReceiptQuarantineFlow(TransactionCase):
     """Planned PO receipt -> quarantine -> QC verdict -> putaway/NCR."""
 
