@@ -118,6 +118,65 @@ class QcCheck(models.Model):
         help="Failure descriptions and rework performed before retest, "
         "with confirmation that performance is not negatively affected.",
     )
+    repeat_no = fields.Integer(
+        string="Repeat No",
+        default=0,
+        readonly=True,
+        help="How often this form was retested after a failure "
+        "(each rework cycle increments it).",
+    )
+    attempt_ids = fields.One2many(
+        string="Attempts",
+        comodel_name="matiamobility.qc.check.attempt",
+        inverse_name="check_id",
+        readonly=True,
+        help="Failed attempts snapshot before each retest.",
+    )
+
+    def action_retest(self):
+        """Snapshot the failed attempt and reset results for a retest.
+
+        The failed tests and the rework note are frozen into an
+        attempt record, the repeat counter increases and every line
+        goes back to unset, so the same check record continues until
+        it passes (or is finished as failed through the NCR path).
+
+        :raises UserError: when not draft, nothing failed, or the
+            rework note is empty.
+        :return: True.
+        """
+        self.ensure_one()
+        if self.state != "draft":
+            raise UserError(self.env._("Only a draft check can be retested."))
+        failed_lines = self.line_ids.filtered(lambda line: line.result == "fail")
+        if not failed_lines:
+            raise UserError(
+                self.env._("Retest is available only after a failed test.")
+            )
+        if not (self.rework_note or "").strip():
+            raise UserError(
+                self.env._(
+                    "Describe the failure and the rework in Rework / "
+                    "Nonconformity Notes before retesting."
+                )
+            )
+        failed_text = "\n".join(
+            f"{line.criterion} ({line.note})" if line.note else line.criterion
+            for line in failed_lines
+        )
+        self.env["matiamobility.qc.check.attempt"].create(
+            {
+                "check_id": self.id,
+                "repeat_no": self.repeat_no + 1,
+                "operator_id": self.env.user.id,
+                "failed_tests": failed_text,
+                "rework_note": self.rework_note,
+            }
+        )
+        self.write({"repeat_no": self.repeat_no + 1})
+        for line in self.line_ids:
+            line.result = "unset"
+        return True
     inspector_id = fields.Many2one(
         string="Inspector",
         comodel_name="res.users",
@@ -712,3 +771,40 @@ class QcCheckLine(models.Model):
             raise UserError(
                 self.env._("Results of a finished check cannot be deleted.")
             )
+
+
+class QcCheckAttempt(models.Model):
+    """Snapshot of one failed attempt before a retest (audit trail)."""
+
+    _name = "matiamobility.qc.check.attempt"
+    _description = "QC Check Attempt"
+    _order = "repeat_no desc"
+
+    check_id = fields.Many2one(
+        string="Check",
+        comodel_name="matiamobility.qc.check",
+        required=True,
+        ondelete="cascade",
+        help="Parent inspection check.",
+    )
+    repeat_no = fields.Integer(
+        string="Repeat No",
+        required=True,
+        help="Retest number this snapshot belongs to.",
+    )
+    operator_id = fields.Many2one(
+        string="Operator",
+        comodel_name="res.users",
+        readonly=True,
+        help="User who triggered the retest.",
+    )
+    failed_tests = fields.Text(
+        string="Failed Tests",
+        readonly=True,
+        help="Failed criteria (with notes) at the moment of the retest.",
+    )
+    rework_note = fields.Text(
+        string="Rework / Nonconformity Notes",
+        readonly=True,
+        help="Rework explanation frozen at the moment of the retest.",
+    )

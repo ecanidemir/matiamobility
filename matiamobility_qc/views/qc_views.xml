@@ -138,6 +138,7 @@
             <form string="Inspection Check">
                 <header>
                     <button name="action_finish" string="Finish Check" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_retest" string="Retest with Rework" type="object" class="btn-secondary" invisible="state != 'draft'" confirm="Snapshot the failed attempt and reset all results for a retest?"/>
                     <button name="action_open_ncr" string="Open NCR" type="object" class="oe_highlight" invisible="verdict != 'fail'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,done" readonly="1"/>
                 </header>
@@ -164,6 +165,7 @@
                             <field name="plan_id" readonly="1" options="{'no_open': True, 'no_create': True}"/>
                             <field name="plan_type" readonly="1"/>
                             <field name="plan_version"/>
+                            <field name="repeat_no"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
@@ -183,6 +185,17 @@
                                     <field name="target_value"/>
                                     <field name="result"/>
                                     <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Attempts" invisible="not repeat_no">
+                            <field name="attempt_ids" readonly="1">
+                                <list string="Attempts">
+                                    <field name="repeat_no"/>
+                                    <field name="operator_id"/>
+                                    <field name="create_date"/>
+                                    <field name="failed_tests"/>
+                                    <field name="rework_note"/>
                                 </list>
                             </field>
                         </page>

@@ -440,6 +440,13 @@ class ManufacturingProduceWizard(models.TransientModel):
                 res["workorder_line_ids"] = wo_lines
         if "sole_duration" in fields_list and len(open_wos) == 1:
             res["sole_duration"] = open_wos.duration
+            # Prefill from the operator page entry when present (the
+            # manager confirms or edits it in the wizard before close).
+            if (
+                "x_operator_minutes" in open_wos._fields
+                and open_wos.x_operator_minutes
+            ):
+                res["sole_duration"] = open_wos.x_operator_minutes
         if "consumed_line_ids" in fields_list:
             consumed = []
             line_model = self.env[

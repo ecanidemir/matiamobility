@@ -7815,3 +7815,388 @@ msgstr "%(product)s ürününe aktif kontrol planı ekli değil."
 #: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_self_id
 msgid "Self link for the tracking matrix: renders as the classic [code] name and opens the product form on click."
 msgstr "Takip matrisi için kendine link: klasik [kod] ad formatında görünür ve tıklanınca ürün formunu açar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_bom__x_operator_tracking
+msgid "Operator Page Tracking"
+msgstr "Operatör Sayfası Takibi"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_bom__x_operator_tracking
+msgid "When checked, work orders of this bill run on the operator page (start stamp, instruction, production tracking form). Unflagged bills keep the classic MO flow managed from the order."
+msgstr "İşaretlenirse bu reçetenin iş emirleri operatör sayfasında çalışır (başlat damgası, talimat, üretim takip formu). İşaretlenmeyen reçeteler klasik MO akışıyla emirden yönetilir."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_bom__x_has_tracking_plan
+msgid "Has Tracking Plan"
+msgstr "Takip Planı Var"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_bom__x_has_tracking_plan
+msgid "True when the product has an active production tracking plan."
+msgstr "Ürüne ait aktif bir üretim takip planı varsa işaretlidir."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_operator_id
+msgid "Operator"
+msgstr "Operatör"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_operator_id
+msgid "Operator who started this work order on the operator page."
+msgstr "Bu iş emrini operatör sayfasında başlatan kişi."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_operator_start_dt
+msgid "Operator Start"
+msgstr "Operatör Başlangıcı"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_operator_start_dt
+msgid "When the operator started this work order (status stamp only)."
+msgstr "Operatörün bu iş emrini başlattığı zaman (yalnız durum damgası)."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_operator_finish_dt
+msgid "Operator Finish"
+msgstr "Operatör Bitişi"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_operator_finish_dt
+msgid "When the operator declared this work order finished."
+msgstr "Operatörün işi bitirdiğini bildirdiği zaman."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_operator_minutes
+msgid "Operator Minutes"
+msgstr "Operatör Dakikası"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_operator_minutes
+msgid "Minutes entered by the operator at finish; the produce wizard prefills the official duration from this value."
+msgstr "Operatörün bitişte girdiği dakika; kapatma wizard'ı resmi süreyi bu değerden ön-doldurur."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_operator_status
+msgid "Operator Status"
+msgstr "Operatör Durumu"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_operator_status
+msgid "Operator-page status derived from the start/finish stamps."
+msgstr "Başlat/bitir damgalarından türetilen operatör sayfası durumu."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__mrp_workorder__x_operator_status__not_started
+msgid "Not Started"
+msgstr "Başlanmadı"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__mrp_workorder__x_operator_status__finished
+msgid "Finished"
+msgstr "Bitti"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_qty_producing
+msgid "Qty Producing"
+msgstr "Üretilen Miktar"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_product_qty
+msgid "Qty To Produce"
+msgstr "Üretilecek Miktar"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_tracking_info
+msgid "Tracking Form"
+msgstr "Takip Formu"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_tracking_info
+msgid "Production tracking form state for this order."
+msgstr "Bu emrin üretim takip formu durumu."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_component_lots_info
+msgid "Component Lots"
+msgstr "Bileşen Lotları"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_component_lots_info
+msgid "Reserved component lots of this order (read-only summary)."
+msgstr "Bu emrin rezerve bileşen lotları (salt-okunur özet)."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_finished_lot_info
+msgid "Finished Lot/Serial"
+msgstr "Üretilen Lot/Seri"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_finished_lot_info
+msgid "Finished lot/serial numbers produced so far."
+msgstr "Şu ana kadar üretilen bitmiş lot/seri numaraları."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "No tracking form yet"
+msgstr "Henüz takip formu yok"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "No reserved lots"
+msgstr "Rezerve lot yok"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Not produced yet"
+msgstr "Henüz üretilmedi"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Tracking form %(name)s: %(verdict)s"
+msgstr "Takip formu %(name)s: %(verdict)s"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Tracking form %(name)s: %(done)d/%(total)d tests (Repeat %(rep)d)"
+msgstr "Takip formu %(name)s: %(done)d/%(total)d test (Tekrar %(rep)d)"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "This work order is already finished."
+msgstr "Bu iş emri zaten bitirildi."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "This work order is already started."
+msgstr "Bu iş emri zaten başlatıldı."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Only an open work order can be started."
+msgstr "Yalnız açık bir iş emri başlatılabilir."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "This bill is not flagged for the operator page (Quality > Settings > Operator Tracking BoMs)."
+msgstr "Bu reçete operatör sayfası için işaretlenmemiş (Kalite > Ayarlar > Operatör Takip Reçeteleri)."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Only a confirmed manufacturing order can be started."
+msgstr "Yalnız onaylanmış bir üretim emri başlatılabilir."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Start the work order first."
+msgstr "Önce iş emrini başlatın."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Enter the spent minutes before finishing."
+msgstr "Bitirmeden önce harcanan dakikayı girin."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Finish the production tracking form with a pass before finishing the work order."
+msgstr "İş emrini bitirmeden önce üretim takip formunu pass ile tamamlayın."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_operator.py:0
+msgid "Only production managers can reset the operator stamp."
+msgstr "Operatör damgasını yalnız üretim yöneticileri sıfırlayabilir."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__repeat_no
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_attempt__repeat_no
+msgid "Repeat No"
+msgstr "Tekrar No"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__repeat_no
+msgid "How often this form was retested after a failure (each rework cycle increments it)."
+msgstr "Bu formun kaç kez başarısızlık sonrası tekrar test edildiği (her rework döngüsü artırır)."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__attempt_ids
+msgid "Attempts"
+msgstr "Denemeler"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__attempt_ids
+msgid "Failed attempts snapshot before each retest."
+msgstr "Her tekrar testten önce dondurulan başarısız deneme kayıtları."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_attempt__repeat_no
+msgid "Retest number this snapshot belongs to."
+msgstr "Bu kaydın ait olduğu tekrar numarası."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_attempt__operator_id
+msgid "User who triggered the retest."
+msgstr "Tekrar testi başlatan kullanıcı."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_attempt__failed_tests
+msgid "Failed Tests"
+msgstr "Başarısız Testler"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_attempt__failed_tests
+msgid "Failed criteria (with notes) at the moment of the retest."
+msgstr "Tekrar anında başarısız kriterler (notlarıyla)."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check_attempt__rework_note
+msgid "Rework explanation frozen at the moment of the retest."
+msgstr "Tekrar anında dondurulan rework açıklaması."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Only a draft check can be retested."
+msgstr "Yalnız taslak kontrol tekrar test edilebilir."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Retest is available only after a failed test."
+msgstr "Tekrar test yalnız başarısız test sonrasında kullanılabilir."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Describe the failure and the rework in Rework / Nonconformity Notes before retesting."
+msgstr "Tekrar testten önce hatayı ve rework'ü Tamir/Uygunsuzluk Notları alanına yazın."
+
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_qc_check_attempt
+msgid "QC Check Attempt"
+msgstr "QC Kontrol Denemesi"
+
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_operator
+msgid "Operator Page"
+msgstr "Operatör Sayfası"
+
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_operator_boms
+msgid "Operator Tracking BoMs"
+msgstr "Operatör Takip Reçeteleri"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_bom_list
+msgid "Tracking Plan"
+msgstr "Takip Planı"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_list
+msgid "Operator Work Orders"
+msgstr "Operatör İş Emirleri"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Operation"
+msgstr "Operasyon"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_list
+msgid "Qty"
+msgstr "Miktar"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Operator Work Order"
+msgstr "Operatör İş Emri"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Open Tracking Form"
+msgstr "Takip Formunu Aç"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Reset Stamp"
+msgstr "Damgayı Sıfırla"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Work Order"
+msgstr "İş Emri"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Instruction (PDF)"
+msgstr "Talimat (PDF)"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "Retest with Rework"
+msgstr "Rework ile Tekrar Test"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "Snapshot the failed attempt and reset all results for a retest?"
+msgstr "Başarısız deneme dondurulsun ve tüm sonuçlar tekrar test için sıfırlansın mı?"

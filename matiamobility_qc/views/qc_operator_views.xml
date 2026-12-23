@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Settings: flag BoMs that run on the operator page -->
+    <record id="view_qc_operator_bom_list" model="ir.ui.view">
+        <field name="name">mrp.bom.qc.operator.list</field>
+        <field name="model">mrp.bom</field>
+        <field name="arch" type="xml">
+            <list string="Operator Tracking BoMs" editable="bottom" create="false" delete="false">
+                <field name="product_tmpl_id" string="Product" readonly="1"/>
+                <field name="type" string="Type" readonly="1"/>
+                <field name="x_has_tracking_plan" string="Tracking Plan" widget="boolean" readonly="1"/>
+                <field name="x_operator_tracking" string="Operator Page"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_qc_operator_boms" model="ir.actions.act_window">
+        <field name="name">Operator Tracking BoMs</field>
+        <field name="res_model">mrp.bom</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_qc_operator_bom_list"/>
+        <field name="domain">[('type', 'in', ('normal', 'subcontract'))]</field>
+        <field name="context">{'search_default_product_tmpl_id': False}</field>
+    </record>
+
+    <!-- Operator page: work order list -->
+    <record id="view_qc_operator_wo_list" model="ir.ui.view">
+        <field name="name">mrp.workorder.qc.operator.list</field>
+        <field name="model">mrp.workorder</field>
+        <field name="arch" type="xml">
+            <list string="Operator Work Orders" create="false" edit="false" delete="false">
+                <field name="x_production_ref" string="Manufacturing Order"/>
+                <field name="name" string="Operation"/>
+                <field name="x_product_display" string="Product"/>
+                <field name="workcenter_id" string="Work Center"/>
+                <field name="x_product_qty" string="Qty"/>
+                <field name="x_operator_status" string="Status"/>
+                <field name="x_operator_id" string="Operator"/>
+                <field name="x_tracking_info" string="Tracking Form" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Operator page: simple work order detail -->
+    <record id="view_qc_operator_wo_form" model="ir.ui.view">
+        <field name="name">mrp.workorder.qc.operator.form</field>
+        <field name="model">mrp.workorder</field>
+        <field name="arch" type="xml">
+            <form string="Operator Work Order">
+                <header>
+                    <button name="action_operator_start" string="Start" type="object" class="btn-primary" invisible="x_operator_start_dt"/>
+                    <button name="action_open_operator_tracking" string="Open Tracking Form" type="object" invisible="not x_operator_start_dt or x_operator_finish_dt"/>
+                    <button name="action_operator_finish" string="Finish" type="object" class="btn-primary" invisible="not x_operator_start_dt or x_operator_finish_dt"/>
+                    <button name="action_operator_reset" string="Reset Stamp" type="object" groups="mrp.group_mrp_manager" invisible="not x_operator_start_dt"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Work Order">
+                            <field name="x_production_ref" readonly="1"/>
+                            <field name="name" string="Operation" readonly="1"/>
+                            <field name="x_product_display" readonly="1"/>
+                            <field name="workcenter_id" readonly="1"/>
+                            <field name="x_product_qty" readonly="1"/>
+                            <field name="x_qty_producing" readonly="1"/>
+                        </group>
+                        <group string="Operator">
+                            <field name="x_operator_status" readonly="1"/>
+                            <field name="x_operator_id" readonly="1"/>
+                            <field name="x_operator_start_dt" readonly="1"/>
+                            <field name="x_operator_finish_dt" readonly="1"/>
+                            <field name="x_operator_minutes" readonly="x_operator_finish_dt"/>
+                            <field name="x_tracking_info" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="x_has_instruction" invisible="1"/>
+                    <button name="action_open_operator_instruction" string="Instruction (PDF)" type="object" icon="fa-file-pdf-o" class="btn-secondary" invisible="not x_has_instruction"/>
+                    <separator string="Component Lots"/>
+                    <field name="x_finished_lot_info" nolabel="1" readonly="1"/>
+                    <field name="x_component_lots_info" nolabel="1" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_qc_operator_workorders" model="ir.actions.act_window">
+        <field name="name">Operator Page</field>
+        <field name="res_model">mrp.workorder</field>
+        <field name="view_mode">list,form</field>
+        <field name="views" eval="[(0, 0, {'view_mode': 'list', 'view_id': ref('view_qc_operator_wo_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_qc_operator_wo_form')})]"/>
+        <field name="domain">[('production_id.bom_id.x_operator_tracking', '=', True), ('state', 'not in', ('done', 'cancel')), ('production_id.state', 'in', ('confirmed', 'progress'))]</field>
+        <field name="context">{'group_by': 'x_operator_status'}</field>
+    </record>
+</odoo>

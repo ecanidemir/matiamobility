@@ -1,0 +1,364 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Operator-page tracking flag on BoMs and work order operator stamps.
+
+Quality managers flag which bills of materials run on the operator
+page (Quality > Settings list). Flagged work orders get a simple
+start/finish stamp with the operator-entered minutes; the official
+duration is still written by the controlled produce wizard at close,
+prefilled from the operator entry. No core work order timer is used.
+"""
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+
+
+class MrpBom(models.Model):
+    """BoM extension: operator-page tracking flag and plan indicator."""
+
+    _inherit = "mrp.bom"
+
+    x_operator_tracking = fields.Boolean(
+        string="Operator Page Tracking",
+        help="When checked, work orders of this bill run on the operator "
+        "page (start stamp, instruction, production tracking form). "
+        "Unflagged bills keep the classic MO flow managed from the order.",
+    )
+    x_has_tracking_plan = fields.Boolean(
+        string="Has Tracking Plan",
+        compute="_compute_x_has_tracking_plan",
+        help="True when the product has an active production tracking plan.",
+    )
+
+    @api.depends("product_tmpl_id")
+    def _compute_x_has_tracking_plan(self):
+        """Flag bills whose template has an active tracking plan.
+
+        :return: None (writes computed field).
+        """
+        plans = self.env["matiamobility.qc.plan"].search(
+            [
+                ("product_tmpl_id", "in", self.mapped("product_tmpl_id").ids),
+                ("plan_type", "=", "production_tracking"),
+                ("active", "=", True),
+            ]
+        )
+        planned_ids = set(plans.mapped("product_tmpl_id").ids)
+        for bom in self:
+            bom.x_has_tracking_plan = bom.product_tmpl_id.id in planned_ids
+
+
+class MrpWorkorder(models.Model):
+    """Work order extension: operator start/finish stamps and minutes."""
+
+    _inherit = "mrp.workorder"
+
+    x_operator_id = fields.Many2one(
+        string="Operator",
+        comodel_name="res.users",
+        readonly=True,
+        help="Operator who started this work order on the operator page.",
+    )
+    x_operator_start_dt = fields.Datetime(
+        string="Operator Start",
+        readonly=True,
+        help="When the operator started this work order (status stamp only).",
+    )
+    x_operator_finish_dt = fields.Datetime(
+        string="Operator Finish",
+        readonly=True,
+        help="When the operator declared this work order finished.",
+    )
+    x_operator_minutes = fields.Float(
+        string="Operator Minutes",
+        help="Minutes entered by the operator at finish; the produce "
+        "wizard prefills the official duration from this value.",
+    )
+    x_operator_status = fields.Selection(
+        string="Operator Status",
+        selection=[
+            ("not_started", "Not Started"),
+            ("in_progress", "In Progress"),
+            ("finished", "Finished"),
+        ],
+        compute="_compute_x_operator_status",
+        help="Operator-page status derived from the start/finish stamps.",
+    )
+    x_product_display = fields.Char(
+        string="Product",
+        related="production_id.product_tmpl_id.display_name",
+        readonly=True,
+    )
+    x_production_ref = fields.Char(
+        string="Manufacturing Order",
+        related="production_id.name",
+        readonly=True,
+    )
+    x_qty_producing = fields.Float(
+        string="Qty Producing",
+        related="production_id.qty_producing",
+        readonly=True,
+    )
+    x_product_qty = fields.Float(
+        string="Qty To Produce",
+        related="production_id.product_qty",
+        readonly=True,
+    )
+    x_has_instruction = fields.Boolean(
+        string="Has Instruction",
+        related="production_id.product_tmpl_id.qc_has_instruction",
+        readonly=True,
+    )
+    x_tracking_info = fields.Char(
+        string="Tracking Form",
+        compute="_compute_x_tracking_info",
+        help="Production tracking form state for this order.",
+    )
+    x_component_lots_info = fields.Text(
+        string="Component Lots",
+        compute="_compute_x_component_lots_info",
+        help="Reserved component lots of this order (read-only summary).",
+    )
+    x_finished_lot_info = fields.Char(
+        string="Finished Lot/Serial",
+        compute="_compute_x_finished_lot_info",
+        help="Finished lot/serial numbers produced so far.",
+    )
+
+    @api.depends("x_operator_start_dt", "x_operator_finish_dt")
+    def _compute_x_operator_status(self):
+        """Derive the operator-page status from the stamps.
+
+        :return: None (writes computed field).
+        """
+        for wo in self:
+            if wo.x_operator_finish_dt:
+                wo.x_operator_status = "finished"
+            elif wo.x_operator_start_dt:
+                wo.x_operator_status = "in_progress"
+            else:
+                wo.x_operator_status = "not_started"
+
+    def _tracking_checks_by_production(self):
+        """Map production ids to their latest tracking check.
+
+        :return: dict mapping production id to check recordset.
+        """
+        productions = self.mapped("production_id")
+        checks = self.env["matiamobility.qc.check"].search(
+            [
+                ("production_id", "in", productions.ids),
+                ("plan_id.plan_type", "=", "production_tracking"),
+            ],
+            order="id desc",
+        )
+        result = {}
+        for check in checks:
+            result.setdefault(check.production_id.id, check)
+        return result
+
+    @api.depends("production_id")
+    def _compute_x_tracking_info(self):
+        """Summarize the tracking form state per work order.
+
+        :return: None (writes computed field).
+        """
+        by_production = self._tracking_checks_by_production()
+        for wo in self:
+            check = by_production.get(wo.production_id.id)
+            if not check:
+                wo.x_tracking_info = self.env._("No tracking form yet")
+            elif check.state == "done":
+                wo.x_tracking_info = self.env._(
+                    "Tracking form %(name)s: %(verdict)s",
+                    name=check.name,
+                    verdict=check.verdict,
+                )
+            else:
+                done_lines = sum(
+                    1 for line in check.line_ids if line.result != "unset"
+                )
+                wo.x_tracking_info = self.env._(
+                    "Tracking form %(name)s: %(done)d/%(total)d tests (Repeat %(rep)d)",
+                    name=check.name,
+                    done=done_lines,
+                    total=len(check.line_ids),
+                    rep=check.repeat_no,
+                )
+
+    @api.depends("production_id")
+    def _compute_x_component_lots_info(self):
+        """List reserved component lots of the order (read-only).
+
+        :return: None (writes computed field).
+        """
+        for wo in self:
+            lines = []
+            for move in wo.production_id.move_raw_ids:
+                for ml in move.move_line_ids:
+                    if ml.quantity and ml.quantity > 0:
+                        code = (
+                            ml.product_id.default_code
+                            or ml.product_id.display_name
+                        )
+                        lot = ml.lot_id.name if ml.lot_id else ""
+                        lines.append(f"{code} {lot} x{ml.quantity:g}")
+            wo.x_component_lots_info = (
+                "\n".join(lines) if lines else self.env._("No reserved lots")
+            )
+
+    @api.depends("production_id")
+    def _compute_x_finished_lot_info(self):
+        """Show finished lot/serial numbers produced so far.
+
+        :return: None (writes computed field).
+        """
+        for wo in self:
+            names = wo.production_id.lot_producing_ids.mapped("name")
+            wo.x_finished_lot_info = (
+                ", ".join(names) if names else self.env._("Not produced yet")
+            )
+
+    def _get_or_create_tracking_check(self):
+        """Return the order's tracking check, creating it when missing.
+
+        Unlike the MO QC button, creation here uses the planned
+        quantity so the form can open at work start, before anything
+        was produced. The freeze still picks the tracking plan.
+
+        :return: ``matiamobility.qc.check`` recordset (one record).
+        """
+        self.ensure_one()
+        production = self.production_id
+        checks = self.env["matiamobility.qc.check"].search(
+            [
+                ("production_id", "=", production.id),
+                ("plan_id.plan_type", "=", "production_tracking"),
+            ],
+            order="id desc",
+        )
+        draft = checks.filtered(lambda c: c.state == "draft")
+        if draft:
+            return draft[:1]
+        if checks:
+            return checks[:1]
+        qty = production.qty_producing or production.product_qty
+        return self.env["matiamobility.qc.check"].create(
+            {
+                "source_type": "production",
+                "production_id": production.id,
+                "product_id": production.product_id.id,
+                "product_uom_qty": qty,
+                "uom_id": production.product_id.uom_id.id,
+                "company_id": production.company_id.id,
+            }
+        )
+
+    def action_operator_start(self):
+        """Stamp the operator start on this work order.
+
+        :raises UserError: when already started/finished, the bill is
+            not flagged, or the order cannot be worked yet.
+        """
+        self.ensure_one()
+        if self.x_operator_finish_dt:
+            raise UserError(self.env._("This work order is already finished."))
+        if self.x_operator_start_dt:
+            raise UserError(self.env._("This work order is already started."))
+        if self.state in ("done", "cancel"):
+            raise UserError(
+                self.env._("Only an open work order can be started.")
+            )
+        production = self.production_id
+        if not production.bom_id.x_operator_tracking:
+            raise UserError(
+                self.env._(
+                    "This bill is not flagged for the operator page "
+                    "(Quality > Settings > Operator Tracking BoMs)."
+                )
+            )
+        if production.state not in ("confirmed", "progress"):
+            raise UserError(
+                self.env._("Only a confirmed manufacturing order can be started.")
+            )
+        self.write(
+            {
+                "x_operator_id": self.env.user.id,
+                "x_operator_start_dt": fields.Datetime.now(),
+            }
+        )
+        self._get_or_create_tracking_check()
+        return True
+
+    def action_operator_finish(self):
+        """Finish the work order on the operator page.
+
+        Requires the operator start stamp, a positive minute entry and
+        a passed production tracking check for the order.
+
+        :raises UserError: when any requirement is missing.
+        """
+        self.ensure_one()
+        if not self.x_operator_start_dt:
+            raise UserError(self.env._("Start the work order first."))
+        if self.x_operator_finish_dt:
+            raise UserError(self.env._("This work order is already finished."))
+        if not self.x_operator_minutes or self.x_operator_minutes <= 0:
+            raise UserError(
+                self.env._("Enter the spent minutes before finishing.")
+            )
+        check = self._get_or_create_tracking_check()
+        if check.state != "done" or check.verdict != "pass":
+            raise UserError(
+                self.env._(
+                    "Finish the production tracking form with a pass "
+                    "before finishing the work order."
+                )
+            )
+        self.write({"x_operator_finish_dt": fields.Datetime.now()})
+        return True
+
+    def action_operator_reset(self):
+        """Clear operator stamps (managers only).
+
+        :raises UserError: when the user lacks the manager group.
+        """
+        self.ensure_one()
+        if not self.env.user.has_group("mrp.group_mrp_manager"):
+            raise UserError(
+                self.env._("Only production managers can reset the operator stamp.")
+            )
+        self.write(
+            {
+                "x_operator_id": False,
+                "x_operator_start_dt": False,
+                "x_operator_finish_dt": False,
+                "x_operator_minutes": 0.0,
+            }
+        )
+        return True
+
+    def action_open_operator_instruction(self):
+        """Open the product instruction PDF popup for this order.
+
+        :return: ``ir.actions.act_window`` dict.
+        """
+        self.ensure_one()
+        template = self.production_id.product_tmpl_id
+        return template.action_open_instruction_pdf()
+
+    def action_open_operator_tracking(self):
+        """Open (creating if needed) the order's tracking form.
+
+        :return: ``ir.actions.act_window`` dict (form, current target).
+        """
+        self.ensure_one()
+        check = self._get_or_create_tracking_check()
+        return {
+            "type": "ir.actions.act_window",
+            "name": check.name,
+            "res_model": "matiamobility.qc.check",
+            "res_id": check.id,
+            "view_mode": "form",
+            "views": [[False, "form"]],
+        }

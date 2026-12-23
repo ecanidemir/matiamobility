@@ -19,5 +19,6 @@ from . import res_users_qc
 from . import stock_picking
 from . import stock_scrap
 from . import mrp_production
+from . import mrp_operator
 from . import qc_gate
 from . import qc_doc_matrix

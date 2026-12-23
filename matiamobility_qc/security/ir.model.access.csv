@@ -82,3 +82,6 @@ access_ncr_notify_rule_sysadmin,Notification Rule (system administrator),model_m
 access_res_users_qc_sysadmin,Users (QC system administrator read-only),base.model_res_users,base.group_system,1,0,0,0
 access_ncr_pdf_preview_user,NCR PDF Preview (reporter),model_matiamobility_ncr_pdf_preview,matiamobility_qc.group_ncr_user,1,0,1,0
 access_ncr_pdf_preview_sysadmin,NCR PDF Preview (system administrator),model_matiamobility_ncr_pdf_preview,base.group_system,1,0,1,0
+access_qc_check_attempt_user,QC Check Attempt (reporter),model_matiamobility_qc_check_attempt,matiamobility_qc.group_ncr_user,1,0,1,0
+access_qc_check_attempt_manager,QC Check Attempt (manager),model_matiamobility_qc_check_attempt,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_qc_check_attempt_sysadmin,QC Check Attempt (system administrator),model_matiamobility_qc_check_attempt,base.group_system,1,1,1,0
