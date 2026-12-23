@@ -16,7 +16,12 @@ from odoo.tests import TransactionCase, tagged
 from ..qc_location import resolve_qc_location
 
 
-@tagged("standard", "at_install")
+# post_install, not at_install: during a -u of this module its
+# at_install tests run in a partial registry where purchase_stock
+# (not a dependency of this module) has not loaded yet, so its
+# res.partner.group_rfq column (NOT NULL in the DB) rejects every
+# partner insert. Post-install the full registry is present.
+@tagged("standard", "post_install")
 class TestQcReceiptQuarantineFlow(TransactionCase):
     """Planned PO receipt -> quarantine -> QC verdict -> putaway/NCR."""
 
