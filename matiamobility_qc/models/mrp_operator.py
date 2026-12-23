@@ -382,12 +382,9 @@ class MrpWorkorder(models.Model):
             )
         check = self._get_or_create_tracking_check()
         if check.state != "done" or check.verdict != "pass":
-            raise UserError(
-                self.env._(
-                    "Finish the production tracking form with a pass "
-                    "before finishing the work order."
-                )
-            )
+            # Not ready yet: take the operator straight to the form
+            # instead of failing with a cryptic error.
+            return self.action_open_operator_tracking()
         self.write({"x_operator_finish_dt": fields.Datetime.now()})
         return True
 
