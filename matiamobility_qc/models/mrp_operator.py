@@ -281,7 +281,7 @@ class MrpWorkorder(models.Model):
                 ", ".join(names) if names else self.env._("Not produced yet")
             )
 
-    def _get_or_create_tracking_check(self):
+    def _get_or_create_tracking_check(self, plan_type="production_tracking"):
         """Return the order's tracking check, creating it when missing.
 
         Unlike the MO QC button, creation here uses the planned
@@ -295,7 +295,7 @@ class MrpWorkorder(models.Model):
         checks = self.env["matiamobility.qc.check"].search(
             [
                 ("production_id", "=", production.id),
-                ("plan_id.plan_type", "=", "production_tracking"),
+                ("plan_id.plan_type", "=", plan_type),
             ],
             order="id desc",
         )
@@ -309,7 +309,9 @@ class MrpWorkorder(models.Model):
             or production.qty_producing
             or production.product_qty
         )
-        return self.env["matiamobility.qc.check"].create(
+        return self.env["matiamobility.qc.check"].with_context(
+            qc_plan_type=plan_type
+        ).create(
             {
                 "source_type": "production",
                 "production_id": production.id,

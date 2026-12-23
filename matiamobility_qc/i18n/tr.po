@@ -8692,3 +8692,40 @@ msgstr "Tüketilen"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
 msgid "Minutes"
 msgstr "Dakika"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_has_incoming_plan
+msgid "Has Incoming QC Plan"
+msgstr "Giriş Kalite Planı Var"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_has_incoming_plan
+msgid "Whether the template has an active incoming QC plan (warehouse check on this order); drives the warehouse button."
+msgstr "Şablonda aktif giriş kalite planı varsa işaretlidir (bu emirde depo kontrolü); depo butonunun görünürlüğünü belirler."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
+msgid "Tracking QC Check"
+msgstr "Takip Kalite Kontrol"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
+msgid "Warehouse QC Check"
+msgstr "Depo Kalite Kontrol"
+
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Warehouse QC passed: %(name)s"
+msgstr "Depo kalite kontrolü geçti: %(name)s"
+
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Incoming check %(name)s passed. Review the tracking and warehouse forms, then close the order."
+msgstr "Giriş kontrolü %(name)s geçti. Takip ve depo formlarını inceleyip emri kapatın."

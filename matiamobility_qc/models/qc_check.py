@@ -347,7 +347,9 @@ class QcCheck(models.Model):
             for rec in self:
                 template = rec.product_id.product_tmpl_id
                 expected = rec._expected_active_plan(
-                    template, rec.production_id.id if rec.production_id else False
+                    template,
+                    rec.production_id.id if rec.production_id else False,
+                    self.env.context.get("qc_plan_type"),
                 )
                 expected_vals = {
                     "plan_id": expected.id or False,
@@ -404,21 +406,28 @@ class QcCheck(models.Model):
             )
         return super().write(vals)
 
-    def _expected_active_plan(self, template, production_id=False):
+    def _expected_active_plan(self, template, production_id=False, wanted_type=None):
         """Pick the active plan a check of this template must freeze.
 
-        Manufacturing-order checks use the production tracking plan
-        when one exists (the producer's own assembly tests); every
-        other check uses the incoming plan. Falls back to whichever
-        type is active when only one exists.
+        An explicit ``wanted_type`` (context key ``qc_plan_type``, set
+        by the entry buttons) forces that type: the operator flow
+        asks for production tracking, the warehouse flow for incoming
+        (a second check on the same MO). Without it, manufacturing
+        checks use the tracking plan when one exists and every other
+        check uses the incoming plan, falling back to whichever type
+        is active.
 
         :param template: product template record.
         :param production_id: source MO id, if any.
+        :param wanted_type: forced plan type, or None for default pick.
         :return: plan recordset (empty when none is active).
         """
         plans = self.env["matiamobility.qc.plan"].search(
             [("product_tmpl_id", "=", template.id), ("active", "=", True)]
         )
+        if wanted_type:
+            typed = plans.filtered(lambda plan: plan.plan_type == wanted_type)
+            return typed[:1]
         tracking = plans.filtered(
             lambda plan: plan.plan_type == "production_tracking"
         )
@@ -439,7 +448,9 @@ class QcCheck(models.Model):
         self.ensure_one()
         template = self.product_id.product_tmpl_id
         plan = self._expected_active_plan(
-            template, self.production_id.id if self.production_id else False
+            template,
+            self.production_id.id if self.production_id else False,
+            self.env.context.get("qc_plan_type"),
         )
         if not plan:
             raise UserError(
@@ -556,12 +567,15 @@ class QcCheck(models.Model):
         """
         for check in self:
             if check.production_id:
+                # One check per MO *per plan type*: the tracking form
+                # (operator) and the warehouse incoming check coexist.
+                check_type = check.plan_id.plan_type or False
                 siblings = self.search(
                     [
                         ("production_id", "=", check.production_id.id),
                         ("id", "!=", check.id),
                     ]
-                )
+                ).filtered(lambda s: (s.plan_id.plan_type or False) == check_type)
                 if siblings:
                     # A second check is allowed only while the done
                     # checks do not yet cover what the MO produced
@@ -576,11 +590,20 @@ class QcCheck(models.Model):
                                 qty, sibling.product_id.uom_id
                             )
                         covered += qty
-                    produced = (
-                        check.production_id.qty_producing
-                        or check.production_id.product_qty
-                        or 0.0
-                    )
+                    if check_type == "incoming":
+                        # Warehouse check covers what was actually produced.
+                        produced = (
+                            check.production_id.qty_produced
+                            or check.production_id.qty_producing
+                            or check.production_id.product_qty
+                            or 0.0
+                        )
+                    else:
+                        produced = (
+                            check.production_id.qty_producing
+                            or check.production_id.product_qty
+                            or 0.0
+                        )
                     if covered >= produced:
                         raise ValidationError(
                             self.env._(
@@ -643,6 +666,33 @@ class QcCheck(models.Model):
                 "finish_date": fields.Date.context_today(self),
             }
         )
+        # Warehouse loop closed: notify the order responsible so the
+        # production manager reviews both forms and closes the order.
+        if (
+            self.plan_type == "incoming"
+            and self.production_id
+            and self.verdict == "pass"
+        ):
+            activity_type = self.env.ref(
+                "mail.mail_activity_data_todo", raise_if_not_found=False
+            )
+            self.env["mail.activity"].create(
+                {
+                    "res_model_id": self.env["ir.model"]._get_id("mrp.production"),
+                    "res_id": self.production_id.id,
+                    "activity_type_id": activity_type.id if activity_type else False,
+                    "user_id": self.production_id.user_id.id,
+                    "summary": self.env._(
+                        "Warehouse QC passed: %(name)s", name=self.name
+                    ),
+                    "note": self.env._(
+                        "Incoming check %(name)s passed. Review the "
+                        "tracking and warehouse forms, then close the order.",
+                        name=self.name,
+                    ),
+                    "date_deadline": fields.Date.today(),
+                }
+            )
         return True
 
     def action_open_ncr(self):

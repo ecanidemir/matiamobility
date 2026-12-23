@@ -537,22 +537,25 @@ class MrpProductionQcGate(models.Model):
         if self.state in ("done", "cancel"):
             return []
         template = self.product_id.product_tmpl_id
-        planned = (
+        active_plans = (
             self.env["matiamobility.qc.plan"]
             .sudo()
             .search(
-                [("product_tmpl_id", "=", template.id), ("active", "=", True)],
-                limit=1,
+                [("product_tmpl_id", "=", template.id), ("active", "=", True)]
             )
         )
-        if not planned:
+        if not active_plans:
             return []
+        # Type-aware gate: every active plan type (incoming warehouse
+        # check and production tracking) must pass on its own checks.
+        required_types = sorted(set(active_plans.mapped("plan_type")))
+        type_by_plan = {plan.id: plan.plan_type for plan in active_plans}
         check_rows = (
             self.env["matiamobility.qc.check"]
             .sudo()
             .search_read(
                 [("production_id", "=", self.id)],
-                ["state", "verdict", "name", "product_uom_qty", "uom_id"],
+                ["state", "verdict", "name", "product_uom_qty", "uom_id", "plan_id"],
             )
         )
         base = self.product_id.uom_id
@@ -565,51 +568,68 @@ class MrpProductionQcGate(models.Model):
             if check_uom_ids
             else {}
         )
-        checks_qty = []
-        for row in check_rows:
-            check_uom = check_uoms.get(row["uom_id"][0] if row.get("uom_id") else False)
-            if check_uom:
-                qty_base = check_uom._compute_quantity(
-                    row["product_uom_qty"] or 0.0, base
-                )
-            else:
-                qty_base = row["product_uom_qty"] or 0.0
-            checks_qty.append((row["id"], row["state"], row["verdict"], qty_base))
         names = {row["id"]: row["name"] for row in check_rows}
-        qty_by_check = {
-            cid: qty for cid, _state, _verdict, qty in checks_qty
-        }
-        failed_ids = [cid for cid, state, verdict, _qty in checks_qty if state == "done" and verdict != "pass"]
-        bridged = set()
-        if failed_ids:
-            specs = [
-                (
-                    row["id"],
-                    self.product_id.id,
-                    False,
-                    qty_by_check[row["id"]],
-                    False,
-                )
-                for row in check_rows
-                if row["id"] in failed_ids
-            ]
-            bridged = _lineage_covered_check_ids(self.env, specs)
         required = self.product_uom_id._compute_quantity(self.qty_produced, base)
-        status, ref, covered, _missing = _decide_unit_qty(
-            checks_qty, bridged, required, rounding
-        )
-        if status in ("pass", "concession"):
-            return []
-        return [
-            (
-                self.product_id.display_name,
-                names.get(ref),
-                status,
-                covered,
-                required,
-                base.name,
+        blockers = []
+        for ptype in required_types:
+            rows_t = [
+                row
+                for row in check_rows
+                if row.get("plan_id")
+                and type_by_plan.get(row["plan_id"][0]) == ptype
+            ]
+            checks_qty = []
+            for row in rows_t:
+                check_uom = check_uoms.get(
+                    row["uom_id"][0] if row.get("uom_id") else False
+                )
+                if check_uom:
+                    qty_base = check_uom._compute_quantity(
+                        row["product_uom_qty"] or 0.0, base
+                    )
+                else:
+                    qty_base = row["product_uom_qty"] or 0.0
+                checks_qty.append(
+                    (row["id"], row["state"], row["verdict"], qty_base)
+                )
+            qty_by_check = {
+                cid: qty for cid, _state, _verdict, qty in checks_qty
+            }
+            failed_ids = [
+                cid
+                for cid, state, verdict, _qty in checks_qty
+                if state == "done" and verdict != "pass"
+            ]
+            bridged = set()
+            if failed_ids:
+                specs = [
+                    (
+                        row["id"],
+                        self.product_id.id,
+                        False,
+                        qty_by_check[row["id"]],
+                        False,
+                    )
+                    for row in rows_t
+                    if row["id"] in failed_ids
+                ]
+                bridged = _lineage_covered_check_ids(self.env, specs)
+            status, ref, covered, _missing = _decide_unit_qty(
+                checks_qty, bridged, required, rounding
             )
-        ]
+            if status in ("pass", "concession"):
+                continue
+            blockers.append(
+                (
+                    f"{self.product_id.display_name} ({ptype})",
+                    names.get(ref),
+                    status,
+                    covered,
+                    required,
+                    base.name,
+                )
+            )
+        return blockers
 
     def _check_qc_gate(self, notify_bypass=True):
         """Raise unless the order's QC finished with a pass (or concession).

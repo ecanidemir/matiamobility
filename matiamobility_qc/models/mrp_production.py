@@ -18,6 +18,13 @@ class MrpProduction(models.Model):
         help="Whether the product template has an active inspection plan. "
         "Technical view aid for the QC button; never stored.",
     )
+    x_has_incoming_plan = fields.Boolean(
+        string="Has Incoming QC Plan",
+        compute="_compute_x_has_incoming_plan",
+        store=False,
+        help="Whether the template has an active incoming QC plan "
+        "(warehouse check on this order); drives the warehouse button.",
+    )
     x_release_dt = fields.Datetime(
         string="Released to Operator",
         readonly=True,
@@ -285,8 +292,13 @@ class MrpProduction(models.Model):
     def action_open_qc_check(self):
         """Open the inspection check of this order (create if missing).
 
-        The button is hidden without an active plan; the guard below
-        closes the RPC remainder with a concrete message.
+        The plan type comes from the ``qc_plan_type`` context key set
+        by the entry buttons: the operator flow asks for production
+        tracking, the warehouse flow for incoming (a second check on
+        the same order). Without context the tracking plan is used
+        when one exists, else incoming. The button is hidden without
+        an active plan; the guard below closes the RPC remainder
+        with a concrete message.
 
         :return: check form action.
         """
@@ -296,13 +308,32 @@ class MrpProduction(models.Model):
             "SELECT id FROM mrp_production WHERE id = %s FOR UPDATE",
             (self.id,),
         )
-        self.invalidate_recordset(["qty_producing", "product_qty"])
+        self.invalidate_recordset(
+            ["qty_producing", "product_qty", "qty_produced"]
+        )
+        wanted_type = self.env.context.get("qc_plan_type")
+        if not wanted_type:
+            template = self.product_tmpl_id or self.product_id.product_tmpl_id
+            has_tracking = bool(
+                template
+                and self.env["matiamobility.qc.plan"].sudo().search_count(
+                    [
+                        ("product_tmpl_id", "=", template.id),
+                        ("plan_type", "=", "production_tracking"),
+                        ("active", "=", True),
+                    ],
+                    limit=1,
+                )
+            )
+            wanted_type = "production_tracking" if has_tracking else "incoming"
         check_model = self.env["matiamobility.qc.check"]
-        checks = check_model.search([("production_id", "=", self.id)])
+        checks = check_model.search(
+            [("production_id", "=", self.id)]
+        ).filtered(lambda c: c.plan_id.plan_type == wanted_type)
         check = checks.filtered(lambda c: c.state == "draft")[:1]
         if not check:
-            # Follow-up check for whatever the done checks do not
-            # cover yet (MO raised after the first check finished).
+            # Follow-up check for whatever the done checks of this
+            # type do not cover yet (MO raised after the first check).
             covered = 0.0
             for sibling in checks.filtered(lambda c: c.state == "done"):
                 qty = sibling.product_uom_qty
@@ -311,10 +342,15 @@ class MrpProduction(models.Model):
                         qty, sibling.product_id.uom_id
                     )
                 covered += qty
-            produced = self.qty_producing or self.product_qty or 0.0
+            if wanted_type == "incoming":
+                produced = (
+                    self.qty_produced or self.qty_producing or self.product_qty or 0.0
+                )
+            else:
+                produced = self.qty_producing or self.product_qty or 0.0
             remainder = produced - covered
             if remainder > 0:
-                check = check_model.create(
+                check = check_model.with_context(qc_plan_type=wanted_type).create(
                     {
                         "source_type": "production",
                         "production_id": self.id,
@@ -374,6 +410,29 @@ class MrpProduction(models.Model):
                 template
                 and plan_model.search(
                     [("product_tmpl_id", "=", template.id), ("active", "=", True)],
+                    limit=1,
+                )
+            )
+
+    @api.depends("product_id", "product_tmpl_id")
+    def _compute_x_has_incoming_plan(self):
+        """Flag orders whose template has an active incoming plan.
+
+        Drives the warehouse QC button visibility on the order form.
+
+        :return: None (writes computed fields).
+        """
+        plan_model = self.env["matiamobility.qc.plan"].sudo()
+        for order in self:
+            template = order.product_tmpl_id or order.product_id.product_tmpl_id
+            order.x_has_incoming_plan = bool(
+                template
+                and plan_model.search(
+                    [
+                        ("product_tmpl_id", "=", template.id),
+                        ("plan_type", "=", "incoming"),
+                        ("active", "=", True),
+                    ],
                     limit=1,
                 )
             )
