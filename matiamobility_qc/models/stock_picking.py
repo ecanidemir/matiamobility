@@ -261,6 +261,7 @@ class StockPicking(models.Model):
     @api.depends(
         "state",
         "picking_type_id.code",
+        "picking_type_id.warehouse_id",
         "move_line_ids.quantity",
         "move_line_ids.location_dest_id",
     )
@@ -510,6 +511,13 @@ class StockPicking(models.Model):
                     "without inspection."
                 )
             )
+        if self.state != "done":
+            raise UserError(
+                self.env._(
+                    "No quarantined stock on %(picking)s to release.",
+                    picking=self.display_name,
+                )
+            )
         warehouse = self.picking_type_id.warehouse_id
         qc_location = (
             resolve_qc_location(self.env, warehouse, create=False)
@@ -655,13 +663,20 @@ class StockPicking(models.Model):
                     move.location_dest_id.id in subtree
                     and move.location_dest_id.id != qc_location_id
                 ):
-                    move.write({"location_dest_id": qc_location_id})
+                    # System reroute, not the creator's intent: sudo so
+                    # a purchase-only creator cannot fail the whole
+                    # receipt create on stock-move write ACLs.
+                    move.sudo().write(
+                        {"location_dest_id": qc_location_id}
+                    )
                 for line in move.move_line_ids:
                     if (
                         line.location_dest_id.id in subtree
                         and line.location_dest_id.id != qc_location_id
                     ):
-                        line.write({"location_dest_id": qc_location_id})
+                        line.sudo().write(
+                            {"location_dest_id": qc_location_id}
+                        )
 
     def button_validate(self):
         """Block receipt validation while planned lines skip quarantine.
