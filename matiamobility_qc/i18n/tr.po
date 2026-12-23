@@ -8692,3 +8692,21 @@ msgstr "Tüketilen"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
 msgid "Minutes"
 msgstr "Dakika"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "Cannot validate %(picking)s: planned products must land in the Quality Control quarantine location first. %(details)s"
+msgstr "%(picking)s doğrulanamaz: planlı ürünler önce Kalite Kontrol karantina lokasyonuna inmelidir. %(details)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "%(label)s: route this receipt line to the Quality Control quarantine location before validating"
+msgstr "%(label)s: Doğrulamadan önce bu irsaliye satırını Kalite Kontrol karantina lokasyonuna yönlendirin"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "QC check %(check)s passed; release transfer %(transfer)s to %(location)s created for the warehouse to validate."
+msgstr "QC kontrolü %(check)s başarılı; %(location)s hedefine %(transfer)s serbest bırakma transferi oluşturuldu, doğrulama depo tarafından yapılacaktır."

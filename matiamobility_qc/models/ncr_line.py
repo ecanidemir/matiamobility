@@ -16,12 +16,14 @@ from odoo.exceptions import UserError, ValidationError
 from . import product_pdf as pdf_helper
 from ..ncr_stock import (
     available_qty_at,
+    free_lot_ids_at,
     is_trusted_migration,
     onhand_qty_at,
     stocked_location_ids,
     stocked_lot_ids,
     user_visible_lot_ids,
 )
+from ..qc_location import resolve_qc_location
 
 
 class NcrLine(models.Model):
@@ -207,6 +209,22 @@ class NcrLine(models.Model):
         _("Line quantity must be positive."),
     )
 
+    def _qc_location(self):
+        """QC quarantine location of this line's warehouse (may be empty).
+
+        Receipt-fail batches sit in quarantine before any release, so
+        their source is that location — outside the Stock/Spare scope
+        the pickers normally offer. Callers compare the line origin
+        against this record instead of the stock scope.
+
+        :return: ``stock.location`` recordset (empty when unresolved).
+        """
+        self.ensure_one()
+        warehouse = self.ncr_id.warehouse_id
+        if not warehouse or not warehouse.exists():
+            return self.env["stock.location"].browse()
+        return resolve_qc_location(self.env, warehouse, create=False)
+
     @api.depends(
         "product_id", "ncr_id.warehouse_id", "origin_location_id", "lot_id"
     )
@@ -234,13 +252,22 @@ class NcrLine(models.Model):
                     self.env["matiamobility.ncr"]
                     ._default_warehouse_for_company(self.env.company)
                 )
-            sudo_ids = stocked_lot_ids(
-                self.env,
-                warehouse,
-                line.product_id,
-                line.origin_location_id,
-                _scope_cache=scope_cache,
-            )
+            qc_location = line._qc_location()
+            if (
+                qc_location
+                and line.origin_location_id.id == qc_location.id
+            ):
+                sudo_ids = free_lot_ids_at(
+                    self.env, line.product_id, line.origin_location_id
+                )
+            else:
+                sudo_ids = stocked_lot_ids(
+                    self.env,
+                    warehouse,
+                    line.product_id,
+                    line.origin_location_id,
+                    _scope_cache=scope_cache,
+                )
             visible_ids = user_visible_lot_ids(
                 self.env, sudo_ids, line.lot_id
             )
@@ -358,6 +385,15 @@ class NcrLine(models.Model):
                         self.env["matiamobility.ncr"]
                         ._default_warehouse_for_company(self.env.company)
                     )
+                qc_location = line._qc_location()
+                if (
+                    qc_location
+                    and line.origin_location_id.id == qc_location.id
+                ):
+                    # Quarantine-source batch: the goods physically sit
+                    # in QC, outside the Stock/Spare picker scope; the
+                    # scope rules below must never clear that source.
+                    continue
                 in_scope = stocked_location_ids(
                     self.env, warehouse, line.product_id
                 )
@@ -384,12 +420,21 @@ class NcrLine(models.Model):
                         self.env["matiamobility.ncr"]
                         ._default_warehouse_for_company(self.env.company)
                     )
-                stocked = stocked_lot_ids(
-                    self.env,
-                    warehouse,
-                    line.product_id,
-                    line.origin_location_id,
-                )
+                qc_location = line._qc_location()
+                if (
+                    qc_location
+                    and line.origin_location_id.id == qc_location.id
+                ):
+                    stocked = free_lot_ids_at(
+                        self.env, line.product_id, line.origin_location_id
+                    )
+                else:
+                    stocked = stocked_lot_ids(
+                        self.env,
+                        warehouse,
+                        line.product_id,
+                        line.origin_location_id,
+                    )
                 if line.lot_id.id not in stocked:
                     line.lot_id = False
 

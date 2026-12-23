@@ -2,10 +2,14 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Inspection checks from receipts / manufacturing orders (one per MO)."""
 
+import logging
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 from ..ncr_stock import is_trusted_migration
+
+_logger = logging.getLogger(__name__)
 
 
 class QcCheck(models.Model):
@@ -402,7 +406,22 @@ class QcCheck(models.Model):
                     "if a correction is needed."
                 )
             )
-        return super().write(vals)
+        result = super().write(vals)
+        for rec in self:
+            if (
+                rec.state == "done"
+                and rec.verdict == "pass"
+                and rec.picking_id
+            ):
+                try:
+                    rec.picking_id._qc_create_release_transfer(rec)
+                except Exception:
+                    _logger.warning(
+                        "QC release transfer creation skipped for %s",
+                        rec.name,
+                        exc_info=True,
+                    )
+        return result
 
     def _expected_active_plan(self, template, production_id=False):
         """Pick the active plan a check of this template must freeze.

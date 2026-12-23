@@ -14,6 +14,7 @@ from odoo.tests import TransactionCase, tagged
 from unittest import mock
 
 from ..models.ncr_rework import plan_auto_consumption
+from ..models.qc_gate import _lineage_covered_check_ids
 
 
 @tagged("standard", "at_install")
@@ -3507,12 +3508,16 @@ class TestQcDeep09Harden(TransactionCase):
         self.assertTrue(ncr.segregated)
 
     def test_gate_lineage_total_short_blocks_and_complete_bridges(self):
-        """The gate bridges only when the closed lineage covers the check.
+        """Lineage bridges only when the closed total covers the check.
 
-        A failed 10-unit check stays blocked while its split lineage is
-        short (only the 2-unit return-to-stock child closed); closing
-        the 8-unit scrap child completes the lineage total and the gate
-        opens — the split flow keeps working, now for the full quantity.
+        The receipt side of the gate now routes planned lines to QC
+        quarantine (this receipt validates freely there, failed check
+        notwithstanding), so the quantity-coverage bridge survives
+        only on the MO gate. This test keeps pinning the shared
+        lineage helper directly, through the same split-NCR flow: a
+        failed 10-unit check stays uncovered while its split lineage
+        is short (only the 2-unit return-to-stock child closed);
+        closing the 8-unit scrap child completes the total.
         """
         self.env["matiamobility.qc.plan"].create(
             {
@@ -3562,9 +3567,18 @@ class TestQcDeep09Harden(TransactionCase):
         check.line_ids.result = "fail"
         check.action_finish()
         self.assertEqual(check.state, "done")
-        blockers = picking._qc_gate_blockers()
-        self.assertTrue(blockers)
-        self.assertEqual(blockers[0][2], "failed")
+        # Quarantine routing replaces the coverage gate on receipts:
+        # the failed check holds the goods in QC, it does not block
+        # the validation into QC.
+        self.assertFalse(picking._qc_gate_blockers())
+
+        def lineage_covers():
+            return check.id in _lineage_covered_check_ids(
+                self.env,
+                [(check.id, self.product.id, False, 10.0, True)],
+            )
+
+        self.assertFalse(lineage_covers())
         ncr = self._submitted_ncr(qty=10.0, qc_check_id=check.id)
         ncr.write(
             {
@@ -3617,9 +3631,9 @@ class TestQcDeep09Harden(TransactionCase):
             }
         )
         scrap_child.action_decide()
-        self.assertTrue(
-            picking._qc_gate_blockers(),
-            "A short lineage (2 of 10) must stay blocked.",
+        self.assertFalse(
+            lineage_covers(),
+            "A short lineage (2 of 10) must stay uncovered.",
         )
         transfer = stock_child.return_picking_id
         self.assertTrue(transfer.exists())
@@ -3628,15 +3642,18 @@ class TestQcDeep09Harden(TransactionCase):
         transfer.button_validate()
         stock_child.action_close()
         self.assertEqual(stock_child.state, "closed")
-        self.assertTrue(
-            picking._qc_gate_blockers(),
-            "A short lineage (2 of 10) must stay blocked.",
+        self.assertFalse(
+            lineage_covers(),
+            "A short lineage (2 of 10) must stay uncovered.",
         )
         for scrap in scrap_child.line_ids.mapped("scrap_id"):
             scrap.action_validate()
         scrap_child.action_close()
         self.assertEqual(scrap_child.state, "closed")
-        self.assertFalse(picking._qc_gate_blockers())
+        self.assertTrue(
+            lineage_covers(),
+            "The complete lineage (2 + 8) must cover the check.",
+        )
 
     def _split_parent_with_two_children(self):
         """Decide a 10-unit NCR as split: 2.0 return_stock + 8.0 scrap."""
@@ -4720,12 +4737,13 @@ class TestQcCheckDirectForm(TransactionCase):
 
 @tagged("standard", "at_install")
 class TestQcValidateHidden(TransactionCase):
-    """Validate stays hidden while QC blocks a non-manager.
+    """Validate hides only while the quarantine gate blocks.
 
     The server gate remains the enforcing fallback; this pins only
-    the display aid: reporters see no Validate until coverage passes,
-    managers always see it (logged bypass), unplanned receipts never
-    hide it.
+    the display aid: a planned receipt routed to QC validates freely
+    (button visible even without checks), rerouting it straight to
+    stock hides Validate for everyone (structural blocker), and
+    unplanned receipts never hide it.
     """
 
     @classmethod
@@ -4807,8 +4825,8 @@ class TestQcValidateHidden(TransactionCase):
             }
         )
 
-    def test_reporter_blocked_without_checks(self):
-        """A planned receipt hides Validate from the reporter."""
+    def test_reporter_free_without_checks(self):
+        """A quarantined planned receipt never hides Validate."""
         picking = self._receipt(self.product)
         picking.move_ids.quantity = 5.0
         value = (
@@ -4816,10 +4834,26 @@ class TestQcValidateHidden(TransactionCase):
             .browse(picking.id)
             .x_qc_validate_blocked
         )
-        self.assertTrue(value)
+        self.assertFalse(value)
+
+    def test_rerouted_to_stock_hides_validate_for_everyone(self):
+        """Straight-to-stock routing hides Validate, managers too."""
+        picking = self._receipt(self.product)
+        picking.move_ids.quantity = 5.0
+        picking.move_ids.write(
+            {"location_dest_id": self.warehouse.lot_stock_id.id}
+        )
+        reporter_value = (
+            self.env(user=self.reporter)["stock.picking"]
+            .browse(picking.id)
+            .x_qc_validate_blocked
+        )
+        self.assertTrue(reporter_value)
+        # Admin env user: the structural blocker hides it as well.
+        self.assertTrue(picking.x_qc_validate_blocked)
 
     def test_manager_keeps_validate(self):
-        """Managers keep the button to use the logged bypass."""
+        """Managers keep the button on a quarantined receipt."""
         picking = self._receipt(self.product)
         picking.move_ids.quantity = 5.0
         self.assertFalse(picking.x_qc_validate_blocked)

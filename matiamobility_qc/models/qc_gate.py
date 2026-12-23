@@ -2,20 +2,23 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Mandatory QC gate: block receipt validation / MO close without a finished QC.
 
-A planned line (its template owns an active inspection plan) validates or
-closes only with a finished, passing inspection whose inspected quantity
-covers the document quantity (same product, same lot, UoM-converted). A
-failed inspection passes through a closed concession NCR (return to stock,
-or a repair closed with a pass / conditional pass); anything else blocks
-with a concrete message naming the product (and lot) plus the missing step.
-Lines without a plan pass freely; outgoing transfers are out of scope. NCR
-managers may pass anyway; the bypass leaves a chatter note listing the
-unbypassed units (fixed text, no new UI).
+Receipts: a planned line (its template owns an active inspection plan)
+validates only into the warehouse QC quarantine location (outside the
+stock subtree); validating straight into stock is structurally blocked
+for every user. Inspection then runs on the quarantined goods — a pass
+releases them through the putaway-target transfer, a fail through the
+NCR flow. Manufacturing orders keep the coverage rule: they close only
+with a finished, passing inspection whose quantity covers the produced
+quantity (a failed inspection bridges only through its closed NCR
+lineage); NCR managers may pass anyway there, leaving a chatter note.
+Lines without a plan pass freely; outgoing transfers are out of scope.
 """
 
 from odoo import _, models
 from odoo.exceptions import UserError
 from odoo.tools import float_is_zero
+
+from ..qc_location import resolve_qc_location
 
 
 def _decide_unit(checks, bridged_check_ids):
@@ -244,21 +247,24 @@ class StockPickingQcGate(models.Model):
         return False
 
     def _qc_gate_blockers(self):
-        """List the planned received units still missing a passing QC.
+        """List the planned received moves not routed to QC quarantine.
 
-        One plan search, one check search and (only when failed checks
-        exist) one NCR search plus one batch-line search per transfer;
-        no per-line queries. Quantity coverage is enforced per unit:
-        finished passes (plus bridged concessions, UoM-converted) must
-        cover the validated quantity, otherwise the unit blocks with
-        ``short``. A failed check bridges only through its closed NCR
-        lineage (parent plus split children): the lineage batch
-        quantities, UoM-converted and product/lot matched, must reach
-        the check quantity.
+        Receipts validate freely INTO the warehouse QC quarantine
+        location (outside the stock subtree): inspection happens on
+        the quarantined goods, a pass releases them through the
+        putaway-target transfer and a fail goes through the NCR flow.
+        A planned incoming move whose destination is anywhere else
+        (above all straight into stock) is a structural blocker with
+        status ``quarantine`` — it blocks every user, managers
+        included, because the goods would become reservable stock
+        without ever seeing quarantine. Unplanned lines never block.
+        Returns and NCR execution documents stay exempt, exactly as
+        before.
 
-        :return: list of ``(label, check_name_or_None, status, covered_qty,
-            required_qty, uom_name)`` for the units that block validation
-            (empty when the transfer may pass).
+        :return: list of ``(label, check_name_or_None, status,
+            covered_qty, required_qty, uom_name)`` blockers (status
+            always ``quarantine`` here; empty when the transfer may
+            pass — including every fully quarantined receipt).
         """
         self.ensure_one()
         if self.state in ("done", "cancel"):
@@ -271,8 +277,12 @@ class StockPickingQcGate(models.Model):
         if self._qc_gate_is_execution_doc():
             return []
         moves = self.move_ids.filtered(
-            lambda m: m.state not in ("done", "cancel")
-            and not float_is_zero(m.quantity, precision_rounding=m.product_uom.rounding)
+            lambda m: m.product_id
+            and m.state not in ("done", "cancel")
+            and not float_is_zero(
+                m.product_uom_qty or 0.0,
+                precision_rounding=m.product_uom.rounding,
+            )
         )
         if not moves:
             return []
@@ -290,149 +300,49 @@ class StockPickingQcGate(models.Model):
             .mapped("product_tmpl_id")
             .ids
         )
-        planned = [p for p in products if tmpl_of[p.id] in planned_tmpl_ids]
-        if not planned:
+        planned_moves = moves.filtered(
+            lambda m: tmpl_of[m.product_id.id] in planned_tmpl_ids
+        )
+        if not planned_moves:
             return []
-        check_rows = (
-            self.env["matiamobility.qc.check"]
-            .sudo()
-            .search_read(
-                [("picking_id", "=", self.id)],
-                [
-                    "product_id",
-                    "lot_id",
-                    "state",
-                    "verdict",
-                    "name",
-                    "product_uom_qty",
-                    "uom_id",
-                ],
-            )
-        )
-        check_uom_ids = {
-            row["uom_id"][0] for row in check_rows if row.get("uom_id")
-        }
-        check_uoms = (
-            {u.id: u for u in self.env["uom.uom"].browse(list(check_uom_ids))}
-            if check_uom_ids
-            else {}
-        )
-        by_unit = {}
-        names = {}
-        for row in check_rows:
-            key = (row["product_id"][0], row["lot_id"][0] if row["lot_id"] else False)
-            by_unit.setdefault(key, []).append(row)
-            names[row["id"]] = row["name"]
-        failed_ids = [
-            row["id"]
-            for row in check_rows
-            if row["state"] == "done" and row["verdict"] != "pass"
-        ]
-        base_by_product = {p.id: p.uom_id for p in planned}
-        bridged = set()
-        if failed_ids:
-            specs = []
-            for row in check_rows:
-                if row["id"] not in failed_ids:
-                    continue
-                base = base_by_product.get(row["product_id"][0])
-                if not base:
-                    continue
-                check_uom = check_uoms.get(
-                    row["uom_id"][0] if row.get("uom_id") else False
-                )
-                qty_base = (
-                    check_uom._compute_quantity(
-                        row["product_uom_qty"] or 0.0, base
-                    )
-                    if check_uom
-                    else row["product_uom_qty"] or 0.0
-                )
-                specs.append(
-                    (
-                        row["id"],
-                        row["product_id"][0],
-                        row["lot_id"][0] if row["lot_id"] else False,
-                        qty_base,
-                        True,
-                    )
-                )
-            bridged = _lineage_covered_check_ids(self.env, specs)
-        move_req = {}
-        for move in moves:
-            base = base_by_product.get(move.product_id.id)
-            if not base:
-                continue
-            qty_base = move.product_uom._compute_quantity(move.quantity, base)
-            move_req[move.product_id.id] = move_req.get(move.product_id.id, 0.0) + qty_base
-        line_req = {}
-        for line in moves.mapped("move_line_ids").filtered(
-            lambda ml: ml.lot_id
-            and not float_is_zero(ml.quantity, precision_rounding=ml.product_uom_id.rounding)
-        ):
-            base = base_by_product.get(line.product_id.id)
-            if not base:
-                continue
-            qty_base = line.product_uom_id._compute_quantity(line.quantity, base)
-            key = (line.product_id.id, line.lot_id.id)
-            line_req[key] = line_req.get(key, 0.0) + qty_base
-        line_lots = {}
-        for line in moves.mapped("move_line_ids").filtered(
-            lambda ml: ml.lot_id
-            and not float_is_zero(ml.quantity, precision_rounding=ml.product_uom_id.rounding)
-        ):
-            line_lots.setdefault(line.product_id.id, {})[line.lot_id.id] = line.lot_id.display_name
-        display = {p.id: p.display_name for p in planned}
+        warehouse = self.picking_type_id.warehouse_id
+        if not warehouse or not warehouse.exists():
+            return []
+        qc_location = resolve_qc_location(self.env, warehouse, create=True)
+        if not qc_location:
+            return []
         blockers = []
-        for product in planned:
+        seen_labels = set()
+        for move in planned_moves:
+            if move.location_dest_id.id == qc_location.id:
+                continue
+            product = move.product_id
             base = product.uom_id
-            rounding = base.rounding or 0.01
-            tracked = product.tracking in ("lot", "serial")
-            lots = line_lots.get(product.id, {}) if tracked else {}
-            units = (
-                [(lot_id, lot_name) for lot_id, lot_name in lots.items()]
-                if lots
-                else [(False, False)]
+            required = move.product_uom._compute_quantity(
+                move.product_uom_qty or 0.0, base
             )
-            for lot_id, lot_name in units:
-                if lot_id:
-                    label = "%s / %s" % (display[product.id], lot_name)
-                    required = line_req.get((product.id, lot_id), 0.0)
-                else:
-                    label = display[product.id]
-                    required = move_req.get(product.id, 0.0)
-                checks_qty = []
-                for row in by_unit.get((product.id, lot_id), []):
-                    check_uom = check_uoms.get(row["uom_id"][0] if row.get("uom_id") else False)
-                    if check_uom:
-                        qty_base = check_uom._compute_quantity(
-                            row["product_uom_qty"] or 0.0, base
-                        )
-                    else:
-                        qty_base = row["product_uom_qty"] or 0.0
-                    checks_qty.append(
-                        (row["id"], row["state"], row["verdict"], qty_base)
-                    )
-                status, ref, covered, _missing = _decide_unit_qty(
-                    checks_qty, bridged, required, rounding
-                )
-                if status in ("pass", "concession"):
-                    continue
-                blockers.append(
-                    (label, names.get(ref), status, covered, required, base.name)
-                )
+            label = product.display_name
+            if label in seen_labels:
+                continue
+            seen_labels.add(label)
+            blockers.append(
+                (label, None, "quarantine", 0.0, required, base.name or "")
+            )
         return blockers
 
     def _check_qc_gate(self, notify_bypass=False):
-        """Raise unless every planned received line has a passing QC.
+        """Raise unless every planned received line routes to quarantine.
 
-        Managers bypass with a chatter note (fixed text listing the units
-        the gate would have held); everyone else gets one UserError naming
-        every blocking unit and its missing step.
+        ``quarantine`` blockers are structural: goods headed anywhere
+        but the QC location would become reservable stock unseen, so
+        they raise for every user, NCR managers included. (The picking
+        gate emits no other status any more; the manager-bypass note
+        below survives for symmetry with the MO gate and stays
+        unreachable for receipts.)
 
         :param notify_bypass: post the manager bypass note (True only at
             the lowest entry point, so the note lands exactly once).
-        :raises UserError: when a non-manager validates with blockers.
+        :raises UserError: when any blocker remains.
         :return: None.
         """
         manager_or_admin = self.env.user._is_ncr_manager_or_admin()
@@ -441,6 +351,19 @@ class StockPickingQcGate(models.Model):
             blockers = picking._qc_gate_blockers()
             if not blockers:
                 continue
+            quarantine_blockers = [
+                blocker for blocker in blockers if blocker[2] == "quarantine"
+            ]
+            if quarantine_blockers:
+                raise UserError(
+                    self.env._(
+                        "Cannot validate %(picking)s: planned products "
+                        "must land in the Quality Control quarantine "
+                        "location first. %(details)s",
+                        picking=picking.display_name,
+                        details=picking._qc_gate_details(quarantine_blockers),
+                    )
+                )
             if manager_or_admin:
                 bypassed.append((picking, blockers))
                 continue
@@ -473,7 +396,15 @@ class StockPickingQcGate(models.Model):
         self.ensure_one()
         fragments = []
         for label, check_name, status, covered, required, uom_name in blockers:
-            if status == "short":
+            if status == "quarantine":
+                fragments.append(
+                    self.env._(
+                        "%(label)s: route this receipt line to the Quality "
+                        "Control quarantine location before validating",
+                        label=label,
+                    )
+                )
+            elif status == "short":
                 missing = required - covered
                 fragments.append(
                     self.env._(
