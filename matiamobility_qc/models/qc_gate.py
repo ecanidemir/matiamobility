@@ -306,16 +306,27 @@ class StockPickingQcGate(models.Model):
         if not planned_moves:
             return []
         warehouse = self.picking_type_id.warehouse_id
-        if not warehouse or not warehouse.exists():
-            return []
-        qc_location = resolve_qc_location(self.env, warehouse, create=True)
-        if not qc_location:
-            return []
+        qc_location = (
+            resolve_qc_location(self.env, warehouse, create=True)
+            if warehouse and warehouse.exists()
+            else self.env["stock.location"].browse()
+        )
+        # Fail closed: without a resolvable quarantine location every
+        # planned move blocks (qc_location_id stays False, so no
+        # destination can match it). A warehouse/type misconfiguration
+        # must never silently reopen the direct-to-stock path.
+        qc_location_id = qc_location.id or False
         blockers = []
         seen_labels = set()
         for move in planned_moves:
-            if move.location_dest_id.id == qc_location.id:
-                continue
+            if qc_location_id and move.location_dest_id.id == qc_location_id:
+                wrong_line = any(
+                    line.quantity
+                    and line.location_dest_id.id != qc_location_id
+                    for line in move.move_line_ids
+                )
+                if not wrong_line:
+                    continue
             product = move.product_id
             base = product.uom_id
             required = move.product_uom._compute_quantity(

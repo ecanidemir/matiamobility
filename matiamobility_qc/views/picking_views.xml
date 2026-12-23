@@ -8,7 +8,9 @@
             <xpath expr="//header" position="inside">
                 <field name="x_has_qc_plan" invisible="1"/>
                 <field name="x_qc_validate_blocked" invisible="1"/>
+                <field name="x_qc_has_quarantine_stock" invisible="1"/>
                 <button name="action_open_qc_checks" string="QC Checks" type="object" groups="matiamobility_qc.group_ncr_user" invisible="state == 'cancel' or not x_has_qc_plan"/>
+                <button name="action_qc_release_quarantine" string="Release from Quarantine" type="object" class="oe_highlight" groups="matiamobility_qc.group_ncr_manager" invisible="state != 'done' or not x_qc_has_quarantine_stock"/>
                 <button name="action_open_ncr" string="Open NCR" type="object" class="oe_highlight" groups="matiamobility_qc.group_ncr_user" invisible="state == 'cancel'"/>
             </xpath>
             <!-- Hide both core Validate buttons while QC blocks a

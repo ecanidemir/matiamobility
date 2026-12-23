@@ -23,6 +23,20 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        manager_group = cls.env.ref("matiamobility_qc.group_ncr_manager")
+        cls.env.user.write({"group_ids": [(4, manager_group.id)]})
+        cls.reporter = cls.env["res.users"].create(
+            {
+                "name": "QCQR Reporter",
+                "login": "qcqr_reporter",
+                "group_ids": [
+                    (
+                        4,
+                        cls.env.ref("matiamobility_qc.group_ncr_user").id,
+                    )
+                ],
+            }
+        )
         cls.warehouse = cls.env["stock.warehouse"].search(
             [("company_id", "=", cls.env.company.id)], limit=1
         )
@@ -320,6 +334,85 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(
             self._qty_at(self.product, ncr.ncr_location_id), 2.0
         )
+
+    def test_nested_move_line_dest_redirected_to_quarantine(self):
+        """Lines created with the move follow it into quarantine."""
+        dest = self.warehouse.lot_stock_id
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.incoming_type.id,
+                "partner_id": self.vendor.id,
+                "location_id": (
+                    self.incoming_type.default_location_src_id.id
+                ),
+                "location_dest_id": dest.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 5.0,
+                            "product_uom": self.product.uom_id.id,
+                            "location_id": (
+                                self.incoming_type.default_location_src_id.id
+                            ),
+                            "location_dest_id": dest.id,
+                            "move_line_ids": [
+                                (
+                                    0,
+                                    0,
+                                    {
+                                        "product_id": self.product.id,
+                                        "quantity": 5.0,
+                                        "product_uom_id": (
+                                            self.product.uom_id.id
+                                        ),
+                                        "location_id": (
+                                            self.incoming_type
+                                            .default_location_src_id.id
+                                        ),
+                                        "location_dest_id": dest.id,
+                                    },
+                                )
+                            ],
+                        },
+                    )
+                ],
+            }
+        )
+        self.assertEqual(
+            picking.move_ids.location_dest_id, self.qc_location
+        )
+        self.assertEqual(
+            picking.move_line_ids.location_dest_id, self.qc_location
+        )
+
+    def test_manager_releases_quarantine_without_inspection(self):
+        """Skip path: manager release lands on the putaway shelf."""
+        picking = self._receipt(self.product, qty=10.0)
+        picking.button_validate()
+        self.assertTrue(picking.x_qc_has_quarantine_stock)
+        action = picking.action_qc_release_quarantine()
+        release = self.env["stock.picking"].browse(action["res_id"])
+        self.assertEqual(
+            release.origin, "%s / MANUAL-RELEASE" % picking.name
+        )
+        self.assertEqual(release.move_ids.location_dest_id, self.shelf)
+        # Idempotent per receipt.
+        again = picking.action_qc_release_quarantine()
+        self.assertEqual(again["res_id"], release.id)
+        release.action_confirm()
+        release.button_validate()
+        self.assertEqual(self._qty_at(self.product, self.shelf), 10.0)
+        self.assertEqual(self._qty_at(self.product, self.qc_location), 0.0)
+
+    def test_non_manager_cannot_skip_release(self):
+        """Releasing without inspection is a manager-only action."""
+        picking = self._receipt(self.product, qty=5.0)
+        picking.button_validate()
+        with self.assertRaises(UserError):
+            picking.with_user(self.reporter).action_qc_release_quarantine()
 
     def test_unplanned_product_unchanged(self):
         """No plan: dest stays stock and validation is free."""

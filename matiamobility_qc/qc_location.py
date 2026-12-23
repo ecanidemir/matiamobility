@@ -49,12 +49,26 @@ def resolve_qc_location(env, warehouse, create=True):
         return location
     if not create:
         return location_model.browse()
-    return location_model.sudo().create(
-        {
-            "name": QC_LOCATION_NAME,
-            "location_id": view_root.id,
-            "usage": "internal",
-            "company_id": warehouse.company_id.id,
-            "active": True,
-        }
-    )
+    try:
+        with env.cr.savepoint():
+            return location_model.sudo().create(
+                {
+                    "name": QC_LOCATION_NAME,
+                    "location_id": view_root.id,
+                    "usage": "internal",
+                    "company_id": warehouse.company_id.id,
+                    "active": True,
+                }
+            )
+    except Exception:
+        # A concurrent create won the race (unique parent/name): the
+        # rollback above keeps us usable, and the winner is the one
+        # location every caller must share.
+        return location_model.sudo().search(
+            [
+                ("location_id", "=", view_root.id),
+                ("name", "in", list(QC_LOCATION_NAMES)),
+                ("usage", "=", "internal"),
+            ],
+            limit=1,
+        )

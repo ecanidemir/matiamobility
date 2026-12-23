@@ -414,7 +414,8 @@ class QcCheck(models.Model):
                 and rec.picking_id
             ):
                 try:
-                    rec.picking_id._qc_create_release_transfer(rec)
+                    with self.env.cr.savepoint():
+                        rec.picking_id._qc_create_release_transfer(rec)
                 except Exception:
                     _logger.warning(
                         "QC release transfer creation skipped for %s",
