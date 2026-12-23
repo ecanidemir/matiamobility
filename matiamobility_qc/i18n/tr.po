@@ -1008,6 +1008,7 @@ msgstr "Etki: ... / Olasılık: ... / Gerekçe: ..."
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__state__draft
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_rework__state__in_progress
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__mrp_workorder__x_operator_status__in_progress
 msgid "In Progress"
 msgstr "Devam Ediyor"
 
@@ -7842,6 +7843,7 @@ msgstr "Ürüne ait aktif bir üretim takip planı varsa işaretlidir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_operator_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_attempt__operator_id
 msgid "Operator"
 msgstr "Operatör"
 
