@@ -18,4 +18,65 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_production_form_operator_review" model="ir.ui.view">
+        <field name="name">mrp.production.form.operator.review</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Operator &amp; Tracking" name="operator_tracking" invisible="not x_bom_operator_tracking">
+                    <field name="x_bom_operator_tracking" invisible="1"/>
+                    <group>
+                        <group string="Release">
+                            <field name="x_release_dt" readonly="1"/>
+                            <field name="x_release_by" readonly="1"/>
+                            <field name="x_release_qty" readonly="1"/>
+                            <field name="x_released_cum_qty" readonly="1"/>
+                        </group>
+                        <group string="Summary">
+                            <field name="x_operator_summary" readonly="1" nolabel="1"/>
+                        </group>
+                    </group>
+                    <separator string="Work Orders"/>
+                    <field name="workorder_ids" readonly="1">
+                        <list string="Work Orders">
+                            <field name="name" string="Operation"/>
+                            <field name="workcenter_id" string="Work Center"/>
+                            <field name="x_operator_id" string="Operator"/>
+                            <field name="x_operator_start_dt" string="Start"/>
+                            <field name="x_operator_finish_dt" string="Finish"/>
+                            <field name="x_operator_minutes" string="Minutes"/>
+                            <field name="x_operator_status" string="Status"/>
+                        </list>
+                    </field>
+                    <separator string="Tracking Checks"/>
+                    <field name="x_qc_check_ids" readonly="1">
+                        <list string="Tracking Checks">
+                            <field name="name"/>
+                            <field name="plan_type"/>
+                            <field name="state"/>
+                            <field name="verdict"/>
+                            <field name="repeat_no"/>
+                            <field name="inspector_id"/>
+                            <field name="finished_by"/>
+                            <field name="product_uom_qty"/>
+                        </list>
+                    </field>
+                    <separator string="Components"/>
+                    <field name="move_raw_ids" readonly="1">
+                        <list string="Components">
+                            <field name="product_id" readonly="1" options="{'no_open': True}"/>
+                            <field name="product_uom_qty" string="Required" readonly="1"/>
+                            <field name="quantity" string="Consumed" readonly="1"/>
+                            <field name="x_reserved_qty" string="Reserved" readonly="1"/>
+                            <field name="x_lot_names" string="Lots" readonly="1"/>
+                            <field name="x_operator_fire_qty" string="Fire Qty" readonly="1"/>
+                            <field name="x_operator_note" string="Operator Note" readonly="1"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
 </odoo>

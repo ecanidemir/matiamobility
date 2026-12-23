@@ -41,6 +41,73 @@ class MrpProduction(models.Model):
         help="Cumulative released quantity over all tranches; never "
         "exceeds the order quantity. Revoking a tranche subtracts it.",
     )
+    x_bom_operator_tracking = fields.Boolean(
+        related="bom_id.x_operator_tracking",
+        readonly=True,
+        help="True when this order's bill is flagged for the operator page.",
+    )
+    x_qc_check_ids = fields.One2many(
+        string="QC Checks",
+        comodel_name="matiamobility.qc.check",
+        inverse_name="production_id",
+        readonly=True,
+        help="Inspection checks recorded for this order.",
+    )
+    x_operator_summary = fields.Char(
+        string="Operator Summary",
+        compute="_compute_x_operator_summary",
+        help="One-line operator/tracking summary for the manager review.",
+    )
+
+    @api.depends(
+        "workorder_ids.x_operator_id",
+        "workorder_ids.x_operator_minutes",
+        "x_qc_check_ids.state",
+        "x_qc_check_ids.verdict",
+        "x_qc_check_ids.plan_id",
+    )
+    def _compute_x_operator_summary(self):
+        """Summarize operator and tracking outcome for the manager.
+
+        :return: None (writes computed field).
+        """
+        for order in self:
+            parts = []
+            operator_names = order.workorder_ids.mapped("x_operator_id.name")
+            if operator_names:
+                parts.append(
+                    self.env._(
+                        "Operator: %(names)s",
+                        names=", ".join(sorted(set(operator_names))),
+                    )
+                )
+            total_minutes = sum(order.workorder_ids.mapped("x_operator_minutes"))
+            if total_minutes:
+                parts.append(self.env._("%(min)g min", min=total_minutes))
+            tracking = order.x_qc_check_ids.filtered(
+                lambda c: c.plan_id.plan_type == "production_tracking"
+            )
+            if tracking:
+                latest = tracking.sorted("id")[-1]
+                if latest.state != "done":
+                    word = self.env._("in progress")
+                elif latest.verdict == "pass":
+                    word = self.env._("passed")
+                elif latest.verdict == "fail":
+                    word = self.env._("failed")
+                else:
+                    word = self.env._("pending")
+                parts.append(
+                    self.env._(
+                        "Tracking %(name)s: %(word)s (Repeat %(rep)d)",
+                        name=latest.name,
+                        word=word,
+                        rep=latest.repeat_no,
+                    )
+                )
+            order.x_operator_summary = (
+                " · ".join(parts) if parts else self.env._("Not started yet")
+            )
 
     def _check_release_permission(self):
         """Raise when the current user may not release/revoke.

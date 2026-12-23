@@ -8560,3 +8560,122 @@ msgstr "Hepsini Geçti İşaretle"
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "Only a draft check can be marked."
 msgstr "Yalnız taslak kontrol işaretlenebilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_bom_operator_tracking
+msgid "Operator Tracking"
+msgstr "Operatör Takibi"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_bom_operator_tracking
+msgid "True when this order's bill is flagged for the operator page."
+msgstr "Bu emrin reçetesi operatör sayfası için işaretliyse işaretlidir."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_qc_check_ids
+msgid "QC Checks"
+msgstr "Kalite Kontrolleri"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_qc_check_ids
+msgid "Inspection checks recorded for this order."
+msgstr "Bu emir için kaydedilmiş kalite kontrolleri."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_operator_summary
+msgid "Operator Summary"
+msgstr "Operatör Özeti"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_operator_summary
+msgid "One-line operator/tracking summary for the manager review."
+msgstr "Yönetici incelemesi için tek satırlık operatör/takip özeti."
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Operator: %(names)s"
+msgstr "Operatör: %(names)s"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "%(min)g min"
+msgstr "%(min)g dk"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Tracking %(name)s: %(word)s (Repeat %(rep)d)"
+msgstr "Takip %(name)s: %(word)s (Tekrar %(rep)d)"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "passed"
+msgstr "geçti"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "failed"
+msgstr "kaldı"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "pending"
+msgstr "bekliyor"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "in progress"
+msgstr "devam ediyor"
+
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/mrp_production.py:0
+msgid "Not started yet"
+msgstr "Henüz başlanmadı"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
+msgid "Operator & Tracking"
+msgstr "Operatör & Takip"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
+msgid "Release"
+msgstr "Serbest Bırakma"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
+msgid "Summary"
+msgstr "Özet"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
+msgid "Work Orders"
+msgstr "İş Emirleri"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
+msgid "Tracking Checks"
+msgstr "Takip Kontrolleri"
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
+msgid "Consumed"
+msgstr "Tüketilen"
