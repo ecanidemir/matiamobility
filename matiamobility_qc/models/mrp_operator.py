@@ -82,6 +82,7 @@ class MrpWorkorder(models.Model):
             ("finished", "Finished"),
         ],
         compute="_compute_x_operator_status",
+        store=True,
         help="Operator-page status derived from the start/finish stamps.",
     )
     x_product_display = fields.Char(
