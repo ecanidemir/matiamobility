@@ -604,6 +604,21 @@ class QcCheck(models.Model):
                     )
                 )
 
+    def action_mark_all_pass(self):
+        """Mark every criterion as passed in one click.
+
+        The operator then flips only the actually failed criteria
+        back to fail. Draft checks only; finished checks stay frozen.
+
+        :raises UserError: when the check is not a draft.
+        :return: True.
+        """
+        self.ensure_one()
+        if self.state != "draft":
+            raise UserError(self.env._("Only a draft check can be marked."))
+        self.line_ids.write({"result": "pass"})
+        return True
+
     def action_finish(self):
         """Finish the check once every criterion has a result.
 

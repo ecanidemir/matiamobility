@@ -8468,3 +8468,13 @@ msgstr "Serbest Bırakmayı Geri Al"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_ncr_button
 msgid "Revoke the current operator release? The tranche quantity will be subtracted from the released total."
 msgstr "Güncel operatör serbest bırakması geri alınsın mı? Dilim miktarı serbest bırakılan toplamdan düşülecek."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_form
+msgid "Mark All Pass"
+msgstr "Hepsini Geçti İşaretle"
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Only a draft check can be marked."
+msgstr "Yalnız taslak kontrol işaretlenebilir."

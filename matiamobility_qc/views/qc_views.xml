@@ -139,6 +139,7 @@
                 <header>
                     <button name="action_finish" string="Finish Check" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_retest" string="Retest with Rework" type="object" class="btn-secondary" invisible="state != 'draft'" confirm="Snapshot the failed attempt and reset all results for a retest?"/>
+                    <button name="action_mark_all_pass" string="Mark All Pass" type="object" class="btn-secondary" invisible="state != 'draft'"/>
                     <button name="action_open_ncr" string="Open NCR" type="object" class="oe_highlight" invisible="verdict != 'fail'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,done" readonly="1"/>
                 </header>
