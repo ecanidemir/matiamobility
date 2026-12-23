@@ -8679,3 +8679,8 @@ msgstr "Takip Kontrolleri"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
 msgid "Consumed"
 msgstr "Tüketilen"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_production_form_operator_review
+msgid "Minutes"
+msgstr "Dakika"
