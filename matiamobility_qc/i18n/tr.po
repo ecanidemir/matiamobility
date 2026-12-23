@@ -295,18 +295,21 @@ msgstr "%(target)s öncesi doldurun: %(label)s."
 
 #. module: matiamobility_qc
 #. odoo-javascript
+#. odoo-python
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Before closing, fill in: %(fields)s."
 msgstr "Kapatmadan önce şunları doldurun: %(fields)s."
 
 #. module: matiamobility_qc
 #. odoo-javascript
+#. odoo-python
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Before recording the decision, fill in: %(fields)s."
 msgstr "Kararı yazmadan önce şunları doldurun: %(fields)s."
 
 #. module: matiamobility_qc
 #. odoo-javascript
+#. odoo-python
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Before submitting, fill in: %(fields)s."
 msgstr "Göndermeden önce şunları doldurun: %(fields)s."
@@ -418,6 +421,7 @@ msgstr "Ayırmadan önce iptal edildi; geri alınacak stok yok."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
 msgid "Cannot open an NCR from a cancelled manufacturing order."
 msgstr "İptal edilmiş bir üretim emrinden NCR açılamaz."
@@ -1301,6 +1305,7 @@ msgstr "Yetersiz stok"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Only %(avail)s of %(product)s is on hand in %(loc)s; lower the quantity or pick another source."
 msgstr "%(loc)s konumunda %(product)s ürününden yalnızca %(avail)s adet var; miktarı düşürün veya başka kaynak seçin."
@@ -1354,6 +1359,7 @@ msgstr "Lot/Seri"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
 msgid "Lot/serial is required for tracked product %(product)s."
 msgstr "Takipli %(product)s ürünü için lot/seri zorunlu."
@@ -1559,6 +1565,7 @@ msgstr "%(origin)s kaynağından NCR'ler"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "New"
 msgstr "Yeni"
@@ -1593,6 +1600,7 @@ msgstr "%(tmpl)s ürününün aktif kontrol planı yok; önce plan açın."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "The inspection plan is assigned automatically and cannot be changed."
 msgstr "Kontrol planı otomatik atanır ve değiştirilemez."
@@ -1775,7 +1783,9 @@ msgstr "Dosyayı Aç"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/models/stock_picking.py:0
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_wizard_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_picking_form_ncr_button
@@ -2326,6 +2336,7 @@ msgstr "Sıra"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
 msgid "Serial tracked product %(product)s must move one unit at a time."
 msgstr "Seri takipli %(product)s ürünü tek seferde bir adet taşınmalı."
@@ -2541,6 +2552,7 @@ msgstr "Birim"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_create_wizard.py:0
 msgid "Unit %(uom)s is not compatible with product %(product)s."
 msgstr "%(uom)s birimi %(product)s ürünüyle uyumsuz."
@@ -2698,6 +2710,7 @@ msgstr "Bu NCR'ın gönderim günü (gönderimde otomatik işlenir)."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "One NCR holds a single product: %(product)s does not match %(first)s."
 msgstr "Bir NCR tek ürün taşır: %(product)s, %(first)s ile eşleşmiyor."
@@ -3136,6 +3149,7 @@ msgstr "Kanıt eklendi: %s"
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_split_wizard_form
+#. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:0
 msgid "Split %s by Decision"
 msgstr "%s Karara Göre Böl"
@@ -3748,24 +3762,28 @@ msgstr "Karara Göre Böl"
 
 #. module: matiamobility_qc
 #. odoo-javascript
+#. odoo-python
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Submit for review? After submitting, 1. Report locks and cannot change. Supplier Related: Yes%(vendor)s."
 msgstr "İncelemeye gönderilsin mi? Gönderimden sonra 1. Bildir kilitlenir ve değişemez. Tedarikçi Bağlantılı: Evet%(vendor)s."
 
 #. module: matiamobility_qc
 #. odoo-javascript
+#. odoo-python
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Submit for review? After submitting, 1. Report locks and cannot change. Supplier Related: No — continue only if the fault is really not supplier-related."
 msgstr "İncelemeye gönderilsin mi? Gönderimden sonra 1. Bildir kilitlenir ve değişemez. Tedarikçi Bağlantılı: Hayır — hata gerçekten tedarikçiyle bağlantılı değilse devam edin."
 
 #. module: matiamobility_qc
 #. odoo-javascript
+#. odoo-python
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Record this decision? This creates the ready execution documents and locks 2. Decide."
 msgstr "Bu karar yazılsın mı? Hazır icra belgeleri oluşur, 2. Karar Ver kilitlenir."
 
 #. module: matiamobility_qc
 #. odoo-javascript
+#. odoo-python
 #: code:addons/matiamobility_qc/static/src/js/ncr_gate.js:0
 msgid "Close this NCR? Closing verifies that the decision's documents are completed in Inventory (scrap order / decision transfer); it moves no stock. The record locks after closing."
 msgstr "Bu NCR kapatılsın mı? Kapatma, kararın belgelerinin Stok'ta tamamlandığını doğrular (hurda emri / karar transferi); stok hareketi yapmaz. Kapatma sonrası kayıt kilitlenir."
@@ -4833,31 +4851,37 @@ msgid "Batch %(n)d: Lot/Serial"
 msgstr "Parti %(n)d: Lot/Seri"
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "The decision transfer is created automatically; it cannot be changed by hand."
 msgstr "Karar transferi otomatik oluşturulur; elle değiştirilemez."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Repair rounds can only be started by the repair round button."
 msgstr "Tamir turları yalnızca tamir turu düğmesiyle başlatılabilir."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Segregation of %(ncr)s cannot be unticked by hand; cancel the NCR to move the quantity back."
 msgstr "Ayrım işareti %(ncr)s kaydında elle kaldırılamaz; miktarın geri alınması için NCR'yi iptal edin."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Segregation of %(ncr)s happens automatically on submit; it cannot be changed by hand."
 msgstr "%(ncr)s ayrımı gönderimde otomatik yapılır; elle değiştirilemez."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "The source transfer belongs to another company."
 msgstr "Kaynak transfer başka bir şirkete ait."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "The source manufacturing order belongs to another company."
 msgstr "Kaynak üretim emri başka bir şirkete ait."
@@ -4875,51 +4899,61 @@ msgid "The source manufacturing order no longer exists; open the check again fro
 msgstr "Kaynak üretim emri artık yok; kontrolü üretim emri üzerinden yeniden açın."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "Before deciding, record containment: add at least one containment action or confirm segregation."
 msgstr "Karar vermeden önce muhafazayı kaydedin: en az bir muhafaza aksiyonu ekleyin veya ayrımı teyit edin."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "No scrap order for %(product)s on %(ncr)s; record the decision again."
 msgstr "%(ncr)s kaydında %(product)s için hurda emri yok; kararı yeniden kaydedin."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
 msgid "NCR location still holds %(qty)s of %(product)s; cancel through the button so the quantity moves back."
 msgstr "NCR konumu hâlâ %(qty)s %(product)s tutuyor; miktarın geri alınması için düğmeyle iptal edin."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "Split lines can only be created on a submitted child NCR."
 msgstr "Bölme satırları yalnızca gönderilmiş alt NCR'de oluşturulabilir."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "The decision move does not belong to this batch."
 msgstr "Karar hareketi bu partiye ait değil."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "The decision move lot does not match this batch."
 msgstr "Karar hareketi lotu bu partiyle eşleşmiyor."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "The scrap order does not belong to this batch."
 msgstr "Hurda emri bu partiye ait değil."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
 msgid "The scrap order lot does not match this batch."
 msgstr "Hurda emri lotu bu partiyle eşleşmiyor."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "Consumption of %(product)s is not executed yet; finish through the button of %(job)s."
 msgstr "%(product)s tüketimi henüz gerçekleşmedi; %(job)s düğmesiyle bitirin."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "The follow-up NCR for %(product)s is missing; finish through the button of %(job)s."
 msgstr "%(product)s için takip NCR'si eksik; %(job)s düğmesiyle bitirin."
@@ -5965,6 +5999,7 @@ msgstr "Bitirmeden önce doldurun: %(label)s."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_rework_finish_wizard.py:0
 msgid "Only the technician or a manager can finish %(job)s."
 msgstr "Yalnızca teknisyen veya yönetici %(job)s işini bitirebilir."
@@ -6038,12 +6073,15 @@ msgstr "Bu parçanın ürününe <İç Referans>.pdf belgesinin ekli olup olmad�
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/product_pdf.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_line.py:0
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_rework.py:0
 msgid "No drawing is attached to %(product)s."
 msgstr "%(product)s ürününe ekli çizim yok."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_pdf_preview.py:0
 msgid "NCR PDF Preview"
 msgstr "NCR PDF Önizleme"
@@ -6300,6 +6338,7 @@ msgid "True when a product photo is uploaded."
 msgstr "Ürün fotoğrafı yüklüyse işaretlidir."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
 msgid "Documents"
 msgstr "Dokümanlar"
@@ -6504,16 +6543,19 @@ msgid "True when a <Internal Reference>.pdf drawing is attached to the product t
 msgstr "Ürün şablonuna <Dahili Referans>.pdf teknik resmi ekliyse işaretlidir."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Only an approved revision can be reopened for editing."
 msgstr "Yalnızca onaylanmış bir revizyon düzenlemeye yeniden açılabilir."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Only quality managers can reopen an approved revision."
 msgstr "Onaylanmış bir revizyonu yalnızca kalite yöneticileri yeniden açabilir."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "This revision is approved and locked. A quality manager can reopen it with the Edit button, which archives this revision and starts the next one."
 msgstr "Bu revizyon onaylı ve kilitlidir. Kalite yöneticisi Düzenle butonuyla yeniden açabilir; bu işlem revizyonu arşivler ve yenisini başlatır."
@@ -7649,11 +7691,13 @@ msgid "Auto-segregated at submit"
 msgstr "Submit anında otomatik ayrıştırıldı"
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/wizards/ncr_rework_pick_wizard.py:0
 msgid "That stock no longer covers the entered quantity; pick again or clear the pick."
 msgstr "O stok artık girilen miktarı karşılamıyor; yeniden seçin veya seçimi temizleyin."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "An NCR can only be opened from a failed check."
 msgstr "NCR yalnız başarısız kontrolden açılabilir."
@@ -7704,6 +7748,7 @@ msgid "No Instruction (Manufactured)"
 msgstr "Talimatı Yok (Üretim)"
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
 msgid "No production instruction is attached to %(product)s."
 msgstr "%(product)s ürününe üretim talimatı ekli değil."
@@ -7788,6 +7833,7 @@ msgid "Step-by-step method for this criterion, shown to the person performing th
 msgstr "Bu kriterin adım adım yöntemi; testi yapan kişiye gösterilir (üretim takip formları)."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Only one active %(plan_type)s plan is allowed for %(tmpl)s."
 msgstr "%(tmpl)s için tip başına yalnızca bir aktif %(plan_type)s planı olabilir."
@@ -7808,6 +7854,7 @@ msgid "Product Photo"
 msgstr "Ürün Fotoğrafı"
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
 msgid "No active QC plan is attached to %(product)s."
 msgstr "%(product)s ürününe aktif kontrol planı ekli değil."
@@ -7963,84 +8010,98 @@ msgstr "Şu ana kadar üretilen bitmiş lot/seri numaraları."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "No tracking form yet"
 msgstr "Henüz takip formu yok"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "No reserved lots"
 msgstr "Rezerve lot yok"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Not produced yet"
 msgstr "Henüz üretilmedi"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Tracking form %(name)s: %(verdict)s"
 msgstr "Takip formu %(name)s: %(verdict)s"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Tracking form %(name)s: %(done)d/%(total)d tests (Repeat %(rep)d)"
 msgstr "Takip formu %(name)s: %(done)d/%(total)d test (Tekrar %(rep)d)"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "This work order is already finished."
 msgstr "Bu iş emri zaten bitirildi."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "This work order is already started."
 msgstr "Bu iş emri zaten başlatıldı."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Only an open work order can be started."
 msgstr "Yalnız açık bir iş emri başlatılabilir."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "This bill is not flagged for the operator page (Quality > Settings > Operator Tracking BoMs)."
 msgstr "Bu reçete operatör sayfası için işaretlenmemiş (Kalite > Ayarlar > Operatör Takip Reçeteleri)."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Only a confirmed manufacturing order can be started."
 msgstr "Yalnız onaylanmış bir üretim emri başlatılabilir."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Start the work order first."
 msgstr "Önce iş emrini başlatın."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Enter the spent minutes before finishing."
 msgstr "Bitirmeden önce harcanan dakikayı girin."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Finish the production tracking form with a pass before finishing the work order."
 msgstr "İş emrini bitirmeden önce üretim takip formunu pass ile tamamlayın."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Only production managers can reset the operator stamp."
 msgstr "Operatör damgasını yalnız üretim yöneticileri sıfırlayabilir."
@@ -8102,18 +8163,21 @@ msgstr "Tekrar anında dondurulan rework açıklaması."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "Only a draft check can be retested."
 msgstr "Yalnız taslak kontrol tekrar test edilebilir."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "Retest is available only after a failed test."
 msgstr "Tekrar test yalnız başarısız test sonrasında kullanılabilir."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "Describe the failure and the rework in Rework / Nonconformity Notes before retesting."
 msgstr "Tekrar testten önce hatayı ve rework'ü Tamir/Uygunsuzluk Notları alanına yazın."
@@ -8228,24 +8292,28 @@ msgstr "Bu emri operatör sayfasına veren yönetici."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "This order is already released."
 msgstr "Bu emir zaten serbest bırakıldı."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Only a confirmed order can be released."
 msgstr "Yalnız onaylanmış bir emir serbest bırakılabilir."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Set the quantity to produce now (Qty Producing) before releasing to the operator."
 msgstr "Serbest bırakmadan önce şimdi üretilecek miktarı (Üretilen Miktar) girin."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Only the production manager or the order responsible can release this order."
 msgstr "Bu emri yalnız üretim yöneticisi veya emir sorumlusu serbest bırakabilir."
@@ -8276,18 +8344,21 @@ msgstr "Neyin, neden fireye çıktığı (operatör beyanı)."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Operator minutes and scrap quantity cannot be negative."
 msgstr "Operatör dakikası ve fire adedi negatif olamaz."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "No components"
 msgstr "Bileşen yok"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "This order is not released to the operator page yet. The production manager releases it first."
 msgstr "Bu emir henüz operatör sayfasına verilmemiş. Önce üretim yöneticisi serbest bırakır."
@@ -8341,6 +8412,7 @@ msgstr "Bu hareketin rezerve lot/seri numaraları."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Fire quantity cannot be negative."
 msgstr "Fire miktarı negatif olamaz."
@@ -8376,6 +8448,7 @@ msgstr "Emrin bileşen hareketleri; operatör sayfasında bileşen başına fire
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "Operator minutes cannot be negative."
 msgstr "Operatör dakikası negatif olamaz."
@@ -8411,48 +8484,56 @@ msgstr "Tüm dilimlerde toplam serbest bırakılan miktar; emir miktarını aşa
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Only the production manager or the order responsible can release this order."
 msgstr "Bu emri yalnız üretim yöneticisi veya emir sorumlusu serbest bırakabilir."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "The previous release tranche is not produced yet. Revoke it first if the operator has not started."
 msgstr "Önceki serbest bırakma dilimi henüz üretilmedi. Operatör başlamadıysa önce geri alın."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Released total (%(cum)s) would exceed the order quantity (%(total)s)."
 msgstr "Serbest bırakılan toplam (%(cum)s), emir miktarını (%(total)s) aşıyor."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Released to the operator page: %(qty)s unit(s) (total released: %(cum)s/%(total)s)."
 msgstr "Operatör sayfasına verildi: %(qty)s adet (toplam serbest: %(cum)s/%(total)s)."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "This order is not released."
 msgstr "Bu emir serbest bırakılmamış."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "This tranche is already produced and cannot be revoked."
 msgstr "Bu dilim zaten üretildi, geri alınamaz."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_operator.py:0
 msgid "The operator already started; reset the operator stamp first, then revoke the release."
 msgstr "Operatör zaten başladı; önce operatör damgasını sıfırlayın, sonra serbest bırakmayı geri alın."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Operator release revoked (was %(qty)s unit(s))."
 msgstr "Operatör serbest bırakması geri alındı (önceki: %(qty)s adet)."
@@ -8475,6 +8556,7 @@ msgid "Mark All Pass"
 msgstr "Hepsini Geçti İşaretle"
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "Only a draft check can be marked."
 msgstr "Yalnız taslak kontrol işaretlenebilir."
