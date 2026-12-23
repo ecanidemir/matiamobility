@@ -8598,48 +8598,56 @@ msgstr "Yönetici incelemesi için tek satırlık operatör/takip özeti."
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Operator: %(names)s"
 msgstr "Operatör: %(names)s"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "%(min)g min"
 msgstr "%(min)g dk"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Tracking %(name)s: %(word)s (Repeat %(rep)d)"
 msgstr "Takip %(name)s: %(word)s (Tekrar %(rep)d)"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "passed"
 msgstr "geçti"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "failed"
 msgstr "kaldı"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "pending"
 msgstr "bekliyor"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "in progress"
 msgstr "devam ediyor"
 
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/mrp_production.py:0
 msgid "Not started yet"
 msgstr "Henüz başlanmadı"
