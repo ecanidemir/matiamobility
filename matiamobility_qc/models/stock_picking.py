@@ -423,6 +423,16 @@ class StockPicking(models.Model):
         )
         for vals in move_vals:
             vals["picking_id"] = release.id
+            # move_line.picking_id is a plain stored field (not
+            # related): core flows set it explicitly, x2many-created
+            # lines do not get it for free.
+            for command in vals.get("move_line_ids") or []:
+                if (
+                    isinstance(command, (list, tuple))
+                    and len(command) == 3
+                    and isinstance(command[2], dict)
+                ):
+                    command[2]["picking_id"] = release.id
             self.env["stock.move"].sudo().create(vals)
         return release, ", ".join(sorted(set(dest_names)))
 
