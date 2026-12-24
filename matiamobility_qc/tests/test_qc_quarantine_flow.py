@@ -131,7 +131,7 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 }
             )
         cls.qc_location = resolve_qc_location(cls.env, cls.warehouse)
-        cls.assertTrue(cls.qc_location)
+        cls.assertTrue(cls.qc_location, "QC location must exist.")
         stock_subtree = cls.env["stock.location"].search(
             [("id", "child_of", stock.id)]
         )
