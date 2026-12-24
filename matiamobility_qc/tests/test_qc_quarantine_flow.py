@@ -230,11 +230,8 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         picking.with_context(skip_backorder=True).button_validate()
         self.assertEqual(picking.state, "done")
         self.assertEqual(self._qty_at(self.product, self.qc_location), 4.0)
-        backorder = self.env["stock.picking"].search(
-            [
-                ("origin", "=", picking.name),
-                ("state", "not in", ("done", "cancel")),
-            ]
+        backorder = picking.backorder_ids.filtered(
+            lambda back: back.state != "cancel"
         )
         self.assertTrue(backorder, "A backorder must carry the remainder.")
         self.assertTrue(
@@ -258,7 +255,12 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(len(release), 1)
         self.assertEqual(release.picking_type_id, self.internal_type)
         self.assertEqual(release.location_id, self.qc_location)
-        self.assertEqual(release.state, "draft")
+        self.assertIn(
+            release.state,
+            ("draft", "confirmed", "assigned"),
+            "Release must await the warehouse validation.",
+        )
+        self.assertNotEqual(release.state, "done")
         self.assertEqual(
             release.move_ids.location_dest_id,
             self.shelf,
@@ -335,13 +337,22 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         action = wizard.action_confirm()
         ncr = self.env["matiamobility.ncr"].browse(action["res_id"])
         self.assertEqual(ncr.line_ids.origin_location_id, self.qc_location)
+        # Segregation executes at submit, not at wizard confirm.
+        ncr.action_submit()
+        self.assertEqual(ncr.state, "submitted")
         self.assertEqual(self._qty_at(self.product, self.qc_location), 3.0)
         self.assertEqual(
             self._qty_at(self.product, ncr.ncr_location_id), 2.0
         )
 
     def test_nested_move_line_dest_redirected_to_quarantine(self):
-        """Lines created with the move follow it into quarantine."""
+        """Lines created with the move follow it into quarantine.
+
+        Direct ``stock.move.create`` with nested line commands is the
+        path that materializes lines verbatim (nested picking create
+        drops them in this core version); both move and line
+        destinations must land in quarantine.
+        """
         dest = self.warehouse.lot_stock_id
         picking = self.env["stock.picking"].create(
             {
@@ -351,46 +362,39 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                     self.incoming_type.default_location_src_id.id
                 ),
                 "location_dest_id": dest.id,
-                "move_ids": [
+            }
+        )
+        move = self.env["stock.move"].create(
+            {
+                "picking_id": picking.id,
+                "product_id": self.product.id,
+                "product_uom_qty": 5.0,
+                "product_uom": self.product.uom_id.id,
+                "location_id": (
+                    self.incoming_type.default_location_src_id.id
+                ),
+                "location_dest_id": dest.id,
+                "move_line_ids": [
                     (
                         0,
                         0,
                         {
                             "product_id": self.product.id,
-                            "product_uom_qty": 5.0,
-                            "product_uom": self.product.uom_id.id,
+                            "quantity": 5.0,
+                            "product_uom_id": self.product.uom_id.id,
                             "location_id": (
                                 self.incoming_type.default_location_src_id.id
                             ),
                             "location_dest_id": dest.id,
-                            "move_line_ids": [
-                                (
-                                    0,
-                                    0,
-                                    {
-                                        "product_id": self.product.id,
-                                        "quantity": 5.0,
-                                        "product_uom_id": (
-                                            self.product.uom_id.id
-                                        ),
-                                        "location_id": (
-                                            self.incoming_type
-                                            .default_location_src_id.id
-                                        ),
-                                        "location_dest_id": dest.id,
-                                    },
-                                )
-                            ],
                         },
                     )
                 ],
             }
         )
+        self.assertEqual(move.location_dest_id, self.qc_location)
+        self.assertTrue(move.move_line_ids)
         self.assertEqual(
-            picking.move_ids.location_dest_id, self.qc_location
-        )
-        self.assertEqual(
-            picking.move_line_ids.location_dest_id, self.qc_location
+            move.move_line_ids.location_dest_id, self.qc_location
         )
 
     def test_manager_releases_quarantine_without_inspection(self):

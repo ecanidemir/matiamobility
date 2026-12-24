@@ -408,6 +408,10 @@ class StockPicking(models.Model):
                     ],
                 }
             )
+        # Moves are created directly (not nested in the picking
+        # create): nested move_line_ids commands are not reliably
+        # materialized by picking creation in this core version —
+        # direct move creation keeps the lot lines verbatim.
         release = self.env["stock.picking"].sudo().create(
             {
                 "picking_type_id": internal_type.id,
@@ -415,9 +419,11 @@ class StockPicking(models.Model):
                 "location_dest_id": stock_root.id,
                 "origin": origin,
                 "company_id": self.company_id.id,
-                "move_ids": [(0, 0, vals) for vals in move_vals],
             }
         )
+        for vals in move_vals:
+            vals["picking_id"] = release.id
+            self.env["stock.move"].sudo().create(vals)
         return release, ", ".join(sorted(set(dest_names)))
 
     def _qc_create_release_transfer(self, check):
