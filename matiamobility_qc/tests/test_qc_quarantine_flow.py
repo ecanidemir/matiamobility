@@ -242,15 +242,22 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 move.location_dest_id == self.qc_location
                 for move in backorder.move_ids
             ),
-            "Backorder dests: %s"
-            % [
-                (
-                    move.product_id.name,
-                    move.location_id.display_name,
-                    move.location_dest_id.display_name,
-                )
-                for move in backorder.move_ids
-            ],
+            "Orig dests: %s | Backorder header dest: %s | Backorder dests: %s"
+            % (
+                [
+                    move.location_dest_id.display_name
+                    for move in picking.move_ids
+                ],
+                backorder.location_dest_id.display_name,
+                [
+                    (
+                        move.product_id.name,
+                        move.location_id.display_name,
+                        move.location_dest_id.display_name,
+                    )
+                    for move in backorder.move_ids
+                ],
+            ),
         )
         self.assertFalse(backorder._qc_gate_blockers())
 
@@ -306,8 +313,21 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             [("origin", "=", "%s / %s" % (picking.name, check.name))]
         )
         self.assertEqual(len(release), 1)
-        self.assertEqual(release.move_line_ids.location_dest_id, self.shelf)
         release.action_confirm()
+        self.assertEqual(
+            release.move_line_ids.location_dest_id, self.shelf,
+            "Release lines after confirm: %s"
+            % [
+                (
+                    line.lot_id.name if line.lot_id else None,
+                    line.quantity,
+                    line.location_dest_id.display_name
+                    if line.location_dest_id
+                    else None,
+                )
+                for line in release.move_line_ids
+            ],
+        )
         self.assertEqual(
             release.move_line_ids.lot_id, lot,
             "Release lines after confirm: %s"
