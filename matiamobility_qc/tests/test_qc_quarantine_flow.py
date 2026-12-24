@@ -112,6 +112,9 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         cls.vendor = cls.env["res.partner"].create(
             {"name": "QCQR Vendor", "is_company": True}
         )
+        cls.category = cls.env[
+            "matiamobility.ncr.requirement.category"
+        ].create({"name": "QCQR Category", "code": "qcqr_cat"})
         # Putaway: both planned products stock onto this shelf.
         stock = cls.warehouse.lot_stock_id
         cls.shelf = cls.env["stock.location"].create(
@@ -238,7 +241,16 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             all(
                 move.location_dest_id == self.qc_location
                 for move in backorder.move_ids
-            )
+            ),
+            "Backorder dests: %s"
+            % [
+                (
+                    move.product_id.name,
+                    move.location_id.display_name,
+                    move.location_dest_id.display_name,
+                )
+                for move in backorder.move_ids
+            ],
         )
         self.assertFalse(backorder._qc_gate_blockers())
 
@@ -294,12 +306,16 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             [("origin", "=", "%s / %s" % (picking.name, check.name))]
         )
         self.assertEqual(len(release), 1)
-        self.assertEqual(
-            release.move_line_ids.lot_id, lot,
-            "The release lines must carry the received lot.",
-        )
         self.assertEqual(release.move_line_ids.location_dest_id, self.shelf)
         release.action_confirm()
+        self.assertEqual(
+            release.move_line_ids.lot_id, lot,
+            "Release lines after confirm: %s"
+            % [
+                (line.lot_id.name, line.quantity)
+                for line in release.move_line_ids
+            ],
+        )
         release.button_validate()
         self.assertEqual(
             self._qty_at(self.lot_product, self.shelf, lot=lot), 6.0
@@ -337,7 +353,17 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         action = wizard.action_confirm()
         ncr = self.env["matiamobility.ncr"].browse(action["res_id"])
         self.assertEqual(ncr.line_ids.origin_location_id, self.qc_location)
-        # Segregation executes at submit, not at wizard confirm.
+        # The wizard leaves the report fields to the NCR form; fill
+        # the submit-required ones, then segregation executes at
+        # submit, not at wizard confirm.
+        ncr.write(
+            {
+                "defect_description": "Quarantine fail batch.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+            }
+        )
         ncr.action_submit()
         self.assertEqual(ncr.state, "submitted")
         self.assertEqual(self._qty_at(self.product, self.qc_location), 3.0)
