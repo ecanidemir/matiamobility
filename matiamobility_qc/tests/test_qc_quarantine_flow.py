@@ -131,15 +131,15 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 }
             )
         cls.qc_location = resolve_qc_location(cls.env, cls.warehouse)
-        cls.assertTrue(cls.qc_location, "QC location must exist.")
+        if not cls.qc_location:
+            raise AssertionError("QC location must exist.")
         stock_subtree = cls.env["stock.location"].search(
             [("id", "child_of", stock.id)]
         )
-        cls.assertNotIn(
-            cls.qc_location.id,
-            stock_subtree.ids,
-            "QC location must stay outside the stock subtree.",
-        )
+        if cls.qc_location.id in stock_subtree.ids:
+            raise AssertionError(
+                "QC location must stay outside the stock subtree."
+            )
 
     def _qty_at(self, product, location, lot=None):
         """On-hand quantity of a product at one location (lot-aware)."""
