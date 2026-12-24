@@ -332,13 +332,16 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 ],
                 [
                     (
+                        line.id,
+                        line.picking_id.id if line.picking_id else None,
+                        line.state,
                         line.lot_id.name if line.lot_id else None,
                         line.quantity,
                         line.location_dest_id.display_name
                         if line.location_dest_id
                         else None,
                     )
-                    for line in release.move_line_ids
+                    for line in release.move_ids.mapped("move_line_ids")
                 ],
             ),
         )
