@@ -13,12 +13,14 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from ..ncr_location import resolve_ncr_location
 from ..ncr_stock import (
     available_qty_at,
+    free_lot_ids_at,
     onhand_qty_at,
     stock_spare_location_ids,
     stocked_lot_ids,
     stocked_product_ids,
     user_visible_lot_ids,
 )
+from ..qc_location import resolve_qc_location
 
 
 class NcrCreateWizardLine(models.TransientModel):
@@ -126,12 +128,20 @@ class NcrCreateWizardLine(models.TransientModel):
                 line.source_location_id
                 or line.wizard_id.source_location_id
             )
-            sudo_ids = stocked_lot_ids(
-                self.env,
-                warehouse,
-                line.product_id,
-                source,
+            qc_location = resolve_qc_location(
+                self.env, warehouse, create=False
             )
+            if qc_location and source and source.id == qc_location.id:
+                # Quarantine-source batch (receipt fail): its lots sit
+                # outside the Stock/Spare scope by design.
+                sudo_ids = free_lot_ids_at(self.env, line.product_id, source)
+            else:
+                sudo_ids = stocked_lot_ids(
+                    self.env,
+                    warehouse,
+                    line.product_id,
+                    source,
+                )
             visible_ids = user_visible_lot_ids(
                 self.env, sudo_ids, line.lot_id
             )

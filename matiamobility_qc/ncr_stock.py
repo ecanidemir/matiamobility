@@ -194,6 +194,46 @@ def stocked_lot_ids(env, warehouse, product, location=None, _scope_cache=None):
     )
 
 
+def free_lot_ids_at(env, product, location):
+    """Lot ids with free stock at one exact location (lot-aware).
+
+    The QC quarantine location sits outside the Stock/Spare scope, so
+    :func:`stocked_lot_ids` never offers its lots. Batches whose
+    source IS that location (receipt-fail NCRs before inspection
+    release) resolve their lots here instead: on-hand minus reserved,
+    summed per lot, strictly positive — the same free-stock rule the
+    quantity guard enforces.
+
+    :param env: Odoo environment.
+    :param product: ``product.product`` record (single).
+    :param location: ``stock.location`` record (single).
+    :return: sorted list of lot ids (may be empty).
+    """
+    if not product or not product.exists() or not location or not location.exists():
+        return []
+    free_by_lot = {}
+    quants = (
+        env["stock.quant"]
+        .sudo()
+        .search(
+            [
+                ("product_id", "=", product.id),
+                ("location_id", "=", location.id),
+                ("lot_id", "!=", False),
+                ("quantity", ">", 0),
+            ]
+        )
+    )
+    for quant in quants:
+        free_by_lot.setdefault(quant.lot_id.id, 0.0)
+        free_by_lot[quant.lot_id.id] += (
+            quant.quantity - quant.reserved_quantity
+        )
+    return sorted(
+        lot_id for lot_id, free in free_by_lot.items() if free > 0
+    )
+
+
 def user_visible_lot_ids(env, sudo_ids, own=None):
     """Filter sudo-found lot ids down to the user's readable set.
 
