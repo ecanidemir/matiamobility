@@ -314,6 +314,7 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         )
         self.assertEqual(len(release), 1)
         release.action_confirm()
+        release.invalidate_recordset()
         self.assertEqual(
             release.move_line_ids.location_dest_id, self.shelf,
             "Moves: %s | Lines: %s"
