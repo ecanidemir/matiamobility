@@ -716,6 +716,11 @@ class StockPicking(models.Model):
         """
         self._check_qc_gate(notify_bypass=True)
         res = super()._action_done()
+        # Backorder split moves recompute their destination from the
+        # backorder picking header (stock root) when their picking_id
+        # changes, losing the quarantine routing of the original
+        # move. Reroute them (and their lines) back to quarantine.
+        (self | self.mapped("backorder_ids"))._qc_fix_planned_dests()
         for picking in self:
             self._notify_decision_transfer(picking)
             self._notify_receipt_return(picking)

@@ -316,17 +316,30 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         release.action_confirm()
         self.assertEqual(
             release.move_line_ids.location_dest_id, self.shelf,
-            "Release lines after confirm: %s"
-            % [
-                (
-                    line.lot_id.name if line.lot_id else None,
-                    line.quantity,
-                    line.location_dest_id.display_name
-                    if line.location_dest_id
-                    else None,
-                )
-                for line in release.move_line_ids
-            ],
+            "Moves: %s | Lines: %s"
+            % (
+                [
+                    (
+                        move.product_id.name,
+                        move.product_uom_qty,
+                        move.state,
+                        move.location_id.display_name,
+                        move.location_dest_id.display_name,
+                        len(move.move_line_ids),
+                    )
+                    for move in release.move_ids
+                ],
+                [
+                    (
+                        line.lot_id.name if line.lot_id else None,
+                        line.quantity,
+                        line.location_dest_id.display_name
+                        if line.location_dest_id
+                        else None,
+                    )
+                    for line in release.move_line_ids
+                ],
+            ),
         )
         self.assertEqual(
             release.move_line_ids.lot_id, lot,
