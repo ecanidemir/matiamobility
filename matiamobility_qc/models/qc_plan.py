@@ -421,9 +421,30 @@ class QcPlan(models.Model):
                 and str(vals.get("prepare_date") or "") == str(today)
                 and all(rec.reviewed_by for rec in self)
             )
+            # Draft bump (action_bump_revision): same stamp shape but
+            # the record was unapproved and only moves one version up.
+            draft_bump_shape = (
+                set(vals)
+                == {
+                    "version",
+                    "reviewed_by",
+                    "review_date",
+                    "prepared_by",
+                    "prepare_date",
+                }
+                and not vals.get("reviewed_by")
+                and not vals.get("review_date")
+                and vals.get("prepared_by") == self.env.user.id
+                and str(vals.get("prepare_date") or "") == str(today)
+                and all(
+                    not rec.reviewed_by
+                    and vals["version"] == (rec.version or 0) + 1
+                    for rec in self
+                )
+            )
             if not (
                 self.env.context.get("qc_plan_stamp")
-                and (approve_shape or bump_shape)
+                and (approve_shape or bump_shape or draft_bump_shape)
             ):
                 raise UserError(
                     self.env._(
