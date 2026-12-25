@@ -7,6 +7,8 @@ import logging
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from ..qc_location import resolve_qc_location
+
 _logger = logging.getLogger(__name__)
 
 
@@ -29,6 +31,15 @@ class StockPicking(models.Model):
         help="Validation is blocked by unfinished quality control and the "
         "current user cannot bypass it. Refresh the form after finishing "
         "checks; technical view aid, never stored.",
+    )
+    x_qc_has_quarantine_stock = fields.Boolean(
+        string="Has Quarantine Stock",
+        compute="_compute_x_qc_has_quarantine_stock",
+        store=False,
+        help="This receipt holds goods in the QC quarantine location "
+        "awaiting a pass release or a manager release without "
+        "inspection. Technical view aid for the release button; "
+        "never stored.",
     )
 
     def action_open_ncr(self):
@@ -218,10 +229,14 @@ class StockPicking(models.Model):
             )
 
     @api.depends(
-        "state", "move_ids.quantity", "move_ids.state", "move_ids.product_id"
+        "state",
+        "move_ids.quantity",
+        "move_ids.state",
+        "move_ids.product_id",
+        "move_ids.location_dest_id",
     )
     def _compute_x_qc_validate_blocked(self):
-        """Hide Validate while QC blocks a non-manager (display-only aid).
+        """Hide Validate while the QC gate blocks (display-only aid).
 
         The server gate in ``button_validate``/``_action_done`` stays
         the enforcing fallback (direct RPC, barcode, wizards all hit
@@ -235,12 +250,452 @@ class StockPicking(models.Model):
         """
         bypass = self.env.user._is_ncr_manager_or_admin()
         for picking in self:
-            picking.x_qc_validate_blocked = (
-                bool(picking._qc_gate_blockers()) and not bypass
+            blockers = picking._qc_gate_blockers()
+            # Quarantine blockers are structural (they raise even for
+            # managers), so they hide the button for everyone; any
+            # other blocker keeps the manager bypass display rule.
+            picking.x_qc_validate_blocked = any(
+                blocker[2] == "quarantine" for blocker in blockers
+            ) or (bool(blockers) and not bypass)
+
+    @api.depends(
+        "state",
+        "picking_type_id.code",
+        "picking_type_id.warehouse_id",
+        "move_line_ids.quantity",
+        "move_line_ids.location_dest_id",
+    )
+    def _compute_x_qc_has_quarantine_stock(self):
+        """Flag done receipts still holding goods in QC quarantine.
+
+        The release button shows only then: a done incoming receipt
+        with processed lines whose destination is the warehouse QC
+        location. Resolution never creates the location on this read
+        path.
+
+        :return: None (writes computed fields).
+        """
+        for picking in self:
+            picking.x_qc_has_quarantine_stock = False
+            if (
+                picking.state != "done"
+                or picking.picking_type_id.code != "incoming"
+            ):
+                continue
+            warehouse = picking.picking_type_id.warehouse_id
+            if not warehouse or not warehouse.exists():
+                continue
+            qc_location = resolve_qc_location(
+                self.env, warehouse, create=False
+            )
+            if not qc_location:
+                continue
+            picking.x_qc_has_quarantine_stock = bool(
+                picking.move_line_ids.filtered(
+                    lambda ml: ml.quantity
+                    and ml.location_dest_id.id == qc_location.id
+                )
             )
 
+    def _qc_quarantine_line_groups(self, qc_location, product=None, lot=None):
+        """Group this receipt's done QC-location lines by product/lot.
+
+        :param qc_location: ``stock.location`` record of quarantine.
+        :param product: optional ``product.product`` to limit to.
+        :param lot: optional ``stock.lot`` to limit to.
+        :return: list of dicts with product, lot (record or empty),
+            total qty in the product UoM, and per-line (lot, qty).
+        """
+        self.ensure_one()
+        lines = self.move_line_ids.filtered(
+            lambda ml: ml.quantity
+            and ml.location_dest_id.id == qc_location.id
+            and (not product or ml.product_id == product)
+            and (not lot or ml.lot_id == lot)
+        )
+        groups = {}
+        for line in lines:
+            base_uom = line.product_id.uom_id
+            qty = line.product_uom_id._compute_quantity(
+                line.quantity or 0.0, base_uom
+            )
+            if not qty:
+                continue
+            key = (line.product_id.id, line.lot_id.id or False)
+            group = groups.setdefault(
+                key,
+                {
+                    "product": line.product_id,
+                    "lot": line.lot_id,
+                    "qty": 0.0,
+                    "lines": [],
+                },
+            )
+            group["qty"] += qty
+            group["lines"].append((line.lot_id, qty))
+        return list(groups.values())
+
+    def _qc_build_release_picking(self, groups, origin):
+        """Create the draft QC-to-stock release picking for line groups.
+
+        Destinations come from the warehouse putaway strategies
+        (``_get_putaway_strategy`` on the stock root), so a ruled
+        product lands on its shelf, never the stock root itself. The
+        picking stays in draft: the warehouse confirms and validates.
+
+        :param groups: output of ``_qc_quarantine_line_groups``.
+        :param origin: picking origin (idempotency key, unique per
+            release reason).
+        :return: the release ``stock.picking``, or an empty
+            recordset when no internal operation type exists.
+        """
+        self.ensure_one()
+        warehouse = self.picking_type_id.warehouse_id
+        qc_location = resolve_qc_location(self.env, warehouse, create=False)
+        internal_type = (
+            self.env["stock.picking.type"]
+            .sudo()
+            .search(
+                [
+                    ("code", "=", "internal"),
+                    ("warehouse_id", "=", warehouse.id),
+                    ("company_id", "=", self.company_id.id),
+                ],
+                limit=1,
+            )
+        )
+        if not internal_type:
+            _logger.warning(
+                "QC release for %s skipped: no internal operation type "
+                "for warehouse %s",
+                origin,
+                warehouse.display_name,
+            )
+            return self.browse(), ""
+        stock_root = warehouse.lot_stock_id
+        move_vals = []
+        dest_names = []
+        for group in groups:
+            product = group["product"]
+            base_uom = product.uom_id
+            dest = stock_root.sudo()._get_putaway_strategy(
+                product, group["qty"]
+            )
+            if not dest:
+                dest = stock_root
+            dest_names.append(dest.display_name)
+            move_vals.append(
+                {
+                    "product_id": product.id,
+                    "product_uom_qty": group["qty"],
+                    "product_uom": base_uom.id,
+                    "location_id": qc_location.id,
+                    "location_dest_id": dest.id,
+                    "move_line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": product.id,
+                                "lot_id": lot.id or False,
+                                "quantity": qty,
+                                "product_uom_id": base_uom.id,
+                                "location_id": qc_location.id,
+                                "location_dest_id": dest.id,
+                            },
+                        )
+                        for lot, qty in group["lines"]
+                    ],
+                }
+            )
+        # Moves are created directly (not nested in the picking
+        # create): nested move_line_ids commands are not reliably
+        # materialized by picking creation in this core version —
+        # direct move creation keeps the lot lines verbatim.
+        release = self.env["stock.picking"].sudo().create(
+            {
+                "picking_type_id": internal_type.id,
+                "location_id": qc_location.id,
+                "location_dest_id": stock_root.id,
+                "origin": origin,
+                "company_id": self.company_id.id,
+            }
+        )
+        for vals in move_vals:
+            vals["picking_id"] = release.id
+            # move_line.picking_id is a plain stored field (not
+            # related): core flows set it explicitly, x2many-created
+            # lines do not get it for free.
+            for command in vals.get("move_line_ids") or []:
+                if (
+                    isinstance(command, (list, tuple))
+                    and len(command) == 3
+                    and isinstance(command[2], dict)
+                ):
+                    command[2]["picking_id"] = release.id
+            self.env["stock.move"].sudo().create(vals)
+        return release, ", ".join(sorted(set(dest_names)))
+
+    def _qc_create_release_transfer(self, check):
+        """Create the draft quarantine-to-stock release for a passed check.
+
+        Called from the check finish write when a receipt check passes.
+        Only goods physically sitting in quarantine release; a receipt
+        whose lines are not there (legacy direct-to-stock receipts)
+        has nothing to release and is skipped. The origin
+        ``<receipt> / <check>`` makes creation idempotent per check.
+
+        :param check: the finished, passing ``matiamobility.qc.check``.
+        :return: the release ``stock.picking`` (existing on repeat),
+            or an empty recordset when skipped.
+        """
+        self.ensure_one()
+        empty = self.browse()
+        if (
+            check.state != "done"
+            or check.verdict != "pass"
+            or self.picking_type_id.code != "incoming"
+            or self.return_id
+        ):
+            return empty
+        warehouse = self.picking_type_id.warehouse_id
+        if not warehouse or not warehouse.exists() or not warehouse.lot_stock_id:
+            return empty
+        qc_location = resolve_qc_location(self.env, warehouse, create=False)
+        if not qc_location:
+            return empty
+        origin = "%s / %s" % (self.name, check.name)
+        existing = (
+            self.env["stock.picking"]
+            .sudo()
+            .search(
+                [
+                    ("origin", "=", origin),
+                    ("company_id", "=", self.company_id.id),
+                    ("state", "!=", "cancel"),
+                ],
+                limit=1,
+            )
+        )
+        if existing:
+            return existing
+        groups = self._qc_quarantine_line_groups(
+            qc_location, product=check.product_id, lot=check.lot_id or None
+        )
+        if not groups:
+            _logger.warning(
+                "QC release for %s skipped: no quarantined lines for "
+                "this check on %s",
+                check.name,
+                self.name,
+            )
+            return empty
+        release, dest_names = self._qc_build_release_picking(groups, origin)
+        if not release:
+            return empty
+        self.message_post(
+            body=self.env._(
+                "QC check %(check)s passed; release transfer %(transfer)s "
+                "to %(location)s created for the warehouse to validate.",
+                check=check.name,
+                transfer=release.name,
+                location=dest_names,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
+        return release
+
+    def action_qc_release_quarantine(self):
+        """Release quarantined goods to stock without an inspection.
+
+        The sanctioned skip path: for products whose inspection step
+        is deliberately bypassed — including plans deactivated after
+        the receipt already landed in quarantine, where no check can
+        pass any more. NCR managers only; creates the same draft
+        putaway release as a QC pass and leaves an audit note naming
+        the user on this receipt. Idempotent per receipt.
+
+        :raises UserError: for non-managers, or when nothing sits in
+            quarantine on this receipt.
+        :return: window action opening the release transfer.
+        """
+        self.ensure_one()
+        if not self.env.user._is_ncr_manager_or_admin():
+            raise UserError(
+                self.env._(
+                    "Only an NCR Manager can release quarantined goods "
+                    "without inspection."
+                )
+            )
+        if self.state != "done":
+            raise UserError(
+                self.env._(
+                    "No quarantined stock on %(picking)s to release.",
+                    picking=self.display_name,
+                )
+            )
+        warehouse = self.picking_type_id.warehouse_id
+        qc_location = (
+            resolve_qc_location(self.env, warehouse, create=False)
+            if warehouse and warehouse.exists()
+            else self.env["stock.location"].browse()
+        )
+        origin = "%s / MANUAL-RELEASE" % self.name
+        existing = (
+            self.env["stock.picking"]
+            .sudo()
+            .search(
+                [
+                    ("origin", "=", origin),
+                    ("company_id", "=", self.company_id.id),
+                    ("state", "!=", "cancel"),
+                ],
+                limit=1,
+            )
+        )
+        if existing:
+            release = existing
+        else:
+            groups = (
+                self._qc_quarantine_line_groups(qc_location)
+                if qc_location
+                else []
+            )
+            if not groups:
+                raise UserError(
+                    self.env._(
+                        "No quarantined stock on %(picking)s to release.",
+                        picking=self.display_name,
+                    )
+                )
+            release, dest_names = self._qc_build_release_picking(groups, origin)
+            if not release:
+                raise UserError(
+                    self.env._(
+                        "No quarantined stock on %(picking)s to release.",
+                        picking=self.display_name,
+                    )
+                )
+            self.message_post(
+                body=self.env._(
+                    "Quarantine released without inspection by "
+                    "%(user)s; release transfer %(transfer)s to "
+                    "%(location)s created for the warehouse to validate.",
+                    user=self.env.user.display_name,
+                    transfer=release.name,
+                    location=dest_names,
+                ),
+                subtype_xmlid="mail.mt_note",
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Release Transfer"),
+            "res_model": "stock.picking",
+            "res_id": release.id,
+            "view_mode": "form",
+        }
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Create transfers, then reroute planned receipt moves to QC.
+
+        Safety net behind the move-create redirect: nested picking
+        creation may not inject ``picking_id`` into move values before
+        ``stock.move.create`` runs (core-version dependent), so after
+        creation any planned incoming move — or its lines — still
+        bound for the stock subtree is rerouted to quarantine here.
+        Later manual destination edits stay the user's choice; the
+        gate enforces at validation.
+
+        :param vals_list: picking creation values.
+        :return: created recordset.
+        """
+        pickings = super().create(vals_list)
+        pickings._qc_fix_planned_dests()
+        return pickings
+
+    def _qc_fix_planned_dests(self):
+        """Reroute stock-bound planned moves/lines of new receipts to QC.
+
+        :return: None.
+        """
+        targets = self.filtered(
+            lambda p: p.picking_type_id.code == "incoming" and not p.return_id
+        )
+        if not targets:
+            return
+        templates = set()
+        for picking in targets:
+            templates.update(
+                picking.move_ids.mapped("product_id.product_tmpl_id").ids
+            )
+        if not templates:
+            return
+        planned_tmpl_ids = set(
+            self.env["matiamobility.qc.plan"]
+            .sudo()
+            .search(
+                [
+                    ("product_tmpl_id", "in", sorted(templates)),
+                    ("active", "=", True),
+                ]
+            )
+            .mapped("product_tmpl_id")
+            .ids
+        )
+        if not planned_tmpl_ids:
+            return
+        per_warehouse = {}
+        for picking in targets:
+            warehouse = picking.picking_type_id.warehouse_id
+            if not warehouse or not warehouse.exists():
+                continue
+            if warehouse.id not in per_warehouse:
+                stock_root = warehouse.lot_stock_id
+                if not stock_root:
+                    per_warehouse[warehouse.id] = (set(), False)
+                    continue
+                subtree = set(
+                    self.env["stock.location"]
+                    .sudo()
+                    .search([("id", "child_of", stock_root.id)])
+                    .ids
+                )
+                qc_location = resolve_qc_location(
+                    self.env, warehouse, create=True
+                )
+                per_warehouse[warehouse.id] = (
+                    subtree,
+                    qc_location.id or False,
+                )
+            subtree, qc_location_id = per_warehouse[warehouse.id]
+            if not qc_location_id:
+                continue
+            for move in picking.move_ids.filtered(
+                lambda m: m.product_id
+                and m.product_id.product_tmpl_id.id in planned_tmpl_ids
+            ):
+                if (
+                    move.location_dest_id.id in subtree
+                    and move.location_dest_id.id != qc_location_id
+                ):
+                    # System reroute, not the creator's intent: sudo so
+                    # a purchase-only creator cannot fail the whole
+                    # receipt create on stock-move write ACLs.
+                    move.sudo().write(
+                        {"location_dest_id": qc_location_id}
+                    )
+                for line in move.move_line_ids:
+                    if (
+                        line.location_dest_id.id in subtree
+                        and line.location_dest_id.id != qc_location_id
+                    ):
+                        line.sudo().write(
+                            {"location_dest_id": qc_location_id}
+                        )
+
     def button_validate(self):
-        """Block receipt validation while planned lines lack a passing QC.
+        """Block receipt validation while planned lines skip quarantine.
 
         Fail-fast before the backorder wizard: a partial validation moves
         goods too, so the gate runs here as well as in ``_action_done``
@@ -264,14 +719,18 @@ class StockPicking(models.Model):
         note instead. Never breaks the validation itself (failures are
         logged and swallowed).
 
-        The QC gate runs first: planned lines without a passing inspection
-        (or a closed concession NCR) never reach the moves below, and the
-        manager bypass note lands before the decision-transfer notes.
+        The QC gate runs first: planned lines routed anywhere but the
+        QC quarantine location never reach the moves below.
 
         :return: super result.
         """
         self._check_qc_gate(notify_bypass=True)
         res = super()._action_done()
+        # Backorder split moves recompute their destination from the
+        # backorder picking header (stock root) when their picking_id
+        # changes, losing the quarantine routing of the original
+        # move. Reroute them (and their lines) back to quarantine.
+        (self | self.mapped("backorder_ids"))._qc_fix_planned_dests()
         for picking in self:
             self._notify_decision_transfer(picking)
             self._notify_receipt_return(picking)
@@ -438,3 +897,131 @@ class StockPicking(models.Model):
         except UserError:
             return False
         return True
+
+
+class StockMoveQcQuarantineRedirect(models.Model):
+    """Route planned incoming moves into QC quarantine at creation.
+
+    Create-time only: the destination stays editable afterwards and
+    the picking gate blocks validation anywhere but quarantine, so a
+    manual reroute fails loudly instead of being silently reverted.
+    """
+
+    _inherit = "stock.move"
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Redirect planned receipt moves to the QC quarantine location.
+
+        :param vals_list: move creation values.
+        :return: created recordset.
+        """
+        self._qc_redirect_planned_moves(vals_list)
+        return super().create(vals_list)
+
+    def _qc_redirect_planned_moves(self, vals_list):
+        """Rewrite stock-bound planned receipt destinations to quarantine.
+
+        One plan search and at most one location resolve per warehouse
+        cover the whole batch. Only incoming pickings that are not
+        returns count, only products whose template owns an active
+        inspection plan, and only destinations inside the warehouse
+        stock subtree (the normal receipt targets).
+
+        :param vals_list: move creation values (mutated in place).
+        :return: None.
+        """
+        picking_by_id = {}
+        for vals in vals_list:
+            picking_id = vals.get("picking_id")
+            if picking_id and picking_id not in picking_by_id:
+                picking_by_id[picking_id] = self.env["stock.picking"].browse(
+                    picking_id
+                )
+        targets = {
+            picking_id: picking
+            for picking_id, picking in picking_by_id.items()
+            if picking.exists()
+            and picking.picking_type_id.code == "incoming"
+            and not picking.return_id
+        }
+        if not targets:
+            return
+        template_ids = set()
+        product_by_id = {}
+        for vals in vals_list:
+            if vals.get("picking_id") not in targets:
+                continue
+            product_id = vals.get("product_id")
+            if not product_id or product_id in product_by_id:
+                continue
+            product = self.env["product.product"].browse(product_id)
+            if product.exists():
+                product_by_id[product_id] = product
+                template_ids.add(product.product_tmpl_id.id)
+        if not template_ids:
+            return
+        planned_tmpl_ids = set(
+            self.env["matiamobility.qc.plan"]
+            .sudo()
+            .search(
+                [
+                    ("product_tmpl_id", "in", sorted(template_ids)),
+                    ("active", "=", True),
+                ]
+            )
+            .mapped("product_tmpl_id")
+            .ids
+        )
+        if not planned_tmpl_ids:
+            return
+        stock_subtree_by_warehouse = {}
+        qc_by_warehouse = {}
+        for vals in vals_list:
+            picking = targets.get(vals.get("picking_id"))
+            if not picking:
+                continue
+            product = product_by_id.get(vals.get("product_id"))
+            if (
+                not product
+                or product.product_tmpl_id.id not in planned_tmpl_ids
+            ):
+                continue
+            dest_id = vals.get("location_dest_id")
+            if not dest_id:
+                continue
+            warehouse = picking.picking_type_id.warehouse_id
+            if not warehouse or not warehouse.exists():
+                continue
+            if warehouse.id not in stock_subtree_by_warehouse:
+                stock_root = warehouse.lot_stock_id
+                if not stock_root:
+                    stock_subtree_by_warehouse[warehouse.id] = set()
+                    continue
+                stock_subtree_by_warehouse[warehouse.id] = set(
+                    self.env["stock.location"]
+                    .sudo()
+                    .search([("id", "child_of", stock_root.id)])
+                    .ids
+                )
+            if dest_id not in stock_subtree_by_warehouse[warehouse.id]:
+                continue
+            if warehouse.id not in qc_by_warehouse:
+                qc_by_warehouse[warehouse.id] = resolve_qc_location(
+                    self.env, warehouse, create=True
+                )
+            qc_location = qc_by_warehouse[warehouse.id]
+            if qc_location:
+                vals["location_dest_id"] = qc_location.id
+                # Nested move lines bound for stock must follow the
+                # move: quant destinations come from the lines, so
+                # rewriting only the move would strand them in stock.
+                for command in vals.get("move_line_ids") or []:
+                    if (
+                        isinstance(command, (list, tuple))
+                        and len(command) == 3
+                        and isinstance(command[2], dict)
+                        and command[2].get("location_dest_id")
+                        in stock_subtree_by_warehouse[warehouse.id]
+                    ):
+                        command[2]["location_dest_id"] = qc_location.id

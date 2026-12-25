@@ -8735,20 +8735,23 @@ msgstr "Giriş kontrolü %(name)s geçti. Takip ve depo formlarını inceleyip e
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan__plan_type__instruction
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_instruction_steps_html
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
 msgid "Instruction Steps"
 msgstr "Talimat Adımları"
 
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__step_image
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_line_image_popup
 msgid "Step Image"
 msgstr "Adım Görseli"
 
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__step_image
-msgid "Step photo for instruction plans (shown to the operator alongside the step text)."
-msgstr "Talimat planlarında adım fotoğrafı (operatöre adım metniyle birlikte gösterilir)."
+msgid "First step photo for instruction plans (shown to the operator alongside the step text)."
+msgstr "Talimat planlarında ilk adım fotoğrafı (operatöre adım metniyle birlikte gösterilir)."
 
 
 #. module: matiamobility_qc
@@ -8771,6 +8774,7 @@ msgstr "Adım Fotoğrafı"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__step_label
 msgid "Step"
 msgstr "Adım"
 
@@ -8778,3 +8782,106 @@ msgstr "Adım"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
 msgid "#"
 msgstr "#"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "Cannot validate %(picking)s: planned products must land in the Quality Control quarantine location first. %(details)s"
+msgstr "%(picking)s doğrulanamaz: planlı ürünler önce Kalite Kontrol karantina lokasyonuna inmelidir. %(details)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "%(label)s: route this receipt line to the Quality Control quarantine location before validating"
+msgstr "%(label)s: Doğrulamadan önce bu irsaliye satırını Kalite Kontrol karantina lokasyonuna yönlendirin"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "QC check %(check)s passed; release transfer %(transfer)s to %(location)s created for the warehouse to validate."
+msgstr "QC kontrolü %(check)s başarılı; %(location)s hedefine %(transfer)s serbest bırakma transferi oluşturuldu, doğrulama depo tarafından yapılacaktır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_stock_picking__x_qc_has_quarantine_stock
+msgid "Has Quarantine Stock"
+msgstr "Karantina Stoğu Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_help:matiamobility_qc.field_stock_picking__x_qc_has_quarantine_stock
+msgid "This receipt holds goods in the QC quarantine location awaiting a pass release or a manager release without inspection. Technical view aid for the release button; never stored."
+msgstr "Bu irsaliye, QC kontrolü başarılı serbest bırakmasını veya yönetici tarafından denetimsiz serbest bırakmayı bekleyen malları QC karantina lokasyonunda tutar. Serbest bırakma düğmesi için teknik görünüm desteği; saklanmaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Only an NCR Manager can release quarantined goods without inspection."
+msgstr "Karantinadaki malı denetimsiz yalnızca NCR Yöneticisi serbest bırakabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "No quarantined stock on %(picking)s to release."
+msgstr "%(picking)s üzerinde serbest bırakılacak karantina stoğu yok."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Quarantine released without inspection by %(user)s; release transfer %(transfer)s to %(location)s created for the warehouse to validate."
+msgstr "Karantina, %(user)s tarafından denetimsiz serbest bırakıldı; %(location)s hedefine %(transfer)s serbest bırakma transferi oluşturuldu, doğrulama depo tarafından yapılacaktır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Release Transfer"
+msgstr "Serbest Bırakma Transferi"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_picking_form_ncr_button
+msgid "Release from Quarantine"
+msgstr "Karantinadan Serbest Bırak"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_instruction_plan_id
+msgid "Active step-by-step instruction plan of the ordered product, shown inline under the components."
+msgstr "Sipariş edilen ürünün aktif adım adım talimat planı; bileşenlerin altında gösterilir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+msgid "Enlarge"
+msgstr "Büyüt"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_has_instruction_steps
+msgid "Has Instruction Steps"
+msgstr "Talimat Adımları Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_has_instruction_steps
+msgid "True when the ordered product has an active instruction-step plan to show under the components."
+msgstr "Sipariş edilen ürünün bileşenlerin altında gösterilecek aktif bir talimat adım planı varsa işaretlidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_instruction_steps_html
+msgid "Steps of the ordered product's active instruction plan, shown inline under the components."
+msgstr "Sipariş edilen ürünün aktif talimat planının adımları; bileşenlerin altında gösterilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__step_label
+msgid "1-based position of this line within its plan."
+msgstr "Bu satırın planındaki 1 tabanlı konumu."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(n)d"
+msgstr "Adım %(n)d"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__step_image_ids
+msgid "Step Images"
+msgstr "Adım Görselleri"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__step_image_ids
+msgid "All photos of this instruction step, in order. The first one is mirrored into Step Image for thumbnails."
+msgstr "Bu talimat adımının tüm fotoğrafları, sırayla. İlki küçük resimler için Adım Görseline yansıtılır."

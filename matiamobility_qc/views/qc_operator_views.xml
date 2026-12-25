@@ -94,6 +94,9 @@
                             <field name="x_operator_note" string="Operator Note"/>
                         </list>
                     </field>
+                    <field name="x_has_instruction_steps" invisible="1"/>
+                    <separator string="Instruction Steps" invisible="not x_has_instruction_steps"/>
+                    <field name="x_instruction_steps_html" widget="html" readonly="1" nolabel="1" invisible="not x_has_instruction_steps"/>
                 </sheet>
             </form>
         </field>

@@ -9,6 +9,8 @@ duration is still written by the controlled produce wizard at close,
 prefilled from the operator entry. No core work order timer is used.
 """
 
+from xml.sax.saxutils import escape
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -189,6 +191,70 @@ class MrpWorkorder(models.Model):
         related="production_id.product_tmpl_id.qc_has_instruction",
         readonly=True,
     )
+    x_has_instruction_steps = fields.Boolean(
+        string="Has Instruction Steps",
+        compute="_compute_x_instruction_lines",
+        help="True when the ordered product has an active "
+        "instruction-step plan to show under the components.",
+    )
+    x_instruction_steps_html = fields.Html(
+        string="Instruction Steps",
+        compute="_compute_x_instruction_lines",
+        help="Steps of the ordered product's active instruction "
+        "plan, shown inline under the components.",
+    )
+
+    @api.depends("production_id.product_tmpl_id")
+    def _compute_x_instruction_lines(self):
+        """Render the ordered product's active instruction steps.
+
+        Each step becomes a block: heading, all its photos (each
+        linking to the full image), then the step text — mirroring
+        the PDF step table layout.
+
+        :return: None (writes computed fields).
+        """
+        plan_model = self.env["matiamobility.qc.plan"]
+        for wo in self:
+            template = wo.production_id.product_tmpl_id
+            plan = plan_model.search(
+                [
+                    ("product_tmpl_id", "=", template.id),
+                    ("plan_type", "=", "instruction"),
+                    ("active", "=", True),
+                ],
+                limit=1,
+            )
+            wo.x_has_instruction_steps = bool(plan)
+            if not plan:
+                wo.x_instruction_steps_html = False
+                continue
+            blocks = []
+            for idx, line in enumerate(plan.line_ids, 1):
+                parts = [
+                    '<div style="margin-bottom:28px"><h4>'
+                    + escape(self.env._("Step %(n)d", n=idx))
+                    + "</h4>"
+                ]
+                # Serve photos through Odoo's own content routes:
+                # data: URIs are stripped by the HTML widget sanitizer.
+                img_uris = [
+                    f"/web/content/{att.id}" for att in line.step_image_ids
+                ]
+                if not img_uris and line.step_image:
+                    img_uris = [
+                        "/web/image/%s/%s/step_image"
+                        % ("matiamobility.qc.plan.line", line.id)
+                    ]
+                for uri in img_uris:
+                    parts.append(
+                        f'<p><a href="{uri}" target="_blank">'
+                        f'<img src="{uri}" '
+                        'style="max-width:100%;height:auto;"/></a></p>'
+                    )
+                parts.append(f"<p>{escape(line.name or '')}</p></div>")
+                blocks.append("".join(parts))
+            wo.x_instruction_steps_html = "".join(blocks)
     x_tracking_info = fields.Char(
         string="Tracking Form",
         compute="_compute_x_tracking_info",
@@ -411,39 +477,15 @@ class MrpWorkorder(models.Model):
         return True
 
     def action_open_operator_instruction(self):
-        """Open instruction steps for this order's product.
+        """Open the instruction PDF popup for this order's product.
 
-        When an active instruction plan exists, its step list (text +
-        photos) opens as a popup; otherwise the instruction PDF
-        popup is used as before.
+        Always the PDF: when an active instruction-step plan exists
+        its steps are shown inline on the operator form instead.
 
         :return: ``ir.actions.act_window`` dict.
         """
         self.ensure_one()
         template = self.production_id.product_tmpl_id
-        plan = self.env["matiamobility.qc.plan"].search(
-            [
-                ("product_tmpl_id", "=", template.id),
-                ("plan_type", "=", "instruction"),
-                ("active", "=", True),
-            ],
-            limit=1,
-        )
-        if plan:
-            return {
-                "type": "ir.actions.act_window",
-                "name": plan.name,
-                "res_model": "matiamobility.qc.plan",
-                "res_id": plan.id,
-                "view_mode": "form",
-                "views": [
-                    (
-                        self.env.ref("matiamobility_qc.view_qc_plan_instruction_form").id,
-                        "form",
-                    )
-                ],
-                "target": "new",
-            }
         return template.action_open_instruction_pdf()
 
     def action_open_operator_tracking(self):

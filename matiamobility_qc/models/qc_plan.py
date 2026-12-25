@@ -570,9 +570,64 @@ class QcPlanLine(models.Model):
     )
     step_image = fields.Image(
         string="Step Image",
-        help="Step photo for instruction plans (shown to the operator "
-        "alongside the step text).",
+        help="First step photo for instruction plans (shown to the "
+        "operator alongside the step text).",
     )
+    step_image_ids = fields.Many2many(
+        string="Step Images",
+        comodel_name="ir.attachment",
+        relation="qc_plan_line_step_image_rel",
+        column1="line_id",
+        column2="attachment_id",
+        ondelete="cascade",
+        help="All photos of this instruction step, in order. The first "
+        "one is mirrored into Step Image for thumbnails.",
+    )
+    step_label = fields.Char(
+        string="Step",
+        compute="_compute_step_label",
+        help="1-based position of this line within its plan.",
+    )
+
+    @api.depends("plan_id.line_ids.sequence", "sequence")
+    def _compute_step_label(self):
+        """Label the line by its 1-based position in the plan.
+
+        :return: None (writes computed field).
+        """
+        for line in self:
+            line_ids = line.plan_id.line_ids.ids if line.plan_id else []
+            try:
+                position = line_ids.index(line.id) + 1
+            except ValueError:
+                position = 0
+            line.step_label = (
+                self.env._("Step %(n)d", n=position) if position else False
+            )
+
+    def action_open_step_image(self):
+        """Open this step's photo in a large popup.
+
+        :return: ``ir.actions.act_window`` dict (``target=new``).
+        """
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Step Image"),
+            "res_model": "matiamobility.qc.plan.line",
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "matiamobility_qc.view_qc_plan_line_image_popup"
+                    ).id,
+                    "form",
+                )
+            ],
+            "target": "new",
+        }
+
     @api.onchange("criterion_id")
     def _onchange_criterion_id(self):
         """Copy the picked library entry's defaults into this line.

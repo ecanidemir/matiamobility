@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <!-- Instruction steps popup (operator page): step photo + text list -->
+    <!-- Instruction plan in full (step photo + text list) -->
     <record id="view_qc_plan_instruction_form" model="ir.ui.view">
         <field name="name">matiamobility.qc.plan.instruction.form</field>
         <field name="model">matiamobility.qc.plan</field>
@@ -19,6 +19,20 @@
                             <field name="name" string="Step" widget="text" readonly="1"/>
                         </list>
                     </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Large step photo popup (operator page thumbnails) -->
+    <record id="view_qc_plan_line_image_popup" model="ir.ui.view">
+        <field name="name">matiamobility.qc.plan.line.image.popup</field>
+        <field name="model">matiamobility.qc.plan.line</field>
+        <field name="arch" type="xml">
+            <form string="Step Image" edit="false" create="false" delete="false">
+                <sheet>
+                    <field name="step_image" widget="image" class="qc_plan_product_image" nolabel="1" readonly="1"/>
+                    <field name="name" string="Step" widget="text" readonly="1"/>
                 </sheet>
             </form>
         </field>
