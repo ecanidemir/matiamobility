@@ -1038,13 +1038,24 @@ class TestProduceWizard(TransactionCase):
         # Inflation beyond held creates no credit: raise the picked
         # line to 10 under the planning-write bypass (the lot guard
         # otherwise blocks per-line quantities above on-hand, exactly
-        # as in real planning writes); the reservation stays 4.
+        # as in real planning writes).
         move.move_line_ids.with_context(
             matia_allow_lotless_planning=True
         ).write({"quantity": 10.0})
         quants = self.env["stock.quant"].search(
             [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
         )
+        # CI run 51789214721: core syncs quant reserved_quantity
+        # from the move lines on the ORM write above (held read
+        # 10.0, beyond on-hand 5; the search above flushes that
+        # sync), so restore the held reservation directly to
+        # isolate the gate cap from the sync.
+        self.env.cr.execute(
+            "UPDATE stock_quant SET reserved_quantity = 4.0 "
+            "WHERE product_id = %s AND lot_id = %s",
+            (comp.id, lot.id),
+        )
+        quants.invalidate_recordset(["reserved_quantity"])
         self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
         # Capped usable = free 1 + min(own 10, held 4) = 5 < need 8;
         # uncapped would read 11 and wrongly pass.
@@ -1085,13 +1096,24 @@ class TestProduceWizard(TransactionCase):
         # Fallback-branch cap (no reserved passed): inflate the
         # picked line to 10 under the planning-write bypass (the
         # lot guard otherwise blocks per-line quantities above
-        # on-hand); the reservation on the lot stays 4.
+        # on-hand).
         move.move_line_ids.with_context(
             matia_allow_lotless_planning=True
         ).write({"quantity": 10.0})
         quants = self.env["stock.quant"].search(
             [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
         )
+        # CI run 51789214721: core syncs quant reserved_quantity
+        # from the move lines on the ORM write above (held read
+        # 10.0, beyond on-hand 5; the search above flushes that
+        # sync), so restore the held reservation directly to
+        # isolate the gate cap from the sync.
+        self.env.cr.execute(
+            "UPDATE stock_quant SET reserved_quantity = 4.0 "
+            "WHERE product_id = %s AND lot_id = %s",
+            (comp.id, lot.id),
+        )
+        quants.invalidate_recordset(["reserved_quantity"])
         self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
         # Capped usable = free 1 + min(own 10, held 4) = 5 < need
         # 10; uncapped would read 11 and wrongly pass.
