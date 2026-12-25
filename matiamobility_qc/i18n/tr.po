@@ -7777,6 +7777,7 @@ msgstr "Plan Tipi"
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__plan_type__incoming
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_incoming
+#: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_incoming
 msgid "Incoming QC"
 msgstr "Giriş Kalite"
 
@@ -7786,6 +7787,7 @@ msgstr "Giriş Kalite"
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__plan_type__production_tracking
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_tracking
+#: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_tracking
 msgid "Production Tracking"
 msgstr "Üretim Takip"
 
@@ -8740,6 +8742,7 @@ msgstr "Giriş kontrolü %(name)s geçti. Takip ve depo formlarını inceleyip e
 #: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_instruction_steps_html
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_instruction
+#: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_instruction
 msgid "Instruction Steps"
 msgstr "Talimat Adımları"
 
@@ -8909,10 +8912,12 @@ msgstr "Adımı Düzenle"
 
 #. module: matiamobility_qc
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_records_incoming
+#: model:ir.actions.act_window,name:matiamobility_qc.action_qc_check_incoming
 msgid "Incoming Records"
 msgstr "Giriş Kayıtları"
 
 #. module: matiamobility_qc
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_records_tracking
+#: model:ir.actions.act_window,name:matiamobility_qc.action_qc_check_tracking
 msgid "Production Tracking Records"
 msgstr "Üretim Takip Kayıtları"
