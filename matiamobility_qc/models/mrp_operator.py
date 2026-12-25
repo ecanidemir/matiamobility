@@ -246,11 +246,17 @@ class MrpWorkorder(models.Model):
                         "/web/image/%s/%s/step_image"
                         % ("matiamobility.qc.plan.line", line.id)
                     ]
-                for uri in img_uris:
-                    parts.append(
-                        f'<p><a href="{uri}" target="_blank">'
+                if img_uris:
+                    thumbs = "".join(
+                        f'<a href="{uri}" target="_blank">'
                         f'<img src="{uri}" '
-                        'style="max-width:100%;height:auto;"/></a></p>'
+                        'style="height:140px;width:auto;max-width:240px;'
+                        'object-fit:cover;border-radius:4px;"/></a>'
+                        for uri in img_uris
+                    )
+                    parts.append(
+                        '<div style="display:flex;flex-wrap:wrap;'
+                        f'gap:8px;margin:6px 0;">{thumbs}</div>'
                     )
                 parts.append(f"<p>{escape(line.name or '')}</p></div>")
                 blocks.append("".join(parts))
