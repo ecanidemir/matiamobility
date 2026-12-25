@@ -8964,3 +8964,13 @@ msgstr "Adım fotoğrafı."
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line_image__image
 msgid "Image"
 msgstr "Görsel"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__bom_html
+msgid "BoM List"
+msgstr "Reçete Listesi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__bom_html
+msgid "Read-only component list of the product's active BoMs, shown above the plan tabs."
+msgstr "Ürünün aktif reçetelerinin salt-okunur bileşen listesi; plan sekmelerinin üstünde gösterilir."

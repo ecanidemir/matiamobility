@@ -1,0 +1,6 @@
+/* Step photo thumbnails in the step editor: fixed small size. */
+.qc_step_photo_thumb img {
+    width: 90px;
+    height: 90px;
+    object-fit: cover;
+}

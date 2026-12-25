@@ -49,6 +49,7 @@
                         <field name="product_image_1920" widget="image" class="qc_plan_product_image" nolabel="1" readonly="1"/>
                         <button name="action_open_product_pdf" string="Drawing" type="object" icon="fa-file-pdf-o" class="btn btn-outline-danger mt-2" invisible="not has_drawing_pdf"/>
                     </div>
+                    <field name="bom_html" widget="html" readonly="1" nolabel="1" invisible="not bom_html"/>
                     <notebook>
                         <page string="Criteria" name="criteria">
                             <field name="line_ids">
