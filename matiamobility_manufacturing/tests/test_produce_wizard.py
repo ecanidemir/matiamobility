@@ -1326,6 +1326,9 @@ class TestProduceWizard(TransactionCase):
         -> source, +30d) covers the full-demand shortage so core sets
         ``forecast_expected_date`` on the raw move, like prod
         WHTR/MO/26-00049-002 (demand 62, shelf 26, incoming scheduled).
+        The MO ``date_start`` is set the day after the receipt date so
+        core yields 'expected' (latest forecast date not after
+        ``date_start``), not 'late', matching the prod relation.
 
         @param shelf_qty: on-hand quantity of the lot component.
         @return: (mo, move) - the partial-run order and its raw move.
@@ -1356,8 +1359,9 @@ class TestProduceWizard(TransactionCase):
                 "date_deadline": future,
             }
         )
-        incoming.action_confirm()
+        incoming._action_confirm()
         self.assertIn(incoming.state, ("confirmed", "waiting", "partially_available"))
+        mo.write({"date_start": future + timedelta(days=1)})
         mo.write({"qty_producing": 0.5})
         self.assertTrue(mo._matia_has_partial_run())
         return mo, move
@@ -1368,8 +1372,12 @@ class TestProduceWizard(TransactionCase):
         Shelf 6 picked/held covers the run need 5, so the partial
         grant must also drop core's forecast_expected_date (set from
         the future receipt): the row shows Available, not the Exp
-        date pill, and the header upgrades expected -> available.
-        The not-covered twin (test_39) proves core sets the date in
+        date pill, and with the date cleared core's header recompute
+        yields available. This end state does not claim the explicit
+        mrp_production expected->available upgrade branch itself is
+        exercised here; that branch is a safeguard for core still
+        yielding 'expected' under different compute ordering. The
+        not-covered twin (test_39) proves core sets the date in
         this setup, so this clearing is not vacuous.
         """
         mo, move = self._make_partial_exp_date_case(6.0)
@@ -1391,7 +1399,8 @@ class TestProduceWizard(TransactionCase):
 
         Same setup as test_38 but shelf 3 picked/held covers only 3
         of the run need 5: no grant, no date clearing, and the header
-        must not be upgraded to available.
+        stays at core's 'expected' (MO date_start is after the latest
+        forecast date, so core yields 'expected', not 'late').
         """
         mo, move = self._make_partial_exp_date_case(3.0)
         self.assertAlmostEqual(move._matia_needed_run_qty(), 5.0)
@@ -1404,4 +1413,4 @@ class TestProduceWizard(TransactionCase):
         )
         self.assertTrue(move.forecast_expected_date)
         self.assertLess(move.forecast_availability, move.product_qty)
-        self.assertNotEqual(mo.components_availability_state, "available")
+        self.assertEqual(mo.components_availability_state, "expected")
