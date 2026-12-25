@@ -1196,3 +1196,108 @@ class TestProduceWizard(TransactionCase):
         # would read 6 and wrongly pass.
         with self.assertRaises(ValidationError):
             wiz._check_consumed_lot_availability(move, lot_b, need=4.0)
+
+    def test_36_picked_display_cover_partial_run(self):
+        """Picked own reservation covers the run need on the display.
+
+        Display regression (WHTR/MO/26-00049-002): partial run need 2,
+        free shelf 1 plus this run's 4 picked and held units; covered
+        must read the full need (2) with nothing open, so the row
+        forecast grants full availability and the header stays
+        available. The old display helper excluded picked lines:
+        covered read 1 and open read 1.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=4.0)
+        lot = self.env["stock.lot"].create(
+            {"name": "265200", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 5.0, lot_id=lot
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        move.move_line_ids.write({"lot_id": lot.id, "picked": True})
+        # A plain Quantity Producing write leaves the picked lines
+        # untouched (cf. test_33) and only scales the run need.
+        mo.write({"qty_producing": 0.5})
+        self.assertTrue(mo._matia_has_partial_run())
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 2.0)
+        self.assertAlmostEqual(move._matia_shelf_free_qty(), 1.0)
+        self.assertAlmostEqual(move._matia_covered_run_qty(), 2.0)
+        self.assertAlmostEqual(move._matia_open_run_qty(), 0.0)
+        move.invalidate_recordset(["forecast_availability"])
+        mo.invalidate_recordset(["components_availability_state"])
+        self.assertAlmostEqual(move.forecast_availability, move.product_qty)
+        self.assertEqual(mo.components_availability_state, "available")
+
+    def test_37_picked_display_inflation_capped_at_held(self):
+        """Picked inflation beyond the held reservation adds no cover.
+
+        Same out-of-scope divergence as test_34/test_35: the gates
+        search quants child_of the move source location while the
+        own-share loop sums ALL move lines, so an extra picked line
+        at a production location is own share without held
+        reservation in scope. The display credit must stay capped at
+        the held 4 and never at the inflated own sum of 10.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=4.0)
+        lot = self.env["stock.lot"].create(
+            {"name": "265200", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 5.0, lot_id=lot
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        move.move_line_ids.write({"lot_id": lot.id, "picked": True})
+        oos_loc = self.env["stock.location"].search(
+            [("usage", "=", "production")], limit=1
+        )
+        if not oos_loc:
+            for cand in self.env["stock.location"].search(
+                [("usage", "=", "internal")], limit=50
+            ):
+                if not (cand.parent_path or "").startswith(
+                    move.location_id.parent_path or ""
+                ):
+                    oos_loc = cand
+                    break
+        self.assertTrue(oos_loc)
+        self.assertFalse(
+            (oos_loc.parent_path or "").startswith(
+                move.location_id.parent_path or "\0"
+            )
+        )
+        lot_b = self.env["stock.lot"].create(
+            {"name": "265210", "product_id": comp.id}
+        )
+        self.env["stock.move.line"].with_context(
+            matia_allow_lotless_planning=True
+        ).create(
+            {
+                "move_id": move.id,
+                "product_id": comp.id,
+                "product_uom_id": move.product_uom.id,
+                "quantity": 6.0,
+                "lot_id": lot_b.id,
+                "picked": True,
+                "location_id": oos_loc.id,
+                "location_dest_id": move.location_dest_id.id,
+                "company_id": move.company_id.id,
+            }
+        )
+        scope_quants = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", comp.id),
+                ("location_id", "child_of", move.location_id.id),
+            ]
+        )
+        self.assertEqual(
+            sum(scope_quants.mapped("reserved_quantity")), 4.0
+        )
+        # Own picked sum is 10 (4 held + 6 out of scope); the display
+        # credit stays capped at the held reservation in scope.
+        self.assertAlmostEqual(move._matia_own_held_qty(), 4.0)
+        # Free 1 in scope plus the capped credit 4 covers the full
+        # demand 4, exactly as without the inflation line.
+        self.assertAlmostEqual(move._matia_covered_run_qty(), 4.0)

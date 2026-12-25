@@ -185,7 +185,7 @@ class MrpProduction(models.Model):
                 # included; add its share back or a fully reserved order
                 # would read Not Available (locked 2026-11-17).
                 own = move.product_uom._compute_quantity(
-                    move._matia_own_reserved_qty(),
+                    move._matia_own_held_qty(),
                     product.uom_id,
                     rounding_method="HALF-UP",
                 )

@@ -355,16 +355,48 @@ class StockMove(models.Model):
             )
         return total
 
+    def _matia_own_held_qty(self):
+        """This run's own held share, picked lines included, in move UoM.
+
+        Mirrors the produce wizard gate (``_check_availability``): the
+        Quantity Producing form writes picked lines, so excluding them
+        counts this run's own reservation against itself on the
+        display (free shelf already subtracts every reservation). The
+        credit is capped at the reservation actually held on the
+        in-scope shelf quants, so a manually inflated picked line is a
+        plan, not stock, and creates no cover beyond what is held.
+
+        @return: own held quantity as float.
+        """
+        self.ensure_one()
+        if not self.product_id:
+            return 0.0
+        own = 0.0
+        for line in self.move_line_ids:
+            if line.product_uom_id.compare(line.quantity, 0.0) <= 0:
+                continue
+            own += line.product_uom_id._compute_quantity(
+                line.quantity, self.product_uom, rounding_method="HALF-UP"
+            )
+        held = sum(self._matia_shelf_quants().mapped("reserved_quantity"))
+        held = self.product_id.uom_id._compute_quantity(
+            held, self.product_uom, rounding_method="HALF-UP"
+        )
+        return min(own, held)
+
     def _matia_covered_run_qty(self):
         """Run need covered by shelf stock, in the move UoM.
 
-        ``min(run need, free shelf + own reserved lines)`` clamped at
+        ``min(run need, free shelf + own held lines)`` clamped at
         zero: free stock is what a new reservation could still take, own
-        lines are this run's already-secured share (assignment only
-        creates lines for taken quantities). Reserved stock of other
-        orders is never counted; planned (picked) lines never inflate
-        this figure. Example: run need 30, shelf total 29 with 5 held by
-        another order and 24 secured by this run -> 24 covered / 6 open.
+        lines are this run's already-secured share, picked or not,
+        credited capped at the reservation actually held on the shelf
+        quants (same credit as the produce gate, so picking on the form
+        never counts the run's own reservation against itself, while
+        picked inflation without a held reservation creates no cover).
+        Reserved stock of other orders is never counted. Example: run
+        need 30, shelf total 29 with 5 held by another order and 24
+        secured by this run -> 24 covered / 6 open.
 
         @return: covered quantity as float.
         """
@@ -373,7 +405,7 @@ class StockMove(models.Model):
             0.0,
             min(
                 self._matia_needed_run_qty(),
-                self._matia_shelf_free_qty() + self._matia_own_reserved_qty(),
+                self._matia_shelf_free_qty() + self._matia_own_held_qty(),
             ),
         )
 
