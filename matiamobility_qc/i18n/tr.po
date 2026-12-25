@@ -1052,8 +1052,8 @@ msgstr "Kontrol Kaydı"
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_check
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_check_list
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_list
-msgid "Inspection Checks"
-msgstr "Kontrol Kayıtları"
+msgid "Records"
+msgstr "Kayıtlar"
 
 #. module: matiamobility_qc
 #. odoo-python
@@ -1070,8 +1070,8 @@ msgstr "Kontrol Planı"
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plan_list
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_list
-msgid "Inspection Plans"
-msgstr "Kontrol Planları"
+msgid "Plans"
+msgstr "Planlar"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__qc_check_id
@@ -7776,6 +7776,7 @@ msgstr "Plan Tipi"
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__plan_type__incoming
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__plan_type__incoming
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_incoming
 msgid "Incoming QC"
 msgstr "Giriş Kalite"
 
@@ -7784,6 +7785,7 @@ msgstr "Giriş Kalite"
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_check__plan_type__production_tracking
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan_line__plan_type__production_tracking
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_tracking
 msgid "Production Tracking"
 msgstr "Üretim Takip"
 
@@ -8737,6 +8739,7 @@ msgstr "Giriş kontrolü %(name)s geçti. Takip ve depo formlarını inceleyip e
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
 #: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_workorder__x_instruction_steps_html
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_instruction
 msgid "Instruction Steps"
 msgstr "Talimat Adımları"
 
@@ -8903,3 +8906,13 @@ msgstr "İlk Görsel"
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Edit Step"
 msgstr "Adımı Düzenle"
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_records_incoming
+msgid "Incoming Records"
+msgstr "Giriş Kayıtları"
+
+#. module: matiamobility_qc
+#: model:ir.ui.menu,name:matiamobility_qc.menu_qc_records_tracking
+msgid "Production Tracking Records"
+msgstr "Üretim Takip Kayıtları"
