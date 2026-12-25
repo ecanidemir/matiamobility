@@ -6458,6 +6458,7 @@ msgstr "KK Kriter Kütüphanesi"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__criterion_id
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
 msgid "Criterion Library"
 msgstr "Kriter Kütüphanesi"
 
@@ -8768,6 +8769,7 @@ msgstr "Talimat"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_instruction_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
 msgid "Steps"
 msgstr "Adımlar"
 

@@ -57,4 +57,52 @@
             </form>
         </field>
     </record>
+
+    <!-- Instruction plan form: steps only, no criteria/targets -->
+    <record id="view_qc_plan_form_instruction" model="ir.ui.view">
+        <field name="name">matiamobility.qc.plan.form.instruction</field>
+        <field name="model">matiamobility.qc.plan</field>
+        <field name="arch" type="xml">
+            <form string="Instruction Steps">
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
+                    <button name="action_edit_revision" string="Edit" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or not active" confirm="Archive this approved revision and start the next revision for editing?"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_tmpl_id"/>
+                            <field name="name"/>
+                            <field name="plan_type" readonly="1"/>
+                            <field name="version"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="prepared_by"/>
+                            <field name="prepare_date"/>
+                            <field name="reviewed_by"/>
+                            <field name="review_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Steps" name="steps">
+                            <field name="line_ids">
+                                <list string="Steps" editable="bottom">
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="step_label" string="Step" readonly="1"/>
+                                    <field name="name" string="Step" widget="text"/>
+                                    <button name="action_open_step_editor" type="object" icon="fa-image" string="Images"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>
+                        </page>
+                        <page string="Instruction" name="instruction">
+                            <field name="html_instruction" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
 </odoo>

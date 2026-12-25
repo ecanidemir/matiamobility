@@ -21,6 +21,7 @@
         <field name="name">Instruction Steps</field>
         <field name="res_model">matiamobility.qc.plan</field>
         <field name="view_mode">list,form</field>
+        <field name="views" eval="[(0, 0, {'view_mode': 'list', 'view_id': ref('matiamobility_qc.view_qc_plan_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('matiamobility_qc.view_qc_plan_form_instruction')})]"/>
         <field name="domain">[('plan_type', '=', 'instruction')]</field>
         <field name="context">{"default_plan_type": "instruction", "active_test": False}</field>
     </record>
