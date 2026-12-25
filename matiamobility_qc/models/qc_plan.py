@@ -636,8 +636,9 @@ class QcPlan(models.Model):
             )
             if detail:
                 # Plain newlines: message_post escapes raw HTML and
-                # wraps paragraphs itself.
-                body += "\n" + "\n".join(
+                # wraps paragraphs itself (double newline = new
+                # paragraph, so the diff shows on its own line).
+                body += "\n\n" + "\n".join(
                     part for part in detail.split("\n") if part
                 )
             plan.message_post(body=body, subtype_xmlid="mail.mt_note")
