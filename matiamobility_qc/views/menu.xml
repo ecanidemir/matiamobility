@@ -1,13 +1,52 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
+    <!-- Type-filtered clones of the plan/check actions (one per type;
+         a future plan type adds one action + one submenu line here).
+         Defined before the menuitems that reference them. -->
+    <record id="action_qc_plan_incoming" model="ir.actions.act_window">
+        <field name="name">Incoming QC</field>
+        <field name="res_model">matiamobility.qc.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('plan_type', '=', 'incoming')]</field>
+        <field name="context">{"default_plan_type": "incoming", "active_test": False}</field>
+    </record>
+    <record id="action_qc_plan_tracking" model="ir.actions.act_window">
+        <field name="name">Production Tracking</field>
+        <field name="res_model">matiamobility.qc.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('plan_type', '=', 'production_tracking')]</field>
+        <field name="context">{"default_plan_type": "production_tracking", "active_test": False}</field>
+    </record>
+    <record id="action_qc_plan_instruction" model="ir.actions.act_window">
+        <field name="name">Instruction Steps</field>
+        <field name="res_model">matiamobility.qc.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('plan_type', '=', 'instruction')]</field>
+        <field name="context">{"default_plan_type": "instruction", "active_test": False}</field>
+    </record>
+    <record id="action_qc_check_incoming" model="ir.actions.act_window">
+        <field name="name">Incoming Records</field>
+        <field name="res_model">matiamobility.qc.check</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('plan_type', '=', 'incoming')]</field>
+        <field name="context">{"create": False}</field>
+    </record>
+    <record id="action_qc_check_tracking" model="ir.actions.act_window">
+        <field name="name">Production Tracking Records</field>
+        <field name="res_model">matiamobility.qc.check</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('plan_type', '=', 'production_tracking')]</field>
+        <field name="context">{"create": False}</field>
+    </record>
+
     <menuitem id="menu_qc_root" name="Quality" groups="matiamobility_qc.group_ncr_user,base.group_system" web_icon="matiamobility_qc,static/description/icon.png" sequence="90"/>
     <menuitem id="menu_qc_check_list" name="Records" parent="menu_qc_root" action="action_qc_check" sequence="10" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
-    <menuitem id="menu_qc_records_incoming" name="Incoming Records" parent="menu_qc_check_list" action="action_qc_check" sequence="10" domain="[('plan_type', '=', 'incoming')]" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
-    <menuitem id="menu_qc_records_tracking" name="Production Tracking Records" parent="menu_qc_check_list" action="action_qc_check" sequence="20" domain="[('plan_type', '=', 'production_tracking')]" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
+    <menuitem id="menu_qc_records_incoming" name="Incoming Records" parent="menu_qc_check_list" action="action_qc_check_incoming" sequence="10" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
+    <menuitem id="menu_qc_records_tracking" name="Production Tracking Records" parent="menu_qc_check_list" action="action_qc_check_tracking" sequence="20" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_plan_list" name="Plans" parent="menu_qc_root" action="action_qc_plan" sequence="20" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
-    <menuitem id="menu_qc_plans_incoming" name="Incoming QC" parent="menu_qc_plan_list" action="action_qc_plan" sequence="10" domain="[('plan_type', '=', 'incoming')]" context="{'default_plan_type': 'incoming'}" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
-    <menuitem id="menu_qc_plans_tracking" name="Production Tracking" parent="menu_qc_plan_list" action="action_qc_plan" sequence="20" domain="[('plan_type', '=', 'production_tracking')]" context="{'default_plan_type': 'production_tracking'}" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
-    <menuitem id="menu_qc_plans_instruction" name="Instruction Steps" parent="menu_qc_plan_list" action="action_qc_plan" sequence="30" domain="[('plan_type', '=', 'instruction')]" context="{'default_plan_type': 'instruction'}" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
+    <menuitem id="menu_qc_plans_incoming" name="Incoming QC" parent="menu_qc_plan_list" action="action_qc_plan_incoming" sequence="10" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
+    <menuitem id="menu_qc_plans_tracking" name="Production Tracking" parent="menu_qc_plan_list" action="action_qc_plan_tracking" sequence="20" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
+    <menuitem id="menu_qc_plans_instruction" name="Instruction Steps" parent="menu_qc_plan_list" action="action_qc_plan_instruction" sequence="30" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_ncr_list" name="Nonconforming Products" parent="menu_qc_root" action="action_ncr" sequence="30" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_ncr_rework_list" name="Repair Jobs" parent="menu_qc_root" action="action_ncr_rework" sequence="35" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_settings" name="Settings" parent="menu_qc_root" sequence="80" groups="matiamobility_qc.group_ncr_manager,base.group_system"/>
