@@ -635,8 +635,10 @@ class QcPlan(models.Model):
                 rev=plan.version,
             )
             if detail:
-                body += "<br/>" + "<br/>".join(
-                    escape(part) for part in detail.split("\n") if part
+                # Plain newlines: message_post escapes raw HTML and
+                # wraps paragraphs itself.
+                body += "\n" + "\n".join(
+                    part for part in detail.split("\n") if part
                 )
             plan.message_post(body=body, subtype_xmlid="mail.mt_note")
 
