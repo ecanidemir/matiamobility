@@ -643,9 +643,15 @@ class MrpProduction(models.Model):
         ``quantity`` is computed from the lines, so no explicit write is
         needed). The path is idempotent: moves already showing shelf
         truth are left alone, so repeated presses cause no line churn.
-        Moves with done lines, manual lines or lot lines only are left
-        untouched to protect real work and selections, as are full runs;
-        Produce still blocks on any shortfall. Mixed moves — lot lines
+        Moves with done lines or manual lines are left untouched to
+        protect real work, as are full runs; Produce still blocks on
+        any shortfall. Pure lot moves are never rebuilt, but their
+        picked selections are topped up in place when the run grows:
+        the shortage over this run's own held quantity is allocated
+        from the free stock of the already selected lots only, in
+        existing line order, so a grown run (prod 14 -> 18) no longer
+        stagnates on the old picked quantity while unpicked moves
+        rebuild. Mixed moves — lot lines
         plus lot-less positive plan lines left by Quantity Producing —
         are rebuilt too, so the plan placeholders are dropped and the
         shelf truth is reserved for the run. A cleared run (Quantity
@@ -845,6 +851,156 @@ class MrpProduction(models.Model):
                 return True
         return False
 
+    def _matia_topup_picked_lot_move(self, move):
+        """Top up a pure-lot picked move from its selected lots' free stock.
+
+        When Quantity Producing grows after lots were picked, the
+        picked lines still cover only the old run (prod
+        WHTR/MO/26-00049-002: lines stuck at 14 after 14 -> 18 while
+        unpicked moves rebuilt to 18). The shortage (run need minus
+        this run's own held quantity, in the move UoM) is allocated
+        across the move's existing lots only, in existing line order:
+        per lot, free stock is shelf quantity minus reservations in
+        the move's source scope (``_matia_shelf_quants``, sudo),
+        converted to the move UoM and never exceeded (the per-lot
+        snapshot is taken once per lot, so allocations cannot double
+        count). Stock of lots the user did not select is never
+        pulled; when selected lots run out the remaining shortage
+        stays open for Produce to signal. Enough already (shortage
+        zero or negative — equal/decreased runs stay manual) writes
+        nothing, so repeated presses are idempotent.
+
+        Allocation increases the first existing picked line of each
+        lot (quantity written in the line's UoM, ``picked`` kept; in
+        Odoo 19 the quant reservation is computed from the lines, so
+        the reservation follows the write). The inventory lot guard
+        requires the increased line quantity to stay within the
+        on-hand quantity at its exact location/lot; allocation by
+        free stock guarantees that for the single-line case. When the
+        pre-check predicts the guard would reject the increase (e.g.
+        several lines share one lot/location), a new picked line is
+        created for the allocated quantity on the same lot and
+        location instead; if even that fails the lot is skipped and
+        its shortage stays open rather than breaking availability.
+
+        @param move: ``stock.move`` (single pure-lot picked move).
+        @return: None.
+        """
+        self.ensure_one()
+        shortage = (
+            move._matia_needed_run_qty() - move._matia_own_held_qty()
+        )
+        if move.product_uom.compare(shortage, 0.0) <= 0:
+            return
+        lot_ids = []
+        first_picked_line = {}
+        for line in move.move_line_ids:
+            if line.state in ("done", "cancel") or not line.lot_id:
+                continue
+            if line.lot_id.id not in lot_ids:
+                lot_ids.append(line.lot_id.id)
+            if (
+                line.lot_id.id not in first_picked_line
+                and line.picked
+                and line.product_uom_id.compare(line.quantity, 0.0) > 0
+            ):
+                first_picked_line[line.lot_id.id] = line
+        shelf_quants = move._matia_shelf_quants()
+        product_uom = move.product_id.uom_id
+        for lot_id in lot_ids:
+            if move.product_uom.compare(shortage, 0.0) <= 0:
+                break
+            line = first_picked_line.get(lot_id)
+            if not line:
+                continue
+            lot_quants = shelf_quants.filtered(
+                lambda q, lid=lot_id: q.lot_id.id == lid
+            )
+            free_product_qty = sum(lot_quants.mapped("quantity")) - sum(
+                lot_quants.mapped("reserved_quantity")
+            )
+            if product_uom.compare(free_product_qty, 0.0) <= 0:
+                continue
+            free_move_qty = product_uom._compute_quantity(
+                free_product_qty,
+                move.product_uom,
+                rounding_method="HALF-UP",
+            )
+            allocated_move_qty = min(shortage, free_move_qty)
+            allocated_line_qty = move.product_uom._compute_quantity(
+                allocated_move_qty,
+                line.product_uom_id,
+                rounding_method="HALF-UP",
+            )
+            if line.product_uom_id.compare(allocated_line_qty, 0.0) <= 0:
+                continue
+            allocated_check_qty = line.product_uom_id._compute_quantity(
+                allocated_line_qty,
+                move.product_uom,
+                rounding_method="HALF-UP",
+            )
+            if move.product_uom.compare(
+                allocated_check_qty, free_move_qty
+            ) > 0:
+                # Line-UoM rounding overshot the free stock: cap back.
+                allocated_check_qty = free_move_qty
+                allocated_line_qty = move.product_uom._compute_quantity(
+                    allocated_check_qty,
+                    line.product_uom_id,
+                    rounding_method="HALF-UP",
+                )
+                if line.product_uom_id.compare(
+                    allocated_line_qty, 0.0
+                ) <= 0:
+                    continue
+            new_line_qty = line.quantity + allocated_line_qty
+            new_product_qty = line.product_uom_id._compute_quantity(
+                new_line_qty, product_uom, rounding_method="HALF-UP"
+            )
+            exact_quants = self.env["stock.quant"]._gather(
+                move.product_id, line.location_id, lot_id=line.lot_id
+            )
+            on_hand = sum(exact_quants.mapped("quantity"))
+            guard_would_reject = (
+                product_uom.compare(new_product_qty, on_hand) > 0
+                or product_uom.compare(
+                    on_hand - sum(exact_quants.mapped("reserved_quantity")),
+                    0.0,
+                )
+                < 0
+            )
+            applied = False
+            if not guard_would_reject:
+                try:
+                    line.write(
+                        {"quantity": new_line_qty, "picked": True}
+                    )
+                    applied = True
+                except ValidationError:
+                    applied = False
+            if not applied:
+                # Fallback: new picked line for the allocated quantity
+                # on the same lot/location (never the unselected lots).
+                try:
+                    self.env["stock.move.line"].create(
+                        {
+                            "move_id": move.id,
+                            "product_id": move.product_id.id,
+                            "product_uom_id": line.product_uom_id.id,
+                            "quantity": allocated_line_qty,
+                            "lot_id": line.lot_id.id,
+                            "picked": True,
+                            "location_id": line.location_id.id,
+                            "location_dest_id": line.location_dest_id.id,
+                            "company_id": move.company_id.id,
+                        }
+                    )
+                    applied = True
+                except ValidationError:
+                    applied = False
+            if applied:
+                shortage -= allocated_check_qty
+
     def _matia_assign_partial_run(self):
         """(Re)serve one partial run, capped at its need.
 
@@ -863,15 +1019,40 @@ class MrpProduction(models.Model):
         lot-less positive plan lines (left by Quantity Producing)
         drops every line and re-reserves from the shelf, so the plan
         placeholders never survive an availability check. Pure lot
-        moves (lot lines only) stay protected, and moves already
-        showing shelf truth (no lot-less plan lines on tracked
-        products) are left alone by the early continue below, so
-        repeated presses stay idempotent.
+        moves (lot lines only) stay protected from the rebuild and
+        are topped up in place instead (see
+        ``_matia_topup_picked_lot_move``): a grown run allocates its
+        shortage from the selected lots' free stock only, selections
+        are never dropped or replaced, and an equal or decreased run
+        writes nothing. Moves already showing shelf truth (no
+        lot-less plan lines on tracked products) are left alone by
+        the early continue below, so repeated presses stay
+        idempotent.
 
         @return: None.
         """
         self.ensure_one()
         move_model = self.env["stock.move"]
+        for move in self.move_raw_ids.filtered(
+            lambda m: m.state not in ("done", "cancel")
+            and not (m.manual_consumption and m.move_line_ids)
+            and not any(line.state == "done" for line in m.move_line_ids)
+            and any(
+                line.lot_id
+                and line.picked
+                and line.state not in ("done", "cancel")
+                and line.product_uom_id.compare(line.quantity, 0.0) > 0
+                for line in m.move_line_ids
+            )
+            and not any(
+                (not line.lot_id)
+                and line.state not in ("done", "cancel")
+                and line.product_uom_id.compare(line.quantity, 0.0) > 0
+                for line in m.move_line_ids
+            )
+            and not move_model._matia_consume_guard_skips(m)
+        ):
+            self._matia_topup_picked_lot_move(move)
         for move in self.move_raw_ids.filtered(
             lambda m: m.state not in ("done", "cancel")
             and not (m.manual_consumption and m.move_line_ids)

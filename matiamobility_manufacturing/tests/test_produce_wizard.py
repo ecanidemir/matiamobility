@@ -1415,3 +1415,126 @@ class TestProduceWizard(TransactionCase):
         # Core forecast_availability counts future incoming (10.0 here), so it is not the not-covered signal; run cover is.
         self.assertLess(move._matia_covered_run_qty(), move._matia_needed_run_qty())
         self.assertEqual(mo.components_availability_state, "expected")
+
+    def _make_picked_lot_topup_case(self, shelf_qty):
+        """Picked lot line of 14 on lot A with run need 14 (prod 14 case).
+
+        BOM line 20 with MO quantity 1 gives demand 20; assigning first
+        reserves from lot A's shelf stock, then the single line is
+        written back to a picked 14 (its reservation follows the line
+        quantity in Odoo 19) and Quantity Producing 0.7 sets the run
+        need to 14, leaving the picked selection untouched.
+
+        @param shelf_qty: on-hand quantity of lot A at the source.
+        @return: (mo, comp, move, lot_a) - the order, component, raw
+            move and picked lot.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=20.0)
+        lot_a = self.env["stock.lot"].create(
+            {"name": "265410", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, shelf_qty, lot_id=lot_a
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        self.assertEqual(len(move.move_line_ids), 1)
+        move.move_line_ids.write(
+            {"lot_id": lot_a.id, "picked": True, "quantity": 14.0}
+        )
+        move.write({"picked": True})
+        mo.write({"qty_producing": 0.7})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 14.0)
+        self.assertAlmostEqual(move._matia_own_held_qty(), 14.0)
+        return mo, comp, move, lot_a
+
+    def _lot_reserved_qty(self, comp, lot):
+        """Reserved quantity of one lot, in the product UoM.
+
+        @param comp: tracked component product.
+        @param lot: ``stock.lot`` to sum reservations for.
+        @return: reserved quantity as float.
+        """
+        quants = self.env["stock.quant"].search(
+            [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
+        )
+        return sum(quants.mapped("reserved_quantity"))
+
+    def test_40_picked_lot_topup_on_run_growth(self):
+        """Run growth tops up picked lot lines from the same lot's free stock.
+
+        Prod regression (WHTR/MO/26-00049-002 after 14 -> 18): pure-lot
+        picked lines stayed at 14 while unpicked moves rebuilt to the
+        new need, even though the same lots held free stock. Growing
+        Quantity Producing 0.7 -> 0.9 (need 14 -> 18) and pressing
+        Check availability must increase the existing picked line to
+        18 with the quant reservation following, selections preserved,
+        and a second press must change nothing.
+        """
+        mo, comp, move, lot_a = self._make_picked_lot_topup_case(30.0)
+        mo.write({"qty_producing": 0.9})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
+        mo.action_assign()
+        lines = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines.lot_id, lot_a)
+        self.assertTrue(lines.picked)
+        self.assertAlmostEqual(lines.quantity, 18.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 18.0)
+        self.assertAlmostEqual(move._matia_covered_run_qty(), 18.0)
+        # Idempotent: shortage is now zero, a second press writes nothing.
+        line_ids = lines.ids
+        mo.action_assign()
+        lines = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(lines.ids, line_ids)
+        self.assertAlmostEqual(lines.quantity, 18.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 18.0)
+
+    def test_41_picked_lot_no_topup_without_same_lot_free(self):
+        """No top-up from unselected lots when same-lot free stock is zero.
+
+        Lot A holds exactly the picked 14 (free 0); lot B holds 20 but
+        was never selected. Growing the run need to 18 must leave the
+        picked lines and both reservations unchanged — shortage stays
+        open instead of silently pulling the unselected lot.
+        """
+        mo, comp, move, lot_a = self._make_picked_lot_topup_case(14.0)
+        lot_b = self.env["stock.lot"].create(
+            {"name": "265411", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 20.0, lot_id=lot_b
+        )
+        mo.write({"qty_producing": 0.9})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
+        mo.action_assign()
+        lines = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines.lot_id, lot_a)
+        self.assertAlmostEqual(lines.quantity, 14.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 14.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_b), 0.0)
+
+    def test_42_picked_lot_topup_noop_when_covered(self):
+        """Equal run need leaves picked lot lines untouched.
+
+        Own held 14 already covers the need 14 (Quantity Producing
+        0.7), so Check availability writes nothing: same line, same
+        quantity, same reservation.
+        """
+        mo, comp, move, lot_a = self._make_picked_lot_topup_case(30.0)
+        lines_before = move.move_line_ids
+        mo.action_assign()
+        lines = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(lines.ids, lines_before.ids)
+        self.assertAlmostEqual(lines.quantity, 14.0)
+        self.assertTrue(lines.picked)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 14.0)
