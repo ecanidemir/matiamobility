@@ -860,11 +860,16 @@ class MrpProduction(models.Model):
         unpicked moves rebuilt to 18). The shortage (run need minus
         this run's own held quantity, in the move UoM) is allocated
         across the move's existing lots only, in existing line order:
-        per lot, free stock is shelf quantity minus reservations in
-        the move's source scope (``_matia_shelf_quants``, sudo),
-        converted to the move UoM and never exceeded (the per-lot
-        snapshot is taken once per lot, so allocations cannot double
-        count). Stock of lots the user did not select is never
+        per lot, free stock is shelf quantity minus reservations for
+        quants inside the first picked line's location subtree for
+        that lot (``_matia_shelf_quants``, sudo, then lot + location
+        ``child_of`` the line location), so sibling-shelf stock is
+        never credited to a line sitting elsewhere. Allocation is
+        capped in the product UoM (``min(shortage, free)``), converted
+        to the line UoM with DOWN rounding, and the shortage is
+        decremented only by the actual delta recomputed from the
+        final line quantity — never more than the lot's free stock
+        in product UoM. Stock of lots the user did not select is never
         pulled; when selected lots run out the remaining shortage
         stays open for Produce to signal. Enough already (shortage
         zero or negative — equal/decreased runs stay manual) writes
@@ -913,47 +918,35 @@ class MrpProduction(models.Model):
             line = first_picked_line.get(lot_id)
             if not line:
                 continue
+            line_loc_path = line.location_id.parent_path or "\0"
             lot_quants = shelf_quants.filtered(
-                lambda q, lid=lot_id: q.lot_id.id == lid
+                lambda q, lid=lot_id, loc_path=line_loc_path: q.lot_id.id
+                == lid
+                and (q.location_id.parent_path or "").startswith(loc_path)
             )
             free_product_qty = sum(lot_quants.mapped("quantity")) - sum(
                 lot_quants.mapped("reserved_quantity")
             )
             if product_uom.compare(free_product_qty, 0.0) <= 0:
                 continue
-            free_move_qty = product_uom._compute_quantity(
-                free_product_qty,
-                move.product_uom,
-                rounding_method="HALF-UP",
+            # Allocate in the product UoM, capped by this lot's free
+            # stock, then convert to the line UoM rounding DOWN so the
+            # allocation can never exceed free stock in product UoM.
+            shortage_product_qty = move.product_uom._compute_quantity(
+                shortage, product_uom, rounding_method="DOWN"
             )
-            allocated_move_qty = min(shortage, free_move_qty)
-            allocated_line_qty = move.product_uom._compute_quantity(
-                allocated_move_qty,
+            allocated_product_qty = min(
+                shortage_product_qty, free_product_qty
+            )
+            allocated_line_qty = product_uom._compute_quantity(
+                allocated_product_qty,
                 line.product_uom_id,
-                rounding_method="HALF-UP",
+                rounding_method="DOWN",
             )
             if line.product_uom_id.compare(allocated_line_qty, 0.0) <= 0:
                 continue
-            allocated_check_qty = line.product_uom_id._compute_quantity(
-                allocated_line_qty,
-                move.product_uom,
-                rounding_method="HALF-UP",
-            )
-            if move.product_uom.compare(
-                allocated_check_qty, free_move_qty
-            ) > 0:
-                # Line-UoM rounding overshot the free stock: cap back.
-                allocated_check_qty = free_move_qty
-                allocated_line_qty = move.product_uom._compute_quantity(
-                    allocated_check_qty,
-                    line.product_uom_id,
-                    rounding_method="HALF-UP",
-                )
-                if line.product_uom_id.compare(
-                    allocated_line_qty, 0.0
-                ) <= 0:
-                    continue
-            new_line_qty = line.quantity + allocated_line_qty
+            old_line_qty = line.quantity
+            new_line_qty = old_line_qty + allocated_line_qty
             new_product_qty = line.product_uom_id._compute_quantity(
                 new_line_qty, product_uom, rounding_method="HALF-UP"
             )
@@ -970,11 +963,13 @@ class MrpProduction(models.Model):
                 < 0
             )
             applied = False
+            used_fallback = False
             if not guard_would_reject:
                 try:
-                    line.write(
-                        {"quantity": new_line_qty, "picked": True}
-                    )
+                    with self.env.cr.savepoint():
+                        line.write(
+                            {"quantity": new_line_qty, "picked": True}
+                        )
                     applied = True
                 except ValidationError:
                     applied = False
@@ -982,23 +977,44 @@ class MrpProduction(models.Model):
                 # Fallback: new picked line for the allocated quantity
                 # on the same lot/location (never the unselected lots).
                 try:
-                    self.env["stock.move.line"].create(
-                        {
-                            "move_id": move.id,
-                            "product_id": move.product_id.id,
-                            "product_uom_id": line.product_uom_id.id,
-                            "quantity": allocated_line_qty,
-                            "lot_id": line.lot_id.id,
-                            "picked": True,
-                            "location_id": line.location_id.id,
-                            "location_dest_id": line.location_dest_id.id,
-                            "company_id": move.company_id.id,
-                        }
-                    )
+                    with self.env.cr.savepoint():
+                        self.env["stock.move.line"].create(
+                            {
+                                "move_id": move.id,
+                                "product_id": move.product_id.id,
+                                "product_uom_id": line.product_uom_id.id,
+                                "quantity": allocated_line_qty,
+                                "lot_id": line.lot_id.id,
+                                "picked": True,
+                                "location_id": line.location_id.id,
+                                "location_dest_id": line.location_dest_id.id,
+                                "package_id": line.package_id.id,
+                                "owner_id": line.owner_id.id,
+                                "company_id": move.company_id.id,
+                            }
+                        )
                     applied = True
+                    used_fallback = True
                 except ValidationError:
                     applied = False
             if applied:
+                # Decrement only by the actual delta recomputed from
+                # the final line quantities (line UoM -> move UoM).
+                if used_fallback:
+                    allocated_check_qty = (
+                        line.product_uom_id._compute_quantity(
+                            allocated_line_qty,
+                            move.product_uom,
+                            rounding_method="HALF-UP",
+                        )
+                    )
+                else:
+                    line.invalidate_recordset(["quantity"])
+                    allocated_check_qty = line.product_uom_id._compute_quantity(
+                        line.quantity, move.product_uom, rounding_method="HALF-UP"
+                    ) - line.product_uom_id._compute_quantity(
+                        old_line_qty, move.product_uom, rounding_method="HALF-UP"
+                    )
                 shortage -= allocated_check_qty
 
     def _matia_assign_partial_run(self):

@@ -1472,6 +1472,10 @@ class TestProduceWizard(TransactionCase):
         and a second press must change nothing.
         """
         mo, comp, move, lot_a = self._make_picked_lot_topup_case(30.0)
+        # Line ids captured BEFORE the first press: the top-up must
+        # increase the existing line, never drop/recreate it.
+        line_ids = move.move_line_ids.ids
+        self.assertEqual(len(line_ids), 1)
         mo.write({"qty_producing": 0.9})
         self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
         mo.action_assign()
@@ -1479,13 +1483,13 @@ class TestProduceWizard(TransactionCase):
             lambda ml: ml.state not in ("done", "cancel")
         )
         self.assertEqual(len(lines), 1)
+        self.assertEqual(lines.ids, line_ids)
         self.assertEqual(lines.lot_id, lot_a)
         self.assertTrue(lines.picked)
         self.assertAlmostEqual(lines.quantity, 18.0)
         self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 18.0)
         self.assertAlmostEqual(move._matia_covered_run_qty(), 18.0)
         # Idempotent: shortage is now zero, a second press writes nothing.
-        line_ids = lines.ids
         mo.action_assign()
         lines = move.move_line_ids.filtered(
             lambda ml: ml.state not in ("done", "cancel")
@@ -1538,3 +1542,194 @@ class TestProduceWizard(TransactionCase):
         self.assertAlmostEqual(lines.quantity, 14.0)
         self.assertTrue(lines.picked)
         self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 14.0)
+
+    def test_43_picked_lot_topup_spills_in_line_order(self):
+        """Two picked lots: shortage spills to the second lot in line order.
+
+        Prod shape scaled (Rubber 2+12): picked lines A=2 then B=12
+        (total 14); lot A holds only 4 on hand (free 2), lot B holds
+        30. Growing the need 14 -> 18 must cap A at its free 2
+        (2 -> 4), spill the remaining 2 to B (12 -> 14), keep both
+        line ids captured before the press, and land reservations at
+        A=4 / B=14.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=20.0)
+        lot_a = self.env["stock.lot"].create(
+            {"name": "265412", "product_id": comp.id}
+        )
+        lot_b = self.env["stock.lot"].create(
+            {"name": "265413", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 4.0, lot_id=lot_a
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 30.0, lot_id=lot_b
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        self.assertTrue(move.move_line_ids)
+        # First picked line A=2 (reservation follows the write).
+        first_line = move.move_line_ids[0]
+        first_line.write(
+            {"lot_id": lot_a.id, "picked": True, "quantity": 2.0}
+        )
+        # Second picked line B=12 at the source; write it back so its
+        # reservation is on the quant before the press.
+        second_line = self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": comp.id,
+                "product_uom_id": move.product_uom.id,
+                "quantity": 12.0,
+                "lot_id": lot_b.id,
+                "picked": True,
+                "location_id": mo.location_src_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "company_id": move.company_id.id,
+            }
+        )
+        second_line.write({"quantity": 12.0})
+        move.write({"picked": True})
+        mo.write({"qty_producing": 0.7})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 14.0)
+        lines_before = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(len(lines_before), 2)
+        line_ids_before = lines_before.ids
+        mo.write({"qty_producing": 0.9})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
+        mo.action_assign()
+        lines = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(lines.ids, line_ids_before)
+        by_lot = {line.lot_id.id: line for line in lines}
+        self.assertAlmostEqual(by_lot[lot_a.id].quantity, 4.0)
+        self.assertAlmostEqual(by_lot[lot_b.id].quantity, 14.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 4.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_b), 14.0)
+
+    def test_44_picked_lot_topup_location_scoped(self):
+        """Sibling-sublocation free stock is never credited to the line.
+
+        The picked line sits at sublocation A and lot A's free stock
+        exists only at sibling sublocation B (both under the move
+        source). Growing the need must produce no new lines and no
+        quantity/reservation change across two presses.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=20.0)
+        sub_a = self.env["stock.location"].create(
+            {
+                "name": "TEST TOPUP SUB A",
+                "location_id": mo.location_src_id.id,
+                "usage": "internal",
+            }
+        )
+        sub_b = self.env["stock.location"].create(
+            {
+                "name": "TEST TOPUP SUB B",
+                "location_id": mo.location_src_id.id,
+                "usage": "internal",
+            }
+        )
+        lot_a = self.env["stock.lot"].create(
+            {"name": "265414", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, sub_a, 14.0, lot_id=lot_a
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        self.assertEqual(len(move.move_line_ids), 1)
+        line = move.move_line_ids
+        self.assertEqual(line.location_id, sub_a)
+        line.write(
+            {"lot_id": lot_a.id, "picked": True, "quantity": 14.0}
+        )
+        move.write({"picked": True})
+        mo.write({"qty_producing": 0.7})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 14.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 14.0)
+        # Same-lot free stock appears only at the sibling sublocation.
+        self.env["stock.quant"]._update_available_quantity(
+            comp, sub_b, 30.0, lot_id=lot_a
+        )
+        line_id_before = line.id
+        mo.write({"qty_producing": 0.9})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
+        mo.action_assign()
+        mo.action_assign()
+        lines = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(lines.ids, [line_id_before])
+        self.assertAlmostEqual(lines.quantity, 14.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 14.0)
+
+    def test_45_picked_lot_topup_down_rounding_line_uom(self):
+        """Larger line UoM allocates with DOWN rounding, never overshooting.
+
+        Picked line is 1 dozen (12 Units) on a 32-Unit lot (free 20);
+        the grown need is 36 (shortage 24). The product-UoM allocation
+        caps at free 20, and DOWN conversion to dozens grants exactly
+        1 dozen (12 Units): reserved grows 12 -> 24, i.e. delta 12 <=
+        free 20 and <= shortage 24 (HALF-UP would grant 2 dozen).
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=40.0)
+        dozen = self.env["uom.uom"].create(
+            {
+                "name": "TEST TOPUP DOZEN",
+                "relative_factor": 12.0,
+                "relative_uom_id": comp.uom_id.id,
+            }
+        )
+        lot_a = self.env["stock.lot"].create(
+            {"name": "265415", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 32.0, lot_id=lot_a
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        # Clear the assigned reservation, then rebuild the picked line
+        # directly in the larger line UoM (1 dozen = 12 Units).
+        move.move_line_ids.write({"picked": False})
+        move.write({"picked": False, "manual_consumption": False})
+        move._do_unreserve()
+        move.move_line_ids.unlink()
+        line = self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": comp.id,
+                "product_uom_id": dozen.id,
+                "quantity": 2.0,
+                "lot_id": lot_a.id,
+                "picked": True,
+                "location_id": mo.location_src_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "company_id": move.company_id.id,
+            }
+        )
+        # Write 2 -> 1 dozen so the reservation syncs to 12 Units.
+        line.write({"quantity": 1.0})
+        move.write({"picked": True})
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 12.0)
+        mo.write({"qty_producing": 0.45})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
+        mo.write({"qty_producing": 0.9})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 36.0)
+        line_id_before = line.id
+        mo.action_assign()
+        lines = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(lines.ids, [line_id_before])
+        self.assertAlmostEqual(lines.quantity, 2.0)
+        reserved_after = self._lot_reserved_qty(comp, lot_a)
+        self.assertAlmostEqual(reserved_after, 24.0)
+        # No overshoot: reserved delta never exceeds the free 20 or
+        # the shortage 24 (in product Units).
+        self.assertLessEqual(reserved_after - 12.0, 20.0)
+        self.assertLessEqual(reserved_after - 12.0, 24.0)
