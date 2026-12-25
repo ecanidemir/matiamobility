@@ -53,7 +53,7 @@
                     <field name="step_photo_ids" nolabel="1">
                         <list string="Step Images" editable="bottom">
                             <field name="sequence" string="Seq"/>
-                            <field name="image" string="Image" widget="image"/>
+                            <field name="image" string="Image" widget="image" class="qc_step_photo_thumb"/>
                         </list>
                     </field>
                 </sheet>
@@ -87,6 +87,7 @@
                             <field name="review_date"/>
                         </group>
                     </group>
+                    <field name="bom_html" widget="html" readonly="1" nolabel="1" invisible="not bom_html"/>
                     <notebook>
                         <page string="Steps" name="steps">
                             <field name="line_ids">

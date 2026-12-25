@@ -2,6 +2,8 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Inspection plans per product template (revisioned)."""
 
+from xml.sax.saxutils import escape
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -35,6 +37,40 @@ class QcPlan(models.Model):
         readonly=True,
         help="Product photo from the template, shown for recognition.",
     )
+    bom_html = fields.Html(
+        string="BoM List",
+        compute="_compute_bom_html",
+        help="Read-only component list of the product's active BoMs, "
+        "shown above the plan tabs.",
+    )
+
+    @api.depends("product_tmpl_id")
+    def _compute_bom_html(self):
+        """Render the product's active BoMs as read-only HTML lists.
+
+        :return: None (writes computed field).
+        """
+        for plan in self:
+            boms = plan.product_tmpl_id.bom_ids.filtered("active")
+            if not boms:
+                plan.bom_html = False
+                continue
+            blocks = []
+            for bom in boms:
+                title = bom.code or bom.display_name
+                items = "".join(
+                    "<li>%s &times; %s %s</li>"
+                    % (
+                        escape(line.product_id.display_name),
+                        line.product_qty,
+                        escape(line.product_uom_id.name or ""),
+                    )
+                    for line in bom.bom_line_ids
+                )
+                blocks.append(
+                    f"<p><strong>{escape(title)}</strong></p><ul>{items}</ul>"
+                )
+            plan.bom_html = "".join(blocks)
     # Selection mirrors product.template.qc_doc_group (qc_doc_matrix);
     # keep the two lists in sync. Only used to show/hide the Purchase tab.
     qc_group = fields.Selection(
