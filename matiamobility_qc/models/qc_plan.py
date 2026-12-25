@@ -635,13 +635,26 @@ class QcPlan(models.Model):
                 rev=plan.version,
             )
             if detail:
-                # Plain newlines: message_post escapes raw HTML and
-                # wraps paragraphs itself (double newline = new
-                # paragraph, so the diff shows on its own line).
-                body += "\n\n" + "\n".join(
-                    part for part in detail.split("\n") if part
+                # message_post escapes HTML into a single paragraph,
+                # so detailed notes are written as mail.message
+                # records directly (internal note subtype).
+                detail_html = "<br/>".join(
+                    escape(part) for part in detail.split("\n") if part
                 )
-            plan.message_post(body=body, subtype_xmlid="mail.mt_note")
+                html_body = f"<p>{escape(body)}</p><p>{detail_html}</p>"
+                note = self.env.ref("mail.mt_note", raise_if_not_found=False)
+                vals = {
+                    "model": "matiamobility.qc.plan",
+                    "res_id": plan.id,
+                    "body": html_body,
+                    "message_type": "comment",
+                    "author_id": self.env.user.partner_id.id,
+                }
+                if note:
+                    vals["subtype_id"] = note.id
+                self.env["mail.message"].create(vals)
+            else:
+                plan.message_post(body=body, subtype_xmlid="mail.mt_note")
 
     def action_bump_revision(self):
         """Increase the revision number after a content change.
