@@ -1498,13 +1498,17 @@ class TestProduceWizard(TransactionCase):
         self.assertAlmostEqual(lines.quantity, 18.0)
         self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 18.0)
 
-    def test_41_picked_lot_no_topup_without_same_lot_free(self):
-        """No top-up from unselected lots when same-lot free stock is zero.
+    def test_41_picked_lot_topup_extends_to_unselected_lot(self):
+        """Selected-lot free zero: phase 2 pulls the shortage from lot B.
 
-        Lot A holds exactly the picked 14 (free 0); lot B holds 20 but
-        was never selected. Growing the run need to 18 must leave the
-        picked lines and both reservations unchanged — shortage stays
-        open instead of silently pulling the unselected lot.
+        User decision 2026-12-25 supersedes the earlier no-pull
+        acceptance: preserve the picked selection (lot A line stays
+        14, picked), but a grown run must not stay short while the
+        shelf holds other lots. Lot A holds exactly the picked 14
+        (free 0); lot B holds 20 unselected. Growing the need 14 ->
+        18 must create a new unpicked lot-B line of 4 at the source
+        with B reserved growing to 4, and a second press must add
+        nothing.
         """
         mo, comp, move, lot_a = self._make_picked_lot_topup_case(14.0)
         lot_b = self.env["stock.lot"].create(
@@ -1513,17 +1517,33 @@ class TestProduceWizard(TransactionCase):
         self.env["stock.quant"]._update_available_quantity(
             comp, mo.location_src_id, 20.0, lot_id=lot_b
         )
+        a_line_id = move.move_line_ids.id
         mo.write({"qty_producing": 0.9})
         self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
         mo.action_assign()
         lines = move.move_line_ids.filtered(
             lambda ml: ml.state not in ("done", "cancel")
         )
-        self.assertEqual(len(lines), 1)
-        self.assertEqual(lines.lot_id, lot_a)
-        self.assertAlmostEqual(lines.quantity, 14.0)
+        self.assertEqual(len(lines), 2)
+        line_a = lines.filtered(lambda ml: ml.id == a_line_id)
+        self.assertEqual(line_a.lot_id, lot_a)
+        self.assertTrue(line_a.picked)
+        self.assertAlmostEqual(line_a.quantity, 14.0)
+        line_b = lines.filtered(lambda ml: ml.lot_id == lot_b)
+        self.assertEqual(len(line_b), 1)
+        self.assertFalse(line_b.picked)
+        self.assertAlmostEqual(line_b.quantity, 4.0)
+        self.assertEqual(line_b.location_id, mo.location_src_id)
         self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 14.0)
-        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_b), 0.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_b), 4.0)
+        # Idempotent: shortage is now zero, a second press adds nothing.
+        line_ids_after_first = lines.ids
+        mo.action_assign()
+        lines_after = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(lines_after.ids, line_ids_after_first)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_b), 4.0)
 
     def test_42_picked_lot_topup_noop_when_covered(self):
         """Equal run need leaves picked lot lines untouched.
@@ -1775,3 +1795,72 @@ class TestProduceWizard(TransactionCase):
         # the shortage 24 (in product Units).
         self.assertLessEqual(reserved_after - 12.0, 20.0)
         self.assertLessEqual(reserved_after - 12.0, 24.0)
+
+    def test_46_picked_lot_topup_phase1_partial_then_phase2(self):
+        """Selected lot partially covers; the remainder comes from lot B.
+
+        Picked line A=14 on a 16-Unit lot A (free 2); lot B (30) was
+        never selected. Growing the need 14 -> 18 (shortage 4) must
+        top up A by its free 2 (14 -> 16, same line, still picked),
+        then phase 2 creates a new unpicked B line of 2, landing
+        reserved A=16 / B=2 with covered == need.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=20.0)
+        lot_a = self.env["stock.lot"].create(
+            {"name": "265416", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 16.0, lot_id=lot_a
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        # Clear the assigned lines, then rebuild the single picked
+        # A=14 line (the prod picked shape before the run grows).
+        move.move_line_ids.write({"picked": False})
+        move.write({"picked": False, "manual_consumption": False})
+        move._do_unreserve()
+        move.move_line_ids.unlink()
+        line_a = self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": comp.id,
+                "product_uom_id": move.product_uom.id,
+                "quantity": 14.0,
+                "lot_id": lot_a.id,
+                "picked": True,
+                "location_id": mo.location_src_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "company_id": move.company_id.id,
+            }
+        )
+        line_a.write({"quantity": 14.0})
+        move.write({"picked": True})
+        lot_b = self.env["stock.lot"].create(
+            {"name": "265417", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 30.0, lot_id=lot_b
+        )
+        mo.write({"qty_producing": 0.7})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 14.0)
+        self.assertAlmostEqual(move._matia_own_held_qty(), 14.0)
+        line_a_id = line_a.id
+        mo.write({"qty_producing": 0.9})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
+        mo.action_assign()
+        lines = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(len(lines), 2)
+        kept_a = lines.filtered(lambda ml: ml.id == line_a_id)
+        self.assertEqual(kept_a.lot_id, lot_a)
+        self.assertTrue(kept_a.picked)
+        self.assertAlmostEqual(kept_a.quantity, 16.0)
+        line_b = lines.filtered(lambda ml: ml.lot_id == lot_b)
+        self.assertEqual(len(line_b), 1)
+        self.assertFalse(line_b.picked)
+        self.assertAlmostEqual(line_b.quantity, 2.0)
+        self.assertEqual(line_b.location_id, mo.location_src_id)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 16.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_b), 2.0)
+        self.assertAlmostEqual(move._matia_covered_run_qty(), 18.0)

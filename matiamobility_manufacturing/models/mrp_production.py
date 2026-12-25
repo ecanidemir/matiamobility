@@ -648,10 +648,13 @@ class MrpProduction(models.Model):
         any shortfall. Pure lot moves are never rebuilt, but their
         picked selections are topped up in place when the run grows:
         the shortage over this run's own held quantity is allocated
-        from the free stock of the already selected lots only, in
-        existing line order, so a grown run (prod 14 -> 18) no longer
+        first from the free stock of the already selected lots, in
+        existing line order, and any remainder from lots already in
+        stock that were not previously selected (new reserved lines,
+        FEFO order), so a grown run (prod 14 -> 18) no longer
         stagnates on the old picked quantity while unpicked moves
-        rebuild. Mixed moves — lot lines
+        rebuild; only a genuine total shelf shortage stays open.
+        Mixed moves — lot lines
         plus lot-less positive plan lines left by Quantity Producing —
         are rebuilt too, so the plan placeholders are dropped and the
         shelf truth is reserved for the run. A cleared run (Quantity
@@ -869,9 +872,23 @@ class MrpProduction(models.Model):
         to the line UoM with DOWN rounding, and the shortage is
         decremented only by the actual delta recomputed from the
         final line quantity — never more than the lot's free stock
-        in product UoM. Stock of lots the user did not select is never
-        pulled; when selected lots run out the remaining shortage
-        stays open for Produce to signal. Enough already (shortage
+        in product UoM. When the selected lots' free stock does not
+        cover the shortage (user decision 2026-12-25: preserve the
+        previous selections, but do not leave a grown run short while
+        the shelf holds other lots), phase 2 extends the top-up to
+        lots already in stock that were not previously selected:
+        shelf quants with free quantity, grouped by (lot, exact
+        location), allocated FEFO-style — lot ``expiry_date``
+        ascending (no expiry last), then lot id, then location id —
+        each chunk capped by the free quantity at that exact
+        lot/location and converted DOWN to the move UoM. Phase 2
+        creates new lines with ``picked=False`` (standard
+        assign-created reserved-line semantics: this run's own held
+        and snapshot helpers already count unpicked lines, and the
+        user's picked selections stay untouched), so the second
+        press sees shortage zero. Only a genuine total shelf
+        shortage stays open for Produce to signal. Enough already
+        (shortage
         zero or negative — equal/decreased runs stay manual) writes
         nothing, so repeated presses are idempotent.
 
@@ -974,8 +991,9 @@ class MrpProduction(models.Model):
                 except ValidationError:
                     applied = False
             if not applied:
-                # Fallback: new picked line for the allocated quantity
-                # on the same lot/location (never the unselected lots).
+                # Phase-1 fallback: new picked line for the allocated
+                # quantity on the same lot/location (selected lot only;
+                # unselected lots are phase 2 below).
                 try:
                     with self.env.cr.savepoint():
                         self.env["stock.move.line"].create(
@@ -1016,6 +1034,81 @@ class MrpProduction(models.Model):
                         old_line_qty, move.product_uom, rounding_method="HALF-UP"
                     )
                 shortage -= allocated_check_qty
+        # Phase 2: the selected lots could not cover the shortage.
+        # Extend to lots already in stock that were not previously
+        # selected on this move, FEFO-style. Existing picked lines
+        # stay untouched; each chunk creates a new unpicked reserved
+        # line at the quant group's exact lot/location.
+        if move.product_uom.compare(shortage, 0.0) <= 0:
+            return
+        selected_lot_ids = set(lot_ids)
+        free_by_group = {}
+        group_lot = {}
+        group_location = {}
+        for quant in move._matia_shelf_quants():
+            if not quant.lot_id or quant.lot_id.id in selected_lot_ids:
+                continue
+            quant_free_qty = quant.quantity - quant.reserved_quantity
+            if product_uom.compare(quant_free_qty, 0.0) <= 0:
+                continue
+            key = (quant.lot_id.id, quant.location_id.id)
+            free_by_group[key] = free_by_group.get(key, 0.0) + quant_free_qty
+            group_lot[key] = quant.lot_id
+            group_location[key] = quant.location_id
+
+        def _phase2_sort_key(key):
+            lot = group_lot[key]
+            return (
+                not lot.expiry_date,
+                lot.expiry_date or False,
+                lot.id,
+                key[1],
+            )
+
+        for key in sorted(free_by_group, key=_phase2_sort_key):
+            if move.product_uom.compare(shortage, 0.0) <= 0:
+                break
+            free_product_qty = free_by_group[key]
+            if product_uom.compare(free_product_qty, 0.0) <= 0:
+                continue
+            shortage_product_qty = move.product_uom._compute_quantity(
+                shortage, product_uom, rounding_method="DOWN"
+            )
+            allocated_product_qty = min(
+                shortage_product_qty, free_product_qty
+            )
+            allocated_move_qty = product_uom._compute_quantity(
+                allocated_product_qty,
+                move.product_uom,
+                rounding_method="DOWN",
+            )
+            if move.product_uom.compare(allocated_move_qty, 0.0) <= 0:
+                continue
+            new_line = self.env["stock.move.line"].browse()
+            try:
+                with self.env.cr.savepoint():
+                    new_line = self.env["stock.move.line"].create(
+                        {
+                            "move_id": move.id,
+                            "product_id": move.product_id.id,
+                            "product_uom_id": move.product_uom.id,
+                            "quantity": allocated_move_qty,
+                            "lot_id": key[0],
+                            "picked": False,
+                            "location_id": key[1],
+                            "location_dest_id": move.location_dest_id.id,
+                            "company_id": move.company_id.id,
+                        }
+                    )
+            except ValidationError:
+                continue
+            new_line.invalidate_recordset(["quantity"])
+            allocated_check_qty = move.product_uom._compute_quantity(
+                new_line.quantity,
+                move.product_uom,
+                rounding_method="HALF-UP",
+            )
+            shortage -= allocated_check_qty
 
     def _matia_assign_partial_run(self):
         """(Re)serve one partial run, capped at its need.
@@ -1038,9 +1131,11 @@ class MrpProduction(models.Model):
         moves (lot lines only) stay protected from the rebuild and
         are topped up in place instead (see
         ``_matia_topup_picked_lot_move``): a grown run allocates its
-        shortage from the selected lots' free stock only, selections
-        are never dropped or replaced, and an equal or decreased run
-        writes nothing. Moves already showing shelf truth (no
+        shortage first from the selected lots' free stock and then,
+        for any remainder, from other lots already in stock (FEFO);
+        selections are never dropped or replaced, and an equal or
+        decreased run writes nothing. Moves already showing shelf
+        truth (no
         lot-less plan lines on tracked products) are left alone by
         the early continue below, so repeated presses stay
         idempotent.
