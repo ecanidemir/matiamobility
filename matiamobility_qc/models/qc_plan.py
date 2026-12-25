@@ -43,6 +43,76 @@ class QcPlan(models.Model):
         help="Read-only component list of the product's active BoMs, "
         "shown above the plan tabs.",
     )
+    bom_fingerprint = fields.Char(
+        string="BoM Fingerprint",
+        copy=False,
+        help="Snapshot of the product BoMs (components and quantities) "
+        "taken when this revision was created, approved or bumped.",
+    )
+    bom_changed = fields.Boolean(
+        string="BoM Changed",
+        compute="_compute_bom_changed",
+        help="True when the product's active BoMs differ from the "
+        "snapshot taken for this revision.",
+    )
+
+    @api.model
+    def _bom_fingerprint(self, product_tmpl):
+        """Fingerprint the product's active BoMs (components + quantities).
+
+        :param product_tmpl: product.template record.
+        :return: stable string, empty when the product has no active BoM.
+        """
+        parts = []
+        for bom in product_tmpl.bom_ids.filtered("active").sorted("id"):
+            lines = []
+            for line in bom.bom_line_ids:
+                lines.append(
+                    (
+                        line.product_id.id,
+                        line.product_uom_id.id,
+                        "%.6f" % (line.product_qty or 0.0),
+                    )
+                )
+            lines.sort()
+            body = ";".join(
+                f"{pid}:{qty}@{uom_id}" for pid, uom_id, qty in lines
+            )
+            parts.append(f"{bom.id}|{body}")
+        return "|".join(parts)
+
+    @api.depends(
+        "bom_fingerprint",
+        "product_tmpl_id",
+        "product_tmpl_id.bom_ids",
+        "product_tmpl_id.bom_ids.active",
+        "product_tmpl_id.bom_ids.bom_line_ids",
+        "product_tmpl_id.bom_ids.bom_line_ids.product_id",
+        "product_tmpl_id.bom_ids.bom_line_ids.product_uom_id",
+        "product_tmpl_id.bom_ids.bom_line_ids.product_qty",
+    )
+    def _compute_bom_changed(self):
+        """Flag revisions whose BoM snapshot no longer matches reality.
+
+        :return: None (writes computed field).
+        """
+        for plan in self:
+            plan.bom_changed = bool(plan.bom_fingerprint) and (
+                plan.bom_fingerprint
+                != self._bom_fingerprint(plan.product_tmpl_id)
+            )
+
+    def _sync_bom_fingerprint(self):
+        """Refresh instruction plans' BoM snapshot (create/approve/bump).
+
+        :return: None.
+        """
+        for plan in self.filtered(lambda p: p.plan_type == "instruction"):
+            fingerprint = self._bom_fingerprint(plan.product_tmpl_id)
+            if fingerprint != plan.bom_fingerprint:
+                plan.with_context(qc_skip_rev_log=True).write(
+                    {"bom_fingerprint": fingerprint}
+                )
 
     @api.depends("product_tmpl_id")
     def _compute_bom_html(self):
@@ -371,7 +441,9 @@ class QcPlan(models.Model):
                             "Preparation stamps are set automatically."
                         )
                     )
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        records._sync_bom_fingerprint()
+        return records
 
     def write(self, vals):
         """Lock approved revisions and freeze inactive ones.
@@ -421,9 +493,30 @@ class QcPlan(models.Model):
                 and str(vals.get("prepare_date") or "") == str(today)
                 and all(rec.reviewed_by for rec in self)
             )
+            # Draft bump (action_bump_revision): same stamp shape but
+            # the record was unapproved and only moves one version up.
+            draft_bump_shape = (
+                set(vals)
+                == {
+                    "version",
+                    "reviewed_by",
+                    "review_date",
+                    "prepared_by",
+                    "prepare_date",
+                }
+                and not vals.get("reviewed_by")
+                and not vals.get("review_date")
+                and vals.get("prepared_by") == self.env.user.id
+                and str(vals.get("prepare_date") or "") == str(today)
+                and all(
+                    not rec.reviewed_by
+                    and vals["version"] == (rec.version or 0) + 1
+                    for rec in self
+                )
+            )
             if not (
                 self.env.context.get("qc_plan_stamp")
-                and (approve_shape or bump_shape)
+                and (approve_shape or bump_shape or draft_bump_shape)
             ):
                 raise UserError(
                     self.env._(
@@ -456,25 +549,63 @@ class QcPlan(models.Model):
                         "revision to change the inspection."
                     )
                 )
-        result = super(QcPlan, self.with_context(qc_in_plan_write=True)).write(
-            vals
-        )
-        content_fields = {
-            "name",
-            "line_ids",
-            "html_instruction",
-            "product_tmpl_id",
-            "source_ref",
-        }
+        tracked = {"name", "source_ref", "product_tmpl_id", "html_instruction"}
+        changed_tracked = set(vals) & tracked
+        old_vals = {}
+        if changed_tracked:
+            for plan in self:
+                old_vals[plan.id] = {
+                    fname: plan[fname] for fname in changed_tracked
+                }
+        result = super().write(vals)
+        # Line/photo changes log themselves with their own detail;
+        # here only the plan's own fields are noted, with old/new diff.
         if (
-            set(vals) & content_fields
+            changed_tracked
             and "version" not in vals
             and not self.env.context.get("qc_skip_rev_log")
         ):
-            self._note_content_change(self.env._("Plan fields"))
+            labels = {
+                "name": self.env._("Plan name"),
+                "source_ref": self.env._("Source"),
+                "product_tmpl_id": self.env._("Product"),
+            }
+            for plan in self:
+                details = []
+                for fname in sorted(changed_tracked):
+                    old = old_vals[plan.id][fname]
+                    new = plan[fname]
+                    if fname == "html_instruction":
+                        if old != new:
+                            details.append(
+                                self.env._("Instruction text changed")
+                            )
+                    elif fname == "product_tmpl_id":
+                        if old != new:
+                            details.append(
+                                self.env._(
+                                    "%(label)s: %(old)s -> %(new)s",
+                                    label=labels[fname],
+                                    old=old.display_name or "-",
+                                    new=new.display_name or "-",
+                                )
+                            )
+                    elif old != new:
+                        details.append(
+                            self.env._(
+                                "%(label)s: %(old)s -> %(new)s",
+                                label=labels[fname],
+                                old=old or "-",
+                                new=new or "-",
+                            )
+                        )
+                if details:
+                    plan._note_content_change(
+                        self.env._("Plan fields"), "\n".join(details)
+                    )
         return result
 
-    def _note_content_change(self, what):
+    def _note_content_change(self, what, detail=""):
         """Flag a draft content change and log it in the chatter.
 
         Approved or inactive revisions never reach here (their
@@ -483,6 +614,8 @@ class QcPlan(models.Model):
         initial import/creation does not raise a decision banner.
 
         :param what: translated label of the changed content kind.
+        :param detail: optional plain-text old/new diff lines; each
+            line is escaped and rendered on its own line.
         :return: None.
         """
         if self.env.context.get("qc_skip_rev_log"):
@@ -494,16 +627,34 @@ class QcPlan(models.Model):
                 continue
             if not plan.rev_change_pending:
                 plan.write({"rev_change_pending": True})
-            plan.message_post(
-                body=self.env._(
-                    "%(what)s changed by %(user)s on Rev %(rev)d. "
-                    "Decide whether to increase the revision or keep it.",
-                    what=what,
-                    user=self.env.user.display_name,
-                    rev=plan.version,
-                ),
-                subtype_xmlid="mail.mt_note",
+            body = self.env._(
+                "%(what)s changed by %(user)s on Rev %(rev)d. "
+                "Decide whether to increase the revision or keep it.",
+                what=what,
+                user=self.env.user.display_name,
+                rev=plan.version,
             )
+            if detail:
+                # message_post escapes HTML into a single paragraph,
+                # so detailed notes are written as mail.message
+                # records directly (internal note subtype).
+                detail_html = "<br/>".join(
+                    escape(part) for part in detail.split("\n") if part
+                )
+                html_body = f"<p>{escape(body)}</p><p>{detail_html}</p>"
+                note = self.env.ref("mail.mt_note", raise_if_not_found=False)
+                vals = {
+                    "model": "matiamobility.qc.plan",
+                    "res_id": plan.id,
+                    "body": html_body,
+                    "message_type": "comment",
+                    "author_id": self.env.user.partner_id.id,
+                }
+                if note:
+                    vals["subtype_id"] = note.id
+                self.env["mail.message"].create(vals)
+            else:
+                plan.message_post(body=body, subtype_xmlid="mail.mt_note")
 
     def action_bump_revision(self):
         """Increase the revision number after a content change.
@@ -535,6 +686,7 @@ class QcPlan(models.Model):
             }
         )
         self.write({"rev_change_pending": False})
+        self._sync_bom_fingerprint()
         self.message_post(
             body=self.env._(
                 "Revision increased to %(rev)d after content change "
@@ -594,6 +746,7 @@ class QcPlan(models.Model):
         )
         if self.rev_change_pending:
             self.write({"rev_change_pending": False})
+        self._sync_bom_fingerprint()
         return True
 
     def action_edit_revision(self):
@@ -745,8 +898,8 @@ class QcPlanLine(models.Model):
         help="Photos of this instruction step, ordered by their "
         "sequence number. The first one is mirrored into Step Image.",
     )
-    step_label = fields.Char(
-        string="Step",
+    step_label = fields.Integer(
+        string="No.",
         compute="_compute_step_label",
         help="1-based position of this line within its plan.",
     )
@@ -763,7 +916,7 @@ class QcPlanLine(models.Model):
                 position = line_ids.index(line.id) + 1
             except ValueError:
                 position = 0
-            line.step_label = str(position) if position else False
+            line.step_label = position
 
     def action_open_step_image(self):
         """Open this step's photo in a large popup.
@@ -866,8 +1019,19 @@ class QcPlanLine(models.Model):
                 plans |= self.env["matiamobility.qc.plan"].browse(vals["plan_id"])
         self._check_plan_editable(plans.exists())
         records = super().create(vals_list)
-        if not self.env.context.get("qc_in_plan_write"):
-            records.mapped("plan_id")._note_content_change(self.env._("Steps"))
+        for plan in records.mapped("plan_id"):
+            details = [
+                self.env._(
+                    "Step %(no)s added: %(text)s",
+                    no=line.step_label,
+                    text=self._excerpt(line.name),
+                )
+                for line in records.filtered(lambda l: l.plan_id == plan)
+            ]
+            if details:
+                plan._note_content_change(
+                    self.env._("Steps"), "\n".join(details)
+                )
         return records
 
     def write(self, vals):
@@ -878,11 +1042,63 @@ class QcPlanLine(models.Model):
         :return: True.
         """
         self._check_plan_editable(self.mapped("plan_id"))
+        watched = {"name", "sequence", "target_value", "criterion_id"}
+        old_vals = {}
+        if set(vals) & watched and set(vals) != {"step_image"}:
+            for line in self:
+                old_vals[line.id] = {
+                    fname: line[fname] for fname in set(vals) & watched
+                }
         result = super().write(vals)
-        if not self.env.context.get("qc_in_plan_write") and set(vals) != {
-            "step_image"
-        }:
-            self.mapped("plan_id")._note_content_change(self.env._("Steps"))
+        if old_vals:
+            for plan in self.mapped("plan_id"):
+                details = []
+                for line in self.filtered(lambda l: l.plan_id == plan):
+                    old = old_vals[line.id]
+                    if "name" in old and old["name"] != line.name:
+                        details.append(
+                            self.env._(
+                                "Step %(no)s text: %(old)s -> %(new)s",
+                                no=line.step_label,
+                                old=self._excerpt(old["name"]),
+                                new=self._excerpt(line.name),
+                            )
+                        )
+                    if "sequence" in old and old["sequence"] != line.sequence:
+                        details.append(
+                            self.env._(
+                                "Step %(no)s moved: order %(old)d -> %(new)d",
+                                no=line.step_label,
+                                old=old["sequence"],
+                                new=line.sequence,
+                            )
+                        )
+                    if "target_value" in old and old["target_value"] != (
+                        line.target_value
+                    ):
+                        details.append(
+                            self.env._(
+                                "Step %(no)s target: %(old)s -> %(new)s",
+                                no=line.step_label,
+                                old=old["target_value"] or "-",
+                                new=line.target_value or "-",
+                            )
+                        )
+                    if "criterion_id" in old and old["criterion_id"] != (
+                        line.criterion_id
+                    ):
+                        details.append(
+                            self.env._(
+                                "Step %(no)s criterion: %(old)s -> %(new)s",
+                                no=line.step_label,
+                                old=old["criterion_id"].display_name or "-",
+                                new=line.criterion_id.display_name or "-",
+                            )
+                        )
+                if details:
+                    plan._note_content_change(
+                        self.env._("Steps"), "\n".join(details)
+                    )
         return result
 
     def unlink(self):
@@ -891,11 +1107,35 @@ class QcPlanLine(models.Model):
         :raises UserError: when the parent plan is approved or inactive.
         :return: True.
         """
+        details_by_plan = {}
+        for line in self:
+            details_by_plan.setdefault(line.plan_id, []).append(
+                self.env._(
+                    "Step %(no)s removed: %(text)s",
+                    no=line.step_label,
+                    text=self._excerpt(line.name),
+                )
+            )
         plans = self.mapped("plan_id")
         result = super().unlink()
-        if not self.env.context.get("qc_in_plan_write"):
-            plans._note_content_change(self.env._("Steps"))
+        for plan, details in details_by_plan.items():
+            plan._note_content_change(
+                self.env._("Steps"), "\n".join(details)
+            )
         return result
+
+    @staticmethod
+    def _excerpt(text, limit=80):
+        """One-line excerpt of a step text for chatter diff notes.
+
+        :param text: raw step text.
+        :param limit: max characters kept.
+        :return: collapsed single-line excerpt.
+        """
+        collapsed = " ".join((text or "").split())
+        if len(collapsed) > limit:
+            return collapsed[:limit] + "..."
+        return collapsed
 
     @api.ondelete(at_uninstall=False)
     def _unlink_if_plan_inactive(self):
@@ -966,10 +1206,20 @@ class QcPlanLineImage(models.Model):
         self._check_lines_editable(lines.exists())
         records = super().create(vals_list)
         records.mapped("line_id")._sync_step_image()
-        if not self.env.context.get("qc_in_plan_write"):
-            records.mapped("line_id").mapped("plan_id")._note_content_change(
-                self.env._("Step photos")
-            )
+        for plan in records.mapped("line_id").mapped("plan_id"):
+            details = [
+                self.env._(
+                    "Step %(no)s photo added (seq %(seq)d)",
+                    no=photo.line_id.step_label,
+                    seq=photo.sequence,
+                )
+                for photo in records
+                if photo.line_id.plan_id == plan
+            ]
+            if details:
+                plan._note_content_change(
+                    self.env._("Step photos"), "\n".join(details)
+                )
         return records
 
     def write(self, vals):
@@ -980,12 +1230,46 @@ class QcPlanLineImage(models.Model):
         :return: True.
         """
         self._check_lines_editable(self.mapped("line_id"))
+        old_vals = {
+            photo.id: (photo.sequence, bool(photo.image)) for photo in self
+        }
         result = super().write(vals)
         self.mapped("line_id")._sync_step_image()
-        if not self.env.context.get("qc_in_plan_write"):
-            self.mapped("line_id").mapped("plan_id")._note_content_change(
-                self.env._("Step photos")
-            )
+        for plan in self.mapped("line_id").mapped("plan_id"):
+            details = []
+            for photo in self.filtered(
+                lambda p: p.line_id.plan_id == plan
+            ):
+                old_seq, old_has_image = old_vals[photo.id]
+                if photo.sequence != old_seq:
+                    details.append(
+                        self.env._(
+                            "Step %(no)s photo order: %(old)d -> %(new)d",
+                            no=photo.line_id.step_label,
+                            old=old_seq,
+                            new=photo.sequence,
+                        )
+                    )
+                if photo.image and not old_has_image:
+                    details.append(
+                        self.env._(
+                            "Step %(no)s photo set (seq %(seq)d)",
+                            no=photo.line_id.step_label,
+                            seq=photo.sequence,
+                        )
+                    )
+                elif "image" in vals:
+                    details.append(
+                        self.env._(
+                            "Step %(no)s photo replaced (seq %(seq)d)",
+                            no=photo.line_id.step_label,
+                            seq=photo.sequence,
+                        )
+                    )
+            if details:
+                plan._note_content_change(
+                    self.env._("Step photos"), "\n".join(details)
+                )
         return result
 
     def unlink(self):
@@ -995,11 +1279,20 @@ class QcPlanLineImage(models.Model):
         :return: True.
         """
         self._check_lines_editable(self.mapped("line_id"))
+        details_by_plan = {}
+        for photo in self:
+            details_by_plan.setdefault(photo.line_id.plan_id, []).append(
+                self.env._(
+                    "Step %(no)s photo removed (seq %(seq)d)",
+                    no=photo.line_id.step_label,
+                    seq=photo.sequence,
+                )
+            )
         lines = self.mapped("line_id")
         result = super().unlink()
         lines._sync_step_image()
-        if not self.env.context.get("qc_in_plan_write"):
-            lines.mapped("plan_id")._note_content_change(
-                self.env._("Step photos")
+        for plan, details in details_by_plan.items():
+            plan._note_content_change(
+                self.env._("Step photos"), "\n".join(details)
             )
         return result

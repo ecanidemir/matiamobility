@@ -89,6 +89,11 @@
                         </group>
                     </group>
                     <field name="rev_change_pending" invisible="1"/>
+                    <field name="bom_changed" invisible="1"/>
+                    <div class="alert alert-danger" invisible="not bom_changed" role="alert">
+                        <p><strong>The product BoM changed since this revision was approved.</strong> Review the steps against the BoM list above and increase the revision.</p>
+                        <button name="action_bump_revision" string="Increase Revision" type="object" class="btn-primary"/>
+                    </div>
                     <div class="alert alert-warning" invisible="not rev_change_pending" role="alert">
                         <p><strong>Content changed on this revision.</strong> Increase the revision number, or keep this revision as is. Either way the change is recorded in the chatter.</p>
                         <button name="action_bump_revision" string="Increase Revision" type="object" class="btn-primary"/>
@@ -100,7 +105,7 @@
                             <field name="line_ids">
                                 <list string="Steps" editable="bottom">
                                     <field name="sequence" column_invisible="1"/>
-                                    <field name="step_label" string="No." readonly="1"/>
+                                    <field name="step_label" string="No." readonly="1" class="qc_no_col"/>
                                     <field name="name" string="Step Description" widget="text"/>
                                     <button name="action_open_step_editor" type="object" icon="fa-image" string="Images"/>
                                 </list>

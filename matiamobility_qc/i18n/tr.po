@@ -9100,3 +9100,128 @@ msgstr "Adım fotoğrafları"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
 msgid "No."
 msgstr "No."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__bom_fingerprint
+msgid "BoM Fingerprint"
+msgstr "Reçete Parmak İzi"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__bom_fingerprint
+msgid "Snapshot of the product BoMs (components and quantities) taken when this revision was created, approved or bumped."
+msgstr "Bu revizyon oluşturulurken, onaylanırken veya artırılırken alınan ürün reçetelerinin (bileşenler ve miktarlar) anlık görüntüsü."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__bom_changed
+msgid "BoM Changed"
+msgstr "Reçete Değişti"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__bom_changed
+msgid "True when the product's active BoMs differ from the snapshot taken for this revision."
+msgstr "Ürünün aktif reçeteleri bu revizyon için alınan görüntüden farklıysa işaretlidir."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+msgid "The product BoM changed since this revision was approved."
+msgstr "Ürün reçetesi bu revizyon onaylandıktan sonra değişti."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+msgid "Review the steps against the BoM list above and increase the revision."
+msgstr "Adımları yukarıdaki reçete listesine göre gözden geçirin ve revizyonu artırın."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+msgid "Increase Revision"
+msgstr "Revizyonu Artır"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Plan name"
+msgstr "Plan Adı"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "%(label)s: %(old)s -> %(new)s"
+msgstr "%(label)s: %(old)s -> %(new)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Instruction text changed"
+msgstr "Talimat metni değişti"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s added: %(text)s"
+msgstr "Adım %(no)s eklendi: %(text)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s text: %(old)s -> %(new)s"
+msgstr "Adım %(no)s metni: %(old)s -> %(new)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s moved: order %(old)d -> %(new)d"
+msgstr "Adım %(no)s taşındı: sıra %(old)d -> %(new)d"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s target: %(old)s -> %(new)s"
+msgstr "Adım %(no)s hedefi: %(old)s -> %(new)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s criterion: %(old)s -> %(new)s"
+msgstr "Adım %(no)s kriteri: %(old)s -> %(new)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s removed: %(text)s"
+msgstr "Adım %(no)s silindi: %(text)s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s photo added (seq %(seq)d)"
+msgstr "Adım %(no)s fotoğrafı eklendi (sıra %(seq)d)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s photo order: %(old)d -> %(new)d"
+msgstr "Adım %(no)s fotoğraf sırası: %(old)d -> %(new)d"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s photo set (seq %(seq)d)"
+msgstr "Adım %(no)s fotoğrafı ayarlandı (sıra %(seq)d)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s photo replaced (seq %(seq)d)"
+msgstr "Adım %(no)s fotoğrafı değiştirildi (sıra %(seq)d)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Step %(no)s photo removed (seq %(seq)d)"
+msgstr "Adım %(no)s fotoğrafı silindi (sıra %(seq)d)"
