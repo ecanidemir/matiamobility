@@ -267,7 +267,7 @@ class ProductTemplate(models.Model):
         self.ensure_one()
         return {
             "type": "ir.actions.act_window",
-            "name": self.env._("Inspection Plans"),
+            "name": self.env._("Plans"),
             "res_model": "matiamobility.qc.plan",
             "view_mode": "list,form",
             "domain": [("product_tmpl_id", "=", self.id)],

@@ -81,7 +81,6 @@
                         <field name="x_has_instruction" invisible="1"/>
                         <button name="action_open_operator_instruction" string="Instruction (PDF)" type="object" icon="fa-file-pdf-o" class="btn-secondary" invisible="not x_has_instruction"/>
                         <button name="action_open_operator_tracking" string="Production Tracking Form" type="object" icon="fa-check-square-o" class="btn-secondary"/>
-                        <field name="x_tracking_info" readonly="1" nolabel="1"/>
                     </group>
                     <separator string="Components"/>
                     <field name="x_component_move_ids">
