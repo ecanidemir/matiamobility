@@ -1703,15 +1703,29 @@ class TestProduceWizard(TransactionCase):
         mo, comp = self._make_tracked_mo("lot", line_qty=40.0)
         # rounding=1.0 (like core Dozen) is load-bearing: with the
         # default 0.01 grid the DOWN conversion of 20 Units would
-        # grant 1.66 dozen instead of exactly 1 dozen.
-        dozen = self.env["uom.uom"].create(
-            {
-                "name": "TEST TOPUP DOZEN",
-                "relative_factor": 12.0,
-                "relative_uom_id": comp.uom_id.id,
-                "rounding": 1.0,
-            }
-        )
+        # grant 1.66 dozen instead of exactly 1 dozen. CI showed a
+        # create-time rounding=1.0 does not stick on uom.uom in
+        # Odoo 19, so prefer the core-seeded Dozen when present with
+        # rounding 1.0, else create one and write the rounding
+        # explicitly.
+        dozen = self.env["uom.uom"].browse()
+        try:
+            ref_dozen = self.env.ref("uom.product_uom_dozen")
+        except ValueError:
+            ref_dozen = self.env["uom.uom"].browse()
+        if ref_dozen and abs(ref_dozen.rounding - 1.0) < 1e-9:
+            dozen = ref_dozen
+        else:
+            dozen = self.env["uom.uom"].create(
+                {
+                    "name": "TEST TOPUP DOZEN",
+                    "relative_factor": 12.0,
+                    "relative_uom_id": comp.uom_id.id,
+                    "rounding": 1.0,
+                }
+            )
+            dozen.write({"rounding": 1.0})
+            dozen.invalidate_recordset()
         self.assertAlmostEqual(dozen.rounding, 1.0)
         lot_a = self.env["stock.lot"].create(
             {"name": "265415", "product_id": comp.id}
