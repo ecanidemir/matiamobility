@@ -447,7 +447,9 @@ class QcCheck(models.Model):
         )
         if wanted_type:
             typed = plans.filtered(lambda plan: plan.plan_type == wanted_type)
-            return typed[:1]
+            # Approved revisions are operative; drafts (e.g. a copy
+            # started via Edit) only serve when nothing is approved.
+            return (typed.filtered("reviewed_by") or typed)[:1]
         # Instruction plans are documents, never frozen into checks.
         plans = plans.filtered(
             lambda plan: plan.plan_type in ("incoming", "production_tracking")
@@ -459,10 +461,10 @@ class QcCheck(models.Model):
             lambda plan: plan.plan_type == "incoming"
         )
         if production_id and tracking:
-            return tracking[:1]
+            return (tracking.filtered("reviewed_by") or tracking)[:1]
         if incoming:
-            return incoming[:1]
-        return tracking[:1]
+            return (incoming.filtered("reviewed_by") or incoming)[:1]
+        return (tracking.filtered("reviewed_by") or tracking)[:1]
 
     def _freeze_plan(self):
         """Copy the active template plan (revision + criteria) into the check.

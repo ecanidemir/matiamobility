@@ -55,6 +55,28 @@ class QcPlan(models.Model):
         help="True when the product's active BoMs differ from the "
         "snapshot taken for this revision.",
     )
+    is_approved = fields.Boolean(
+        string="Approved",
+        compute="_compute_is_approved",
+        help="True when a quality manager approved this revision.",
+    )
+    inplace_edit = fields.Boolean(
+        string="In-Place Correction",
+        default=False,
+        copy=False,
+        help="While on, managers may fix this approved revision "
+        "without a revision increase; every change is logged in "
+        "the chatter with old/new values.",
+    )
+
+    @api.depends("reviewed_by")
+    def _compute_is_approved(self):
+        """Mirror the approval stamp as a list-friendly flag.
+
+        :return: None (writes computed field).
+        """
+        for plan in self:
+            plan.is_approved = bool(plan.reviewed_by)
 
     @api.model
     def _bom_fingerprint(self, product_tmpl):
@@ -534,7 +556,9 @@ class QcPlan(models.Model):
             self.env.context.get("qc_allow_frozen_lines")
             and self.env.user._is_ncr_manager_or_admin()
         ):
-            if self.filtered("reviewed_by"):
+            if self.filtered(
+                lambda plan: plan.reviewed_by and not plan.inplace_edit
+            ):
                 raise UserError(
                     self.env._(
                         "This revision is approved and locked. A quality "
@@ -621,11 +645,13 @@ class QcPlan(models.Model):
         if self.env.context.get("qc_skip_rev_log"):
             return
         for plan in self:
-            if plan.reviewed_by or not plan.active:
+            if plan.reviewed_by and not plan.inplace_edit:
+                continue
+            if not plan.active:
                 continue
             if plan.create_date and plan.create_date == plan.write_date:
                 continue
-            if not plan.rev_change_pending:
+            if not plan.rev_change_pending and not plan.reviewed_by:
                 plan.write({"rev_change_pending": True})
             body = self.env._(
                 "%(what)s changed by %(user)s on Rev %(rev)d. "
@@ -747,19 +773,99 @@ class QcPlan(models.Model):
         if self.rev_change_pending:
             self.write({"rev_change_pending": False})
         self._sync_bom_fingerprint()
+        others = self.env["matiamobility.qc.plan"].search(
+            [
+                ("product_tmpl_id", "=", self.product_tmpl_id.id),
+                ("plan_type", "=", self.plan_type),
+                ("active", "=", True),
+                ("id", "!=", self.id),
+            ]
+        )
+        if others:
+            others.with_context(qc_skip_rev_log=True).write({"active": False})
+            self.message_post(
+                body=self.env._(
+                    "Superseded revisions deactivated: %(revs)s.",
+                    revs=", ".join(f"Rev {plan.version}" for plan in others),
+                ),
+                subtype_xmlid="mail.mt_note",
+            )
+        return True
+
+    def _check_inplace_manager(self):
+        """Guard in-place corrections to quality managers.
+
+        :raises UserError: when the caller is not a QC manager/admin.
+        """
+        if not self.env.user._is_ncr_manager_or_admin():
+            raise UserError(
+                self.env._(
+                    "Only quality managers can correct an approved "
+                    "revision in place."
+                )
+            )
+
+    def action_inplace_edit_start(self):
+        """Unlock minor fixes on this approved revision (no new revision).
+
+        Every change made while unlocked is logged in the chatter
+        with old/new values, exactly like draft edits.
+
+        :return: True.
+        :raises UserError: when not approved or not a quality manager.
+        """
+        self.ensure_one()
+        self._check_inplace_manager()
+        if not self.reviewed_by:
+            raise UserError(
+                self.env._(
+                    "Only approved revisions can be corrected in place."
+                )
+            )
+        if not self.inplace_edit:
+            self.write({"inplace_edit": True})
+            self.message_post(
+                body=self.env._(
+                    "In-place correction started by %(user)s on "
+                    "Rev %(rev)d (no revision increase).",
+                    user=self.env.user.display_name,
+                    rev=self.version,
+                ),
+                subtype_xmlid="mail.mt_note",
+            )
+        return True
+
+    def action_inplace_edit_finish(self):
+        """Relock this revision after in-place corrections.
+
+        :return: True.
+        :raises UserError: when not a quality manager.
+        """
+        self.ensure_one()
+        self._check_inplace_manager()
+        if self.inplace_edit:
+            self.write({"inplace_edit": False})
+            self.message_post(
+                body=self.env._(
+                    "In-place correction finished by %(user)s on "
+                    "Rev %(rev)d.",
+                    user=self.env.user.display_name,
+                    rev=self.version,
+                ),
+                subtype_xmlid="mail.mt_note",
+            )
         return True
 
     def action_edit_revision(self):
-        """Reopen an approved revision as the next revision (managers only).
+        """Start the next draft revision as a copy (managers only).
 
-        The currently approved content is archived as an inactive copy
-        keeping the old revision number and approval stamp, so past
-        revisions stay viewable and changes remain trackable. This record
-        then moves to the next revision number with the stamp cleared
-        and the editor as preparer, ready to edit and approve again
-        (the revision number does not change on that approval).
+        This approved revision stays approved and active (it remains
+        the operative one, e.g. on the operator page) until the new
+        draft is approved; approving the draft deactivates every
+        other revision of the same product and type. The editor is
+        redirected straight to the new draft form.
 
-        :return: True.
+        :return: ``ir.actions.act_window`` dict for the new draft.
         :raises UserError: when not approved or not a quality manager.
         """
         self.ensure_one()
@@ -776,60 +882,99 @@ class QcPlan(models.Model):
                     "Only quality managers can reopen an approved revision."
                 )
             )
-        old_version = self.version
-        old_preparer = self.prepared_by
-        old_prepare_date = self.prepare_date
-        old_reviewer = self.reviewed_by
-        old_review_date = self.review_date
-        # Bump first so the archive copy can keep the old (unique) number.
-        # Flush explicitly: the archive INSERT below must see the bumped
-        # number in the database, not only in this recordset's cache.
-        self.with_context(qc_plan_stamp=True).write(
+        latest = self.env["matiamobility.qc.plan"].with_context(
+            active_test=False
+        ).search(
+            [
+                ("product_tmpl_id", "=", self.product_tmpl_id.id),
+                ("plan_type", "=", self.plan_type),
+            ],
+            order="version desc",
+            limit=1,
+        )
+        new_version = (latest.version if latest else self.version or 0) + 1
+        skip = {"qc_skip_rev_log": True}
+        new_plan = self.env["matiamobility.qc.plan"].with_context(**skip).create(
             {
-                "version": old_version + 1,
-                "reviewed_by": False,
-                "review_date": False,
-                "prepared_by": self.env.user.id,
-                "prepare_date": fields.Date.context_today(self),
+                "name": self.name,
+                "product_tmpl_id": self.product_tmpl_id.id,
+                "plan_type": self.plan_type,
+                "version": new_version,
+                "html_instruction": self.html_instruction,
+                "source_ref": self.source_ref,
             }
         )
-        self.flush_recordset(
-            ["version", "reviewed_by", "review_date", "prepared_by", "prepare_date"]
-        )
-        # The archive is created inactive (frozen) with the old revision
-        # number and approval stamp; the context flag lets its criteria
-        # be copied in the same operation. Manual create (not copy()) so
-        # the archived number/stamp are exact.
-        line_vals = [
-            (
-                0,
-                0,
+        line_model = self.env["matiamobility.qc.plan.line"]
+        image_model = self.env["matiamobility.qc.plan.line.image"]
+        for line in self.line_ids.sorted("sequence"):
+            new_line = line_model.with_context(**skip).create(
                 {
+                    "plan_id": new_plan.id,
                     "sequence": line.sequence,
                     "criterion_id": line.criterion_id.id or False,
                     "name": line.name,
                     "target_value": line.target_value,
-                },
+                }
             )
-            for line in self.line_ids
-        ]
-        self.env["matiamobility.qc.plan"].with_context(
-            qc_allow_frozen_lines=True, qc_plan_stamp=True
-        ).create(
-            {
-                "name": self.name,
-                "product_tmpl_id": self.product_tmpl_id.id,
-                "active": False,
-                "version": old_version,
-                "html_instruction": self.html_instruction,
-                "prepared_by": old_preparer.id if old_preparer else False,
-                "prepare_date": old_prepare_date,
-                "reviewed_by": old_reviewer.id if old_reviewer else False,
-                "review_date": old_review_date,
-                "line_ids": line_vals,
-            }
+            photos = line.step_photo_ids
+            if photos:
+                for photo in photos:
+                    image_model.with_context(**skip).create(
+                        {
+                            "line_id": new_line.id,
+                            "sequence": photo.sequence,
+                            "image": photo.image,
+                        }
+                    )
+            elif line.step_image:
+                image_model.with_context(**skip).create(
+                    {
+                        "line_id": new_line.id,
+                        "sequence": 10,
+                        "image": line.step_image,
+                    }
+                )
+        new_plan._sync_bom_fingerprint()
+        self.message_post(
+            body=self.env._(
+                "Rev %(new)d draft created by %(user)s for editing; "
+                "this Rev %(old)d stays approved and active.",
+                new=new_version,
+                user=self.env.user.display_name,
+                old=self.version,
+            ),
+            subtype_xmlid="mail.mt_note",
         )
-        return True
+        new_plan.message_post(
+            body=self.env._(
+                "Draft copy of Rev %(old)d created by %(user)s.",
+                old=self.version,
+                user=self.env.user.display_name,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
+        views = [[False, "form"]]
+        if self.plan_type == "instruction":
+            views = [
+                [
+                    self.env.ref("matiamobility_qc.view_qc_plan_list").id,
+                    "list",
+                ],
+                [
+                    self.env.ref(
+                        "matiamobility_qc.view_qc_plan_form_instruction"
+                    ).id,
+                    "form",
+                ],
+            ]
+        return {
+            "type": "ir.actions.act_window",
+            "name": new_plan.name,
+            "res_model": "matiamobility.qc.plan",
+            "res_id": new_plan.id,
+            "view_mode": "form",
+            "views": views,
+        }
 
     def action_open_product_pdf(self):
         """Open the template's technical drawing PDF in a large popup.
@@ -992,7 +1137,9 @@ class QcPlanLine(models.Model):
             # The context is forgeable over RPC; only the manager-driven
             # archive flow (action_edit_revision) may unlock frozen lines.
             return
-        if plans.filtered("reviewed_by"):
+        if plans.filtered(
+            lambda plan: plan.reviewed_by and not plan.inplace_edit
+        ):
             raise UserError(
                 self.env._(
                     "This revision is approved and locked. A quality "

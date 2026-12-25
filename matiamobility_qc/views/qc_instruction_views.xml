@@ -69,7 +69,10 @@
             <form string="Instruction Steps">
                 <header>
                     <button name="action_approve" string="Approve" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
-                    <button name="action_edit_revision" string="Edit" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or not active" confirm="Archive this approved revision and start the next revision for editing?"/>
+                    <button name="action_edit_revision" string="Edit" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or not active or inplace_edit" confirm="Start a new draft revision for editing? This revision stays approved and active until the draft is approved."/>
+                    <button name="action_inplace_edit_start" string="Correct in Place" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or not active or inplace_edit"/>
+                    <button name="action_inplace_edit_finish" string="Finish Correction" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not inplace_edit"/>
+                    <field name="inplace_edit" invisible="1"/>
                 </header>
                 <sheet>
                     <group>
