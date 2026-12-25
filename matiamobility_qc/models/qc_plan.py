@@ -573,6 +573,30 @@ class QcPlanLine(models.Model):
         help="Step photo for instruction plans (shown to the operator "
         "alongside the step text).",
     )
+
+    def action_open_step_image(self):
+        """Open this step's photo in a large popup.
+
+        :return: ``ir.actions.act_window`` dict (``target=new``).
+        """
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Step Image"),
+            "res_model": "matiamobility.qc.plan.line",
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "matiamobility_qc.view_qc_plan_line_image_popup"
+                    ).id,
+                    "form",
+                )
+            ],
+            "target": "new",
+        }
+
     @api.onchange("criterion_id")
     def _onchange_criterion_id(self):
         """Copy the picked library entry's defaults into this line.

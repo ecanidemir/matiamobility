@@ -94,6 +94,19 @@
                             <field name="x_operator_note" string="Operator Note"/>
                         </list>
                     </field>
+                    <separator string="Instruction Steps" invisible="not x_instruction_plan_id"/>
+                    <field name="x_instruction_plan_id" readonly="1" nolabel="1" invisible="not x_instruction_plan_id">
+                        <form>
+                            <field name="line_ids" readonly="1">
+                                <list string="Steps" create="false" delete="false" edit="false">
+                                    <field name="sequence" string="#" readonly="1"/>
+                                    <field name="step_image" string="Step Photo" widget="image" readonly="1"/>
+                                    <field name="name" string="Step" widget="text" readonly="1"/>
+                                    <button name="action_open_step_image" type="object" icon="fa-expand" string="Enlarge"/>
+                                </list>
+                            </field>
+                        </form>
+                    </field>
                 </sheet>
             </form>
         </field>

@@ -189,6 +189,31 @@ class MrpWorkorder(models.Model):
         related="production_id.product_tmpl_id.qc_has_instruction",
         readonly=True,
     )
+    x_instruction_plan_id = fields.Many2one(
+        string="Instruction Steps",
+        comodel_name="matiamobility.qc.plan",
+        compute="_compute_x_instruction_plan_id",
+        help="Active step-by-step instruction plan of the ordered "
+        "product, shown inline under the components.",
+    )
+
+    @api.depends("production_id.product_tmpl_id")
+    def _compute_x_instruction_plan_id(self):
+        """Point at the ordered product's active instruction plan.
+
+        :return: None (writes computed field).
+        """
+        plan_model = self.env["matiamobility.qc.plan"]
+        for wo in self:
+            template = wo.production_id.product_tmpl_id
+            wo.x_instruction_plan_id = plan_model.search(
+                [
+                    ("product_tmpl_id", "=", template.id),
+                    ("plan_type", "=", "instruction"),
+                    ("active", "=", True),
+                ],
+                limit=1,
+            )
     x_tracking_info = fields.Char(
         string="Tracking Form",
         compute="_compute_x_tracking_info",
@@ -411,39 +436,15 @@ class MrpWorkorder(models.Model):
         return True
 
     def action_open_operator_instruction(self):
-        """Open instruction steps for this order's product.
+        """Open the instruction PDF popup for this order's product.
 
-        When an active instruction plan exists, its step list (text +
-        photos) opens as a popup; otherwise the instruction PDF
-        popup is used as before.
+        Always the PDF: when an active instruction-step plan exists
+        its steps are shown inline on the operator form instead.
 
         :return: ``ir.actions.act_window`` dict.
         """
         self.ensure_one()
         template = self.production_id.product_tmpl_id
-        plan = self.env["matiamobility.qc.plan"].search(
-            [
-                ("product_tmpl_id", "=", template.id),
-                ("plan_type", "=", "instruction"),
-                ("active", "=", True),
-            ],
-            limit=1,
-        )
-        if plan:
-            return {
-                "type": "ir.actions.act_window",
-                "name": plan.name,
-                "res_model": "matiamobility.qc.plan",
-                "res_id": plan.id,
-                "view_mode": "form",
-                "views": [
-                    (
-                        self.env.ref("matiamobility_qc.view_qc_plan_instruction_form").id,
-                        "form",
-                    )
-                ],
-                "target": "new",
-            }
         return template.action_open_instruction_pdf()
 
     def action_open_operator_tracking(self):
