@@ -43,6 +43,76 @@ class QcPlan(models.Model):
         help="Read-only component list of the product's active BoMs, "
         "shown above the plan tabs.",
     )
+    bom_fingerprint = fields.Char(
+        string="BoM Fingerprint",
+        copy=False,
+        help="Snapshot of the product BoMs (components and quantities) "
+        "taken when this revision was created, approved or bumped.",
+    )
+    bom_changed = fields.Boolean(
+        string="BoM Changed",
+        compute="_compute_bom_changed",
+        help="True when the product's active BoMs differ from the "
+        "snapshot taken for this revision.",
+    )
+
+    @api.model
+    def _bom_fingerprint(self, product_tmpl):
+        """Fingerprint the product's active BoMs (components + quantities).
+
+        :param product_tmpl: product.template record.
+        :return: stable string, empty when the product has no active BoM.
+        """
+        parts = []
+        for bom in product_tmpl.bom_ids.filtered("active").sorted("id"):
+            lines = []
+            for line in bom.bom_line_ids:
+                lines.append(
+                    (
+                        line.product_id.id,
+                        line.product_uom_id.id,
+                        "%.6f" % (line.product_qty or 0.0),
+                    )
+                )
+            lines.sort()
+            body = ";".join(
+                f"{pid}:{qty}@{uom_id}" for pid, uom_id, qty in lines
+            )
+            parts.append(f"{bom.id}|{body}")
+        return "|".join(parts)
+
+    @api.depends(
+        "bom_fingerprint",
+        "product_tmpl_id",
+        "product_tmpl_id.bom_ids",
+        "product_tmpl_id.bom_ids.active",
+        "product_tmpl_id.bom_ids.bom_line_ids",
+        "product_tmpl_id.bom_ids.bom_line_ids.product_id",
+        "product_tmpl_id.bom_ids.bom_line_ids.product_uom_id",
+        "product_tmpl_id.bom_ids.bom_line_ids.product_qty",
+    )
+    def _compute_bom_changed(self):
+        """Flag revisions whose BoM snapshot no longer matches reality.
+
+        :return: None (writes computed field).
+        """
+        for plan in self:
+            plan.bom_changed = bool(plan.bom_fingerprint) and (
+                plan.bom_fingerprint
+                != self._bom_fingerprint(plan.product_tmpl_id)
+            )
+
+    def _sync_bom_fingerprint(self):
+        """Refresh instruction plans' BoM snapshot (create/approve/bump).
+
+        :return: None.
+        """
+        for plan in self.filtered(lambda p: p.plan_type == "instruction"):
+            fingerprint = self._bom_fingerprint(plan.product_tmpl_id)
+            if fingerprint != plan.bom_fingerprint:
+                plan.with_context(qc_skip_rev_log=True).write(
+                    {"bom_fingerprint": fingerprint}
+                )
 
     @api.depends("product_tmpl_id")
     def _compute_bom_html(self):
@@ -371,7 +441,9 @@ class QcPlan(models.Model):
                             "Preparation stamps are set automatically."
                         )
                     )
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        records._sync_bom_fingerprint()
+        return records
 
     def write(self, vals):
         """Lock approved revisions and freeze inactive ones.
@@ -556,6 +628,7 @@ class QcPlan(models.Model):
             }
         )
         self.write({"rev_change_pending": False})
+        self._sync_bom_fingerprint()
         self.message_post(
             body=self.env._(
                 "Revision increased to %(rev)d after content change "
@@ -615,6 +688,7 @@ class QcPlan(models.Model):
         )
         if self.rev_change_pending:
             self.write({"rev_change_pending": False})
+        self._sync_bom_fingerprint()
         return True
 
     def action_edit_revision(self):
@@ -766,8 +840,8 @@ class QcPlanLine(models.Model):
         help="Photos of this instruction step, ordered by their "
         "sequence number. The first one is mirrored into Step Image.",
     )
-    step_label = fields.Char(
-        string="Step",
+    step_label = fields.Integer(
+        string="No.",
         compute="_compute_step_label",
         help="1-based position of this line within its plan.",
     )
@@ -784,7 +858,7 @@ class QcPlanLine(models.Model):
                 position = line_ids.index(line.id) + 1
             except ValueError:
                 position = 0
-            line.step_label = str(position) if position else False
+            line.step_label = position
 
     def action_open_step_image(self):
         """Open this step's photo in a large popup.

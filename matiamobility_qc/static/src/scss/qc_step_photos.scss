@@ -4,3 +4,9 @@
     height: 90px;
     object-fit: cover;
 }
+
+/* Step number column in the instruction steps list: keep it narrow. */
+.qc_no_col {
+    width: 48px;
+    max-width: 48px;
+}
