@@ -204,7 +204,7 @@ class QcPlan(models.Model):
         help="Incoming QC plans run at warehouse receipt. Production "
         "tracking plans hold the producer's own assembly tests, run "
         "during the manufacturing order (electronics work center). "
-        "One active plan per type and template.",
+        "One approved active plan per type and template; drafts may coexist.",
     )
     version = fields.Integer(
         string="Revision",
@@ -213,14 +213,15 @@ class QcPlan(models.Model):
         readonly=True,
         copy=False,
         help="Revision number, assigned automatically: 0 for the first "
-        "revision. Quality managers reopen an approved revision with "
-        "the Edit button, which archives it and starts the next number. "
-        "Cannot be entered manually.",
+        "revision. Quality managers start the next draft with the "
+        "Edit button (this revision stays approved until the draft "
+        "is approved). Cannot be entered manually.",
     )
     active = fields.Boolean(
         string="Active",
         default=True,
-        help="Only one active plan per template; checks always use the active one.",
+        help="Only one approved active plan per template and type; "
+        "checks use the approved one when present.",
     )
     html_instruction = fields.Html(
         string="Instruction",
@@ -297,25 +298,34 @@ class QcPlan(models.Model):
                 self.env._("Deactivate the plan instead of deleting it.")
             )
 
-    @api.constrains("product_tmpl_id", "active")
+    @api.constrains("product_tmpl_id", "active", "reviewed_by")
     def _check_single_active(self):
-        """Enforce one active plan per template.
+        """Enforce one approved active plan per template and type.
 
-        :raises ValidationError: when a second active plan exists.
+        Draft revisions may coexist with the approved operative one
+        (the Edit flow starts a draft copy while the approved
+        revision stays active); only the approved slot is unique.
+
+        :raises ValidationError: when a second approved active plan exists.
         """
         for plan in self:
-            if plan.active and self.search_count(
-                [
-                    ("product_tmpl_id", "=", plan.product_tmpl_id.id),
-                    ("plan_type", "=", plan.plan_type),
-                    ("active", "=", True),
-                    ("id", "!=", plan.id),
-                ]
+            if (
+                plan.active
+                and plan.reviewed_by
+                and self.search_count(
+                    [
+                        ("product_tmpl_id", "=", plan.product_tmpl_id.id),
+                        ("plan_type", "=", plan.plan_type),
+                        ("active", "=", True),
+                        ("reviewed_by", "!=", False),
+                        ("id", "!=", plan.id),
+                    ]
+                )
             ):
                 raise ValidationError(
                     self.env._(
-                        "Only one active %(plan_type)s plan is allowed "
-                        "for %(tmpl)s.",
+                        "Only one approved active %(plan_type)s plan "
+                        "is allowed for %(tmpl)s.",
                         plan_type=plan.plan_type,
                         tmpl=plan.product_tmpl_id.display_name,
                     )
@@ -764,15 +774,9 @@ class QcPlan(models.Model):
             raise UserError(
                 self.env._("The reviewer must differ from the preparer.")
             )
-        self.with_context(qc_plan_stamp=True).write(
-            {
-                "reviewed_by": self.env.user.id,
-                "review_date": fields.Date.context_today(self),
-            }
-        )
-        if self.rev_change_pending:
-            self.write({"rev_change_pending": False})
-        self._sync_bom_fingerprint()
+        # Supersede first: the single-approved constraint must hold
+        # at every write, so the previous operative revision is
+        # deactivated before this one receives its stamp.
         others = self.env["matiamobility.qc.plan"].search(
             [
                 ("product_tmpl_id", "=", self.product_tmpl_id.id),
@@ -790,6 +794,15 @@ class QcPlan(models.Model):
                 ),
                 subtype_xmlid="mail.mt_note",
             )
+        self.with_context(qc_plan_stamp=True).write(
+            {
+                "reviewed_by": self.env.user.id,
+                "review_date": fields.Date.context_today(self),
+            }
+        )
+        if self.rev_change_pending:
+            self.write({"rev_change_pending": False})
+        self._sync_bom_fingerprint()
         return True
 
     def _check_inplace_manager(self):

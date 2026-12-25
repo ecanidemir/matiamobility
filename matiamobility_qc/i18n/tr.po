@@ -9328,3 +9328,25 @@ msgstr "Onaylı bir revizyonu yerinde yalnız kalite yöneticileri düzeltebilir
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Only approved revisions can be corrected in place."
 msgstr "Yerinde yalnız onaylı revizyonlar düzeltilebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Only one approved active %(plan_type)s plan is allowed for %(tmpl)s."
+msgstr "%(plan_type)s tipi için %(tmpl)s üzerinde yalnız bir onaylı aktif plan olabilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__version
+msgid "Revision number, assigned automatically: 0 for the first revision. Quality managers start the next draft with the Edit button (this revision stays approved until the draft is approved). Cannot be entered manually."
+msgstr "Revizyon numarası otomatik atanır: ilk revizyon 0. Kalite yöneticileri Edit butonuyla sonraki taslağı başlatır (bu revizyon taslak onaylanana kadar onaylı kalır). Elle girilemez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__active
+msgid "Only one approved active plan per template and type; checks use the approved one when present."
+msgstr "Şablon ve tip başına yalnız bir onaylı aktif plan; kontroller varsa onaylı olanı kullanır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__plan_type
+msgid "One approved active plan per type and template; drafts may coexist."
+msgstr "Tip ve şablon başına bir onaylı aktif plan; taslaklar bir arada bulunabilir."
