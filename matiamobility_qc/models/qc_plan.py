@@ -663,13 +663,22 @@ class QcPlan(models.Model):
                 continue
             if not plan.rev_change_pending and not plan.reviewed_by:
                 plan.write({"rev_change_pending": True})
-            body = self.env._(
-                "%(what)s changed by %(user)s on Rev %(rev)d. "
-                "Decide whether to increase the revision or keep it.",
-                what=what,
-                user=self.env.user.display_name,
-                rev=plan.version,
-            )
+            if plan.inplace_edit:
+                body = self.env._(
+                    "In-place correction by %(user)s on Rev %(rev)d: "
+                    "%(what)s changed.",
+                    user=self.env.user.display_name,
+                    rev=plan.version,
+                    what=what,
+                )
+            else:
+                body = self.env._(
+                    "%(what)s changed by %(user)s on Rev %(rev)d. "
+                    "Decide whether to increase the revision or keep it.",
+                    what=what,
+                    user=self.env.user.display_name,
+                    rev=plan.version,
+                )
             if detail:
                 # message_post escapes HTML into a single paragraph,
                 # so detailed notes are written as mail.message

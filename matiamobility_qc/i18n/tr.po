@@ -9350,3 +9350,9 @@ msgstr "Şablon ve tip başına yalnız bir onaylı aktif plan; kontroller varsa
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__plan_type
 msgid "One approved active plan per type and template; drafts may coexist."
 msgstr "Tip ve şablon başına bir onaylı aktif plan; taslaklar bir arada bulunabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "In-place correction by %(user)s on Rev %(rev)d: %(what)s changed."
+msgstr "Yerinde düzeltme %(user)s tarafından Rev %(rev)d üzerinde yapıldı: %(what)s değişti."
