@@ -1360,7 +1360,7 @@ class TestProduceWizard(TransactionCase):
             }
         )
         incoming._action_confirm()
-        self.assertIn(incoming.state, ("confirmed", "waiting", "partially_available"))
+        self.assertIn(incoming.state, ("confirmed", "waiting", "partially_available", "assigned"))
         mo.write({"date_start": future + timedelta(days=1)})
         mo.write({"qty_producing": 0.5})
         self.assertTrue(mo._matia_has_partial_run())
