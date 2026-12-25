@@ -1036,13 +1036,38 @@ class TestProduceWizard(TransactionCase):
         # Old code: free 1 + own unpicked share 0 = 1 < need 4 -> raised.
         self._produce_wizard(mo)._check_availability(mo, 1.0)
         # Inflation beyond held creates no credit. reserved_quantity
-        # is core-computed from move lines (CI runs 51789214721 and
-        # 51789915292: inflating the lotA line syncs held 4 -> 10,
-        # and a direct SQL restore is overwritten on recompute), so
-        # model manual inflation honestly: an extra picked line
-        # for a lot with NO stock behind it. Created under the
-        # planning-write bypass, exactly as in real planning
-        # writes (the lot guard would otherwise block it).
+        # is core-computed from move lines (CI runs 51789214721,
+        # 51789915292, 51790448912: inflating the lotA line syncs
+        # held 4 -> 10, a direct SQL restore is overwritten on
+        # recompute, and a same-location lotB line makes core
+        # reserve a quant for lotB too), so divergence must come
+        # from scope: the gates search quants child_of the move
+        # source location, while the own-share loops sum ALL move
+        # lines. Put the extra picked line at an out-of-scope
+        # production location: own share without held reservation
+        # in source scope, exactly the picked plan line with no
+        # reservation behind it in scope that min(own, held)
+        # guards. Created under the planning-write bypass, as in
+        # real planning writes (the lot guard would otherwise
+        # block it).
+        oos_loc = self.env["stock.location"].search(
+            [("usage", "=", "production")], limit=1
+        )
+        if not oos_loc:
+            for cand in self.env["stock.location"].search(
+                [("usage", "=", "internal")], limit=50
+            ):
+                if not (cand.parent_path or "").startswith(
+                    move.location_id.parent_path or ""
+                ):
+                    oos_loc = cand
+                    break
+        self.assertTrue(oos_loc)
+        self.assertFalse(
+            (oos_loc.parent_path or "").startswith(
+                move.location_id.parent_path or "\0"
+            )
+        )
         lot_b = self.env["stock.lot"].create(
             {"name": "265210", "product_id": comp.id}
         )
@@ -1056,21 +1081,23 @@ class TestProduceWizard(TransactionCase):
                 "quantity": 6.0,
                 "lot_id": lot_b.id,
                 "picked": True,
-                "location_id": move.location_id.id,
+                "location_id": oos_loc.id,
                 "location_dest_id": move.location_dest_id.id,
                 "company_id": move.company_id.id,
             }
         )
-        quants_b = self.env["stock.quant"].search(
-            [("product_id", "=", comp.id), ("lot_id", "=", lot_b.id)]
+        scope_quants = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", comp.id),
+                ("location_id", "child_of", move.location_id.id),
+            ]
         )
-        self.assertEqual(sum(quants_b.mapped("reserved_quantity")), 0.0)
-        quants = self.env["stock.quant"].search(
-            [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
+        self.assertEqual(
+            sum(scope_quants.mapped("reserved_quantity")), 4.0
         )
-        self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
-        # own_all = 4 + 6 = 10, held = 4, free = 1: capped usable
-        # = 1 + min(10, 4) = 5 < need 8; uncapped 11 would pass.
+        # own_all = 4 + 6 = 10, held(scope) = 4, free(scope) = 1:
+        # capped usable = 1 + min(10, 4) = 5 < need 8; uncapped
+        # 11 would pass.
         with self.assertRaises(ValidationError):
             self._produce_wizard(mo)._check_availability(mo, 2.0)
 
@@ -1107,11 +1134,36 @@ class TestProduceWizard(TransactionCase):
             )
         # Fallback-branch cap (no reserved passed): model manual
         # inflation honestly. reserved_quantity is core-computed
-        # from move lines (CI runs 51789214721 and 51789915292:
-        # inflating the lotA line syncs held 4 -> 10, and a direct
-        # SQL restore is overwritten on recompute), so use an
-        # extra picked line for a lot with NO stock behind it,
-        # created under the planning-write bypass.
+        # from move lines (CI runs 51789214721, 51789915292,
+        # 51790448912: inflating the lotA line syncs held 4 -> 10,
+        # a direct SQL restore is overwritten on recompute, and a
+        # same-location lotB line makes core reserve a quant for
+        # lotB too), so divergence must come from scope: the gate
+        # searches quants child_of the move source location,
+        # while the own-share loop sums ALL move lines. Put the
+        # extra picked line at an out-of-scope production
+        # location: own share for lotB without held reservation
+        # in source scope, exactly the picked plan line with no
+        # reservation behind it in scope that min(own, held)
+        # guards. Created under the planning-write bypass.
+        oos_loc = self.env["stock.location"].search(
+            [("usage", "=", "production")], limit=1
+        )
+        if not oos_loc:
+            for cand in self.env["stock.location"].search(
+                [("usage", "=", "internal")], limit=50
+            ):
+                if not (cand.parent_path or "").startswith(
+                    move.location_id.parent_path or ""
+                ):
+                    oos_loc = cand
+                    break
+        self.assertTrue(oos_loc)
+        self.assertFalse(
+            (oos_loc.parent_path or "").startswith(
+                move.location_id.parent_path or "\0"
+            )
+        )
         lot_b = self.env["stock.lot"].create(
             {"name": "265210", "product_id": comp.id}
         )
@@ -1125,21 +1177,22 @@ class TestProduceWizard(TransactionCase):
                 "quantity": 6.0,
                 "lot_id": lot_b.id,
                 "picked": True,
-                "location_id": move.location_id.id,
+                "location_id": oos_loc.id,
                 "location_dest_id": move.location_dest_id.id,
                 "company_id": move.company_id.id,
             }
         )
-        quants_b = self.env["stock.quant"].search(
-            [("product_id", "=", comp.id), ("lot_id", "=", lot_b.id)]
+        scope_quants = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", comp.id),
+                ("location_id", "child_of", move.location_id.id),
+            ]
         )
-        self.assertEqual(sum(quants_b.mapped("reserved_quantity")), 0.0)
-        quants = self.env["stock.quant"].search(
-            [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
+        self.assertEqual(
+            sum(scope_quants.mapped("reserved_quantity")), 4.0
         )
-        self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
-        # lotB has no quants: held 0, capped usable = 0 +
-        # min(own 6, held 0) = 0 < need 4; uncapped would read 6
-        # and wrongly pass.
+        # lotB quants in source scope: none (held 0), capped
+        # usable = 0 + min(own 6, held 0) = 0 < need 4; uncapped
+        # would read 6 and wrongly pass.
         with self.assertRaises(ValidationError):
             wiz._check_consumed_lot_availability(move, lot_b, need=4.0)
