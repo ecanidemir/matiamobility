@@ -1412,5 +1412,6 @@ class TestProduceWizard(TransactionCase):
             ["components_availability_state", "components_availability"]
         )
         self.assertTrue(move.forecast_expected_date)
-        self.assertLess(move.forecast_availability, move.product_qty)
+        # Core forecast_availability counts future incoming (10.0 here), so it is not the not-covered signal; run cover is.
+        self.assertLess(move._matia_covered_run_qty(), move._matia_needed_run_qty())
         self.assertEqual(mo.components_availability_state, "expected")
