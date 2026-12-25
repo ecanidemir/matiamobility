@@ -8878,6 +8878,7 @@ msgstr "Adım %(n)d"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__step_image_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_line_step_editor
 msgid "Step Images"
 msgstr "Adım Görselleri"
 
@@ -8885,3 +8886,20 @@ msgstr "Adım Görselleri"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__step_image_ids
 msgid "All photos of this instruction step, in order. The first one is mirrored into Step Image for thumbnails."
 msgstr "Bu talimat adımının tüm fotoğrafları, sırayla. İlki küçük resimler için Adım Görseline yansıtılır."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Images"
+msgstr "Görseller"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_line_step_editor
+msgid "First Image"
+msgstr "İlk Görsel"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_line_step_editor
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Edit Step"
+msgstr "Adımı Düzenle"

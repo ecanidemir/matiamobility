@@ -59,6 +59,7 @@
                                     <field name="target_value"/>
                                     <field name="step_image" optional="hide"/>
                                     <field name="step_image_ids" optional="hide"/>
+                                    <button name="action_open_step_editor" type="object" icon="fa-image" string="Images"/>
                                 </list>
                             </field>
                             <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>

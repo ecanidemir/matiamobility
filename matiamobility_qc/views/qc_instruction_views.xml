@@ -37,4 +37,24 @@
             </form>
         </field>
     </record>
+
+    <!-- Step editor popup (plan form): text + multi-photo management -->
+    <record id="view_qc_plan_line_step_editor" model="ir.ui.view">
+        <field name="name">matiamobility.qc.plan.line.step.editor</field>
+        <field name="model">matiamobility.qc.plan.line</field>
+        <field name="arch" type="xml">
+            <form string="Edit Step">
+                <sheet>
+                    <group>
+                        <field name="step_label" readonly="1"/>
+                    </group>
+                    <field name="name" string="Step" widget="text"/>
+                    <separator string="Step Images"/>
+                    <field name="step_image_ids" widget="many2many_binary" nolabel="1"/>
+                    <separator string="First Image"/>
+                    <field name="step_image" widget="image" class="qc_plan_product_image" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
 </odoo>

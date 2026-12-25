@@ -628,6 +628,29 @@ class QcPlanLine(models.Model):
             "target": "new",
         }
 
+    def action_open_step_editor(self):
+        """Open this step's editor popup (text + all its photos).
+
+        :return: ``ir.actions.act_window`` dict (``target=new``).
+        """
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.step_label or self.env._("Edit Step"),
+            "res_model": "matiamobility.qc.plan.line",
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "matiamobility_qc.view_qc_plan_line_step_editor"
+                    ).id,
+                    "form",
+                )
+            ],
+            "target": "new",
+        }
+
     @api.onchange("criterion_id")
     def _onchange_criterion_id(self):
         """Copy the picked library entry's defaults into this line.
