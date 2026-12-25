@@ -1009,3 +1009,91 @@ class TestProduceWizard(TransactionCase):
         self.assertAlmostEqual(move.quantity, 1.0)
         self.assertAlmostEqual(move._matia_needed_run_qty(), 2.0)
         self.assertAlmostEqual(move._matia_open_run_qty(), 1.0)
+
+    def test_34_picked_availability_credits_picked_share(self):
+        """Picked lot lines must not falsely shortage the product gate.
+
+        Regression (WHTR/MO/26-00049-002): the run's own 14 picked
+        units were excluded from the own share while their
+        reservation was subtracted from free stock, so usable read
+        12 against a need of 14. Mirrors the test_32 setup at the
+        product level: 5 on hand, 4 held by this run, need 4.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=4.0)
+        lot = self.env["stock.lot"].create(
+            {"name": "265200", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 5.0, lot_id=lot
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        move.move_line_ids.write({"lot_id": lot.id, "picked": True})
+        quants = self.env["stock.quant"].search(
+            [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
+        )
+        self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
+        # Old code: free 1 + own unpicked share 0 = 1 < need 4 -> raised.
+        self._produce_wizard(mo)._check_availability(mo, 1.0)
+        # Inflation beyond held creates no credit: raise the picked
+        # line to 10 under the planning-write bypass (the lot guard
+        # otherwise blocks per-line quantities above on-hand, exactly
+        # as in real planning writes); the reservation stays 4.
+        move.move_line_ids.with_context(
+            matia_allow_lotless_planning=True
+        ).write({"quantity": 10.0})
+        quants = self.env["stock.quant"].search(
+            [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
+        )
+        self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
+        # Capped usable = free 1 + min(own 10, held 4) = 5 < need 8;
+        # uncapped would read 11 and wrongly pass.
+        with self.assertRaises(ValidationError):
+            self._produce_wizard(mo)._check_availability(mo, 2.0)
+
+    def test_35_snapshot_and_consumed_gate_credit_picked_share(self):
+        """Snapshot and consumed-lot gate credit picked form lines.
+
+        The snapshot is taken before ``set_qty_producing`` rewrites
+        the lines, so picked form selections must enter it; the
+        consumed gate then credits them capped at the held
+        reservation, and inflation beyond held stays blocked.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=4.0)
+        lot = self.env["stock.lot"].create(
+            {"name": "265200", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 5.0, lot_id=lot
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        move.move_line_ids.write({"lot_id": lot.id, "picked": True})
+        wiz = self._produce_wizard(mo)
+        snap = wiz._snapshot_reserved_lots(mo)
+        self.assertEqual(snap[move.id][lot.id], 4.0)
+        # Fallback (no snapshot passed): picked-inclusive share,
+        # capped at held (4), covers the need of 4.
+        wiz._check_consumed_lot_availability(move, lot, need=4.0)
+        # Snapshot-branch cap (reserved passed): inflation beyond
+        # held (4) creates no credit: free 1 + min(10, held 4) = 5
+        # < need 10 still blocks.
+        with self.assertRaises(ValidationError):
+            wiz._check_consumed_lot_availability(
+                move, lot, need=10.0, reserved=10.0
+            )
+        # Fallback-branch cap (no reserved passed): inflate the
+        # picked line to 10 under the planning-write bypass (the
+        # lot guard otherwise blocks per-line quantities above
+        # on-hand); the reservation on the lot stays 4.
+        move.move_line_ids.with_context(
+            matia_allow_lotless_planning=True
+        ).write({"quantity": 10.0})
+        quants = self.env["stock.quant"].search(
+            [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
+        )
+        self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
+        # Capped usable = free 1 + min(own 10, held 4) = 5 < need
+        # 10; uncapped would read 11 and wrongly pass.
+        with self.assertRaises(ValidationError):
+            wiz._check_consumed_lot_availability(move, lot, need=10.0)

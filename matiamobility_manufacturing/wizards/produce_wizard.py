@@ -692,9 +692,17 @@ class ManufacturingProduceWizard(models.TransientModel):
 
         Free stock (on-hand minus every reservation) plus this run's
         own reserved share must cover the need: another order's
-        reservation never counts, but the run is never blocked by
-        its own. Mirrors the negative-stock block language (product /
-        location / on-hand / need). All shortages are collected and
+        reservation never counts beyond the held cap, but the run
+        is never blocked by its own. Own lines count whether
+        picked or not, capped at
+        the total reservation held on the in-scope quants: picking on
+        the order form writes picked lines, and excluding them counted
+        the run's own reservation against itself (WHTR/MO/26-00049-002:
+        14 picked and selected, free 12, need 14 falsely reported
+        short), while the cap keeps manual picked inflation from
+        creating credit beyond what is actually held. Mirrors the
+        negative-stock block language (product / location / on-hand /
+        need). All shortages are collected and
         reported in a single error so one fix cycle covers every
         missing component (staging WHUS/MO/26-00071 showed one-by-one
         raises hiding the next shortage). A single shortage keeps the
@@ -724,14 +732,23 @@ class ManufacturingProduceWizard(models.TransientModel):
                     ("location_id", "child_of", move.location_id.id),
                 ]
             )
-            usable = sum(quants.mapped("quantity")) - sum(
-                quants.mapped("reserved_quantity")
+            held = sum(quants.mapped("reserved_quantity"))
+            usable = sum(quants.mapped("quantity")) - held
+            # Own lines count whether picked or not (the order form
+            # writes picked selections), but never beyond the
+            # reservation actually held on the in-scope quants: a
+            # manually inflated picked line is a plan, not stock.
+            own_qty = 0.0
+            for line in move.move_line_ids:
+                if line.product_uom_id.compare(line.quantity, 0.0) <= 0:
+                    continue
+                own_qty += line.product_uom_id._compute_quantity(
+                    line.quantity, move.product_uom, rounding_method="HALF-UP"
+                )
+            own_credit = move.product_uom._compute_quantity(
+                own_qty, product.uom_id, rounding_method="HALF-UP"
             )
-            usable += move.product_uom._compute_quantity(
-                move._matia_own_reserved_qty(),
-                product.uom_id,
-                rounding_method="HALF-UP",
-            )
+            usable += min(own_credit, held)
             if product.uom_id.compare(usable - need, 0.0) < 0:
                 short.append((product, move.location_id, need, usable))
         if short:
@@ -1118,8 +1135,9 @@ class ManufacturingProduceWizard(models.TransientModel):
         never cover a lot-specific move.
 
         The check runs after ``set_qty_producing`` rewrites the component
-        lines into picked plan lines, so the live unpicked share no longer
-        reflects the reservation. The caller therefore passes the
+        lines into picked plan lines, so the live picked-inclusive
+        own share no longer reflects the pre-rewrite reservation.
+        The caller therefore passes the
         pre-rewrite snapshot; the cap at the lot's total reserved keeps
         manual inflation (which is never extra stock) blocked while a
         genuine reservation still counts.
@@ -1130,7 +1148,8 @@ class ManufacturingProduceWizard(models.TransientModel):
             whole move quantity).
         @param reserved: this move's lot share in the move UoM, snapshotted
             before ``set_qty_producing`` rewrote the lines (defaults to the
-            live unpicked share, which is only truthful before the rewrite).
+            live picked-inclusive own share for the lot, capped at the
+            held reservation; truthful only before the rewrite).
         @raises ValidationError: when the lot cannot cover the need.
         """
         product = move.product_id
@@ -1149,10 +1168,24 @@ class ManufacturingProduceWizard(models.TransientModel):
         held = sum(lot_quants.mapped("reserved_quantity"))
         usable = sum(lot_quants.mapped("quantity")) - held
         if reserved is None:
-            usable += move.product_uom._compute_quantity(
-                move._matia_own_reserved_qty(lot=lot),
-                product.uom_id,
-                rounding_method="HALF-UP",
+            # Same rule as the snapshot branch: own lines count whether
+            # picked or not, capped at the held reservation, so a
+            # picked form selection is credited here too and manual
+            # inflation still cannot exceed what is held.
+            own_qty = 0.0
+            for line in move.move_line_ids:
+                if not line.lot_id or line.lot_id.id != lot.id:
+                    continue
+                if line.product_uom_id.compare(line.quantity, 0.0) <= 0:
+                    continue
+                own_qty += line.product_uom_id._compute_quantity(
+                    line.quantity, move.product_uom, rounding_method="HALF-UP"
+                )
+            usable += min(
+                move.product_uom._compute_quantity(
+                    own_qty, product.uom_id, rounding_method="HALF-UP"
+                ),
+                held,
             )
         else:
             # This move cannot own more of the lot than is reserved in
@@ -1187,7 +1220,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         @param mo: the manufacturing order (single).
         @param reserved_snap: pre-``set_qty_producing`` reservation snapshot
             from :meth:`_snapshot_reserved_lots` (or None for the live
-            unpicked share, only truthful before the rewrite).
+            picked-inclusive own share, only truthful before the rewrite).
         @raises ValidationError: on missing lots or count mismatch.
         """
         for line in self.consumed_line_ids:
@@ -1306,15 +1339,17 @@ class ManufacturingProduceWizard(models.TransientModel):
                 move_line.lot_id = lots[serial].id
 
     def _snapshot_reserved_lots(self, mo):
-        """Snapshot the run's unpicked lot reservation per move and lot.
+        """Snapshot the run's lot reservation per move and lot.
 
         Captured after the pre-window-equivalent guards and before
         ``set_qty_producing`` rewrites the component lines into picked plan
-        lines. Unpicked lines with a lot are this run's reservation truth;
-        picked lines are explicit plan, never proof of stock. The snapshot
-        lets :meth:`_check_consumed_lot_availability` credit the genuine
-        reservation after the rewrite (capped at the lot's total reserved,
-        so manual inflation stays blocked).
+        lines. Pre-rewrite form lines count whether picked or not:
+        selecting a lot on the order form writes picked lines backed by
+        a real reservation, and excluding them dropped that genuine
+        share (WHTR/MO/26-00049-002). The snapshot lets
+        :meth:`_check_consumed_lot_availability` credit the reservation
+        after the rewrite (capped at the lot's total reserved, so
+        manual inflation stays blocked).
 
         @param mo: the manufacturing order (single).
         @return: ``{move id: {lot id: qty in the move UoM}}``.
@@ -1325,7 +1360,7 @@ class ManufacturingProduceWizard(models.TransientModel):
         ):
             per_lot = {}
             for line in move.move_line_ids:
-                if not line.lot_id or line.picked:
+                if not line.lot_id:
                     continue
                 if line.product_uom_id.compare(line.quantity, 0.0) <= 0:
                     continue
