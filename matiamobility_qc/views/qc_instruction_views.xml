@@ -51,8 +51,6 @@
                     <field name="name" string="Step" widget="text"/>
                     <separator string="Step Images"/>
                     <field name="step_image_ids" widget="many2many_binary" nolabel="1"/>
-                    <separator string="First Image"/>
-                    <field name="step_image" widget="image" class="qc_plan_product_image" nolabel="1"/>
                 </sheet>
             </form>
         </field>

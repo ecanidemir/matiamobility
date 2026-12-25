@@ -239,7 +239,10 @@ class MrpWorkorder(models.Model):
                 # Serve photos through Odoo's own content routes:
                 # data: URIs are stripped by the HTML widget sanitizer.
                 img_uris = [
-                    f"/web/content/{att.id}" for att in line.step_image_ids
+                    f"/web/content/{att.id}"
+                    for att in sorted(
+                        line.step_image_ids, key=lambda att: att.id
+                    )
                 ]
                 if not img_uris and line.step_image:
                     img_uris = [
