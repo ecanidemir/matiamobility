@@ -1569,11 +1569,29 @@ class TestProduceWizard(TransactionCase):
         mo.action_assign()
         move = mo.move_raw_ids
         self.assertTrue(move.move_line_ids)
+        # The assign above reserves shelf stock in quant order and can
+        # leave extra lines (e.g. a lot-B line for the balance) that are
+        # NOT part of the prod pure-lot shape. Clear every assigned
+        # line, then rebuild exactly the two picked lines below.
+        move.move_line_ids.write({"picked": False})
+        move.write({"picked": False, "manual_consumption": False})
+        move._do_unreserve()
+        move.move_line_ids.unlink()
         # First picked line A=2 (reservation follows the write).
-        first_line = move.move_line_ids[0]
-        first_line.write(
-            {"lot_id": lot_a.id, "picked": True, "quantity": 2.0}
+        first_line = self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": comp.id,
+                "product_uom_id": move.product_uom.id,
+                "quantity": 2.0,
+                "lot_id": lot_a.id,
+                "picked": True,
+                "location_id": mo.location_src_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "company_id": move.company_id.id,
+            }
         )
+        first_line.write({"quantity": 2.0})
         # Second picked line B=12 at the source; write it back so its
         # reservation is on the quant before the press.
         second_line = self.env["stock.move.line"].create(
@@ -1596,7 +1614,12 @@ class TestProduceWizard(TransactionCase):
         lines_before = move.move_line_ids.filtered(
             lambda ml: ml.state not in ("done", "cancel")
         )
+        # Precondition: exactly the two picked lot lines, nothing else.
         self.assertEqual(len(lines_before), 2)
+        self.assertTrue(all(line.picked for line in lines_before))
+        self.assertEqual(
+            {line.lot_id.id for line in lines_before}, {lot_a.id, lot_b.id}
+        )
         line_ids_before = lines_before.ids
         mo.write({"qty_producing": 0.9})
         self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
@@ -1678,13 +1701,18 @@ class TestProduceWizard(TransactionCase):
         free 20 and <= shortage 24 (HALF-UP would grant 2 dozen).
         """
         mo, comp = self._make_tracked_mo("lot", line_qty=40.0)
+        # rounding=1.0 (like core Dozen) is load-bearing: with the
+        # default 0.01 grid the DOWN conversion of 20 Units would
+        # grant 1.66 dozen instead of exactly 1 dozen.
         dozen = self.env["uom.uom"].create(
             {
                 "name": "TEST TOPUP DOZEN",
                 "relative_factor": 12.0,
                 "relative_uom_id": comp.uom_id.id,
+                "rounding": 1.0,
             }
         )
+        self.assertAlmostEqual(dozen.rounding, 1.0)
         lot_a = self.env["stock.lot"].create(
             {"name": "265415", "product_id": comp.id}
         )
