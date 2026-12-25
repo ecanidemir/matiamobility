@@ -253,13 +253,28 @@ class ProductTemplate(models.Model):
                 self.env._("No active QC plan is attached to %(product)s.")
                 % {"product": self.display_name}
             )
+        views = [[False, "form"]]
+        if plan.plan_type == "instruction":
+            # Instruction plans have their own form (steps, no criteria).
+            views = [
+                [
+                    self.env.ref("matiamobility_qc.view_qc_plan_list").id,
+                    "list",
+                ],
+                [
+                    self.env.ref(
+                        "matiamobility_qc.view_qc_plan_form_instruction"
+                    ).id,
+                    "form",
+                ],
+            ]
         return {
             "type": "ir.actions.act_window",
             "name": plan.name,
             "res_model": "matiamobility.qc.plan",
             "res_id": plan.id,
             "view_mode": "form",
-            "views": [[False, "form"]],
+            "views": views,
         }
 
     def action_open_qc_plans(self):
