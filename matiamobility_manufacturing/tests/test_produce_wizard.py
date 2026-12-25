@@ -1218,8 +1218,14 @@ class TestProduceWizard(TransactionCase):
         move = mo.move_raw_ids
         move.move_line_ids.write({"lot_id": lot.id, "picked": True})
         # A plain Quantity Producing write leaves the picked lines
-        # untouched (cf. test_33) and only scales the run need.
+        # untouched (cf. test_33) and only scales the run need; the
+        # picked state is asserted so that assumption stays locked.
         mo.write({"qty_producing": 0.5})
+        self.assertTrue(move.move_line_ids)
+        self.assertTrue(all(line.picked for line in move.move_line_ids))
+        self.assertAlmostEqual(
+            sum(move.move_line_ids.mapped("quantity")), 4.0
+        )
         self.assertTrue(mo._matia_has_partial_run())
         self.assertAlmostEqual(move._matia_needed_run_qty(), 2.0)
         self.assertAlmostEqual(move._matia_shelf_free_qty(), 1.0)
@@ -1250,6 +1256,12 @@ class TestProduceWizard(TransactionCase):
         mo.action_assign()
         move = mo.move_raw_ids
         move.move_line_ids.write({"lot_id": lot.id, "picked": True})
+        # The non-partial header branch credits the picked own share:
+        # free 1 plus picked-held 4 covers the full need 4, so the
+        # header stays available. The old unpicked-only own share
+        # would read free 1 < need 4 and downgrade to unavailable.
+        mo.invalidate_recordset(["components_availability_state"])
+        self.assertEqual(mo.components_availability_state, "available")
         oos_loc = self.env["stock.location"].search(
             [("usage", "=", "production")], limit=1
         )

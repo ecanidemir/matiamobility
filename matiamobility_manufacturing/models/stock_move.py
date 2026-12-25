@@ -362,9 +362,11 @@ class StockMove(models.Model):
         Quantity Producing form writes picked lines, so excluding them
         counts this run's own reservation against itself on the
         display (free shelf already subtracts every reservation). The
-        credit is capped at the reservation actually held on the
+        credit is capped at the total reservation held on the
         in-scope shelf quants, so a manually inflated picked line is a
-        plan, not stock, and creates no cover beyond what is held.
+        plan, not stock, and creates no cover beyond what is held
+        (this run's own lines set the credit ceiling; the held total
+        is the same cap the wizard gate uses).
 
         @return: own held quantity as float.
         """
@@ -394,7 +396,9 @@ class StockMove(models.Model):
         quants (same credit as the produce gate, so picking on the form
         never counts the run's own reservation against itself, while
         picked inflation without a held reservation creates no cover).
-        Reserved stock of other orders is never counted. Example: run
+        Another order's reservation never counts beyond the held cap
+        set by this run's own lines (same accepted semantics as the
+        wizard gate). Example: run
         need 30, shelf total 29 with 5 held by another order and 24
         secured by this run -> 24 covered / 6 open.
 
