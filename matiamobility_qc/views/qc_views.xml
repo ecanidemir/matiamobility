@@ -50,6 +50,12 @@
                         <button name="action_open_product_pdf" string="Drawing" type="object" icon="fa-file-pdf-o" class="btn btn-outline-danger mt-2" invisible="not has_drawing_pdf"/>
                     </div>
                     <field name="bom_html" widget="html" readonly="1" nolabel="1" invisible="not bom_html"/>
+                    <field name="rev_change_pending" invisible="1"/>
+                    <div class="alert alert-warning" invisible="not rev_change_pending" role="alert">
+                        <p><strong>Content changed on this revision.</strong> Increase the revision number, or keep this revision as is. Either way the change is recorded in the chatter.</p>
+                        <button name="action_bump_revision" string="Increase Revision" type="object" class="btn-primary"/>
+                        <button name="action_keep_revision" string="Keep This Revision" type="object" class="btn-secondary"/>
+                    </div>
                     <notebook>
                         <page string="Criteria" name="criteria">
                             <field name="line_ids">

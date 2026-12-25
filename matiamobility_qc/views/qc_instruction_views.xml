@@ -48,7 +48,7 @@
                     <group>
                         <field name="step_label" readonly="1"/>
                     </group>
-                    <field name="name" string="Step" widget="text"/>
+                    <field name="name" string="Step Description" widget="text"/>
                     <separator string="Step Images"/>
                     <field name="step_photo_ids" nolabel="1">
                         <list string="Step Images" editable="bottom">
@@ -85,23 +85,27 @@
                             <field name="prepare_date"/>
                             <field name="reviewed_by"/>
                             <field name="review_date"/>
+                            <field name="source_ref"/>
                         </group>
                     </group>
+                    <field name="rev_change_pending" invisible="1"/>
+                    <div class="alert alert-warning" invisible="not rev_change_pending" role="alert">
+                        <p><strong>Content changed on this revision.</strong> Increase the revision number, or keep this revision as is. Either way the change is recorded in the chatter.</p>
+                        <button name="action_bump_revision" string="Increase Revision" type="object" class="btn-primary"/>
+                        <button name="action_keep_revision" string="Keep This Revision" type="object" class="btn-secondary"/>
+                    </div>
                     <field name="bom_html" widget="html" readonly="1" nolabel="1" invisible="not bom_html"/>
                     <notebook>
                         <page string="Steps" name="steps">
                             <field name="line_ids">
                                 <list string="Steps" editable="bottom">
                                     <field name="sequence" column_invisible="1"/>
-                                    <field name="step_label" string="Step" readonly="1"/>
-                                    <field name="name" string="Step" widget="text"/>
+                                    <field name="step_label" string="No." readonly="1"/>
+                                    <field name="name" string="Step Description" widget="text"/>
                                     <button name="action_open_step_editor" type="object" icon="fa-image" string="Images"/>
                                 </list>
                             </field>
                             <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>
-                        </page>
-                        <page string="Instruction" name="instruction">
-                            <field name="html_instruction" nolabel="1"/>
                         </page>
                     </notebook>
                 </sheet>

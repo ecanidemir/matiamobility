@@ -135,6 +135,18 @@ class QcPlan(models.Model):
         sanitize=True,
         help="Work instruction shown to the inspector during the check.",
     )
+    source_ref = fields.Char(
+        string="Source",
+        help="Source document reference (e.g. MTRWI1402 Rev:02). "
+        "Editable by the quality manager; changes are logged in "
+        "the chatter like any other content change.",
+    )
+    rev_change_pending = fields.Boolean(
+        string="Revision Change Pending",
+        default=False,
+        help="True while a content change on this draft revision "
+        "awaits the manager decision (increase revision or keep).",
+    )
     prepared_by = fields.Many2one(
         string="Prepared By",
         comodel_name="res.users",
@@ -419,7 +431,13 @@ class QcPlan(models.Model):
                         "automatically and cannot be changed by hand."
                     )
                 )
-        if set(vals) & {"html_instruction", "line_ids", "product_tmpl_id"} and not (
+        if set(vals) & {
+            "html_instruction",
+            "line_ids",
+            "product_tmpl_id",
+            "name",
+            "source_ref",
+        } and not (
             self.env.context.get("qc_allow_frozen_lines")
             and self.env.user._is_ncr_manager_or_admin()
         ):
@@ -438,7 +456,116 @@ class QcPlan(models.Model):
                         "revision to change the inspection."
                     )
                 )
-        return super().write(vals)
+        result = super(QcPlan, self.with_context(qc_in_plan_write=True)).write(
+            vals
+        )
+        content_fields = {
+            "name",
+            "line_ids",
+            "html_instruction",
+            "product_tmpl_id",
+            "source_ref",
+        }
+        if (
+            set(vals) & content_fields
+            and "version" not in vals
+            and not self.env.context.get("qc_skip_rev_log")
+        ):
+            self._note_content_change(self.env._("Plan fields"))
+        return result
+
+    def _note_content_change(self, what):
+        """Flag a draft content change and log it in the chatter.
+
+        Approved or inactive revisions never reach here (their
+        content is locked/frozen upstream); brand-new plans whose
+        record was never modified after creation are skipped so the
+        initial import/creation does not raise a decision banner.
+
+        :param what: translated label of the changed content kind.
+        :return: None.
+        """
+        if self.env.context.get("qc_skip_rev_log"):
+            return
+        for plan in self:
+            if plan.reviewed_by or not plan.active:
+                continue
+            if plan.create_date and plan.create_date == plan.write_date:
+                continue
+            if not plan.rev_change_pending:
+                plan.write({"rev_change_pending": True})
+            plan.message_post(
+                body=self.env._(
+                    "%(what)s changed by %(user)s on Rev %(rev)d. "
+                    "Decide whether to increase the revision or keep it.",
+                    what=what,
+                    user=self.env.user.display_name,
+                    rev=plan.version,
+                ),
+                subtype_xmlid="mail.mt_note",
+            )
+
+    def action_bump_revision(self):
+        """Increase the revision number after a content change.
+
+        Manager decision counterpart of the pending banner: the
+        change stays, the revision number moves up, and the decision
+        is logged in the chatter.
+
+        :return: True.
+        :raises UserError: on approved (locked) revisions.
+        """
+        self.ensure_one()
+        if self.reviewed_by:
+            raise UserError(
+                self.env._(
+                    "This revision is approved and locked; use Edit "
+                    "to start the next revision instead."
+                )
+            )
+        new_version = (self.version or 0) + 1
+        today = fields.Date.context_today(self)
+        self.with_context(qc_plan_stamp=True).write(
+            {
+                "version": new_version,
+                "reviewed_by": False,
+                "review_date": False,
+                "prepared_by": self.env.user.id,
+                "prepare_date": today,
+            }
+        )
+        self.write({"rev_change_pending": False})
+        self.message_post(
+            body=self.env._(
+                "Revision increased to %(rev)d after content change "
+                "by %(user)s.",
+                rev=new_version,
+                user=self.env.user.display_name,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
+        return True
+
+    def action_keep_revision(self):
+        """Keep the current revision number after a content change.
+
+        The change stays on this revision; the decision is logged
+        in the chatter.
+
+        :return: True.
+        """
+        self.ensure_one()
+        self.write({"rev_change_pending": False})
+        self.message_post(
+            body=self.env._(
+                "Content change kept on Rev %(rev)d (no revision "
+                "increase) by %(user)s.",
+                rev=self.version,
+                user=self.env.user.display_name,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
+        return True
 
     def action_approve(self):
         """Approve this revision (reviewer must differ from the preparer).
@@ -465,6 +592,8 @@ class QcPlan(models.Model):
                 "review_date": fields.Date.context_today(self),
             }
         )
+        if self.rev_change_pending:
+            self.write({"rev_change_pending": False})
         return True
 
     def action_edit_revision(self):
@@ -634,9 +763,7 @@ class QcPlanLine(models.Model):
                 position = line_ids.index(line.id) + 1
             except ValueError:
                 position = 0
-            line.step_label = (
-                self.env._("Step %(n)d", n=position) if position else False
-            )
+            line.step_label = str(position) if position else False
 
     def action_open_step_image(self):
         """Open this step's photo in a large popup.
@@ -738,7 +865,10 @@ class QcPlanLine(models.Model):
             if vals.get("plan_id"):
                 plans |= self.env["matiamobility.qc.plan"].browse(vals["plan_id"])
         self._check_plan_editable(plans.exists())
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        if not self.env.context.get("qc_in_plan_write"):
+            records.mapped("plan_id")._note_content_change(self.env._("Steps"))
+        return records
 
     def write(self, vals):
         """Block criteria changes on locked or inactive plans.
@@ -748,7 +878,24 @@ class QcPlanLine(models.Model):
         :return: True.
         """
         self._check_plan_editable(self.mapped("plan_id"))
-        return super().write(vals)
+        result = super().write(vals)
+        if not self.env.context.get("qc_in_plan_write") and set(vals) != {
+            "step_image"
+        }:
+            self.mapped("plan_id")._note_content_change(self.env._("Steps"))
+        return result
+
+    def unlink(self):
+        """Delete lines, then log the content change on the plan.
+
+        :raises UserError: when the parent plan is approved or inactive.
+        :return: True.
+        """
+        plans = self.mapped("plan_id")
+        result = super().unlink()
+        if not self.env.context.get("qc_in_plan_write"):
+            plans._note_content_change(self.env._("Steps"))
+        return result
 
     @api.ondelete(at_uninstall=False)
     def _unlink_if_plan_inactive(self):
@@ -819,6 +966,10 @@ class QcPlanLineImage(models.Model):
         self._check_lines_editable(lines.exists())
         records = super().create(vals_list)
         records.mapped("line_id")._sync_step_image()
+        if not self.env.context.get("qc_in_plan_write"):
+            records.mapped("line_id").mapped("plan_id")._note_content_change(
+                self.env._("Step photos")
+            )
         return records
 
     def write(self, vals):
@@ -831,6 +982,10 @@ class QcPlanLineImage(models.Model):
         self._check_lines_editable(self.mapped("line_id"))
         result = super().write(vals)
         self.mapped("line_id")._sync_step_image()
+        if not self.env.context.get("qc_in_plan_write"):
+            self.mapped("line_id").mapped("plan_id")._note_content_change(
+                self.env._("Step photos")
+            )
         return result
 
     def unlink(self):
@@ -843,4 +998,8 @@ class QcPlanLineImage(models.Model):
         lines = self.mapped("line_id")
         result = super().unlink()
         lines._sync_step_image()
+        if not self.env.context.get("qc_in_plan_write"):
+            lines.mapped("plan_id")._note_content_change(
+                self.env._("Step photos")
+            )
         return result
