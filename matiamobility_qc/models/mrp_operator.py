@@ -236,17 +236,17 @@ class MrpWorkorder(models.Model):
                     + escape(self.env._("Step %(n)d", n=idx))
                     + "</h4>"
                 ]
-                img_datas = [
-                    (att.mimetype or "image/jpeg", att.datas)
-                    for att in line.step_image_ids
-                    if att.datas
+                # Serve photos through Odoo's own content routes:
+                # data: URIs are stripped by the HTML widget sanitizer.
+                img_uris = [
+                    f"/web/content/{att.id}" for att in line.step_image_ids
                 ]
-                if not img_datas and line.step_image:
-                    img_datas = [("image/jpeg", line.step_image)]
-                for mime, datas in img_datas:
-                    if isinstance(datas, bytes):
-                        datas = datas.decode("ascii")
-                    uri = f"data:{mime};base64,{datas}"
+                if not img_uris and line.step_image:
+                    img_uris = [
+                        "/web/image/%s/%s/step_image"
+                        % ("matiamobility.qc.plan.line", line.id)
+                    ]
+                for uri in img_uris:
                     parts.append(
                         f'<p><a href="{uri}" target="_blank">'
                         f'<img src="{uri}" '
