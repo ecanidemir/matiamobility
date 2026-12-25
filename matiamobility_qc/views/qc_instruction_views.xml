@@ -50,7 +50,12 @@
                     </group>
                     <field name="name" string="Step" widget="text"/>
                     <separator string="Step Images"/>
-                    <field name="step_image_ids" widget="many2many_binary" nolabel="1"/>
+                    <field name="step_photo_ids" nolabel="1">
+                        <list string="Step Images" editable="bottom">
+                            <field name="sequence" string="Seq"/>
+                            <field name="image" string="Image" widget="image"/>
+                        </list>
+                    </field>
                 </sheet>
             </form>
         </field>

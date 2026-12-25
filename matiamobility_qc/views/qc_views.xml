@@ -58,7 +58,7 @@
                                     <field name="criterion_id" string="Criterion Library" optional="hide"/>
                                     <field name="target_value"/>
                                     <field name="step_image" optional="hide"/>
-                                    <field name="step_image_ids" optional="hide"/>
+                                    <field name="step_photo_ids" optional="hide"/>
                                     <button name="action_open_step_editor" type="object" icon="fa-image" string="Images"/>
                                 </list>
                             </field>

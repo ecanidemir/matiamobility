@@ -573,15 +573,12 @@ class QcPlanLine(models.Model):
         help="First step photo for instruction plans (shown to the "
         "operator alongside the step text).",
     )
-    step_image_ids = fields.Many2many(
-        string="Step Images",
-        comodel_name="ir.attachment",
-        relation="qc_plan_line_step_image_rel",
-        column1="line_id",
-        column2="attachment_id",
-        ondelete="cascade",
-        help="All photos of this instruction step, in order. The first "
-        "one is mirrored into Step Image for thumbnails.",
+    step_photo_ids = fields.One2many(
+        string="Step Photos",
+        comodel_name="matiamobility.qc.plan.line.image",
+        inverse_name="line_id",
+        help="Photos of this instruction step, ordered by their "
+        "sequence number. The first one is mirrored into Step Image.",
     )
     step_label = fields.Char(
         string="Step",
@@ -724,3 +721,90 @@ class QcPlanLine(models.Model):
         :raises UserError: when the parent plan is approved or inactive.
         """
         self._check_plan_editable(self.mapped("plan_id"))
+
+    def _sync_step_image(self):
+        """Mirror the first photo (by sequence) into Step Image.
+
+        :return: None.
+        """
+        for line in self:
+            first = line.step_photo_ids[:1]
+            line.write({"step_image": first.image if first else False})
+
+
+class QcPlanLineImage(models.Model):
+    """One photo of an instruction step, ordered by sequence number."""
+
+    _name = "matiamobility.qc.plan.line.image"
+    _description = "QC Plan Line Image"
+    _order = "sequence, id"
+
+    line_id = fields.Many2one(
+        string="Step",
+        comodel_name="matiamobility.qc.plan.line",
+        required=True,
+        ondelete="cascade",
+        help="Parent instruction step.",
+    )
+    sequence = fields.Integer(
+        string="Seq",
+        default=10,
+        help="Display order within the step (left to right).",
+    )
+    image = fields.Binary(
+        string="Image",
+        attachment=True,
+        help="Step photo.",
+    )
+
+    def _check_lines_editable(self, lines):
+        """Reuse the parent line's locked/frozen plan guard.
+
+        :param lines: plan line recordset of the parents.
+        :raises UserError: when a parent plan is locked or inactive.
+        """
+        if lines:
+            lines._check_plan_editable(lines.mapped("plan_id"))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Guard creates with the parent plan's editability.
+
+        :param vals_list: list of value dicts.
+        :raises UserError: when the parent plan is locked or inactive.
+        :return: created recordset.
+        """
+        lines = self.env["matiamobility.qc.plan.line"]
+        for vals in vals_list:
+            if vals.get("line_id"):
+                lines |= self.env["matiamobility.qc.plan.line"].browse(
+                    vals["line_id"]
+                )
+        self._check_lines_editable(lines.exists())
+        records = super().create(vals_list)
+        records.mapped("line_id")._sync_step_image()
+        return records
+
+    def write(self, vals):
+        """Guard writes with the parent plan's editability.
+
+        :param vals: values to write.
+        :raises UserError: when the parent plan is locked or inactive.
+        :return: True.
+        """
+        self._check_lines_editable(self.mapped("line_id"))
+        result = super().write(vals)
+        self.mapped("line_id")._sync_step_image()
+        return result
+
+    def unlink(self):
+        """Guard deletes, then re-sync the mirrored first photo.
+
+        :raises UserError: when the parent plan is locked or inactive.
+        :return: True.
+        """
+        self._check_lines_editable(self.mapped("line_id"))
+        lines = self.mapped("line_id")
+        result = super().unlink()
+        lines._sync_step_image()
+        return result

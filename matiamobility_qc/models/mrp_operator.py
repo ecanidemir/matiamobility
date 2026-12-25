@@ -236,13 +236,13 @@ class MrpWorkorder(models.Model):
                     + escape(self.env._("Step %(n)d", n=idx))
                     + "</h4>"
                 ]
-                # Serve photos through Odoo's own content routes:
+                # Serve photos through Odoo's own image routes:
                 # data: URIs are stripped by the HTML widget sanitizer.
+                # step_photo_ids is ordered by (sequence, id).
                 img_uris = [
-                    f"/web/content/{att.id}"
-                    for att in sorted(
-                        line.step_image_ids, key=lambda att: att.id
-                    )
+                    f"/web/image/{photo._name}/{photo.id}/image"
+                    for photo in line.step_photo_ids
+                    if photo.image
                 ]
                 if not img_uris and line.step_image:
                     img_uris = [
