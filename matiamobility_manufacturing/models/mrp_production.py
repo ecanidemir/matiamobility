@@ -129,14 +129,18 @@ class MrpProduction(models.Model):
         this order's own reservation) under the move's own source location —
         NCR siblings are naturally excluded.
         Only bare 'available' is downgraded; dated 'expected'/'late' and
-        empty states are left to core. Quant changes reach this compute
-        indirectly through the core forecast fields above. Lot-level detail is
-        intentionally coarse here; the produce wizard enforces per-lot cover.
+        empty states are left to core, except the partial-covered case
+        below. Quant changes reach this compute indirectly through the
+        core forecast fields above. Lot-level detail is intentionally
+        coarse here; the produce wizard enforces per-lot cover.
 
         Partial runs (locked 2026-11-17): judge each move by run coverage
         (shelf-backed run need) instead of full-demand free stock, so the
         header status matches the run the sheet shows. Produce still gates
-        on the real stock.
+        on the real stock. Exception: a core 'expected' header is upgraded
+        to 'available' only when a partial run is set and every applicable
+        move's run need is shelf-covered; a dated 'expected' without that
+        cover (or without a partial run) stays core's verdict.
 
         @return: None (writes computed fields).
         """
@@ -145,10 +149,19 @@ class MrpProduction(models.Model):
         # scopes the company; no record content is exposed.
         quant_model = self.env["stock.quant"].sudo()
         for mo in self:
-            if mo.components_availability_state != "available":
-                continue
             if "subcontractor_id" in mo._fields and mo.subcontractor_id:
                 continue
+            state = mo.components_availability_state
+            if state not in ("available", "expected"):
+                continue
+            # Only a partial run may upgrade a dated 'expected' (see
+            # docstring); every other expected stays core's verdict.
+            partial_expected = (
+                state == "expected" and mo._matia_has_partial_run()
+            )
+            if state == "expected" and not partial_expected:
+                continue
+            eligible = False
             for move in mo.move_raw_ids.filtered(
                 lambda m: m.state not in ("done", "cancel")
             ):
@@ -163,9 +176,12 @@ class MrpProduction(models.Model):
                     if move.product_uom.compare(
                         move._matia_covered_run_qty(), move._matia_needed_run_qty()
                     ) < 0:
-                        mo.components_availability_state = "unavailable"
-                        mo.components_availability = self.env._("Not Available")
+                        if state == "available":
+                            mo.components_availability_state = "unavailable"
+                            mo.components_availability = self.env._("Not Available")
+                        # Dated expected without cover stays core's verdict.
                         break
+                    eligible = True
                     continue
                 need = move.product_uom._compute_quantity(
                     move.product_uom_qty, product.uom_id, rounding_method="HALF-UP"
@@ -193,6 +209,10 @@ class MrpProduction(models.Model):
                     mo.components_availability_state = "unavailable"
                     mo.components_availability = self.env._("Not Available")
                     break
+            else:
+                if partial_expected and eligible:
+                    mo.components_availability_state = "available"
+                    mo.components_availability = self.env._("Available")
 
     def _lot_domain(self):
         """Limit lot searches to this order's product and company scope.

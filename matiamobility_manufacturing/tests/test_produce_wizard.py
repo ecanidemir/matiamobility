@@ -6,6 +6,9 @@ Policy: no business-data counts; only module presence, validator behavior
 and wizard entry guards.
 """
 
+from datetime import timedelta
+
+from odoo import fields
 from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, tagged
 
@@ -1313,3 +1316,92 @@ class TestProduceWizard(TransactionCase):
         # Free 1 in scope plus the capped credit 4 covers the full
         # demand 4, exactly as without the inflation line.
         self.assertAlmostEqual(move._matia_covered_run_qty(), 4.0)
+
+    def _make_partial_exp_date_case(self, shelf_qty):
+        """Partial-run MO whose full demand needs a future receipt.
+
+        BOM line 10, MO qty 1, Quantity Producing 0.5 -> run need 5.
+        Shelf stock (``shelf_qty`` on hand, assigned then picked)
+        decides cover; a confirmed future incoming move of 10 (supplier
+        -> source, +30d) covers the full-demand shortage so core sets
+        ``forecast_expected_date`` on the raw move, like prod
+        WHTR/MO/26-00049-002 (demand 62, shelf 26, incoming scheduled).
+
+        @param shelf_qty: on-hand quantity of the lot component.
+        @return: (mo, move) - the partial-run order and its raw move.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=10.0)
+        lot = self.env["stock.lot"].create(
+            {"name": "265200", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, shelf_qty, lot_id=lot
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        move.move_line_ids.write({"lot_id": lot.id, "picked": True})
+        supplier = self.env["stock.location"].search(
+            [("usage", "=", "supplier")], limit=1
+        )
+        self.assertTrue(supplier)
+        future = fields.Datetime.now() + timedelta(days=30)
+        incoming = self.env["stock.move"].create(
+            {
+                "product_id": comp.id,
+                "product_uom_qty": 10.0,
+                "product_uom": comp.uom_id.id,
+                "location_id": supplier.id,
+                "location_dest_id": move.location_id.id,
+                "date": future,
+                "date_deadline": future,
+            }
+        )
+        incoming.action_confirm()
+        self.assertIn(incoming.state, ("confirmed", "waiting", "partially_available"))
+        mo.write({"qty_producing": 0.5})
+        self.assertTrue(mo._matia_has_partial_run())
+        return mo, move
+
+    def test_38_partial_covered_clears_expected_date(self):
+        """Covered partial run clears the core expected date and header.
+
+        Shelf 6 picked/held covers the run need 5, so the partial
+        grant must also drop core's forecast_expected_date (set from
+        the future receipt): the row shows Available, not the Exp
+        date pill, and the header upgrades expected -> available.
+        The not-covered twin (test_39) proves core sets the date in
+        this setup, so this clearing is not vacuous.
+        """
+        mo, move = self._make_partial_exp_date_case(6.0)
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 5.0)
+        self.assertAlmostEqual(move._matia_covered_run_qty(), 5.0)
+        move.invalidate_recordset(
+            ["forecast_availability", "forecast_expected_date"]
+        )
+        mo.invalidate_recordset(
+            ["components_availability_state", "components_availability"]
+        )
+        self.assertFalse(move.forecast_expected_date)
+        self.assertAlmostEqual(move.forecast_availability, move.product_qty)
+        self.assertEqual(mo.components_availability_state, "available")
+        self.assertEqual(mo.components_availability, self.env._("Available"))
+
+    def test_39_partial_not_covered_keeps_expected_date(self):
+        """Uncovered partial run keeps core's expected date and header.
+
+        Same setup as test_38 but shelf 3 picked/held covers only 3
+        of the run need 5: no grant, no date clearing, and the header
+        must not be upgraded to available.
+        """
+        mo, move = self._make_partial_exp_date_case(3.0)
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 5.0)
+        self.assertAlmostEqual(move._matia_covered_run_qty(), 3.0)
+        move.invalidate_recordset(
+            ["forecast_availability", "forecast_expected_date"]
+        )
+        mo.invalidate_recordset(
+            ["components_availability_state", "components_availability"]
+        )
+        self.assertTrue(move.forecast_expected_date)
+        self.assertLess(move.forecast_availability, move.product_qty)
+        self.assertNotEqual(mo.components_availability_state, "available")

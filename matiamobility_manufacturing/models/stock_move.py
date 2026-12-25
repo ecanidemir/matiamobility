@@ -608,7 +608,10 @@ class StockMove(models.Model):
         shelf stock, report full availability so the row badge, the header
         status and availability searches treat the run as ready. Produce
         still gates on the real stock; move states are untouched (they are
-        line-driven, not forecast-driven).
+        line-driven, not forecast-driven). A covered partial run also
+        clears the core expected date: the widget prioritizes a set date
+        over full availability, so keeping it would show an Exp date pill
+        for stock the shelf already covers.
 
         @return: None (writes computed fields).
         """
@@ -626,6 +629,7 @@ class StockMove(models.Model):
                     move._matia_covered_run_qty(), need
                 ) >= 0:
                     move.forecast_availability = move.product_qty
+                    move.forecast_expected_date = False
                     continue
             if move.forecast_expected_date:
                 continue
