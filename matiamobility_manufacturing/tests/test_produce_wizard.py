@@ -1035,30 +1035,42 @@ class TestProduceWizard(TransactionCase):
         self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
         # Old code: free 1 + own unpicked share 0 = 1 < need 4 -> raised.
         self._produce_wizard(mo)._check_availability(mo, 1.0)
-        # Inflation beyond held creates no credit: raise the picked
-        # line to 10 under the planning-write bypass (the lot guard
-        # otherwise blocks per-line quantities above on-hand, exactly
-        # as in real planning writes).
-        move.move_line_ids.with_context(
+        # Inflation beyond held creates no credit. reserved_quantity
+        # is core-computed from move lines (CI runs 51789214721 and
+        # 51789915292: inflating the lotA line syncs held 4 -> 10,
+        # and a direct SQL restore is overwritten on recompute), so
+        # model manual inflation honestly: an extra picked line
+        # for a lot with NO stock behind it. Created under the
+        # planning-write bypass, exactly as in real planning
+        # writes (the lot guard would otherwise block it).
+        lot_b = self.env["stock.lot"].create(
+            {"name": "265210", "product_id": comp.id}
+        )
+        self.env["stock.move.line"].with_context(
             matia_allow_lotless_planning=True
-        ).write({"quantity": 10.0})
+        ).create(
+            {
+                "move_id": move.id,
+                "product_id": comp.id,
+                "product_uom_id": move.product_uom.id,
+                "quantity": 6.0,
+                "lot_id": lot_b.id,
+                "picked": True,
+                "location_id": move.location_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "company_id": move.company_id.id,
+            }
+        )
+        quants_b = self.env["stock.quant"].search(
+            [("product_id", "=", comp.id), ("lot_id", "=", lot_b.id)]
+        )
+        self.assertEqual(sum(quants_b.mapped("reserved_quantity")), 0.0)
         quants = self.env["stock.quant"].search(
             [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
         )
-        # CI run 51789214721: core syncs quant reserved_quantity
-        # from the move lines on the ORM write above (held read
-        # 10.0, beyond on-hand 5; the search above flushes that
-        # sync), so restore the held reservation directly to
-        # isolate the gate cap from the sync.
-        self.env.cr.execute(
-            "UPDATE stock_quant SET reserved_quantity = 4.0 "
-            "WHERE product_id = %s AND lot_id = %s",
-            (comp.id, lot.id),
-        )
-        quants.invalidate_recordset(["reserved_quantity"])
         self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
-        # Capped usable = free 1 + min(own 10, held 4) = 5 < need 8;
-        # uncapped would read 11 and wrongly pass.
+        # own_all = 4 + 6 = 10, held = 4, free = 1: capped usable
+        # = 1 + min(10, 4) = 5 < need 8; uncapped 11 would pass.
         with self.assertRaises(ValidationError):
             self._produce_wizard(mo)._check_availability(mo, 2.0)
 
@@ -1093,29 +1105,41 @@ class TestProduceWizard(TransactionCase):
             wiz._check_consumed_lot_availability(
                 move, lot, need=10.0, reserved=10.0
             )
-        # Fallback-branch cap (no reserved passed): inflate the
-        # picked line to 10 under the planning-write bypass (the
-        # lot guard otherwise blocks per-line quantities above
-        # on-hand).
-        move.move_line_ids.with_context(
+        # Fallback-branch cap (no reserved passed): model manual
+        # inflation honestly. reserved_quantity is core-computed
+        # from move lines (CI runs 51789214721 and 51789915292:
+        # inflating the lotA line syncs held 4 -> 10, and a direct
+        # SQL restore is overwritten on recompute), so use an
+        # extra picked line for a lot with NO stock behind it,
+        # created under the planning-write bypass.
+        lot_b = self.env["stock.lot"].create(
+            {"name": "265210", "product_id": comp.id}
+        )
+        self.env["stock.move.line"].with_context(
             matia_allow_lotless_planning=True
-        ).write({"quantity": 10.0})
+        ).create(
+            {
+                "move_id": move.id,
+                "product_id": comp.id,
+                "product_uom_id": move.product_uom.id,
+                "quantity": 6.0,
+                "lot_id": lot_b.id,
+                "picked": True,
+                "location_id": move.location_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "company_id": move.company_id.id,
+            }
+        )
+        quants_b = self.env["stock.quant"].search(
+            [("product_id", "=", comp.id), ("lot_id", "=", lot_b.id)]
+        )
+        self.assertEqual(sum(quants_b.mapped("reserved_quantity")), 0.0)
         quants = self.env["stock.quant"].search(
             [("product_id", "=", comp.id), ("lot_id", "=", lot.id)]
         )
-        # CI run 51789214721: core syncs quant reserved_quantity
-        # from the move lines on the ORM write above (held read
-        # 10.0, beyond on-hand 5; the search above flushes that
-        # sync), so restore the held reservation directly to
-        # isolate the gate cap from the sync.
-        self.env.cr.execute(
-            "UPDATE stock_quant SET reserved_quantity = 4.0 "
-            "WHERE product_id = %s AND lot_id = %s",
-            (comp.id, lot.id),
-        )
-        quants.invalidate_recordset(["reserved_quantity"])
         self.assertEqual(sum(quants.mapped("reserved_quantity")), 4.0)
-        # Capped usable = free 1 + min(own 10, held 4) = 5 < need
-        # 10; uncapped would read 11 and wrongly pass.
+        # lotB has no quants: held 0, capped usable = 0 +
+        # min(own 6, held 0) = 0 < need 4; uncapped would read 6
+        # and wrongly pass.
         with self.assertRaises(ValidationError):
-            wiz._check_consumed_lot_availability(move, lot, need=10.0)
+            wiz._check_consumed_lot_availability(move, lot_b, need=4.0)
