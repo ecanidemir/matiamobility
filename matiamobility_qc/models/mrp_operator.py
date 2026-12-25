@@ -189,24 +189,31 @@ class MrpWorkorder(models.Model):
         related="production_id.product_tmpl_id.qc_has_instruction",
         readonly=True,
     )
-    x_instruction_plan_id = fields.Many2one(
+    x_has_instruction_steps = fields.Boolean(
+        string="Has Instruction Steps",
+        compute="_compute_x_instruction_lines",
+        help="True when the ordered product has an active "
+        "instruction-step plan to show under the components.",
+    )
+    x_instruction_line_ids = fields.Many2many(
         string="Instruction Steps",
-        comodel_name="matiamobility.qc.plan",
-        compute="_compute_x_instruction_plan_id",
-        help="Active step-by-step instruction plan of the ordered "
-        "product, shown inline under the components.",
+        comodel_name="matiamobility.qc.plan.line",
+        compute="_compute_x_instruction_lines",
+        readonly=True,
+        help="Steps of the ordered product's active instruction "
+        "plan, shown inline under the components.",
     )
 
     @api.depends("production_id.product_tmpl_id")
-    def _compute_x_instruction_plan_id(self):
-        """Point at the ordered product's active instruction plan.
+    def _compute_x_instruction_lines(self):
+        """Resolve the ordered product's active instruction steps.
 
-        :return: None (writes computed field).
+        :return: None (writes computed fields).
         """
         plan_model = self.env["matiamobility.qc.plan"]
         for wo in self:
             template = wo.production_id.product_tmpl_id
-            wo.x_instruction_plan_id = plan_model.search(
+            plan = plan_model.search(
                 [
                     ("product_tmpl_id", "=", template.id),
                     ("plan_type", "=", "instruction"),
@@ -214,6 +221,8 @@ class MrpWorkorder(models.Model):
                 ],
                 limit=1,
             )
+            wo.x_has_instruction_steps = bool(plan)
+            wo.x_instruction_line_ids = plan.line_ids
     x_tracking_info = fields.Char(
         string="Tracking Form",
         compute="_compute_x_tracking_info",

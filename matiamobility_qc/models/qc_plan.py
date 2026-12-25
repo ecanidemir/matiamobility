@@ -573,6 +573,27 @@ class QcPlanLine(models.Model):
         help="Step photo for instruction plans (shown to the operator "
         "alongside the step text).",
     )
+    step_label = fields.Char(
+        string="Step",
+        compute="_compute_step_label",
+        help="1-based position of this line within its plan.",
+    )
+
+    @api.depends("plan_id.line_ids.sequence", "sequence")
+    def _compute_step_label(self):
+        """Label the line by its 1-based position in the plan.
+
+        :return: None (writes computed field).
+        """
+        for line in self:
+            line_ids = line.plan_id.line_ids.ids if line.plan_id else []
+            try:
+                position = line_ids.index(line.id) + 1
+            except ValueError:
+                position = 0
+            line.step_label = (
+                self.env._("Step %(n)d", n=position) if position else False
+            )
 
     def action_open_step_image(self):
         """Open this step's photo in a large popup.
