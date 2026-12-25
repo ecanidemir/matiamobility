@@ -654,6 +654,7 @@ msgstr "Pasif plan revizyonları dondurulmuştur; kontrolü değiştirmek için 
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
 msgid ""
 "Deactivating a plan freezes it: past checks keep this revision, new checks "
 "require another active plan for the template. Drawings (PDF) are attached "
@@ -3897,6 +3898,7 @@ msgstr "Hedef çevresinde izin verilen sapma (örn. +-0,1 mm)."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
 msgid "Approve"
 msgstr "Onayla"
 
@@ -8898,6 +8900,7 @@ msgstr "Bu talimat adımının tüm fotoğrafları, sırayla. İlki küçük res
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
 msgid "Images"
 msgstr "Görseller"
 
