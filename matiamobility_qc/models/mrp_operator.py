@@ -9,6 +9,8 @@ duration is still written by the controlled produce wizard at close,
 prefilled from the operator entry. No core work order timer is used.
 """
 
+from xml.sax.saxutils import escape
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -195,18 +197,20 @@ class MrpWorkorder(models.Model):
         help="True when the ordered product has an active "
         "instruction-step plan to show under the components.",
     )
-    x_instruction_line_ids = fields.Many2many(
+    x_instruction_steps_html = fields.Html(
         string="Instruction Steps",
-        comodel_name="matiamobility.qc.plan.line",
         compute="_compute_x_instruction_lines",
-        readonly=True,
         help="Steps of the ordered product's active instruction "
         "plan, shown inline under the components.",
     )
 
     @api.depends("production_id.product_tmpl_id")
     def _compute_x_instruction_lines(self):
-        """Resolve the ordered product's active instruction steps.
+        """Render the ordered product's active instruction steps.
+
+        Each step becomes a block: heading, all its photos (each
+        linking to the full image), then the step text — mirroring
+        the PDF step table layout.
 
         :return: None (writes computed fields).
         """
@@ -222,7 +226,35 @@ class MrpWorkorder(models.Model):
                 limit=1,
             )
             wo.x_has_instruction_steps = bool(plan)
-            wo.x_instruction_line_ids = plan.line_ids
+            if not plan:
+                wo.x_instruction_steps_html = False
+                continue
+            blocks = []
+            for idx, line in enumerate(plan.line_ids, 1):
+                parts = [
+                    '<div style="margin-bottom:28px"><h4>'
+                    + escape(self.env._("Step %(n)d", n=idx))
+                    + "</h4>"
+                ]
+                img_datas = [
+                    (att.mimetype or "image/jpeg", att.datas)
+                    for att in line.step_image_ids
+                    if att.datas
+                ]
+                if not img_datas and line.step_image:
+                    img_datas = [("image/jpeg", line.step_image)]
+                for mime, datas in img_datas:
+                    if isinstance(datas, bytes):
+                        datas = datas.decode("ascii")
+                    uri = f"data:{mime};base64,{datas}"
+                    parts.append(
+                        f'<p><a href="{uri}" target="_blank">'
+                        f'<img src="{uri}" '
+                        'style="max-width:100%;height:auto;"/></a></p>'
+                    )
+                parts.append(f"<p>{escape(line.name or '')}</p></div>")
+                blocks.append("".join(parts))
+            wo.x_instruction_steps_html = "".join(blocks)
     x_tracking_info = fields.Char(
         string="Tracking Form",
         compute="_compute_x_tracking_info",

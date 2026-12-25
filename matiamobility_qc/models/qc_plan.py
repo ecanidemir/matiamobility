@@ -570,8 +570,18 @@ class QcPlanLine(models.Model):
     )
     step_image = fields.Image(
         string="Step Image",
-        help="Step photo for instruction plans (shown to the operator "
-        "alongside the step text).",
+        help="First step photo for instruction plans (shown to the "
+        "operator alongside the step text).",
+    )
+    step_image_ids = fields.Many2many(
+        string="Step Images",
+        comodel_name="ir.attachment",
+        relation="qc_plan_line_step_image_rel",
+        column1="line_id",
+        column2="attachment_id",
+        ondelete="cascade",
+        help="All photos of this instruction step, in order. The first "
+        "one is mirrored into Step Image for thumbnails.",
     )
     step_label = fields.Char(
         string="Step",

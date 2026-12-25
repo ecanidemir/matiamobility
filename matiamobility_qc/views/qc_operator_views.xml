@@ -96,16 +96,7 @@
                     </field>
                     <field name="x_has_instruction_steps" invisible="1"/>
                     <separator string="Instruction Steps" invisible="not x_has_instruction_steps"/>
-                    <field name="x_instruction_line_ids" readonly="1" nolabel="1" invisible="not x_has_instruction_steps">
-                        <form>
-                            <group>
-                                <field name="step_label" readonly="1"/>
-                                <button name="action_open_step_image" type="object" string="Enlarge" class="btn-secondary"/>
-                            </group>
-                            <field name="step_image" widget="image" class="qc_plan_product_image" readonly="1" nolabel="1"/>
-                            <field name="name" widget="text" readonly="1" nolabel="1"/>
-                        </form>
-                    </field>
+                    <field name="x_instruction_steps_html" widget="html" readonly="1" nolabel="1" invisible="not x_has_instruction_steps"/>
                 </sheet>
             </form>
         </field>
