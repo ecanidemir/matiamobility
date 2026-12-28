@@ -55,6 +55,31 @@ class QcPlan(models.Model):
         help="True when the product's active BoMs differ from the "
         "snapshot taken for this revision.",
     )
+    has_active_bom = fields.Boolean(
+        string="Has Active BoM",
+        compute="_compute_has_active_bom",
+        store=True,
+        help="True when the product template has an active bill of "
+        "materials; control-pair plans of such products are listed "
+        "under Production Control, the others under Incoming Quality.",
+    )
+
+    @api.depends(
+        "product_tmpl_id.bom_ids",
+        "product_tmpl_id.bom_ids.active",
+    )
+    def _compute_has_active_bom(self):
+        """Mirror whether the product template has an active BoM.
+
+        Stored so the Plans menus can filter the incoming and
+        production control listings by it.
+
+        :return: None (writes computed field).
+        """
+        for plan in self:
+            plan.has_active_bom = bool(
+                plan.product_tmpl_id.bom_ids.filtered("active")
+            )
     is_approved = fields.Boolean(
         string="Approved",
         compute="_compute_is_approved",
@@ -537,6 +562,31 @@ class QcPlan(models.Model):
         return copied
 
     @api.model_create_multi
+    def _pair_blocker(self, plan_type, tmpl_id, exclude_id=False):
+        """Find an active plan of the other control-pair type.
+
+        Incoming quality and production control form a pair: a
+        product normally has one control plan serving both flows, so
+        a second active plan of the other type would drift apart.
+
+        :param plan_type: candidate plan type.
+        :param tmpl_id: product template id.
+        :param exclude_id: record to skip, or False.
+        :return: blocking plan recordset (empty when none).
+        """
+        pair = ("incoming", "production_control")
+        if plan_type not in pair or not tmpl_id:
+            return self.browse()
+        other_type = pair[0] if plan_type == pair[1] else pair[1]
+        domain = [
+            ("product_tmpl_id", "=", tmpl_id),
+            ("plan_type", "=", other_type),
+            ("active", "=", True),
+        ]
+        if exclude_id:
+            domain.append(("id", "!=", exclude_id))
+        return self.with_context(active_test=False).search(domain, limit=1)
+
     def create(self, vals_list):
         """Reject preseeded approval stamps at creation.
 
@@ -591,6 +641,23 @@ class QcPlan(models.Model):
                             "reopening an approved revision."
                         )
                     )
+        if not archive_ok and not self.env.context.get("qc_skip_rev_log"):
+            for vals in vals_list:
+                if vals.get("active", True):
+                    blocker = self._pair_blocker(
+                        vals.get("plan_type", "incoming"),
+                        vals.get("product_tmpl_id"),
+                    )
+                    if blocker:
+                        raise UserError(
+                            self.env._(
+                                "An active control plan already exists "
+                                "for this product (%(plan)s). One control "
+                                "plan serves both incoming quality and "
+                                "production control; use the existing plan.",
+                                plan=blocker.display_name,
+                            )
+                        )
         if not archive_ok:
             today = fields.Date.context_today(self)
             for vals in vals_list:
@@ -744,6 +811,26 @@ class QcPlan(models.Model):
                 old_vals[plan.id] = {
                     fname: plan[fname] for fname in changed_tracked
                 }
+        if vals.get("active") or vals.get("plan_type"):
+            pair = ("incoming", "production_control")
+            for plan in self.filtered("reviewed_by"):
+                effective_type = vals.get("plan_type") or plan.plan_type
+                if effective_type not in pair:
+                    continue
+                blocker = self._pair_blocker(
+                    effective_type,
+                    (vals.get("product_tmpl_id") or plan.product_tmpl_id.id),
+                    exclude_id=plan.id,
+                ).filtered("reviewed_by")
+                if blocker:
+                    raise UserError(
+                        self.env._(
+                            "Another control plan (%(plan)s) is already "
+                            "approved and active for this product; "
+                            "deactivate it before reactivating this one.",
+                            plan=blocker.display_name,
+                        )
+                    )
         result = super().write(vals)
         # Line/photo changes log themselves with their own detail;
         # here only the plan's own fields are noted, with old/new diff.
@@ -935,6 +1022,18 @@ class QcPlan(models.Model):
         if self.prepared_by == self.env.user:
             raise UserError(
                 self.env._("The reviewer must differ from the preparer.")
+            )
+        pair_blocker = self._pair_blocker(
+            self.plan_type, self.product_tmpl_id.id, exclude_id=self.id
+        ).filtered("reviewed_by")
+        if pair_blocker:
+            raise UserError(
+                self.env._(
+                    "The other control plan for this product is "
+                    "already approved and active (%(plan)s). Deactivate "
+                    "it first, or approve that plan instead.",
+                    plan=pair_blocker.display_name,
+                )
             )
         # Supersede first: the single-approved constraint must hold
         # at every write, so the previous operative revision is

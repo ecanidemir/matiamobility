@@ -9568,3 +9568,31 @@ msgid "Whether the template has an active incoming quality or "
 msgstr "Şablonun aktif giriş kalite veya üretim kontrol planı "
 "olup olmadığı (bu emirdeki final kalite kontrolü); depo "
 "butonunu belirler."
+
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__has_active_bom
+#. module: matiamobility_qc
+msgid "Has Active BoM"
+msgstr "Aktif Reçete Var"
+
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__has_active_bom
+#. module: matiamobility_qc
+msgid "True when the product template has an active bill of materials; control-pair plans of such products are listed under Production Control."
+msgstr "Ürün şablonunda aktif reçete varsa doğrudur; bu ürünlerin kontrol çifti planları Üretim Kontrol altında listelenir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "An active control plan already exists for this product (%(plan)s). One control plan serves both incoming quality and production control; use the existing plan."
+msgstr "Bu ürün için zaten aktif bir kontrol planı var (%(plan)s). Tek kontrol planı hem giriş kaliteye hem üretim kontrole hizmet eder; mevcut planı kullanın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "The other control plan for this product is already approved and active (%(plan)s). Deactivate it first, or approve that plan instead."
+msgstr "Bu ürünün diğer kontrol planı zaten onaylı ve aktif (%(plan)s). Önce onu devre dışı bırakın ya da o planı onaylayın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Another control plan (%(plan)s) is already approved and active for this product; deactivate it before reactivating this one."
+msgstr "Bu ürün için başka bir kontrol planı (%(plan)s) zaten onaylı ve aktif; bunu yeniden etkinleştirmeden önce onu devre dışı bırakın."
