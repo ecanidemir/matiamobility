@@ -281,18 +281,13 @@ class NcrNotify(models.Model):
                     if rule.reminder_days and rule.reminder_days > 0
                     else 3
                 )
-                # Latest of (last reminder, last write): a status
-                # entered by a recent write never reminds at once
-                # even if an older stage's stamp survived.
-                stamps = [
-                    stamp
-                    for stamp in (
-                        rec.last_reminder_date,
-                        rec.write_date.date() if rec.write_date else False,
-                    )
-                    if stamp
-                ]
-                base = max(stamps) if stamps else today
+                # The stamp resets on every execution-status
+                # change (see _notify_exec_change), so within one
+                # status it alone governs the repeat cadence;
+                # write_date only seeds the first reminder.
+                base = rec.last_reminder_date or (
+                    rec.write_date.date() if rec.write_date else today
+                )
                 if (today - base).days < days:
                     continue
                 technician = None
