@@ -381,21 +381,25 @@ class QcPlan(models.Model):
             tmpl = plan.product_tmpl_id
             if not tmpl:
                 continue
-            desired = plan.product_seller_ids
-            for line in desired - tmpl.seller_ids:
+            written = plan.product_seller_ids
+            before_ids = set(tmpl.seller_ids.ids)
+            for line in written - tmpl.seller_ids:
                 line.product_tmpl_id = tmpl
-            # The cached computed value may predate the (0, 0) creates
-            # of this very write; recompute before deciding removals so
-            # freshly added lines are not unlinked again.
+            # The cached written value may predate the (0, 0) creates of
+            # this very write; recompute to spot lines created/linked by
+            # this write and protect them from the removal pass. Lines
+            # removed by (2, id) commands are absent from `written` but
+            # still linked to the template, so they are not protected.
             plan.invalidate_recordset(fnames=["product_seller_ids"])
-            desired = plan.product_seller_ids
+            recomputed = plan.product_seller_ids
+            keep = written | (recomputed - supplierinfo.browse(before_ids))
             current = supplierinfo.search(
                 [
                     ("product_tmpl_id", "=", tmpl.id),
                     ("company_id", "in", self.env.companies.ids),
                 ]
             )
-            for line in current - desired:
+            for line in current - keep:
                 line.unlink()
     plan_type = fields.Selection(
         string="Plan Type",
