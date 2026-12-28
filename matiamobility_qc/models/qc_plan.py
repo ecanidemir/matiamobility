@@ -224,13 +224,13 @@ class QcPlan(models.Model):
     plan_type = fields.Selection(
         string="Plan Type",
         selection=[
-            ("incoming", "Incoming QC"),
+            ("incoming", "Incoming Quality"),
             ("production_tracking", "Production Tracking"),
-            ("instruction", "Instruction Steps"),
+            ("instruction", "Production Instruction"),
         ],
         required=True,
         default="incoming",
-        help="Incoming QC plans run at warehouse receipt. Production "
+        help="Incoming Quality plans run at warehouse receipt. Production "
         "tracking plans hold the producer's own assembly tests, run "
         "during the manufacturing order (electronics work center). "
         "One approved active plan per type and template; drafts may coexist.",

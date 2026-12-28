@@ -111,9 +111,9 @@
                 <field name="reviewed_by"/>
                 <filter string="Active" name="active" domain="[('active', '=', True)]"/>
                 <filter string="Approved" name="approved" domain="[('reviewed_by', '!=', False)]"/>
-                <filter string="Incoming QC" name="incoming" domain="[('plan_type', '=', 'incoming')]"/>
+                <filter string="Incoming Quality" name="incoming" domain="[('plan_type', '=', 'incoming')]"/>
                 <filter string="Production Tracking" name="tracking" domain="[('plan_type', '=', 'production_tracking')]"/>
-                <filter string="Instruction Steps" name="instruction" domain="[('plan_type', '=', 'instruction')]"/>
+                <filter string="Production Instruction" name="instruction" domain="[('plan_type', '=', 'instruction')]"/>
                 <filter string="Plan Type" name="group_plan_type" context="{'group_by': 'plan_type'}"/>
             </search>
         </field>

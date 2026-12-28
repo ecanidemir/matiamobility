@@ -192,13 +192,13 @@ class MrpWorkorder(models.Model):
         readonly=True,
     )
     x_has_instruction_steps = fields.Boolean(
-        string="Has Instruction Steps",
+        string="Has Production Instruction",
         compute="_compute_x_instruction_lines",
         help="True when the ordered product has an approved "
-        "instruction-step plan to show under the components.",
+        "production instruction plan to show under the components.",
     )
     x_instruction_steps_html = fields.Html(
-        string="Instruction Steps",
+        string="Production Instruction",
         compute="_compute_x_instruction_lines",
         help="Steps of the ordered product's approved instruction "
         "plan, shown inline under the components.",

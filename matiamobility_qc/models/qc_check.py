@@ -104,12 +104,12 @@ class QcCheck(models.Model):
     plan_type = fields.Selection(
         string="Plan Type",
         selection=[
-            ("incoming", "Incoming QC"),
+            ("incoming", "Incoming Quality"),
             ("production_tracking", "Production Tracking"),
         ],
         related="plan_id.plan_type",
         readonly=True,
-        help="Type of the frozen plan (incoming warehouse QC or the "
+        help="Type of the frozen plan (incoming quality or the "
         "producer's production tracking tests).",
     )
     traceability_info = fields.Text(
