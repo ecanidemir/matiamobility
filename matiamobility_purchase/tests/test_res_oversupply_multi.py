@@ -391,16 +391,25 @@ class TestResOversupplyOpenMo(TransactionCase):
         for move in receipt.move_ids:
             move.quantity = 1.0
         receipt.action_assign()
-        # Partial receipt: call _action_done directly so the move
-        # completes server-side (button_validate would stop at the
-        # backorder wizard without a UI to confirm it).
-        receipt._action_done()
+        # Partial receipt: button_validate stops at the stock
+        # backorder confirmation wizard; run it like the OCA test
+        # helper pattern (sale-workflow _validate_picking): create
+        # the wizard from the returned action context and process it.
+        # _action_done alone leaves the picking merely assigned.
+        result = receipt.button_validate()
+        if (
+            isinstance(result, dict)
+            and result.get("res_model") == "stock.backorder.confirmation"
+        ):
+            self.env["stock.backorder.confirmation"].with_context(
+                **result["context"]
+            ).process()
         receipt.invalidate_recordset()
         self.assertEqual(
             receipt.state,
             "done",
-            "setup: partial receipt %s not done after _action_done"
-            % receipt.name,
+            "setup: partial receipt %s not done after backorder "
+            "confirmation (validate result: %r)" % (receipt.name, result),
         )
         line.invalidate_recordset()
         # Close the partially received MO with a backorder so the
