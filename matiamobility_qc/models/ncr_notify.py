@@ -140,6 +140,15 @@ class NcrNotify(models.Model):
                 to_decider = False
             if to_decider:
                 recipients |= self.decider_id
+            _logger.warning(
+                "DECIDERDBG stage=%s to_decider=%r decider_id=%s "
+                "decider_email=%r recipients=%s",
+                stage,
+                to_decider,
+                self.decider_id.id,
+                self.decider_id.sudo().email,
+                recipients.ids,
+            )
         recipients |= rule.extra_user_ids.sudo()
         recipients = recipients.filtered("active")
         if not recipients:
@@ -235,6 +244,12 @@ class NcrNotify(models.Model):
         """
         emailed = recipients.sudo().filtered(
             lambda user: (user.email or "").strip()
+        )
+        _logger.warning(
+            "DECIDERDBG emailed stage=%s recipients=%s emailed=%s",
+            summary,
+            recipients.ids,
+            emailed.mapped("email"),
         )
         if not emailed:
             return True
