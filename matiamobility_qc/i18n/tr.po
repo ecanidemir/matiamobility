@@ -8814,8 +8814,8 @@ msgstr "%(label)s: Doğrulamadan önce bu irsaliye satırını Kalite Kontrol ka
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/stock_picking.py:0
-msgid "QC check %(check)s passed; release transfer %(transfer)s to %(location)s created for the warehouse to validate."
-msgstr "QC kontrolü %(check)s başarılı; %(location)s hedefine %(transfer)s serbest bırakma transferi oluşturuldu, doğrulama depo tarafından yapılacaktır."
+msgid "QC check %(check)s passed; release transfer %(transfer)s to %(location)s created and validated automatically."
+msgstr "QC kontrolü %(check)s başarılı; %(location)s hedefine %(transfer)s serbest bırakma transferi oluşturuldu ve otomatik doğrulandı."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_stock_picking__x_qc_has_quarantine_stock

@@ -415,15 +415,35 @@ class QcCheck(models.Model):
                 and rec.verdict == "pass"
                 and rec.picking_id
             ):
+                release = self.env["stock.picking"].browse()
                 try:
                     with self.env.cr.savepoint():
-                        rec.picking_id._qc_create_release_transfer(rec)
+                        release = rec.picking_id._qc_create_release_transfer(
+                            rec
+                        )
                 except Exception:
                     _logger.warning(
                         "QC release transfer creation skipped for %s",
                         rec.name,
                         exc_info=True,
                     )
+                if release and release.state not in ("done", "cancel"):
+                    try:
+                        with self.env.cr.savepoint():
+                            release.button_validate()
+                    except Exception:
+                        _logger.warning(
+                            "QC release transfer validation skipped for %s",
+                            rec.name,
+                            exc_info=True,
+                        )
+                    release.invalidate_recordset()
+                    if release.state != "done":
+                        _logger.warning(
+                            "QC release transfer for %s was not validated; "
+                            "it stays draft for manual validation.",
+                            rec.name,
+                        )
         return result
 
     def _expected_active_plan(self, template, production_id=False, wanted_type=None):

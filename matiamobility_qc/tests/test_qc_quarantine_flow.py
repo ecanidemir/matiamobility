@@ -10,6 +10,8 @@ the ordinary NCR wizard. Direct-to-stock validation of a planned
 line stays blocked for every user; unplanned products never change.
 """
 
+from unittest import mock
+
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
@@ -262,7 +264,7 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertFalse(backorder._qc_gate_blockers())
 
     def test_pass_releases_to_putaway_shelf(self):
-        """Pass creates the draft release onto the putaway shelf."""
+        """Pass auto-validates the release onto the putaway shelf."""
         picking = self._receipt(self.product, qty=10.0)
         picking.button_validate()
         check = self._check_from_button(picking)
@@ -274,12 +276,11 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(len(release), 1)
         self.assertEqual(release.picking_type_id, self.internal_type)
         self.assertEqual(release.location_id, self.qc_location)
-        self.assertIn(
+        self.assertEqual(
             release.state,
-            ("draft", "confirmed", "assigned"),
-            "Release must await the warehouse validation.",
+            "done",
+            "A passing check must auto-validate its release transfer.",
         )
-        self.assertNotEqual(release.state, "done")
         self.assertEqual(
             release.move_ids.location_dest_id,
             self.shelf,
@@ -289,9 +290,6 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(
             picking._qc_create_release_transfer(check), release
         )
-        release.action_confirm()
-        release.button_validate()
-        self.assertEqual(release.state, "done")
         self.assertEqual(self._qty_at(self.product, self.shelf), 10.0)
         self.assertEqual(self._qty_at(self.product, self.qc_location), 0.0)
 
@@ -313,7 +311,7 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             [("origin", "=", "%s / %s" % (picking.name, check.name))]
         )
         self.assertEqual(len(release), 1)
-        release.action_confirm()
+        self.assertEqual(release.state, "done")
         release.invalidate_recordset()
         self.assertEqual(
             release.move_line_ids.location_dest_id, self.shelf,
@@ -353,7 +351,7 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 for line in release.move_line_ids
             ],
         )
-        release.button_validate()
+        self.assertEqual(release.state, "done")
         self.assertEqual(
             self._qty_at(self.lot_product, self.shelf, lot=lot), 6.0
         )
@@ -500,4 +498,43 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 self.plain_product, self.warehouse.lot_stock_id
             ),
             7.0,
+        )
+
+    def test_pass_auto_validates_release_transfer(self):
+        """When auto-validation fails, the draft release stays put."""
+        picking = self._receipt(self.product, qty=4.0)
+        picking.button_validate()
+        check = self._check_from_button(picking)
+        check.line_ids.result = "pass"
+        with mock.patch.object(
+            type(picking), "button_validate", side_effect=Exception("boom")
+        ):
+            check.action_finish()
+        check.invalidate_recordset()
+        self.assertEqual(check.state, "done")
+        self.assertEqual(check.verdict, "pass")
+        release = self.env["stock.picking"].search(
+            [("origin", "=", "%s / %s" % (picking.name, check.name))]
+        )
+        self.assertEqual(len(release), 1)
+        release.invalidate_recordset()
+        self.assertIn(release.state, ("draft", "confirmed", "assigned"))
+        self.assertEqual(self._qty_at(self.product, self.qc_location), 4.0)
+        self.assertEqual(self._qty_at(self.product, self.shelf), 0.0)
+        release.button_validate()
+        self.assertEqual(self._qty_at(self.product, self.shelf), 4.0)
+        self.assertEqual(self._qty_at(self.product, self.qc_location), 0.0)
+
+    def test_open_qc_checks_skips_lotless_tracked_done_line(self):
+        """Lot-less tracked done lines are skipped, not errored on."""
+        picking = self._receipt(self.lot_product, qty=6.0)
+        self.assertTrue(picking.move_line_ids.filtered("quantity"))
+        self.assertFalse(picking.move_line_ids.lot_id)
+        action = picking.action_open_qc_checks()
+        self.assertEqual(action["res_model"], "matiamobility.qc.check")
+        self.assertFalse(
+            self.env["matiamobility.qc.check"].search(
+                [("picking_id", "=", picking.id)]
+            ),
+            "A lot-less tracked unit must not create a check yet.",
         )

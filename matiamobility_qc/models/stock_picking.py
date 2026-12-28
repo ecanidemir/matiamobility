@@ -69,9 +69,10 @@ class StockPicking(models.Model):
     def action_open_qc_checks(self):
         """Open the inspection checks of this transfer.
 
-        Every planned unit (product/lot with an active plan) gets its
-        draft check through the same find-or-create pattern (as the
-        MO button): the plan snapshot freezes at creation, so the
+        Every planned unit (product/lot with an active plan; tracked
+        units only once a lot is assigned) gets its draft check
+        through the same find-or-create pattern (as the MO button):
+        the plan snapshot freezes at creation, so the
         inspector lands on checks that already show the instruction
         and criteria. A repeat click reopens the existing drafts
         instead of duplicating them. A single planned unit opens its
@@ -141,10 +142,12 @@ class StockPicking(models.Model):
         One unit is one product/lot pair whose template owns an active
         inspection plan (the same planned definition the QC button and
         the validation gate use). Moves with processed lines split by
-        lot; moves without processed lines fall back to one lot-free
-        row with the demand. Quantities prefer the done amount,
-        falling back to the demand, so a partial receipt prefills what
-        arrived.
+        lot; lot-less tracked units are skipped, in the processed
+        branch as in the fallback, because a lot-less check would be
+        rejected at creation. Moves without processed lines fall back
+        to one lot-free row with the demand. Quantities prefer the
+        done amount, falling back to the demand, so a partial receipt
+        prefills what arrived.
 
         :return: list of dicts with product_id, lot_id (or False),
             quantity, and uom_id, ordered by product then lot.
@@ -175,6 +178,13 @@ class StockPicking(models.Model):
             done_lines = move.move_line_ids.filtered("quantity")
             if done_lines:
                 for line in done_lines:
+                    if (
+                        product.tracking in ("lot", "serial")
+                        and not line.lot_id
+                    ):
+                        # No lot assigned yet: a lot-less check would
+                        # be rejected at creation; wait for assignment.
+                        continue
                     lot = line.lot_id.id if line.lot_id else False
                     key = (product.id, lot)
                     if key not in grouped:
@@ -499,7 +509,7 @@ class StockPicking(models.Model):
         self.message_post(
             body=self.env._(
                 "QC check %(check)s passed; release transfer %(transfer)s "
-                "to %(location)s created for the warehouse to validate.",
+                "to %(location)s created and validated automatically.",
                 check=check.name,
                 transfer=release.name,
                 location=dest_names,
