@@ -587,6 +587,7 @@ class QcPlan(models.Model):
             domain.append(("id", "!=", exclude_id))
         return self.with_context(active_test=False).search(domain, limit=1)
 
+    @api.model_create_multi
     def create(self, vals_list):
         """Reject preseeded approval stamps at creation.
 
