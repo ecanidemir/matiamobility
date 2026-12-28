@@ -250,6 +250,16 @@ class TestResOversupplyOpenMo(TransactionCase):
                 ],
             }
         )
+        # Pin the conversion-gate inputs (test_pp03_estimated_price
+        # test_10 pattern): a US-country company (or a Finished Goods
+        # product category) would make _collect_oversupply block the
+        # RES line instead of growing it (conversion_block_reason).
+        tr = cls.env["res.country"].search([("code", "=", "TR")], limit=1)
+        assert tr, "TR country missing in test database"
+        cls.env.company.country_id = tr
+        cls.finished.product_tmpl_id.categ_id = cls.env[
+            "product.category"
+        ].create({"name": "TEST RESMO Components"})
 
     def _make_po(self, qty):
         """Create a draft PO with a single subcontract finished line."""
@@ -308,8 +318,30 @@ class TestResOversupplyOpenMo(TransactionCase):
             )
         )
 
+    def _close_backorder(self, res):
+        """Run the standard backorder wizard when the close chains it.
+
+        Copied from matiamobility_manufacturing produce-wizard tests
+        (test_produce_wizard.py _close_backorder pattern).
+
+        @param res: action returned by ``button_mark_done``.
+        @return: None.
+        """
+        if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
+            backorder = (
+                self.env["mrp.production.backorder"]
+                .with_context(**res.get("context", {}))
+                .create({})
+            )
+            backorder.action_backorder()
+
     def _setup_partial_chain(self):
         """PO 3 confirmed, 1 component sent, 1 finished received.
+
+        The partially received MO is then closed with a backorder
+        (button_mark_done + standard backorder wizard), which leaves
+        the production shape the fix targets: one done MO slice plus
+        one confirmed successor MO with qty_produced 0.
 
         @return: (po, line, open_mo, done_mos) with the line partially
             received (qty_received == 1), exactly one open successor
@@ -320,6 +352,13 @@ class TestResOversupplyOpenMo(TransactionCase):
         line = po.order_line[:1]
         res = self._open_res_pickings(po)[:1]
         self.assertTrue(res, "PO %s formed no RES picking" % po.name)
+        # RES sources the component from internal stock: without
+        # available stock the inventory negative-stock guard stops
+        # validation (matiamobility_inventory). Seed enough component
+        # (test_produce_wizard.py _update_available_quantity pattern).
+        self.env["stock.quant"]._update_available_quantity(
+            self.comp, res[0].location_id, 20.0
+        )
         self._comp_move(res[0]).quantity = 1.0
         res[0].button_validate()
         receipt = po.picking_ids.filtered(
@@ -332,6 +371,23 @@ class TestResOversupplyOpenMo(TransactionCase):
         for move in receipt.move_ids:
             move.quantity = 1.0
         receipt.button_validate()
+        line.invalidate_recordset()
+        # Close the partially received MO with a backorder so the
+        # remainder becomes a fresh successor MO (qty_produced 0)
+        # instead of staying open on the same production.
+        chain_before = (
+            line.move_ids.filtered(lambda m: m.is_subcontract)
+            .move_orig_ids.production_id
+        )
+        open_before = chain_before.filtered(
+            lambda m: m.state in ("confirmed", "progress")
+        )[:1]
+        self.assertTrue(
+            open_before,
+            "setup: no open MO to close after partial receipt (chain: %s)"
+            % ", ".join("%s/%s" % (m.name, m.state) for m in chain_before),
+        )
+        self._close_backorder(open_before.button_mark_done())
         line.invalidate_recordset()
         self.assertEqual(
             line.qty_received,

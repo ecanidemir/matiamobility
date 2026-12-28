@@ -1,6 +1,6 @@
 {
     "name": "Matia Purchase",
-    "version": "19.0.1.9.27",
+    "version": "19.0.1.9.28",
     "category": "Matia",
     "summary": "Matia purchase and subcontracting extensions.",
     "description": """
