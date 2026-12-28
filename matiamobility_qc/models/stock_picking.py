@@ -391,6 +391,51 @@ class StockPicking(models.Model):
             )
             group["qty"] += qty
             group["lines"].append((line.lot_id, qty))
+        # Net out what a validated QC release of this receipt already
+        # moved out (pass origins "<receipt> / <check>", manual origin
+        # "<receipt> / MANUAL-RELEASE"): this receipt's done lines are
+        # historical and never shrink, so without netting a second
+        # release path (manual after pass, pass after manual) would
+        # rebuild quantities that are no longer in quarantine.
+        escaped_name = (
+            self.name.replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        done_releases = self.env["stock.picking"].sudo().search(
+            [
+                ("origin", "like", escaped_name + " / %"),
+                ("company_id", "=", self.company_id.id),
+                ("state", "=", "done"),
+            ]
+        )
+        released = {}
+        for rel_line in done_releases.mapped("move_line_ids"):
+            if not rel_line.quantity:
+                continue
+            rel_key = (rel_line.product_id.id, rel_line.lot_id.id or False)
+            released[rel_key] = released.get(rel_key, 0.0) + (
+                rel_line.product_uom_id._compute_quantity(
+                    rel_line.quantity, rel_line.product_id.uom_id
+                )
+            )
+        for key, group in list(groups.items()):
+            to_net = released.get(key, 0.0)
+            if not to_net:
+                continue
+            kept_lines = []
+            for lot, qty in group["lines"]:
+                if to_net <= 0:
+                    kept_lines.append((lot, qty))
+                    continue
+                take = min(qty, to_net)
+                to_net -= take
+                if qty - take > 0:
+                    kept_lines.append((lot, qty - take))
+            group["lines"] = kept_lines
+            group["qty"] = sum(line_qty for _lot, line_qty in kept_lines)
+            if not group["qty"]:
+                del groups[key]
         return list(groups.values())
 
     def _qc_build_release_picking(self, groups, origin):

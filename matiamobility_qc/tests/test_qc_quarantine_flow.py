@@ -1087,8 +1087,13 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         )
         self.assertEqual(len(release), 1)
         self.assertEqual(release.state, "done")
+        # No putaway rule for the serial product: the builder
+        # fallback lands the release on the stock root.
         self.assertEqual(
-            self._qty_at(product, self.shelf, lot=serials[0]), 1.0
+            self._qty_at(
+                product, self.warehouse.lot_stock_id, lot=serials[0]
+            ),
+            1.0,
         )
         for serial in serials[1:]:
             self.assertEqual(
