@@ -517,6 +517,62 @@ class StockPicking(models.Model):
                 self.name,
             )
             return empty
+        product = check.product_id
+        releasable = (check.uom_id or product.uom_id)._compute_quantity(
+            check.product_uom_qty or 0.0, product.uom_id
+        )
+        if releasable <= 0:
+            _logger.warning(
+                "QC release for %s skipped: checked quantity %s for "
+                "product %s leaves nothing releasable on %s",
+                check.name,
+                check.product_uom_qty,
+                product.display_name,
+                self.name,
+            )
+            return empty
+        physical = sum(group["qty"] for group in groups)
+        if physical > releasable:
+            _logger.info(
+                "QC release for %s capped: physical quarantine qty %s "
+                "exceeds checked releasable qty %s; only the checked "
+                "quantity releases from %s",
+                check.name,
+                physical,
+                releasable,
+                self.name,
+            )
+            remaining = releasable
+            capped_groups = []
+            for group in groups:
+                if remaining <= 0:
+                    break
+                take = min(group["qty"], remaining)
+                lines = []
+                lines_remaining = take
+                for lot, qty in group["lines"]:
+                    if lines_remaining <= 0:
+                        break
+                    line_qty = min(qty, lines_remaining)
+                    if line_qty > 0:
+                        lines.append((lot, line_qty))
+                        lines_remaining -= line_qty
+                if lines:
+                    capped = dict(group)
+                    capped["qty"] = take
+                    capped["lines"] = lines
+                    capped_groups.append(capped)
+                remaining -= take
+            groups = capped_groups
+            if not groups:
+                _logger.warning(
+                    "QC release for %s skipped: checked quantity %s "
+                    "leaves no releasable lines on %s",
+                    check.name,
+                    releasable,
+                    self.name,
+                )
+                return empty
         release, dest_names = self._qc_build_release_picking(groups, origin)
         if not release:
             return empty

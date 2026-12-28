@@ -315,6 +315,29 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(self._qty_at(self.product, self.shelf), 10.0)
         self.assertEqual(self._qty_at(self.product, self.qc_location), 0.0)
 
+    def test_pass_release_capped_to_checked_qty(self):
+        """A pass releases at most the checked quantity, never all in QC."""
+        picking = self._receipt(self.product, qty=5.0)
+        picking.button_validate()
+        self.assertEqual(
+            self._qty_at(self.product, self.qc_location), 5.0
+        )
+        check = self._check_from_button(picking)
+        check.product_uom_qty = 2.0
+        check.line_ids.result = "pass"
+        check.action_finish()
+        release = self.env["stock.picking"].search(
+            [("origin", "=", "%s / %s" % (picking.name, check.name))]
+        )
+        self.assertEqual(len(release), 1)
+        self.assertEqual(
+            release.state,
+            "done",
+            "A passing check must auto-validate its release transfer.",
+        )
+        self.assertEqual(self._qty_at(self.product, self.shelf), 2.0)
+        self.assertEqual(self._qty_at(self.product, self.qc_location), 3.0)
+
     def test_pass_with_lot_releases_that_lot(self):
         """Lot-tracked pass releases the received lot to putaway."""
         lot = self.env["stock.lot"].create(
