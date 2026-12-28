@@ -564,6 +564,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__line_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Criteria"
 msgstr "Kriterler"
 
@@ -655,6 +656,7 @@ msgstr "Pasif plan revizyonları dondurulmuştur; kontrolü değiştirmek için 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid ""
 "Deactivating a plan freezes it: past checks keep this revision, new checks "
 "require another active plan for the template. Drawings (PDF) are attached "
@@ -1064,6 +1066,7 @@ msgstr "Kayıtlar"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_ncr
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Inspection Plan"
 msgstr "Kontrol Planı"
 
@@ -3899,11 +3902,13 @@ msgstr "Hedef çevresinde izin verilen sapma (örn. +-0,1 mm)."
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Approve"
 msgstr "Onayla"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Approve this revision? The reviewer must differ from the preparer."
 msgstr "Bu revizyon onaylansın mı? Gözden geçiren, hazırlayandan farklı olmalı."
 
@@ -3942,6 +3947,7 @@ msgstr "Revizyonun hazırlandığı tarih. Otomatik atanır."
 #: model_terms:ir.ui.view,arch_db:matiamobility.ncr.form
 #: model_terms:ir.ui.view,arch_db:matiamobility.ncr.rework.list
 #: model_terms:ir.ui.view,arch_db:matiamobility.ncr.rework.form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Drawing"
 msgstr "Çizim"
 
@@ -6440,6 +6446,7 @@ msgstr "Şablonun satınalma açıklaması; buradan düzenlenebilir ve ürünle 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__product_seller_ids
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Suppliers"
 msgstr "Tedarikçiler"
 
@@ -6450,6 +6457,7 @@ msgstr "Şablonun kayıtlı tedarikçileri; satırlar buradan eklenip çıkarıl
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Purchase"
 msgstr "Satın Alma"
 
@@ -6560,6 +6568,7 @@ msgstr "Bu revizyon onaylı ve kilitlidir. Kalite yöneticisi Düzenle butonuyla
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Edit"
 msgstr "Düzenle"
 
@@ -8895,6 +8904,7 @@ msgstr "Bu talimat adımının tüm fotoğrafları, sırayla. İlki küçük res
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Images"
 msgstr "Görseller"
 
@@ -8998,24 +9008,28 @@ msgstr "Bu taslak revizyondaki bir içerik değişikliği yönetici kararını (
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Content changed on this revision."
 msgstr "Bu revizyonda içerik değişti."
 
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Increase the revision number, or keep this revision as is. Either way the change is recorded in the chatter."
 msgstr "Revizyon numarasını artırın veya bu revizyonu olduğu gibi koruyun. Her durumda değişiklik chatter'a kaydedilir."
 
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Increase Revision"
 msgstr "Revizyonu Artır"
 
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Keep This Revision"
 msgstr "Bu Revizyonu Koru"
 
@@ -9246,16 +9260,19 @@ msgstr "Açıkken yöneticiler bu onaylı revizyonu revizyon artırmadan düzelt
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Correct in Place"
 msgstr "Yerinde Düzelt"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Finish Correction"
 msgstr "Düzeltmeyi Bitir"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "Start a new draft revision for editing? This revision stays approved and active until the draft is approved."
 msgstr "Düzenlemek için yeni bir taslak revizyon başlatılsın mı? Taslak onaylanana kadar bu revizyon onaylı ve aktif kalır."
 
@@ -9439,3 +9456,9 @@ msgstr "Görüntüleme sırası (soldan sağa)."
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_image__image
 msgid "Main photo."
 msgstr "Ana fotoğraf."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
+msgid "Purchase description"
+msgstr "Satınalma açıklaması"

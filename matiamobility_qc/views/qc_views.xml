@@ -133,8 +133,8 @@
                         <field name="product_image_1920" widget="image" class="qc_plan_product_image" nolabel="1" readonly="1"/>
                         <button name="action_open_product_pdf" string="Drawing" type="object" icon="fa-file-pdf-o" class="btn btn-outline-danger mt-2" invisible="not has_drawing_pdf"/>
                         <field name="plan_images_html" widget="html" readonly="1" nolabel="1" invisible="plan_type != 'incoming'"/>
-                        <button name="action_open_plan_images_editor" string="Images" type="object" icon="fa-image" class="btn btn-outline-secondary mt-2" invisible="plan_type != 'incoming' or (reviewed_by and not inplace_edit)"/>
                     </div>
+                        <button name="action_open_plan_images_editor" string="Images" type="object" icon="fa-image" class="btn btn-outline-secondary mt-2" invisible="plan_type != 'incoming' or (reviewed_by and not inplace_edit)"/>
                     <field name="bom_html" widget="html" readonly="1" nolabel="1" invisible="not bom_html"/>
                     <field name="rev_change_pending" invisible="1"/>
                     <div class="alert alert-warning" invisible="not rev_change_pending" role="alert">
@@ -152,9 +152,6 @@
                                 </list>
                             </field>
                             <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>
-                        </page>
-                        <page string="Instruction" name="instruction">
-                            <field name="html_instruction" nolabel="1"/>
                         </page>
                         <page string="Purchase" name="purchase" invisible="qc_group not in ('purchased', 'subcontract', 'subcontract_manufactured')">
                             <label for="purchase_description"/>
