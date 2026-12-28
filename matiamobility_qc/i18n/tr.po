@@ -9140,6 +9140,8 @@ msgstr "Ürünün aktif reçeteleri bu revizyon için alınan görüntüden fark
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
 msgid "The product BoM changed since this revision was approved."
 msgstr "Ürün reçetesi bu revizyon onaylandıktan sonra değişti."
 
@@ -9474,3 +9476,38 @@ msgstr "Revizyon Kaydı Aktif"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__rev_log_armed
 msgid "While off, content changes are not flagged or logged in the chatter (initial import). Copying a revision and approving re-arm it."
 msgstr "Kapalıyken içerik değişiklikleri işaretlenmez ve chatter'a yazılmaz (ilk aktarım). Revizyon kopyalama ve onay bayrağı tekrar açar."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
+msgid "Review this plan against the BoM list above and increase the revision."
+msgstr "Bu planı yukarıdaki reçete listesine göre gözden geçirin ve revizyonu artırın."
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__is_superseded_approved
+msgid "Superseded Approved Revision"
+msgstr "Yerine Geçilmiş Onaylı Revizyon"
+
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__is_superseded_approved
+msgid "True while a newer approved revision exists for the same product and type; this revision is only an archive."
+msgstr "Aynı ürün ve tipte daha yeni onaylı bir revizyon varken işaretlidir; bu revizyon yalnızca arşivdir."
+
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "This revision was superseded by a newer approved revision; open that revision to make changes."
+msgstr "Bu revizyonun yerine daha yeni onaylı bir revizyon geçti; değişiklik için o revizyonu açın."
+
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_incoming
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+msgid "Start a new draft revision for editing? The current approved revision stays unchanged until the draft is approved."
+msgstr "Düzenlemek için yeni bir taslak revizyon başlatılsın mı? Mevcut onaylı revizyon, taslak onaylanana kadar değişmeden kalır."

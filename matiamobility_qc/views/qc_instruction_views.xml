@@ -91,11 +91,12 @@
             <form string="Production Instruction">
                 <header>
                     <button name="action_approve" string="Approve" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
-                    <button name="action_edit_revision" string="Edit" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or not active or inplace_edit or edit_blocked_by_draft" confirm="Start a new draft revision for editing? This revision stays approved and active until the draft is approved."/>
-                    <button name="action_inplace_edit_start" string="Correct in Place" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or not active or inplace_edit"/>
+                    <button name="action_edit_revision" string="Edit" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or is_superseded_approved or inplace_edit or edit_blocked_by_draft" confirm="Start a new draft revision for editing? The current approved revision stays unchanged until the draft is approved."/>
+                    <button name="action_inplace_edit_start" string="Correct in Place" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or is_superseded_approved or inplace_edit"/>
                     <button name="action_inplace_edit_finish" string="Finish Correction" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not inplace_edit"/>
                     <field name="inplace_edit" invisible="1"/>
                     <field name="edit_blocked_by_draft" invisible="1"/>
+                    <field name="is_superseded_approved" invisible="1"/>
                 </header>
                 <sheet>
                     <group>
@@ -122,7 +123,7 @@
                     <field name="rev_change_pending" invisible="1"/>
                     <field name="bom_changed" invisible="1"/>
                     <div class="alert alert-danger" invisible="not bom_changed" role="alert">
-                        <p><strong>The product BoM changed since this revision was approved.</strong> Review the steps against the BoM list above and increase the revision.</p>
+                        <p><strong>The product BoM changed since this revision was approved.</strong> Review this plan against the BoM list above and increase the revision.</p>
                         <button name="action_bump_revision" string="Increase Revision" type="object" class="btn-primary"/>
                     </div>
                     <div class="alert alert-warning" invisible="not rev_change_pending" role="alert">

@@ -139,6 +139,34 @@ class QcPlan(models.Model):
                 )
             )
 
+    is_superseded_approved = fields.Boolean(
+        string="Superseded Approved Revision",
+        compute="_compute_is_superseded_approved",
+        help="True while a newer approved revision exists for the same "
+        "product and type; this revision is only an archive.",
+    )
+
+    @api.depends(
+        "product_tmpl_id", "plan_type", "reviewed_by", "version"
+    )
+    def _compute_is_superseded_approved(self):
+        """Flag approved revisions replaced by a newer approved one.
+
+        :return: None (writes computed field).
+        """
+        for plan in self:
+            plan.is_superseded_approved = bool(
+                plan.reviewed_by
+                and self.with_context(active_test=False).search_count(
+                    [
+                        ("product_tmpl_id", "=", plan.product_tmpl_id.id),
+                        ("plan_type", "=", plan.plan_type),
+                        ("reviewed_by", "!=", False),
+                        ("version", ">", plan.version),
+                    ]
+                )
+            )
+
     @api.depends("reviewed_by")
     def _compute_is_approved(self):
         """Mirror the approval stamp as a list-friendly flag.
@@ -676,6 +704,13 @@ class QcPlan(models.Model):
             self.env.context.get("qc_allow_frozen_lines")
             and self.env.user._is_ncr_manager_or_admin()
         ):
+            if self.filtered("is_superseded_approved"):
+                raise UserError(
+                    self.env._(
+                        "This revision was superseded by a newer approved "
+                        "revision; open that revision to make changes."
+                    )
+                )
             if self.filtered(
                 lambda plan: plan.reviewed_by and not plan.inplace_edit
             ):
@@ -686,7 +721,9 @@ class QcPlan(models.Model):
                         "archives this revision and starts the next one."
                     )
                 )
-            if self.filtered(lambda plan: not plan.active):
+            if self.filtered(
+                lambda plan: not plan.active and not plan.inplace_edit
+            ):
                 raise UserError(
                     self.env._(
                         "Inactive plan revisions are frozen; open a new "
@@ -955,6 +992,13 @@ class QcPlan(models.Model):
                     "Only approved revisions can be corrected in place."
                 )
             )
+        if self.is_superseded_approved:
+            raise UserError(
+                self.env._(
+                    "This revision was superseded by a newer approved "
+                    "revision; open that revision to make changes."
+                )
+            )
         if not self.inplace_edit:
             self.write({"inplace_edit": True})
             self.message_post(
@@ -1033,6 +1077,13 @@ class QcPlan(models.Model):
                     "product; approve it (or deactivate and delete "
                     "it) before starting another revision.",
                     draft=open_draft.version,
+                )
+            )
+        if self.is_superseded_approved:
+            raise UserError(
+                self.env._(
+                    "This revision was superseded by a newer approved "
+                    "revision; open that revision to make changes."
                 )
             )
         latest = self.env["matiamobility.qc.plan"].with_context(
@@ -1335,6 +1386,13 @@ class QcPlanLine(models.Model):
             # The context is forgeable over RPC; only the manager-driven
             # archive flow (action_edit_revision) may unlock frozen lines.
             return
+        if plans.filtered("is_superseded_approved"):
+            raise UserError(
+                self.env._(
+                    "This revision was superseded by a newer approved "
+                    "revision; open that revision to make changes."
+                )
+            )
         if plans.filtered(
             lambda plan: plan.reviewed_by and not plan.inplace_edit
         ):
@@ -1345,7 +1403,7 @@ class QcPlanLine(models.Model):
                     "archives this revision and starts the next one."
                 )
             )
-        if plans.filtered(lambda plan: not plan.active):
+        if plans.filtered(lambda plan: not plan.active and not plan.inplace_edit):
             raise UserError(
                 self.env._("Criteria of an inactive plan cannot change.")
             )
