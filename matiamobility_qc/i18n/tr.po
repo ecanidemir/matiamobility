@@ -1977,8 +1977,8 @@ msgstr "QC Kriter Sonucu"
 #. odoo-python
 #: code:addons/matiamobility_qc/models/stock_picking.py:0
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_picking_form_ncr_button
-msgid "QC Checks"
-msgstr "QC Kontroller"
+msgid "Incoming Controls"
+msgstr "Giriş Kontrolleri"
 
 #. module: matiamobility_qc
 #: model:ir.model,name:matiamobility_qc.model_matiamobility_qc_check
@@ -7820,6 +7820,7 @@ msgstr "Plan Tipi"
 #. odoo-python
 #: code:addons/matiamobility_qc/models/qc_gate.py:0
 #: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
 msgid "Incoming Control"
 msgstr "Giriş Kontrol"
 

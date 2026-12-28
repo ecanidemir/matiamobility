@@ -263,6 +263,28 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         )
         self.assertFalse(backorder._qc_gate_blockers())
 
+    def test_prevalidate_check_qty_syncs_after_partial_receipt(self):
+        """A draft opened pre-validation tracks the received qty."""
+        picking = self._receipt(self.product, qty=5.0)
+        check = self._check_from_button(picking)
+        self.assertEqual(check.product_uom_qty, 5.0)
+        picking.move_ids.quantity = 2.0
+        picking.with_context(skip_backorder=True).button_validate()
+        self.assertEqual(picking.state, "done")
+        backorder = picking.backorder_ids.filtered(
+            lambda back: back.state != "cancel"
+        )
+        self.assertTrue(backorder, "A backorder must carry the remainder.")
+        reopened = self._check_from_button(picking)
+        self.assertEqual(reopened, check)
+        self.assertEqual(
+            check.product_uom_qty,
+            2.0,
+            "Reopening must sync the draft to the received quantity.",
+        )
+        backorder_check = self._check_from_button(backorder)
+        self.assertEqual(backorder_check.product_uom_qty, 3.0)
+
     def test_pass_releases_to_putaway_shelf(self):
         """Pass auto-validates the release onto the putaway shelf."""
         picking = self._receipt(self.product, qty=10.0)

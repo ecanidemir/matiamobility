@@ -75,7 +75,11 @@ class StockPicking(models.Model):
         the plan snapshot freezes at creation, so the
         inspector lands on checks that already show the instruction
         and criteria. A repeat click reopens the existing drafts
-        instead of duplicating them. A single planned unit opens its
+        instead of duplicating them; a still-draft check is synced to
+        the quantity currently planned on this transfer, because a
+        check created before validation freezes the demand quantity
+        and a partial receipt/backorder would leave it stale. A single
+        planned unit opens its
         check form directly; several units open the filtered list,
         now prefilled with one draft per planned unit (New still
         carries the picking defaults). The button stays hidden
@@ -115,18 +119,28 @@ class StockPicking(models.Model):
                         "company_id": self.company_id.id,
                     }
                 )
+            elif check.state == "draft" and (
+                check.product_uom_qty != unit["quantity"]
+                or check.uom_id.id != unit["uom_id"]
+            ):
+                check.write(
+                    {
+                        "product_uom_qty": unit["quantity"],
+                        "uom_id": unit["uom_id"],
+                    }
+                )
             checks.append(check)
         if len(units) == 1:
             return {
                 "type": "ir.actions.act_window",
-                "name": self.env._("QC Check"),
+                "name": self.env._("Incoming Control"),
                 "res_model": "matiamobility.qc.check",
                 "res_id": checks[0].id,
                 "view_mode": "form",
             }
         return {
             "type": "ir.actions.act_window",
-            "name": self.env._("QC Checks"),
+            "name": self.env._("Incoming Controls"),
             "res_model": "matiamobility.qc.check",
             "view_mode": "list,form",
             "domain": [("picking_id", "=", self.id)],
