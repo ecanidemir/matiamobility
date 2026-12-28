@@ -13,7 +13,7 @@ is the technician assignment (one user, one job). Record history
 
 import logging
 
-from odoo import _, api, models
+from odoo import _, api, fields, models
 
 from markupsafe import Markup, escape
 
@@ -92,7 +92,7 @@ class NcrNotify(models.Model):
             ),
         )
 
-    def _notify_stage(self, stage, technician=None):
+    def _notify_stage(self, stage, technician=None, reminder=False):
         """Email the rule recipients; to-do only for technician assignment.
 
         Reads the rule with sudo (reporters have no settings rights);
@@ -153,6 +153,8 @@ class NcrNotify(models.Model):
         if not recipients:
             return True
         summary, note = self._notify_texts(stage, self.name)
+        if reminder:
+            summary = self.env._("Reminder: %s", summary)
         if (
             stage == "rework_assign"
             and technician
@@ -201,6 +203,11 @@ class NcrNotify(models.Model):
             return True
         if not new_status or old_status == new_status:
             return True
+        # A new status starts a fresh reminder clock: clear the
+        # previous stage's reminder stamp so the stale-status
+        # cron cannot fire immediately on entry.
+        if self.last_reminder_date:
+            self.sudo().write({"last_reminder_date": False})
         return self._notify_stage(
             new_status, technician=technician
         )
@@ -227,6 +234,88 @@ class NcrNotify(models.Model):
                     old_statuses.get(rec.id), rec.execution_status
                 )
         return result
+
+    @api.model
+    def _cron_status_reminders(self):
+        """Remind rule recipients when an execution status goes stale.
+
+        Daily cron: a decided NCR whose execution status has not
+        changed for at least the stage rule's reminder_days
+        (measured from the last reminder, or the last write
+        before the first reminder) gets one reminder mail to its
+        stage rule's recipients, then again every reminder_days
+        days. Inactive rules stay silent and are not stamped, so
+        enabling a rule later reminds at once on the next cron run.
+
+        :return: number of reminders sent.
+        """
+        today = fields.Date.context_today(self)
+        awaiting = (
+            "awaiting_repair",
+            "awaiting_verification",
+            "awaiting_decision",
+            "awaiting_transfer",
+            "awaiting_return",
+            "awaiting_scrap",
+            "awaiting_children",
+        )
+        candidates = self.search(
+            [
+                ("state", "=", "decided"),
+                ("execution_status", "in", awaiting),
+                ("active", "=", True),
+            ]
+        )
+        sent = 0
+        for rec in candidates:
+            try:
+                rule = (
+                    self.env["matiamobility.ncr.notify.rule"]
+                    .sudo()
+                    ._ensure_stage(rec.execution_status)
+                )
+                if not rule.active:
+                    continue
+                days = (
+                    rule.reminder_days
+                    if rule.reminder_days and rule.reminder_days > 0
+                    else 3
+                )
+                # Latest of (last reminder, last write): a status
+                # entered by a recent write never reminds at once
+                # even if an older stage's stamp survived.
+                stamps = [
+                    stamp
+                    for stamp in (
+                        rec.last_reminder_date,
+                        rec.write_date.date() if rec.write_date else False,
+                    )
+                    if stamp
+                ]
+                base = max(stamps) if stamps else today
+                if (today - base).days < days:
+                    continue
+                technician = None
+                jobs = rec.rework_job_ids.filtered(
+                    lambda job: job.state
+                    in ("open", "in_progress", "done")
+                )
+                if jobs:
+                    technician = jobs[-1].operator_id or None
+                rec._notify_stage(
+                    rec.execution_status,
+                    technician=technician,
+                    reminder=True,
+                )
+                rec.sudo().write({"last_reminder_date": today})
+                sent += 1
+            except Exception:
+                _logger.warning(
+                    "Status reminder skipped for %s", rec.name,
+                    exc_info=True,
+                )
+                continue
+        return sent
 
     def _notify_email(self, summary, note, recipients):
         """Email the rule recipients with ONE grouped mail.

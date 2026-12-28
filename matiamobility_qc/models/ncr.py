@@ -356,6 +356,13 @@ class Ncr(models.Model):
         "NCRs. Empty outside decided; receipt-based vendor returns "
         "refresh when the receipt return is validated.",
     )
+    last_reminder_date = fields.Date(
+        string="Last Status Reminder",
+        readonly=True,
+        copy=False,
+        help="Last date the stale-status reminder mail was sent "
+        "(internal bookkeeping for the daily reminder cron).",
+    )
     defect_description = fields.Text(
         string="Nonconformity Description",
         help="Objective description of the deviation plus the reporter's proposal. "

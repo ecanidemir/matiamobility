@@ -98,6 +98,13 @@ class NcrNotifyRule(models.Model):
         help="Notify the user who recorded the current decision "
         "on the NCR (execution-status events only).",
     )
+    reminder_days = fields.Integer(
+        string="Remind Every (days)",
+        default=3,
+        help="Awaiting-status rules only: send a reminder mail "
+        "when the status has not changed for this many days, "
+        "then repeat every this many days (0 means 3).",
+    )
     send_email = fields.Boolean(
         string="Send Email",
         default=False,

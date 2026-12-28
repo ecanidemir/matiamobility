@@ -10013,3 +10013,34 @@ msgstr "Bölme ile oluşan tüm çocuk NCR'lar kapandı."
 #: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
 msgid "Execution is in progress. (Reserved: not assigned by the system yet.)"
 msgstr "Yürütme sürüyor. (Ayrılmış: sistem henüz bu durumu atamıyor.)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "Reminder: %s"
+msgstr "Hatırlatma: %s"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__last_reminder_date
+msgid "Last Status Reminder"
+msgstr "Son Durum Hatırlatması"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__last_reminder_date
+msgid "Last date the stale-status reminder mail was sent (internal bookkeeping for the daily reminder cron)."
+msgstr "Bekleyen durum hatırlatma mailinin son gönderim tarihi (günlük hatırlatma cron'u için iç kayıt)."
+
+#. module: matiamobility_qc
+#: model:ir.cron,name:matiamobility_qc.ir_cron_ncr_status_reminders
+msgid "NCR Status Reminders"
+msgstr "NCR Durum Hatırlatmaları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__reminder_days
+msgid "Remind Every (days)"
+msgstr "Hatırlatma Aralığı (gün)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__reminder_days
+msgid "Awaiting-status rules only: send a reminder mail when the status has not changed for this many days, then repeat every this many days (0 means 3)."
+msgstr "Yalnız bekleyen durum kuralları için: durum bu kadar gündür değişmediyse hatırlatma maili gönderir, sonra her bu kadar günde tekrarlar (0 demek 3 gün demektir)."
