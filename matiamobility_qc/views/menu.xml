@@ -32,7 +32,7 @@
         <field name="context">{"default_plan_type": "instruction", "active_test": False}</field>
     </record>
     <record id="action_qc_check_incoming" model="ir.actions.act_window">
-        <field name="name">Incoming Records</field>
+        <field name="name">Incoming Control Records</field>
         <field name="res_model">matiamobility.qc.check</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('plan_type', '=', 'incoming')]</field>
@@ -96,7 +96,7 @@
 
     <menuitem id="menu_qc_root" name="Quality" groups="matiamobility_qc.group_ncr_user,base.group_system" web_icon="matiamobility_qc,static/description/icon.png" sequence="90"/>
     <menuitem id="menu_qc_check_list" name="Records" parent="menu_qc_root" action="action_qc_check" sequence="10" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
-    <menuitem id="menu_qc_records_incoming" name="Incoming Records" parent="menu_qc_check_list" action="action_qc_check_incoming" sequence="10" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
+    <menuitem id="menu_qc_records_incoming" name="Incoming Control Records" parent="menu_qc_check_list" action="action_qc_check_incoming" sequence="10" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_records_tracking" name="Production Tracking Records" parent="menu_qc_check_list" action="action_qc_check_tracking" sequence="20" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_records_production_control" name="Production Control Records" parent="menu_qc_check_list" action="action_qc_check_production_control" sequence="25" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_plan_list" name="Plans" parent="menu_qc_root" action="action_qc_plan" sequence="20" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
