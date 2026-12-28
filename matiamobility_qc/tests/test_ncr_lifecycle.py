@@ -11,6 +11,7 @@ from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 
+from datetime import timedelta
 from unittest import mock
 
 from ..models.ncr_rework import plan_auto_consumption
@@ -1761,16 +1762,14 @@ class TestNcrNotifyEmail(TransactionCase):
         # Same-day rerun does not spam a second reminder.
         self.env["matiamobility.ncr"]._cron_status_reminders()
         self.assertEqual(len(reminder_messages()), 1)
-        # Well past the last reminder it fires again.
-        self.env.cr.execute(
-            "UPDATE matiamobility_ncr "
-            "SET last_reminder_date = CURRENT_DATE - 10 WHERE id = %s",
-            [ncr.id],
+        # Well past the last reminder it fires again. Backdate
+        # via ORM write (raw SQL leaves the ORM cache stale).
+        ncr.sudo().write(
+            {
+                "last_reminder_date": fields.Date.context_today(ncr)
+                - timedelta(days=10)
+            }
         )
-        ncr.invalidate_recordset(["last_reminder_date"])
-        self.env.cr.execute("SELECT CURRENT_DATE - 10")
-        expected_reminder = self.env.cr.fetchone()[0]
-        self.assertEqual(ncr.last_reminder_date, expected_reminder)
         sent = self.env["matiamobility.ncr"]._cron_status_reminders()
         self.assertGreaterEqual(sent, 1)
         self.assertEqual(len(reminder_messages()), 2)
