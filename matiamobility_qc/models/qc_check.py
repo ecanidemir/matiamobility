@@ -352,7 +352,7 @@ class QcCheck(models.Model):
         :raises UserError: when the plan snapshot is touched outside freeze.
         :return: True.
         """
-        if vals.get("product_id"):
+        if vals.get("product_id") and not is_trusted_migration(self.env):
             for rec in self.filtered("plan_id"):
                 if vals["product_id"] != rec.product_id.id:
                     raise UserError(

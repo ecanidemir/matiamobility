@@ -1226,6 +1226,7 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.env["stock.move.line"].create(
             {
                 "move_id": move.id,
+                "picking_id": picking.id,
                 "product_id": self.product.id,
                 "quantity": 4.0,
                 "product_uom_id": self.product.uom_id.id,
