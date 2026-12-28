@@ -218,3 +218,40 @@ class TestQcCriterionTransfer(TransactionCase):
         self.assertEqual(line.target_value, replacement.target_value)
         self.assertFalse(source.exists())
         self.assertTrue(replacement.exists())
+
+    def test_open_transfer_wizard_as_virtual_record(self):
+        """Opening the wizard must not require the replacement up front.
+
+        Regression: the opener used to create the wizard record with
+        only ``criterion_id``, which raised on the required
+        ``replacement_id`` before the form ever opened. It now opens a
+        virtual record seeded through the default context.
+        """
+        source = self._make_criterion("Transfer Opener Source", "10 mm")
+        replacement = self._make_criterion(
+            "Transfer Opener Replacement", "50 mm"
+        )
+        plan = self._make_plan_with_line(source)
+        line = plan.line_ids[0]
+
+        action = source.action_open_transfer_wizard()
+
+        self.assertEqual(action["type"], "ir.actions.act_window")
+        self.assertEqual(
+            action["res_model"], "matiamobility.qc.criterion.transfer"
+        )
+        self.assertFalse(action.get("res_id"))
+        self.assertEqual(
+            action["context"]["default_criterion_id"], source.id
+        )
+
+        wizard = self.Wizard.with_context(
+            **action["context"]
+        ).create({"replacement_id": replacement.id})
+        self.assertEqual(wizard.criterion_id, source)
+        wizard.action_transfer_and_delete()
+
+        line.invalidate_recordset()
+        self.assertEqual(line.criterion_id, replacement)
+        self.assertFalse(source.exists())
+        self.assertTrue(replacement.exists())

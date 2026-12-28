@@ -74,14 +74,15 @@ class QcCriterion(models.Model):
         :return: ``ir.actions.act_window`` dict opening the wizard form.
         """
         self.ensure_one()
-        wizard = self.env["matiamobility.qc.criterion.transfer"].create(
-            {"criterion_id": self.id}
-        )
+        # Open as a virtual record: the replacement is required but only
+        # chosen by the user in the form, so creating the wizard here
+        # would raise on the missing required field. The web client fills
+        # criterion_id from the default context instead.
         return {
             "type": "ir.actions.act_window",
             "name": self.env._("Transfer and Delete"),
             "res_model": "matiamobility.qc.criterion.transfer",
-            "res_id": wizard.id,
+            "context": {"default_criterion_id": self.id},
             "view_mode": "form",
             "views": [
                 (
