@@ -69,16 +69,17 @@ class StockPicking(models.Model):
     def action_open_qc_checks(self):
         """Open the inspection checks of this transfer.
 
-        A single planned unit (product/lot with an active plan) opens
-        its check form directly, creating the draft on the spot when
-        missing (same find-or-create pattern as the MO button): the
-        plan snapshot freezes at creation, so the inspector lands on
-        a form that already shows the instruction and criteria. A
-        repeat click reopens the same draft instead of duplicating it.
-        Several units open the filtered list, where New carries the
-        picking defaults. The button stays hidden without a planned
-        line; the check guards stay the enforcing fallback for
-        direct RPC creates.
+        Every planned unit (product/lot with an active plan) gets its
+        draft check through the same find-or-create pattern (as the
+        MO button): the plan snapshot freezes at creation, so the
+        inspector lands on checks that already show the instruction
+        and criteria. A repeat click reopens the existing drafts
+        instead of duplicating them. A single planned unit opens its
+        check form directly; several units open the filtered list,
+        now prefilled with one draft per planned unit (New still
+        carries the picking defaults). The button stays hidden
+        without a planned line; the check guards stay the enforcing
+        fallback for direct RPC creates.
 
         :return: check form action (single unit) or checks list
             action with creation defaults (several units).
@@ -90,9 +91,9 @@ class StockPicking(models.Model):
             (self.id,),
         )
         units = self._planned_qc_units()
-        if len(units) == 1:
-            unit = units[0]
-            check_model = self.env["matiamobility.qc.check"]
+        check_model = self.env["matiamobility.qc.check"]
+        checks = []
+        for unit in units:
             check = check_model.search(
                 [
                     ("picking_id", "=", self.id),
@@ -113,11 +114,13 @@ class StockPicking(models.Model):
                         "company_id": self.company_id.id,
                     }
                 )
+            checks.append(check)
+        if len(units) == 1:
             return {
                 "type": "ir.actions.act_window",
                 "name": self.env._("QC Check"),
                 "res_model": "matiamobility.qc.check",
-                "res_id": check.id,
+                "res_id": checks[0].id,
                 "view_mode": "form",
             }
         return {

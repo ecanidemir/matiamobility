@@ -4618,7 +4618,7 @@ class TestQcCheckDirectForm(TransactionCase):
     One planned product on the receipt opens its check form directly
     (creating the draft on the spot, plan snapshot frozen); a repeat
     click reopens the same draft; several planned products open the
-    filtered list instead.
+    filtered list prefilled with one draft per planned unit.
     """
 
     @classmethod
@@ -4733,6 +4733,52 @@ class TestQcCheckDirectForm(TransactionCase):
         self.assertNotIn("res_id", action)
         self.assertEqual(
             action["domain"], [("picking_id", "=", picking.id)]
+        )
+
+    def test_multi_unit_prefills_each_unit_and_no_duplicates(self):
+        """Several planned units prefill one draft each, once only."""
+        picking = self._receipt(
+            [(self.product, 5.0), (self.product2, 2.0)]
+        )
+        action = picking.action_open_qc_checks()
+        self.assertEqual(action["res_model"], "matiamobility.qc.check")
+        self.assertEqual(action["view_mode"], "list,form")
+        self.assertNotIn("res_id", action)
+        self.assertEqual(
+            action["domain"], [("picking_id", "=", picking.id)]
+        )
+        checks = self.env["matiamobility.qc.check"].search(
+            [("picking_id", "=", picking.id)]
+        )
+        self.assertEqual(len(checks), 2)
+        self.assertEqual(
+            sorted(checks.mapped("product_id").ids),
+            sorted([self.product.id, self.product2.id]),
+        )
+        for product, qty in (
+            (self.product, 5.0),
+            (self.product2, 2.0),
+        ):
+            unit_checks = checks.filtered(
+                lambda c: c.product_id == product
+            )
+            self.assertEqual(len(unit_checks), 1)
+            self.assertEqual(unit_checks.state, "draft")
+            self.assertEqual(unit_checks.product_uom_qty, qty)
+        picking.action_open_qc_checks()
+        self.assertEqual(
+            self.env["matiamobility.qc.check"].search_count(
+                [("picking_id", "=", picking.id)]
+            ),
+            2,
+        )
+        self.assertEqual(
+            set(
+                self.env["matiamobility.qc.check"]
+                .search([("picking_id", "=", picking.id)])
+                .ids
+            ),
+            set(checks.ids),
         )
 
 @tagged("standard", "at_install")
