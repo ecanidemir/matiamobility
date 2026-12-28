@@ -88,12 +88,12 @@ class QcPlan(models.Model):
         "plan_type",
     )
     def _compute_plan_images_html(self):
-        """Render main photos as clickable thumbnails (incoming only).
+        """Render main photos as clickable thumbnails (incoming/production control pair).
 
         :return: None (writes computed field).
         """
         for plan in self:
-            if plan.plan_type != "incoming" or not plan.plan_image_ids:
+            if plan.plan_type not in ("incoming", "production_control") or not plan.plan_image_ids:
                 plan.plan_images_html = False
                 continue
             thumbs = "".join(
@@ -322,14 +322,20 @@ class QcPlan(models.Model):
         selection=[
             ("incoming", "Incoming Quality"),
             ("production_tracking", "Production Tracking"),
+            ("production_control", "Production Control"),
             ("instruction", "Production Instruction"),
         ],
         required=True,
         default="incoming",
         help="Incoming Quality plans run at warehouse receipt. Production "
-        "tracking plans hold the producer's own assembly tests, run "
-        "during the manufacturing order (electronics work center). "
-        "One approved active plan per type and template; drafts may coexist.",
+        "control plans run as the final quality check after a "
+        "manufacturing order. Incoming and production control form a "
+        "pair: a product normally has one control plan, and each flow "
+        "resolves to the other type when its own type has no plan. "
+        "Production tracking plans hold the producer's own assembly "
+        "tests, run during the manufacturing order (electronics work "
+        "center). One approved active plan per type and template; "
+        "drafts may coexist.",
     )
     version = fields.Integer(
         string="Revision",
@@ -1180,7 +1186,7 @@ class QcPlan(models.Model):
                     "form",
                 ],
             ]
-        elif self.plan_type == "incoming":
+        elif self.plan_type in ("incoming", "production_control"):
             views = [
                 [
                     self.env.ref("matiamobility_qc.view_qc_plan_list").id,

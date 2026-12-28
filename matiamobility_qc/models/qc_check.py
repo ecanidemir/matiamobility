@@ -106,11 +106,14 @@ class QcCheck(models.Model):
         selection=[
             ("incoming", "Incoming Quality"),
             ("production_tracking", "Production Tracking"),
+            ("production_control", "Production Control"),
         ],
-        related="plan_id.plan_type",
         readonly=True,
-        help="Type of the frozen plan (incoming quality or the "
-        "producer's production tracking tests).",
+        help="Usage type frozen at check time: receipts run as "
+        "incoming quality, the final manufacturing order check as "
+        "production control (both resolve to the product's single "
+        "control plan when the other type has no plan), and the "
+        "producer's own tests as production tracking.",
     )
     traceability_info = fields.Text(
         string="Traceability Info",
@@ -312,10 +315,15 @@ class QcCheck(models.Model):
             if trusted and vals.get("plan_id"):
                 # Historical snapshot transported verbatim.
                 snapshot_kept.add(index)
+                if not vals.get("plan_type"):
+                    vals["plan_type"] = self.env[
+                        "matiamobility.qc.plan"
+                    ].browse(vals["plan_id"]).plan_type or False
             else:
                 vals.pop("plan_id", None)
                 vals.pop("plan_version", None)
                 vals.pop("plan_html", None)
+                vals.pop("plan_type", None)
         records = super().create(vals_list)
         for index, check in enumerate(records):
             if index not in snapshot_kept:
@@ -450,12 +458,15 @@ class QcCheck(models.Model):
         """Pick the active plan a check of this template must freeze.
 
         An explicit ``wanted_type`` (context key ``qc_plan_type``, set
-        by the entry buttons) forces that type: the operator flow
-        asks for production tracking, the warehouse flow for incoming
-        (a second check on the same MO). Without it, manufacturing
-        checks use the tracking plan when one exists and every other
-        check uses the incoming plan, falling back to whichever type
-        is active.
+        by the entry buttons) forces that usage: the operator flow
+        asks for production tracking, receipts for incoming quality,
+        the final manufacturing order check for production control.
+        Incoming and production control form a pair: a product
+        normally has one control plan, so each of them resolves to
+        the other type when its own type has no plan. Without a
+        wanted type, manufacturing checks use the tracking plan when
+        one exists and every other check uses the control pair,
+        falling back to whichever type is active.
 
         :param template: product template record.
         :param production_id: source MO id, if any.
@@ -465,18 +476,34 @@ class QcCheck(models.Model):
         plans = self.env["matiamobility.qc.plan"].search(
             [("product_tmpl_id", "=", template.id), ("active", "=", True)]
         )
+        pair = ("incoming", "production_control")
         if wanted_type:
-            typed = plans.filtered(lambda plan: plan.plan_type == wanted_type)
+            types = [wanted_type]
+            if wanted_type in pair:
+                types.append(pair[0] if wanted_type == pair[1] else pair[1])
+            candidates = plans.filtered(
+                lambda plan: plan.plan_type in types
+            )
             # Approved revisions are operative; drafts (e.g. a copy
             # started via Edit) only serve when nothing is approved.
-            return (typed.filtered("reviewed_by") or typed)[:1]
+            # Within each tier the wanted usage wins over its pair.
+            for tier in (candidates.filtered("reviewed_by"), candidates):
+                preferred = tier.filtered(
+                    lambda plan: plan.plan_type == wanted_type
+                )
+                picked = (preferred or tier)[:1]
+                if picked:
+                    return picked
+            return plans.browse()
         # Instruction plans are documents, never frozen into checks.
         plans = plans.filtered(
-            lambda plan: plan.plan_type in ("incoming", "production_tracking")
+            lambda plan: plan.plan_type
+            in ("incoming", "production_tracking", "production_control")
         )
         tracking = plans.filtered(
             lambda plan: plan.plan_type == "production_tracking"
         )
+        control = plans.filtered(lambda plan: plan.plan_type in pair)
         incoming = plans.filtered(
             lambda plan: plan.plan_type == "incoming"
         )
@@ -484,6 +511,8 @@ class QcCheck(models.Model):
             return (tracking.filtered("reviewed_by") or tracking)[:1]
         if incoming:
             return (incoming.filtered("reviewed_by") or incoming)[:1]
+        if control:
+            return (control.filtered("reviewed_by") or control)[:1]
         return (tracking.filtered("reviewed_by") or tracking)[:1]
 
     def _freeze_plan(self):
@@ -493,10 +522,17 @@ class QcCheck(models.Model):
         """
         self.ensure_one()
         template = self.product_id.product_tmpl_id
+        wanted_type = self.env.context.get("qc_plan_type") or False
         plan = self._expected_active_plan(
             template,
             self.production_id.id if self.production_id else False,
-            self.env.context.get("qc_plan_type"),
+            wanted_type,
+        )
+        usage_type = (
+            wanted_type
+            if wanted_type
+            in ("incoming", "production_tracking", "production_control")
+            else plan.plan_type
         )
         if not plan:
             raise UserError(
@@ -518,6 +554,7 @@ class QcCheck(models.Model):
                 "plan_id": plan.id,
                 "plan_version": plan.version,
                 "plan_html": plan.html_instruction,
+                "plan_type": usage_type,
             }
         )
         self.line_ids = [

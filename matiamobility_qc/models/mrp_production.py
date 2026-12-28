@@ -22,8 +22,9 @@ class MrpProduction(models.Model):
         string="Has Incoming Quality Plan",
         compute="_compute_x_has_incoming_plan",
         store=False,
-        help="Whether the template has an active incoming QC plan "
-        "(warehouse check on this order); drives the warehouse button.",
+        help="Whether the template has an active incoming quality or "
+        "production control plan (final quality check on this order); "
+        "drives the warehouse button.",
     )
     x_release_dt = fields.Datetime(
         string="Released to Operator",
@@ -294,9 +295,11 @@ class MrpProduction(models.Model):
 
         The plan type comes from the ``qc_plan_type`` context key set
         by the entry buttons: the operator flow asks for production
-        tracking, the warehouse flow for incoming (a second check on
-        the same order). Without context the tracking plan is used
-        when one exists, else incoming. The button is hidden without
+        tracking, the warehouse flow for production control (the
+        final quality check on the same order; its plan resolves to
+        the product's incoming plan when no production control plan
+        exists). Without context the tracking plan is used when one
+        exists, else production control. The button is hidden without
         an active plan; the guard below closes the RPC remainder
         with a concrete message.
 
@@ -325,11 +328,13 @@ class MrpProduction(models.Model):
                     limit=1,
                 )
             )
-            wanted_type = "production_tracking" if has_tracking else "incoming"
+            wanted_type = (
+                "production_tracking" if has_tracking else "production_control"
+            )
         check_model = self.env["matiamobility.qc.check"]
         checks = check_model.search(
             [("production_id", "=", self.id)]
-        ).filtered(lambda c: c.plan_id.plan_type == wanted_type)
+        ).filtered(lambda c: c.plan_type == wanted_type)
         check = checks.filtered(lambda c: c.state == "draft")[:1]
         if not check:
             # Follow-up check for whatever the done checks of this
@@ -342,7 +347,7 @@ class MrpProduction(models.Model):
                         qty, sibling.product_id.uom_id
                     )
                 covered += qty
-            if wanted_type == "incoming":
+            if wanted_type in ("incoming", "production_control"):
                 produced = (
                     self.qty_produced or self.qty_producing or self.product_qty or 0.0
                 )
@@ -420,9 +425,11 @@ class MrpProduction(models.Model):
 
     @api.depends("product_id", "product_tmpl_id")
     def _compute_x_has_incoming_plan(self):
-        """Flag orders whose template has an active incoming plan.
+        """Flag orders whose template has a control-pair plan.
 
-        Drives the warehouse QC button visibility on the order form.
+        Incoming quality and production control form a pair (one
+        control plan serves both flows), so either type enables the
+        final quality check button on the order form.
 
         :return: None (writes computed fields).
         """
@@ -434,7 +441,11 @@ class MrpProduction(models.Model):
                 and plan_model.search(
                     [
                         ("product_tmpl_id", "=", template.id),
-                        ("plan_type", "=", "incoming"),
+                        (
+                            "plan_type",
+                            "in",
+                            ("incoming", "production_control"),
+                        ),
                         ("active", "=", True),
                     ],
                     limit=1,

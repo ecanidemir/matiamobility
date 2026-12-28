@@ -249,9 +249,13 @@ class ProductTemplate(models.Model):
         )
         approved = plans.filtered("reviewed_by")
         plan = (
-            approved.filtered(lambda p: p.plan_type == "incoming")[:1]
+            approved.filtered(
+                lambda p: p.plan_type in ("incoming", "production_control")
+            )[:1]
             or approved[:1]
-            or plans.filtered(lambda p: p.plan_type == "incoming")[:1]
+            or plans.filtered(
+                lambda p: p.plan_type in ("incoming", "production_control")
+            )[:1]
             or plans[:1]
         )
         if not plan:
@@ -274,8 +278,8 @@ class ProductTemplate(models.Model):
                     "form",
                 ],
             ]
-        elif plan.plan_type == "incoming":
-            # Incoming plans have their own simplified form.
+        elif plan.plan_type in ("incoming", "production_control"):
+            # Control-pair plans have their own simplified form.
             views = [
                 [
                     self.env.ref("matiamobility_qc.view_qc_plan_list").id,

@@ -488,21 +488,37 @@ class MrpProductionQcGate(models.Model):
         )
         if not active_plans:
             return []
-        # Type-aware gate: every active inspection plan type
-        # (incoming warehouse check and production tracking) must pass
-        # on its own checks. Instruction plans are documents, not gates.
-        required_types = sorted(
-            set(active_plans.mapped("plan_type")) - {"instruction"}
-        )
+        # Type-aware gate: the production tracking ring (when a
+        # tracking plan exists) and the final control ring must pass
+        # on their own checks. Incoming quality and production
+        # control form a pair (one control plan serves receipts and
+        # the final MO check), so the final ring is required as
+        # production control whenever either type has an active
+        # plan. Instruction plans are documents, not gates.
+        plan_types = set(active_plans.mapped("plan_type"))
+        required_types = []
+        if "production_tracking" in plan_types:
+            required_types.append("production_tracking")
+        if plan_types & {"incoming", "production_control"}:
+            required_types.append("production_control")
         if not required_types:
             return []
-        type_by_plan = {plan.id: plan.plan_type for plan in active_plans}
         check_rows = (
             self.env["matiamobility.qc.check"]
             .sudo()
             .search_read(
-                [("production_id", "=", self.id)],
-                ["state", "verdict", "name", "product_uom_qty", "uom_id", "plan_id"],
+                [
+                    ("production_id", "=", self.id),
+                ],
+                [
+                    "state",
+                    "verdict",
+                    "name",
+                    "product_uom_qty",
+                    "uom_id",
+                    "plan_id",
+                    "plan_type",
+                ],
             )
         )
         base = self.product_id.uom_id
@@ -518,12 +534,21 @@ class MrpProductionQcGate(models.Model):
         names = {row["id"]: row["name"] for row in check_rows}
         required = self.product_uom_id._compute_quantity(self.qty_produced, base)
         blockers = []
+        type_labels = {
+            "incoming": self.env._("Incoming Quality"),
+            "production_tracking": self.env._("Production Tracking"),
+            "production_control": self.env._("Production Control"),
+        }
         for ptype in required_types:
             rows_t = [
                 row
                 for row in check_rows
                 if row.get("plan_id")
-                and type_by_plan.get(row["plan_id"][0]) == ptype
+                and (
+                    row.get("plan_type") in ("incoming", "production_control")
+                    if ptype == "production_control"
+                    else row.get("plan_type") == ptype
+                )
             ]
             checks_qty = []
             for row in rows_t:
@@ -568,7 +593,7 @@ class MrpProductionQcGate(models.Model):
                 continue
             blockers.append(
                 (
-                    f"{self.product_id.display_name} ({ptype})",
+                    f"{self.product_id.display_name} ({type_labels.get(ptype, ptype)})",
                     names.get(ref),
                     status,
                     covered,
