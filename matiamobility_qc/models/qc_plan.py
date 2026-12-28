@@ -68,6 +68,35 @@ class QcPlan(models.Model):
         "without a revision increase; every change is logged in "
         "the chatter with old/new values.",
     )
+    edit_blocked_by_draft = fields.Boolean(
+        string="Newer Draft Exists",
+        compute="_compute_edit_blocked_by_draft",
+        help="True while a newer unapproved draft revision exists; "
+        "starting another Edit is blocked until it is approved or "
+        "deactivated.",
+    )
+
+    @api.depends(
+        "product_tmpl_id", "plan_type", "reviewed_by", "active", "version"
+    )
+    def _compute_edit_blocked_by_draft(self):
+        """Flag approved plans superseded by an open draft copy.
+
+        :return: None (writes computed field).
+        """
+        for plan in self:
+            plan.edit_blocked_by_draft = bool(
+                plan.reviewed_by
+                and self.search_count(
+                    [
+                        ("product_tmpl_id", "=", plan.product_tmpl_id.id),
+                        ("plan_type", "=", plan.plan_type),
+                        ("active", "=", True),
+                        ("reviewed_by", "=", False),
+                        ("version", ">", plan.version),
+                    ]
+                )
+            )
 
     @api.depends("reviewed_by")
     def _compute_is_approved(self):
@@ -902,6 +931,26 @@ class QcPlan(models.Model):
             raise UserError(
                 self.env._(
                     "Only quality managers can reopen an approved revision."
+                )
+            )
+        open_draft = self.env["matiamobility.qc.plan"].search(
+            [
+                ("product_tmpl_id", "=", self.product_tmpl_id.id),
+                ("plan_type", "=", self.plan_type),
+                ("active", "=", True),
+                ("reviewed_by", "=", False),
+                ("version", ">", self.version),
+            ],
+            order="version desc",
+            limit=1,
+        )
+        if open_draft:
+            raise UserError(
+                self.env._(
+                    "Rev %(draft)d draft already exists for this "
+                    "product; approve it (or deactivate and delete "
+                    "it) before starting another revision.",
+                    draft=open_draft.version,
                 )
             )
         latest = self.env["matiamobility.qc.plan"].with_context(

@@ -9356,3 +9356,20 @@ msgstr "Tip ve şablon başına bir onaylı aktif plan; taslaklar bir arada bulu
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "In-place correction by %(user)s on Rev %(rev)d: %(what)s changed."
 msgstr "Yerinde düzeltme %(user)s tarafından Rev %(rev)d üzerinde yapıldı: %(what)s değişti."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__edit_blocked_by_draft
+msgid "Newer Draft Exists"
+msgstr "Daha Yeni Taslak Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__edit_blocked_by_draft
+msgid "True while a newer unapproved draft revision exists; starting another Edit is blocked until it is approved or deactivated."
+msgstr "Daha yeni, onaylanmamış bir taslak revizyon varken işaretlidir; taslak onaylanana veya devre dışı bırakılana kadar yeni Edit başlatılamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Rev %(draft)d draft already exists for this product; approve it (or deactivate and delete it) before starting another revision."
+msgstr "Bu ürün için Rev %(draft)d taslağı zaten var; yeni bir revizyon başlatmadan önce onu onaylayın (veya devre dışı bırakıp silin)."
