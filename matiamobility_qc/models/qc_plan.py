@@ -610,6 +610,46 @@ class QcPlan(models.Model):
             return False
         return f"{label} Rev {version or 0}"
 
+    @api.depends(
+        "product_tmpl_id.display_name",
+        "product_tmpl_id.default_code",
+        "product_tmpl_id.name",
+        "plan_type",
+        "version",
+        "name",
+    )
+    @api.depends_context("lang")
+    def _compute_display_name(self):
+        """Show product, plan type and revision instead of the label.
+
+        The form title bar and every plan selection render this
+        computed name, so the legacy free-text ``name`` (imported
+        labels like ``<CODE> - Incoming QC Plan``) never reaches the
+        user. The type words are translated for the current language.
+
+        :return: None (writes computed field).
+        """
+        type_labels = {
+            "incoming": self.env._("Incoming Control"),
+            "production_tracking": self.env._("Production Tracking"),
+            "production_control": self.env._("Production Control"),
+            "instruction": self.env._("Production Instruction"),
+        }
+        for plan in self:
+            tmpl = plan.product_tmpl_id
+            type_label = type_labels.get(plan.plan_type)
+            if tmpl and type_label:
+                plan.display_name = (
+                    f"{tmpl.display_name} — {type_label} "
+                    f"Rev {plan.version or 0}"
+                )
+            elif tmpl:
+                plan.display_name = tmpl.display_name
+            else:
+                plan.display_name = plan.name or (
+                    f"matiamobility.qc.plan,{plan.id}"
+                )
+
     def _pair_blocker(self, plan_type, tmpl_id, exclude_id=False):
         """Find an active plan of the other control-pair type.
 
@@ -1369,7 +1409,7 @@ class QcPlan(models.Model):
             ]
         return {
             "type": "ir.actions.act_window",
-            "name": new_plan.name,
+            "name": new_plan.display_name,
             "res_model": "matiamobility.qc.plan",
             "res_id": new_plan.id,
             "view_mode": "form",
