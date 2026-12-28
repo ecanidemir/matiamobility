@@ -128,9 +128,15 @@ class NcrNotify(models.Model):
             # degrades to "off" instead of breaking the transition;
             # after the upgrade the flag works normally.
             try:
-                with self.env.cr.savepoint():
+                with self.env.cr.savepoint(flush=False):
                     to_decider = rule.to_decider
             except Exception:
+                _logger.warning(
+                    "Notify decider flag read failed for %s; "
+                    "decider not notified",
+                    self.name,
+                    exc_info=True,
+                )
                 to_decider = False
             if to_decider:
                 recipients |= self.decider_id
