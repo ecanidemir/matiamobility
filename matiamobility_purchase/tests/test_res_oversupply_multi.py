@@ -354,11 +354,11 @@ class TestResOversupplyOpenMo(TransactionCase):
         """PO 3 confirmed, components sent (full RES), 1 finished received.
 
         The production shape the fix targets (one done MO slice plus
-        one confirmed successor MO with qty_produced 0) is built by
-        hand after the partial receipt: the tracking-none sync
-        shrinks the MO to the received quantity and marks it done
-        without leaving a successor, so the successor MO is created
-        explicitly below (not a flow simulation).
+        one confirmed successor MO with qty_produced 0) comes from
+        the core sync itself: the tracking-none sync shrinks the MO
+        to the received quantity (done slice) and leaves a confirmed
+        backorder successor for the remainder. No MO is created by
+        hand; only the successor RES picking origin is normalized.
 
         @return: (po, line, open_mo, done_mos) with the line partially
             received (qty_received == 1), exactly one open successor
@@ -439,14 +439,14 @@ class TestResOversupplyOpenMo(TransactionCase):
             "(got %r, product_qty %r)"
             % (line.qty_received, line.product_qty),
         )
-        # Manual chain build (NOT a flow simulation): after the
-        # partial receipt the tracking-none sync has shrunk the MO
-        # to 1 and marked it done, leaving no successor (staging
-        # proof: chain held a single done MO). Build the production
-        # shape by hand: a confirmed successor MO for the remaining
-        # quantity, its finished move linked into the open
-        # backorder receipt move, and an RES picking for its raw
-        # moves when the confirm created none.
+        # Core successor: the partial-receipt sync shrinks the MO
+        # to the received quantity (done slice) and leaves a
+        # confirmed backorder production for the remainder
+        # (staging proof: chain -001 done + -002 confirmed right
+        # after the partial receipt, before any manual step). That
+        # core successor is the single open MO used below; no MO is
+        # created by hand anymore (a manual copy added a second
+        # open successor on staging).
         chain_before = (
             line.move_ids.filtered(lambda m: m.is_subcontract)
             .move_orig_ids.production_id
@@ -469,51 +469,19 @@ class TestResOversupplyOpenMo(TransactionCase):
             "(qty_received %r, product_qty %r)"
             % (line.qty_received, line.product_qty),
         )
-        # Copy the done MO instead of creating a fresh production:
-        # a plain create lacks the subcontractor context and spawns
-        # an extra in-house MO on confirm (staging proof: chain
-        # held a third WHTR/MO confirmed). The copy keeps bom,
-        # subcontractor and type; only the quantity changes.
-        open_mo = done_mo.copy({"product_qty": remaining})
-        open_mo.action_confirm()
-        fin_move = open_mo.move_finished_ids.filtered(
-            lambda m: m.product_id.id == self.finished.id
-        )[:1]
-        self.assertTrue(
-            fin_move,
-            "setup: successor MO %s formed no finished move" % open_mo.name,
+        # Exactly one open MO must remain: the core successor.
+        open_mo = chain_before.filtered(
+            lambda m: m.state in ("confirmed", "progress")
         )
-        backorder = po.picking_ids.filtered(
-            lambda p: p.picking_type_id.code == "incoming"
-            and p.state not in ("done", "cancel")
-        )[:1]
-        self.assertTrue(
-            backorder,
-            "setup: no open backorder receipt after partial receipt",
+        self.assertEqual(
+            len(open_mo),
+            1,
+            "setup: expected the core successor as single open MO, "
+            "got %s"
+            % ", ".join("%s/%s" % (m.name, m.state) for m in chain_before),
         )
-        bo_move = backorder.move_ids.filtered(
-            lambda m: m.is_subcontract
-        )[:1] or backorder.move_ids[:1]
-        self.assertTrue(
-            bo_move, "setup: backorder receipt %s has no move" % backorder.name
-        )
-        bo_move.move_orig_ids = [(4, fin_move.id)]
-        raw_no_picking = open_mo.move_raw_ids.filtered(
-            lambda m: not m.picking_id
-        )
-        if raw_no_picking:
-            picking = self.env["stock.picking"].create(
-                {
-                    "picking_type_id": res[0].picking_type_id.id,
-                    "location_id": res[0].location_id.id,
-                    "location_dest_id": res[0].location_dest_id.id,
-                    "company_id": po.company_id.id,
-                    "origin": po.name,
-                }
-            )
-            raw_no_picking.write({"picking_id": picking.id})
-        # _res_for_mo resolves RES pickings by PO origin; normalize
-        # an auto-created picking's origin the same way.
+        # Only connection fix: _res_for_mo resolves RES pickings by
+        # PO origin; normalize the successor RES picking's origin.
         for picking in open_mo.move_raw_ids.mapped("picking_id"):
             if picking.origin != po.name:
                 picking.write({"origin": po.name})
