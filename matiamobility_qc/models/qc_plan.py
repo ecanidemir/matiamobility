@@ -1163,17 +1163,18 @@ class QcPlan(models.Model):
         """Move selected incoming plans to the production control type.
 
         Listing follows the plan type, so active incoming plans can be
-        reclassified in bulk from the list action menu. Inactive or
-        non-incoming records and plans rejected by the pair blocker
-        are skipped and reported; every moved plan keeps its revision
-        and the type change is logged in its chatter (see write()).
+        reclassified in bulk from the list action menu. Inactive
+        revisions move too; non-incoming records and plans rejected
+        by the pair blocker are skipped and reported; every moved
+        plan keeps its revision and the type change is logged in its
+        chatter (see write()).
 
         :return: notification dict with moved/skipped counts.
         """
         moved = 0
         skipped = []
         for plan in self:
-            if plan.plan_type != "incoming" or not plan.active:
+            if plan.plan_type != "incoming":
                 skipped.append(plan.display_name)
                 continue
             try:
