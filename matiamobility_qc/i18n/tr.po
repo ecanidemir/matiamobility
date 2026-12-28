@@ -9746,3 +9746,13 @@ msgstr "%(skipped)d atlandı: %(details)s"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__qc_product_main_kit
 msgid "True when the plan's product is a TekRMD main-kit component; drives the Main Kit filter/grouping in plan lists."
 msgstr "Planın ürünü bir TekRMD ana kit bileşeniyse işaretlidir; plan listelerindeki Ana Kit filtresini/gruplamasını belirler."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_criterion_transfer__used_plan_products
+msgid "Used in Plans"
+msgstr "Kullanıldığı Planlar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion_transfer__used_plan_products
+msgid "Products whose plans use the criterion being transferred, sorted alphabetically."
+msgstr "Aktarılan kriteri kullanan planların ürünleri (alfabetik sıralı)."

@@ -255,3 +255,36 @@ class TestQcCriterionTransfer(TransactionCase):
         self.assertEqual(line.criterion_id, replacement)
         self.assertFalse(source.exists())
         self.assertTrue(replacement.exists())
+
+    def test_used_plan_products_lists_sorted_products(self):
+        """The wizard lists each using product once, sorted, line by line."""
+        source = self._make_criterion("Transfer Listed Source", "10 mm")
+        replacement = self._make_criterion(
+            "Transfer Listed Replacement", "60 mm"
+        )
+        plans = [self._make_plan_with_line(source) for _dummy in range(2)]
+
+        wizard = self.Wizard.create(
+            {"criterion_id": source.id, "replacement_id": replacement.id}
+        )
+
+        expected = "\n".join(
+            sorted(
+                {
+                    plan.product_tmpl_id.display_name
+                    if plan.product_tmpl_id
+                    else plan.display_name
+                    for plan in plans
+                }
+            )
+        )
+        self.assertEqual(wizard.used_plan_products, expected)
+        lines = wizard.used_plan_products.split("\n")
+        self.assertEqual(lines, sorted(lines))
+        self.assertEqual(len(lines), len(set(lines)))
+
+        unused = self._make_criterion("Transfer Unlisted Source", "10 mm")
+        empty_wizard = self.Wizard.create(
+            {"criterion_id": unused.id, "replacement_id": replacement.id}
+        )
+        self.assertFalse(empty_wizard.used_plan_products)

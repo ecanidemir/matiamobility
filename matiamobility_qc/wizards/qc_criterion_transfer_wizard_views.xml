@@ -12,6 +12,7 @@
                         <field name="plan_line_count" readonly="1"/>
                         <field name="plan_count" readonly="1"/>
                     </group>
+                    <field name="used_plan_products" readonly="1"/>
                 </sheet>
                 <footer>
                     <button name="action_transfer_and_delete" string="Transfer and Delete" type="object" class="btn-primary"/>

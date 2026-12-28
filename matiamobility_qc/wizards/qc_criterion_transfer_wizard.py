@@ -45,10 +45,17 @@ class QcCriterionTransfer(models.TransientModel):
         readonly=True,
         help="Plans containing at least one line with the source criterion.",
     )
+    used_plan_products = fields.Text(
+        string="Used in Plans",
+        compute="_compute_plan_counts",
+        readonly=True,
+        help="Products whose plans use the criterion being transferred, "
+        "sorted alphabetically.",
+    )
 
     @api.depends("criterion_id")
     def _compute_plan_counts(self):
-        """Count the source criterion's plan lines and plans.
+        """Count usage and list the products of the plans using the source.
 
         :return: None (writes computed fields).
         """
@@ -58,10 +65,23 @@ class QcCriterionTransfer(models.TransientModel):
                     active_test=False
                 ).search([("criterion_id", "=", wizard.criterion_id.id)])
                 wizard.plan_line_count = len(lines)
-                wizard.plan_count = len(lines.mapped("plan_id"))
+                plans = lines.mapped("plan_id")
+                wizard.plan_count = len(plans)
+                product_names = sorted(
+                    {
+                        plan.product_tmpl_id.display_name
+                        if plan.product_tmpl_id
+                        else plan.display_name
+                        for plan in plans
+                    }
+                )
+                wizard.used_plan_products = (
+                    "\n".join(product_names) if product_names else False
+                )
             else:
                 wizard.plan_line_count = 0
                 wizard.plan_count = 0
+                wizard.used_plan_products = False
 
     def action_transfer_and_delete(self):
         """Transfer all lines to the replacement, then delete the source.
