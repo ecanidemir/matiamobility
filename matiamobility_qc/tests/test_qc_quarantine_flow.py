@@ -338,6 +338,47 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(self._qty_at(self.product, self.shelf), 2.0)
         self.assertEqual(self._qty_at(self.product, self.qc_location), 3.0)
 
+    def test_pass_before_receipt_validate_releases_on_validation(self):
+        """A pass finished early releases when the receipt validates."""
+        picking = self._receipt(self.product, qty=5.0)
+        check = self._check_from_button(picking)
+        check.line_ids.result = "pass"
+        check.action_finish()
+        check.invalidate_recordset()
+        self.assertEqual(check.state, "done")
+        self.assertEqual(check.verdict, "pass")
+        self.assertFalse(
+            self.env["stock.picking"].search(
+                [("origin", "=", "%s / %s" % (picking.name, check.name))]
+            ),
+            "No release can exist before the receipt is validated.",
+        )
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        release = self.env["stock.picking"].search(
+            [("origin", "=", "%s / %s" % (picking.name, check.name))]
+        )
+        self.assertEqual(len(release), 1)
+        self.assertEqual(release.state, "done")
+        self.assertEqual(self._qty_at(self.product, self.shelf), 5.0)
+        self.assertEqual(self._qty_at(self.product, self.qc_location), 0.0)
+        check.invalidate_recordset()
+        self.assertTrue(
+            any(
+                "validated automatically" in (body or "")
+                for body in check.message_ids.mapped("body")
+            ),
+            "The finished check must carry the release outcome note.",
+        )
+        picking.invalidate_recordset()
+        self.assertTrue(
+            any(
+                "validated automatically" in (body or "")
+                for body in picking.message_ids.mapped("body")
+            ),
+            "The receipt must carry the release outcome note.",
+        )
+
     def test_pass_with_lot_releases_that_lot(self):
         """Lot-tracked pass releases the received lot to putaway."""
         lot = self.env["stock.lot"].create(

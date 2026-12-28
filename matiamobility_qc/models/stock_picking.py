@@ -506,6 +506,15 @@ class StockPicking(models.Model):
         )
         if existing:
             return existing
+        if self.state != "done":
+            _logger.info(
+                "QC release for %s skipped: receipt %s is %s, not "
+                "validated yet",
+                check.name,
+                self.name,
+                self.state,
+            )
+            return empty
         groups = self._qc_quarantine_line_groups(
             qc_location, product=check.product_id, lot=check.lot_id or None
         )
@@ -576,17 +585,165 @@ class StockPicking(models.Model):
         release, dest_names = self._qc_build_release_picking(groups, origin)
         if not release:
             return empty
-        self.message_post(
-            body=self.env._(
+        return release
+
+    def _qc_post_pass_release_note(self, record, body):
+        """Post a pass-release outcome note without ever raising.
+
+        The receipt note is the audit trail for the release; the check
+        note is best-effort because a finished check rejects writes, so
+        a blocked note is logged and skipped instead of rolling back
+        the release attempt that produced it.
+
+        :param record: ``stock.picking`` or ``matiamobility.qc.check``.
+        :param body: already translated note body.
+        :return: None.
+        """
+        try:
+            with self.env.cr.savepoint():
+                record.message_post(
+                    body=body, subtype_xmlid="mail.mt_note"
+                )
+        except Exception:
+            _logger.warning(
+                "QC release note skipped for %s %s",
+                record._name,
+                record.display_name,
+                exc_info=True,
+            )
+
+    def _qc_attempt_pass_release(self, check):
+        """Create and validate the release of a passing check.
+
+        Shared by the check finish hook and the receipt validation
+        retry: creation and validation each run in a savepoint, and
+        the outcome note on this receipt and on the check is posted
+        only after the real validation result is known, so the
+        chatter never claims an automatic validation that did not
+        happen. A failed validation keeps the draft release for the
+        warehouse; failures are logged and noted, never raised.
+
+        :param check: the finished, passing ``matiamobility.qc.check``.
+        :return: the release ``stock.picking``, or an empty
+            recordset when nothing was created.
+        """
+        self.ensure_one()
+        empty = self.browse()
+        try:
+            with self.env.cr.savepoint():
+                release = self._qc_create_release_transfer(check)
+        except Exception:
+            _logger.warning(
+                "QC release transfer creation failed for %s",
+                check.name,
+                exc_info=True,
+            )
+            body = self.env._(
+                "QC check %(check)s passed, but its release transfer "
+                "could not be created automatically; please release "
+                "the quarantined goods manually.",
+                check=check.name,
+            )
+            self._qc_post_pass_release_note(self, body)
+            self._qc_post_pass_release_note(check, body)
+            return empty
+        if not release:
+            return empty
+        if release.state not in ("done", "cancel"):
+            try:
+                with self.env.cr.savepoint():
+                    release.button_validate()
+            except Exception:
+                _logger.warning(
+                    "QC release transfer validation failed for %s",
+                    check.name,
+                    exc_info=True,
+                )
+            release.invalidate_recordset()
+        if release.state == "done":
+            dest_names = ", ".join(
+                sorted(
+                    set(
+                        release.move_ids.mapped(
+                            "location_dest_id"
+                        ).mapped("display_name")
+                    )
+                )
+            )
+            body = self.env._(
                 "QC check %(check)s passed; release transfer %(transfer)s "
                 "to %(location)s created and validated automatically.",
                 check=check.name,
                 transfer=release.name,
                 location=dest_names,
-            ),
-            subtype_xmlid="mail.mt_note",
-        )
+            )
+            self._qc_post_pass_release_note(self, body)
+            self._qc_post_pass_release_note(check, body)
+        elif release.state != "cancel":
+            body = self.env._(
+                "QC check %(check)s passed, but release transfer "
+                "%(transfer)s could not be validated automatically; "
+                "the draft release stays in Quality Control for the "
+                "warehouse to validate.",
+                check=check.name,
+                transfer=release.name,
+            )
+            self._qc_post_pass_release_note(self, body)
+            self._qc_post_pass_release_note(check, body)
         return release
+
+    def _qc_retry_pass_releases(self):
+        """Attempt releases for done passing checks not yet released.
+
+        A check finished before its receipt validated cannot release
+        anything (the goods are not in quarantine yet), so receipt
+        validation retries it here: every finished passing check of
+        this receipt without a done release gets one attempt in its
+        own savepoint, so one bad check cannot break the validation
+        that just succeeded.
+
+        :return: None.
+        """
+        self.ensure_one()
+        if (
+            self.state != "done"
+            or self.picking_type_id.code != "incoming"
+            or self.return_id
+        ):
+            return
+        checks = self.env["matiamobility.qc.check"].sudo().search(
+            [
+                ("picking_id", "=", self.id),
+                ("state", "=", "done"),
+                ("verdict", "=", "pass"),
+            ]
+        )
+        for check in checks:
+            origin = "%s / %s" % (self.name, check.name)
+            existing = (
+                self.env["stock.picking"]
+                .sudo()
+                .search(
+                    [
+                        ("origin", "=", origin),
+                        ("company_id", "=", self.company_id.id),
+                        ("state", "!=", "cancel"),
+                    ],
+                    limit=1,
+                )
+            )
+            if existing and existing.state == "done":
+                continue
+            try:
+                with self.env.cr.savepoint():
+                    self._qc_attempt_pass_release(check)
+            except Exception:
+                _logger.warning(
+                    "QC pass release retry skipped for %s on %s",
+                    check.name,
+                    self.name,
+                    exc_info=True,
+                )
 
     def action_qc_release_quarantine(self):
         """Release quarantined goods to stock without an inspection.
@@ -822,6 +979,18 @@ class StockPicking(models.Model):
         for picking in self:
             self._notify_decision_transfer(picking, old_statuses)
             self._notify_receipt_return(picking, old_statuses)
+            # A passing check finished before this validation could
+            # not release yet; retry it now that the goods sit in
+            # quarantine. Destinations are final (_qc_fix_planned_dests
+            # ran above); failures are logged per check, never raised.
+            try:
+                picking._qc_retry_pass_releases()
+            except Exception:
+                _logger.warning(
+                    "QC pass release retry skipped for %s",
+                    picking.name,
+                    exc_info=True,
+                )
         return res
 
     def _ncr_exec_old_statuses(self):

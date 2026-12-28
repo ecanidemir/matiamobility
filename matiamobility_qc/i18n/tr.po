@@ -8866,6 +8866,18 @@ msgid "QC check %(check)s passed; release transfer %(transfer)s to %(location)s 
 msgstr "QC kontrolü %(check)s başarılı; %(location)s hedefine %(transfer)s serbest bırakma transferi oluşturuldu ve otomatik doğrulandı."
 
 #. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "QC check %(check)s passed, but its release transfer could not be created automatically; please release the quarantined goods manually."
+msgstr "%(check)s kalite kontrolü geçti ancak sevkiyatı otomatik olarak oluşturulamadı; karantinadaki malların manuel olarak serbest bırakılması gerekiyor."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "QC check %(check)s passed, but release transfer %(transfer)s could not be validated automatically; the draft release stays in Quality Control for the warehouse to validate."
+msgstr "%(check)s kalite kontrolü geçti ancak %(transfer)s sevkiyatı otomatik olarak doğrulanamadı; taslak sevkiyat Kalite Kontrol'de kaldı, deponun doğrulaması gerekiyor."
+
+#. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_stock_picking__x_qc_has_quarantine_stock
 msgid "Has Quarantine Stock"
 msgstr "Karantina Stoğu Var"
