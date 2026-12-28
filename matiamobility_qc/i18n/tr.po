@@ -3162,6 +3162,8 @@ msgstr "%s Karara Göre Böl"
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/ncr.py:0
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_has_image
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
 msgid "Photo"
 msgstr "Fotoğraf"
 
@@ -6239,6 +6241,7 @@ msgstr "Üretim Talimatı"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_document__qc_doc_type__drawing
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
 msgid "Technical Drawing"
 msgstr "Teknik Resim"
 
@@ -6297,6 +6300,27 @@ msgstr "Satın Alınan"
 #: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_has_plan
 msgid "True when an active QC inspection plan exists."
 msgstr "Aktif bir kalite kontrol planı varsa işaretlidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_has_incoming_plan
+msgid "True when an active incoming-type control plan exists."
+msgstr "Aktif bir giriş kontrol planı varsa işaretlidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_has_tracking_plan
+msgid "True when an active production tracking plan exists."
+msgstr "Aktif bir üretim takip planı varsa işaretlidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_product_template__qc_has_production_plan
+msgid "True when an active production control plan exists."
+msgstr "Aktif bir üretim kontrol planı varsa işaretlidir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
+msgid "No active %(type)s plan is attached to %(product)s."
+msgstr "%(product)s ürününe aktif %(type)s planı bağlı değil."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_plan_version
@@ -6401,6 +6425,7 @@ msgstr "TEKRMD02 ağacı, reçete tipleri ve satın alınabilirlikten otomatik t
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_is_kit_component
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
 msgid "Main Kit"
 msgstr "Ana Kit"
 
@@ -7786,8 +7811,11 @@ msgstr "Plan Tipi"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_incoming
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_incoming
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_has_incoming_plan
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
 #. odoo-python
 #: code:addons/matiamobility_qc/models/qc_gate.py:0
+#: code:addons/matiamobility_qc/models/qc_doc_matrix.py:0
 msgid "Incoming Control"
 msgstr "Giriş Kontrol"
 
@@ -7798,6 +7826,8 @@ msgstr "Giriş Kontrol"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_tracking
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_tracking
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_has_tracking_plan
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
 #. odoo-python
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Production Tracking"
@@ -8755,6 +8785,8 @@ msgstr "Giriş kontrolü %(name)s geçti. Takip ve depo formlarını inceleyip e
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_instruction
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_instruction
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_has_instruction
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
 #. odoo-python
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Production Instruction"
@@ -9525,6 +9557,8 @@ msgstr "Düzenlemek için yeni bir taslak revizyon başlatılsın mı? Mevcut on
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_production_control
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_production_control
+#: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_has_production_plan
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
 #. odoo-python
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Production Control"
