@@ -8950,12 +8950,6 @@ msgstr "%(picking)s üzerinde serbest bırakılacak karantina stoğu yok."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/stock_picking.py:0
-msgid "Quarantine released without inspection by %(user)s; release transfer %(transfer)s to %(location)s created for the warehouse to validate."
-msgstr "Karantina, %(user)s tarafından denetimsiz serbest bırakıldı; %(location)s hedefine %(transfer)s serbest bırakma transferi oluşturuldu, doğrulama depo tarafından yapılacaktır."
-
-#. module: matiamobility_qc
-#. odoo-python
-#: code:addons/matiamobility_qc/models/stock_picking.py:0
 msgid "Release Transfer"
 msgstr "Serbest Bırakma Transferi"
 

@@ -295,6 +295,7 @@ class StockPickingQcGate(models.Model):
                 [
                     ("product_tmpl_id", "in", list(set(tmpl_of.values()))),
                     ("active", "=", True),
+                    ("plan_type", "in", ("incoming", "production_control")),
                 ]
             )
             .mapped("product_tmpl_id")

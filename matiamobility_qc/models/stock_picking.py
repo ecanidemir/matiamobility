@@ -178,6 +178,7 @@ class StockPicking(models.Model):
                 [
                     ("product_tmpl_id", "in", sorted(templates)),
                     ("active", "=", True),
+                    ("plan_type", "in", ("incoming", "production_control")),
                 ]
             )
             .mapped("product_tmpl_id.id")
@@ -368,7 +369,9 @@ class StockPicking(models.Model):
         Destinations come from the warehouse putaway strategies
         (``_get_putaway_strategy`` on the stock root), so a ruled
         product lands on its shelf, never the stock root itself. The
-        picking stays in draft: the warehouse confirms and validates.
+        picking starts as a draft; callers validate it automatically
+        (the pass attempt helper / the manual release action) and
+        retain the draft for the warehouse when validation fails.
 
         :param groups: output of ``_qc_quarantine_line_groups``.
         :param origin: picking origin (idempotency key, unique per
@@ -582,7 +585,7 @@ class StockPicking(models.Model):
                     self.name,
                 )
                 return empty
-        release, dest_names = self._qc_build_release_picking(groups, origin)
+        release, _dest_names = self._qc_build_release_picking(groups, origin)
         if not release:
             return empty
         return release
@@ -649,6 +652,7 @@ class StockPicking(models.Model):
             return empty
         if not release:
             return empty
+        was_done = release.state == "done"
         if release.state not in ("done", "cancel"):
             try:
                 with self.env.cr.savepoint():
@@ -677,8 +681,9 @@ class StockPicking(models.Model):
                 transfer=release.name,
                 location=dest_names,
             )
-            self._qc_post_pass_release_note(self, body)
-            self._qc_post_pass_release_note(check, body)
+            if not was_done:
+                self._qc_post_pass_release_note(self, body)
+                self._qc_post_pass_release_note(check, body)
         elif release.state != "cancel":
             body = self.env._(
                 "QC check %(check)s passed, but release transfer "
@@ -985,6 +990,7 @@ class StockPicking(models.Model):
                 [
                     ("product_tmpl_id", "in", sorted(templates)),
                     ("active", "=", True),
+                    ("plan_type", "in", ("incoming", "production_control")),
                 ]
             )
             .mapped("product_tmpl_id")
@@ -1404,6 +1410,7 @@ class StockMoveQcQuarantineRedirect(models.Model):
                 [
                     ("product_tmpl_id", "in", sorted(template_ids)),
                     ("active", "=", True),
+                    ("plan_type", "in", ("incoming", "production_control")),
                 ]
             )
             .mapped("product_tmpl_id")

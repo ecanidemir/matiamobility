@@ -194,6 +194,23 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             picking.move_line_ids.lot_id = lot.id
         return picking
 
+    def _plan_type_product(self, label, plan_type):
+        """Create a product whose only active plan has ``plan_type``."""
+        product = self.env["product.product"].create(
+            {"name": "QCQR %s Part" % label, "is_storable": True}
+        )
+        self.env["matiamobility.qc.plan"].create(
+            {
+                "name": "QCQR %s Plan" % label,
+                "product_tmpl_id": product.product_tmpl_id.id,
+                "plan_type": plan_type,
+                "version": 1,
+                "active": True,
+                "line_ids": [(0, 0, {"name": "Visual", "sequence": 1})],
+            }
+        )
+        return product
+
     def _check_from_button(self, picking):
         """Open (find-or-create) the single-unit check of a receipt."""
         action = picking.action_open_qc_checks()
@@ -216,6 +233,55 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(
             self._qty_at(self.product, self.warehouse.lot_stock_id), 0.0
         )
+
+    def test_instruction_only_product_not_quarantined(self):
+        """An instruction plan alone never quarantines a receipt."""
+        product = self._plan_type_product("Instruction", "instruction")
+        picking = self._receipt(product, qty=5.0)
+        self.assertEqual(
+            picking.move_ids.location_dest_id,
+            self.warehouse.lot_stock_id,
+            "Instruction-only receipts must land in stock, not QC.",
+        )
+        self.assertFalse(picking._qc_gate_blockers())
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        self.assertEqual(
+            self._qty_at(product, self.warehouse.lot_stock_id), 5.0
+        )
+        self.assertEqual(self._qty_at(product, self.qc_location), 0.0)
+
+    def test_tracking_only_product_not_quarantined(self):
+        """A production-tracking plan alone never quarantines a receipt."""
+        product = self._plan_type_product(
+            "Tracking", "production_tracking"
+        )
+        picking = self._receipt(product, qty=5.0)
+        self.assertEqual(
+            picking.move_ids.location_dest_id,
+            self.warehouse.lot_stock_id,
+            "Tracking-only receipts must land in stock, not QC.",
+        )
+        self.assertFalse(picking._qc_gate_blockers())
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        self.assertEqual(
+            self._qty_at(product, self.warehouse.lot_stock_id), 5.0
+        )
+        self.assertEqual(self._qty_at(product, self.qc_location), 0.0)
+
+    def test_production_control_only_product_quarantined(self):
+        """A lone production-control plan still quarantines (pair pin)."""
+        product = self._plan_type_product(
+            "ControlOnly", "production_control"
+        )
+        picking = self._receipt(product, qty=5.0)
+        self.assertEqual(
+            picking.move_ids.location_dest_id,
+            self.qc_location,
+            "Production-control-only receipts must land in QC.",
+        )
+        self.assertFalse(picking._qc_gate_blockers())
 
     def test_direct_to_stock_is_structurally_blocked(self):
         """Rerouting a planned line to stock blocks every user."""
