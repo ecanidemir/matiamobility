@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Inspection plans per product template (revisioned)."""
 
+from datetime import timedelta
 from xml.sax.saxutils import escape
 
 from odoo import _, api, fields, models
@@ -382,17 +383,22 @@ class QcPlan(models.Model):
             if not tmpl:
                 continue
             written = plan.product_seller_ids
-            before_ids = set(tmpl.seller_ids.ids)
             for line in written - tmpl.seller_ids:
                 line.product_tmpl_id = tmpl
-            # The cached written value may predate the (0, 0) creates of
-            # this very write; recompute to spot lines created/linked by
-            # this write and protect them from the removal pass. Lines
-            # removed by (2, id) commands are absent from `written` but
-            # still linked to the template, so they are not protected.
-            plan.invalidate_recordset(fnames=["product_seller_ids"])
-            recomputed = plan.product_seller_ids
-            keep = written | (recomputed - supplierinfo.browse(before_ids))
+            # Lines created by a (0, 0) command of this very write may be
+            # missing from the cached written value (flush timing); protect
+            # what was created moments ago. Lines removed by (2, id) are
+            # absent from `written` and older than the window, so they are
+            # still unlinked below.
+            fresh_since = fields.Datetime.now() - timedelta(seconds=120)
+            fresh = supplierinfo.search(
+                [
+                    ("product_tmpl_id", "=", tmpl.id),
+                    ("company_id", "in", self.env.companies.ids),
+                    ("create_date", ">=", fresh_since),
+                ]
+            )
+            keep = written | fresh
             current = supplierinfo.search(
                 [
                     ("product_tmpl_id", "=", tmpl.id),
