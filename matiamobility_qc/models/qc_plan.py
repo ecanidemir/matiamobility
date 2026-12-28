@@ -310,6 +310,14 @@ class QcPlan(models.Model):
         help="True while a content change on this draft revision "
         "awaits the manager decision (increase revision or keep).",
     )
+    rev_log_armed = fields.Boolean(
+        string="Revision Log Armed",
+        default=True,
+        copy=False,
+        help="While off, content changes are not flagged or logged "
+        "in the chatter (initial import). Copying a revision and "
+        "approving re-arm it.",
+    )
     prepared_by = fields.Many2one(
         string="Prepared By",
         comodel_name="res.users",
@@ -544,6 +552,10 @@ class QcPlan(models.Model):
                         )
                     )
         records = super().create(vals_list)
+        if self.env.context.get("qc_skip_rev_log"):
+            # Imported/copied silently: stay disarmed until the
+            # copy flow or an approval arms the revision.
+            records.write({"rev_log_armed": False})
         records._sync_bom_fingerprint()
         return records
 
@@ -713,9 +725,9 @@ class QcPlan(models.Model):
         """Flag a draft content change and log it in the chatter.
 
         Approved or inactive revisions never reach here (their
-        content is locked/frozen upstream); brand-new plans whose
-        record was never modified after creation are skipped so the
-        initial import/creation does not raise a decision banner.
+        content is locked/frozen upstream); disarmed revisions
+        (initial import under the skip context) are skipped so the
+        import does not raise decision banners.
 
         :param what: translated label of the changed content kind.
         :param detail: optional plain-text old/new diff lines; each
@@ -729,7 +741,7 @@ class QcPlan(models.Model):
                 continue
             if not plan.active:
                 continue
-            if plan.create_date and plan.create_date == plan.write_date:
+            if not plan.rev_log_armed:
                 continue
             if not plan.rev_change_pending and not plan.reviewed_by:
                 plan.write({"rev_change_pending": True})
@@ -879,6 +891,7 @@ class QcPlan(models.Model):
                 "review_date": fields.Date.context_today(self),
             }
         )
+        self.write({"rev_log_armed": True})
         if self.rev_change_pending:
             self.write({"rev_change_pending": False})
         self._sync_bom_fingerprint()
@@ -1054,6 +1067,7 @@ class QcPlan(models.Model):
                     "image": photo.image,
                 }
             )
+        new_plan.write({"rev_log_armed": True})
         new_plan._sync_bom_fingerprint()
         self.message_post(
             body=self.env._(
@@ -1323,6 +1337,10 @@ class QcPlanLine(models.Model):
         self._check_plan_editable(plans.exists())
         records = super().create(vals_list)
         for plan in records.mapped("plan_id"):
+            if plan.create_date and plan.create_date == plan.write_date:
+                # Initial creation cascade (inline form save or an
+                # import creating lines right after the plan).
+                continue
             details = [
                 self.env._(
                     "Step %(no)s added: %(text)s",
