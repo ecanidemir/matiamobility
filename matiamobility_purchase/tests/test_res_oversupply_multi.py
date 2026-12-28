@@ -358,7 +358,8 @@ class TestResOversupplyOpenMo(TransactionCase):
         the core sync itself: the tracking-none sync shrinks the MO
         to the received quantity (done slice) and leaves a confirmed
         backorder successor for the remainder. No MO is created by
-        hand; only the successor RES picking origin is normalized.
+        hand; only the successor's raw moves get an RES picking
+        (they arrive picking-less) and its origin is normalized.
 
         @return: (po, line, open_mo, done_mos) with the line partially
             received (qty_received == 1), exactly one open successor
@@ -480,8 +481,27 @@ class TestResOversupplyOpenMo(TransactionCase):
             "got %s"
             % ", ".join("%s/%s" % (m.name, m.state) for m in chain_before),
         )
-        # Only connection fix: _res_for_mo resolves RES pickings by
-        # PO origin; normalize the successor RES picking's origin.
+        # Only connection fix (manual link, no MO created): the
+        # core successor's raw moves arrive without a picking, so
+        # _res_for_mo finds no RES for it on staging. Put them on a
+        # fresh RES picking mirroring the first RES (same type and
+        # locations), with the PO name as origin.
+        raw_no_picking = open_mo.move_raw_ids.filtered(
+            lambda m: not m.picking_id
+        )
+        if raw_no_picking:
+            picking = self.env["stock.picking"].create(
+                {
+                    "picking_type_id": res[0].picking_type_id.id,
+                    "location_id": res[0].location_id.id,
+                    "location_dest_id": res[0].location_dest_id.id,
+                    "company_id": po.company_id.id,
+                    "origin": po.name,
+                }
+            )
+            raw_no_picking.write({"picking_id": picking.id})
+        # _res_for_mo resolves RES pickings by PO origin; normalize
+        # the successor picking's origin the same way.
         for picking in open_mo.move_raw_ids.mapped("picking_id"):
             if picking.origin != po.name:
                 picking.write({"origin": po.name})
