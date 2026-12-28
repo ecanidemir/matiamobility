@@ -561,7 +561,6 @@ class QcPlan(models.Model):
             )
         return copied
 
-    @api.model_create_multi
     def _pair_blocker(self, plan_type, tmpl_id, exclude_id=False):
         """Find an active plan of the other control-pair type.
 
