@@ -50,7 +50,6 @@
                 <field name="to_reporter"/>
                 <field name="to_technician"/>
                 <field name="to_decider"/>
-                <field name="send_email"/>
             </list>
         </field>
     </record>
@@ -71,7 +70,6 @@
                             <field name="to_reporter"/>
                             <field name="to_technician"/>
                             <field name="to_decider"/>
-                            <field name="send_email"/>
                         </group>
                     </group>
                     <label for="extra_user_ids"/>

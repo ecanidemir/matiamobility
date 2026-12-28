@@ -140,21 +140,24 @@ class NcrNotify(models.Model):
                 to_decider = False
             if to_decider:
                 recipients |= self.decider_id
-            _logger.warning(
-                "DECIDERDBG stage=%s to_decider=%r decider_id=%s "
-                "decider_email=%r recipients=%s",
-                stage,
-                to_decider,
-                self.decider_id.id,
-                self.decider_id.sudo().email,
-                recipients.ids,
-            )
         recipients |= rule.extra_user_ids.sudo()
         recipients = recipients.filtered("active")
+        # Company scope: a TR record never mails US-only users (and
+        # vice versa). Allowed companies decide, read via sudo so
+        # multi-company record rules cannot hide foreign users.
+        if self.company_id:
+            recipients = recipients.sudo().filtered(
+                lambda user: self.company_id.id
+                in user.company_ids.sudo().ids
+            )
         if not recipients:
             return True
         summary, note = self._notify_texts(stage, self.name)
-        if stage == "rework_assign" and technician:
+        if (
+            stage == "rework_assign"
+            and technician
+            and technician in recipients
+        ):
             try:
                 self.activity_schedule(
                     "mail.mail_activity_data_todo",
@@ -167,14 +170,15 @@ class NcrNotify(models.Model):
                     "Technician to-do scheduling failed for %s", self.name,
                     exc_info=True,
                 )
-        if rule.send_email:
-            try:
-                self._notify_email(summary, note, recipients)
-            except Exception:
-                _logger.warning(
-                    "NCR notification email failed for %s", self.name,
-                    exc_info=True,
-                )
+        # An active rule mails its recipients (the legacy
+        # send_email column no longer gates anything).
+        try:
+            self._notify_email(summary, note, recipients)
+        except Exception:
+            _logger.warning(
+                "NCR notification email failed for %s", self.name,
+                exc_info=True,
+            )
         return True
 
     def _notify_exec_change(self, old_status, new_status, technician=None):
@@ -244,12 +248,6 @@ class NcrNotify(models.Model):
         """
         emailed = recipients.sudo().filtered(
             lambda user: (user.email or "").strip()
-        )
-        _logger.warning(
-            "DECIDERDBG emailed stage=%s recipients=%s emailed=%s",
-            summary,
-            recipients.ids,
-            emailed.mapped("email"),
         )
         if not emailed:
             return True

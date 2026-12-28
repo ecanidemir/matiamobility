@@ -1359,7 +1359,7 @@ class TestNcrNotifyEmail(TransactionCase):
             "extra_user_ids": [
                 (6, 0, (self.emailed_user | self.addressless_user).ids)
             ],
-            "send_email": False,
+            "active": True,
         }
         vals.update(overrides)
         rule.sudo().write(vals)
@@ -1439,7 +1439,7 @@ class TestNcrNotifyEmail(TransactionCase):
 
     def test_rework_assign_schedules_only_the_technician(self):
         """Assignment to-dos go to the technician alone, never broadcast."""
-        self._submit_rule(send_email=False)
+        self._submit_rule(active=False)
         ncr = self._submitted_ncr()
         self.assertFalse(self._submit_todos(ncr))
         ncr._notify_stage("rework_assign", technician=self.emailed_user)
@@ -1449,7 +1449,7 @@ class TestNcrNotifyEmail(TransactionCase):
 
     def test_email_on_queues_mail_for_addressed_only(self):
         """Email on queues one mail for the addressed recipient only."""
-        self._submit_rule(send_email=True)
+        self._submit_rule()
         ncr = self._submitted_ncr()
         messages, mails = self._submit_mails(ncr)
         self.assertEqual(len(messages), 1)
@@ -1460,8 +1460,8 @@ class TestNcrNotifyEmail(TransactionCase):
         self.assertFalse(self._submit_todos(ncr))
 
     def test_email_off_queues_nothing(self):
-        """Email off queues neither mail nor broadcast to-dos."""
-        self._submit_rule(send_email=False)
+        """Inactive rule queues neither mail nor broadcast to-dos."""
+        self._submit_rule(active=False)
         ncr = self._submitted_ncr()
         messages, mails = self._submit_mails(ncr)
         self.assertFalse(messages)
@@ -1470,7 +1470,7 @@ class TestNcrNotifyEmail(TransactionCase):
 
     def test_inactive_rule_sends_neither(self):
         """Inactive rule silences both bells and mail, even opted in."""
-        self._submit_rule(send_email=True, active=False)
+        self._submit_rule(active=False)
         ncr = self._submitted_ncr()
         self.assertFalse(self._submit_todos(ncr))
         messages, mails = self._submit_mails(ncr)
@@ -1479,7 +1479,7 @@ class TestNcrNotifyEmail(TransactionCase):
 
     def test_mail_failure_keeps_transition(self):
         """A mail failure never breaks the NCR transition."""
-        self._submit_rule(send_email=True)
+        self._submit_rule()
         ncr = self._draft_ncr()
         with mock.patch.object(
             type(ncr),
@@ -1508,7 +1508,6 @@ class TestNcrNotifyEmail(TransactionCase):
             "to_technician": False,
             "to_decider": False,
             "extra_user_ids": [(6, 0, self.emailed_user.ids)],
-            "send_email": True,
         }
         vals.update(overrides)
         rule.sudo().write(vals)
@@ -1521,7 +1520,6 @@ class TestNcrNotifyEmail(TransactionCase):
         )
         other.partner_id.email = "other@example.com"
         self._submit_rule(
-            send_email=True,
             extra_user_ids=[
                 (6, 0, (self.emailed_user | other).ids)
             ],
@@ -1536,6 +1534,38 @@ class TestNcrNotifyEmail(TransactionCase):
             [("mail_mail_id", "=", mails.id)]
         )
         self.assertEqual(len(notifications), 2)
+
+    def test_company_filter_keeps_foreign_user_out(self):
+        """A US-only extra user never mails for a main-company NCR."""
+        other_company = self.env["res.company"].create(
+            {
+                "name": "Notify US Company",
+                "currency_id": self.env.company.currency_id.id,
+            }
+        )
+        us_user = self.env["res.users"].create(
+            {
+                "name": "Notify US Only",
+                "login": "notify_us_only",
+                "company_id": other_company.id,
+                "company_ids": [(6, 0, other_company.ids)],
+            }
+        )
+        us_user.partner_id.email = "usonly@example.com"
+        self._stage_rule(
+            "cancel",
+            extra_user_ids=[
+                (6, 0, (self.emailed_user | us_user).ids)
+            ],
+        )
+        ncr = self._submitted_ncr()
+        self.assertEqual(ncr.company_id, self.env.company)
+        ncr.action_cancel()
+        messages, mails = self._submit_mails(ncr, stage="cancel")
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(len(mails), 1)
+        self.assertIn("emailed@example.com", mails.email_to)
+        self.assertNotIn("usonly@example.com", mails.email_to)
 
     def test_cancel_mail(self):
         """Cancelling mails the cancel-rule recipients once."""
@@ -1583,7 +1613,7 @@ class TestNcrNotifyEmail(TransactionCase):
         decide_rule = self.env[
             "matiamobility.ncr.notify.rule"
         ].sudo()._ensure_stage("decide")
-        decide_rule.sudo().write({"send_email": False})
+        decide_rule.sudo().write({"active": False})
         ncr.action_decide()
         self.assertEqual(ncr.state, "decided")
         job = ncr.rework_job_ids[:1]
@@ -1612,6 +1642,9 @@ class TestNcrNotifyEmail(TransactionCase):
         self._stage_rule("awaiting_decision", to_decider=True)
         # The decider is the acting user; give the partner an
         # address so the decider recipient branch is asserted too.
+        # The test superuser is inactive in the DB (filtered out
+        # of recipients), so activate it like a real decider user.
+        self.env.user.write({"active": True})
         self.env.user.partner_id.email = "decider@example.com"
         ncr, job = self._decided_rework_ncr()
         self._finish_job_pass(job)

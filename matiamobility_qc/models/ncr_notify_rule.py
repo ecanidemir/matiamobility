@@ -101,8 +101,9 @@ class NcrNotifyRule(models.Model):
     send_email = fields.Boolean(
         string="Send Email",
         default=False,
-        help="Also email this event to the recipients above who have "
-        "an email address. Recipients without one are skipped.",
+        help="Legacy flag kept for upgrades; notifications are "
+        "sent whenever the rule is active, this switch no longer "
+        "gates mail.",
     )
     extra_user_ids = fields.Many2many(
         string="Additional People",
@@ -213,68 +214,85 @@ class NcrNotifyRule(models.Model):
             "rework_assign": {
                 "to_technician": True,
             },
+            # New stages start INACTIVE (mail off) except
+            # awaiting_decision: the user switches each event on
+            # from Notification Rules. Active means mail is sent.
             "cancel": {
+                "active": False,
                 "to_managers": True,
                 "to_reporter": True,
             },
             "back_to_draft": {
+                "active": False,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_repair": {
+                "active": False,
                 "to_reporter": True,
             },
             "in_repair": {
+                "active": False,
                 "to_technician": True,
             },
             "awaiting_verification": {
+                "active": False,
                 "to_technician": True,
             },
             "awaiting_decision": {
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
-                "send_email": True,
             },
             "ready_to_close": {
+                "active": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_transfer": {
+                "active": False,
                 "to_reporter": True,
             },
             "transferred": {
+                "active": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_return": {
+                "active": False,
                 "to_reporter": True,
             },
             "returned": {
+                "active": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_scrap": {
+                "active": False,
                 "to_reporter": True,
             },
             "scrapped": {
+                "active": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_children": {
+                "active": False,
                 "to_managers": True,
                 "to_decider": True,
             },
             "children_closed": {
+                "active": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "in_execution": {
+                "active": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,

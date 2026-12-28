@@ -4572,8 +4572,8 @@ msgstr "E-posta Gönder"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__send_email
-msgid "Also email this event to the recipients above who have an email address. Recipients without one are skipped."
-msgstr "Olayı yukarıdaki alıcılardan e-posta adresi olanlara e-posta ile de gönderir. Adresi olmayanlar atlanır."
+msgid "Legacy flag kept for upgrades; notifications are sent whenever the rule is active, this switch no longer gates mail."
+msgstr "Yükseltme uyumluluğu için tutulan eski işaret; bildirimler kural aktifken gönderilir, bu anahtar maili artık engellemez."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__extra_user_ids
