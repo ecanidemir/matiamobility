@@ -1216,3 +1216,55 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                     "uom_id": self.lot_product.uom_id.id,
                 }
             )
+
+    def test_pass_release_carries_package(self):
+        """C2: a packaged receipt keeps its package through release."""
+        package = self.env["stock.package"].create({"name": "QCQR-PKG-1"})
+        picking = self._receipt(self.product, qty=4.0)
+        move = picking.move_ids
+        move.move_line_ids.unlink()
+        self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": self.product.id,
+                "quantity": 4.0,
+                "product_uom_id": self.product.uom_id.id,
+                "location_id": picking.location_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "package_id": package.id,
+            }
+        )
+        picking.button_validate()
+        qc_quant = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", self.product.id),
+                ("location_id", "=", self.qc_location.id),
+                ("package_id", "=", package.id),
+            ]
+        )
+        self.assertEqual(sum(qc_quant.mapped("quantity")), 4.0)
+        check = self._check_from_button(picking)
+        check.line_ids.result = "pass"
+        check.action_finish()
+        release = self.env["stock.picking"].search(
+            [("origin", "=", "%s / %s" % (picking.name, check.name))]
+        )
+        self.assertEqual(len(release), 1)
+        self.assertEqual(release.state, "done")
+        self.assertEqual(release.move_line_ids.package_id, package)
+        dest_quant = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", self.product.id),
+                ("package_id", "=", package.id),
+                ("location_id", "!=", self.qc_location.id),
+            ]
+        )
+        self.assertEqual(sum(dest_quant.mapped("quantity")), 4.0)
+        self.assertFalse(
+            self.env["stock.quant"].search(
+                [
+                    ("package_id", "=", package.id),
+                    ("location_id", "=", self.qc_location.id),
+                ]
+            )
+        )

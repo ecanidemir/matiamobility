@@ -362,7 +362,12 @@ class StockPicking(models.Model):
         :param product: optional ``product.product`` to limit to.
         :param lot: optional ``stock.lot`` to limit to.
         :return: list of dicts with product, lot (record or empty),
-            total qty in the product UoM, and per-line (lot, qty).
+            total qty in the product UoM, and per-line
+            (lot, qty, package) triples. The group key stays
+            (product, lot): the same lot split over several packages
+            keeps one triple per receipt line, and the release
+            builder opens one move line per triple, so package
+            fidelity survives without widening the key.
         """
         self.ensure_one()
         lines = self.move_line_ids.filtered(
@@ -390,7 +395,7 @@ class StockPicking(models.Model):
                 },
             )
             group["qty"] += qty
-            group["lines"].append((line.lot_id, qty))
+            group["lines"].append((line.lot_id, qty, line.package_id))
         # Net out what a validated QC release of this receipt already
         # moved out (pass origins "<receipt> / <check>", manual origin
         # "<receipt> / MANUAL-RELEASE"): this receipt's done lines are
@@ -424,16 +429,20 @@ class StockPicking(models.Model):
             if not to_net:
                 continue
             kept_lines = []
-            for lot, qty in group["lines"]:
+            for lot, qty, package in group["lines"]:
                 if to_net <= 0:
-                    kept_lines.append((lot, qty))
+                    kept_lines.append((lot, qty, package))
                     continue
                 take = min(qty, to_net)
                 to_net -= take
                 if qty - take > 0:
-                    kept_lines.append((lot, qty - take))
+                    # The remainder stays in its package; the moved
+                    # portion necessarily loses the package identity.
+                    kept_lines.append((lot, qty - take, package))
             group["lines"] = kept_lines
-            group["qty"] = sum(line_qty for _lot, line_qty in kept_lines)
+            group["qty"] = sum(
+                line_qty for _lot, line_qty, _pkg in kept_lines
+            )
             if not group["qty"]:
                 del groups[key]
         return list(groups.values())
@@ -503,13 +512,14 @@ class StockPicking(models.Model):
                             {
                                 "product_id": product.id,
                                 "lot_id": lot.id or False,
+                                "package_id": package.id or False,
                                 "quantity": qty,
                                 "product_uom_id": base_uom.id,
                                 "location_id": qc_location.id,
                                 "location_dest_id": dest.id,
                             },
                         )
-                        for lot, qty in group["lines"]
+                        for lot, qty, package in group["lines"]
                     ],
                 }
             )
@@ -637,12 +647,12 @@ class StockPicking(models.Model):
                 take = min(group["qty"], remaining)
                 lines = []
                 lines_remaining = take
-                for lot, qty in group["lines"]:
+                for lot, qty, package in group["lines"]:
                     if lines_remaining <= 0:
                         break
                     line_qty = min(qty, lines_remaining)
                     if line_qty > 0:
-                        lines.append((lot, line_qty))
+                        lines.append((lot, line_qty, package))
                         lines_remaining -= line_qty
                 if lines:
                     capped = dict(group)
