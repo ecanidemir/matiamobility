@@ -6258,6 +6258,11 @@ msgid "Final QC Form"
 msgstr "Üretim Sonrası Kontrol Formu"
 
 #. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_document__qc_doc_type__tracking
+msgid "Production Tracking Form"
+msgstr "Üretim Takip Formu"
+
+#. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__product_document__qc_doc_type__other
 msgid "Other"
 msgstr "Diğer"

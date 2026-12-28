@@ -28,6 +28,7 @@ class ProductDocument(models.Model):
             ("instruction", "Production Instruction"),
             ("drawing", "Technical Drawing"),
             ("final", "Final QC Form"),
+            ("tracking", "Production Tracking Form"),
             ("other", "Other"),
         ],
         default="other",
