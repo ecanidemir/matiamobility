@@ -1768,7 +1768,12 @@ class TestNcrNotifyEmail(TransactionCase):
             [ncr.id],
         )
         ncr.invalidate_recordset(["last_reminder_date"])
-        self.env["matiamobility.ncr"]._cron_status_reminders()
+        self.env.cr.execute("SELECT CURRENT_DATE - 10")
+        self.assertEqual(
+            ncr.last_reminder_date, self.env.cr.fetchone()[0]
+        )
+        sent = self.env["matiamobility.ncr"]._cron_status_reminders()
+        self.assertGreaterEqual(sent, 1)
         self.assertEqual(len(reminder_messages()), 2)
 
 
