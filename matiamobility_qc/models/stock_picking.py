@@ -745,18 +745,110 @@ class StockPicking(models.Model):
                     exc_info=True,
                 )
 
+    def _qc_post_manual_release_notes(self, release, validated):
+        """Note a manual no-inspection release on every visible record.
+
+        The outcome (validated automatically vs left as draft) is
+        stated as it actually happened, on the release transfer, on
+        this source receipt and on every linked QC check. Each note
+        is best-effort: a failed note is logged and skipped, never
+        allowed to fail the release itself.
+
+        :param release: the manual release ``stock.picking``.
+        :param validated: whether the release validated during this
+            call.
+        :return: None.
+        """
+        user = self.env.user.display_name
+        dest_names = ", ".join(
+            sorted(
+                set(
+                    release.move_ids.mapped("location_dest_id").mapped(
+                        "display_name"
+                    )
+                )
+            )
+        )
+        if not dest_names:
+            dest_names = release.location_dest_id.display_name
+        if validated:
+            release_body = self.env._(
+                "Released from quarantine without inspection by "
+                "%(user)s from %(receipt)s to %(destinations)s; "
+                "validated automatically.",
+                user=user,
+                receipt=self.name,
+                destinations=dest_names,
+            )
+            receipt_body = self.env._(
+                "Quarantine released without inspection by %(user)s; "
+                "release transfer %(transfer)s to %(destinations)s "
+                "validated automatically.",
+                user=user,
+                transfer=release.name,
+                destinations=dest_names,
+            )
+            check_body = self.env._(
+                "Quarantined goods of this check were released to "
+                "stock without inspection by %(user)s; release "
+                "transfer %(transfer)s to %(destinations)s validated "
+                "automatically.",
+                user=user,
+                transfer=release.name,
+                destinations=dest_names,
+            )
+        else:
+            release_body = self.env._(
+                "Released from quarantine without inspection by "
+                "%(user)s from %(receipt)s to %(destinations)s; "
+                "validation failed, the draft transfer stays for "
+                "the warehouse to validate.",
+                user=user,
+                receipt=self.name,
+                destinations=dest_names,
+            )
+            receipt_body = self.env._(
+                "Quarantine released without inspection by %(user)s; "
+                "release transfer %(transfer)s to %(destinations)s "
+                "was created as a draft because automatic validation "
+                "failed; the warehouse must validate it manually.",
+                user=user,
+                transfer=release.name,
+                destinations=dest_names,
+            )
+            check_body = self.env._(
+                "Quarantined goods of this check were released to "
+                "stock without inspection by %(user)s; release "
+                "transfer %(transfer)s to %(destinations)s left as "
+                "draft for the warehouse to validate.",
+                user=user,
+                transfer=release.name,
+                destinations=dest_names,
+            )
+        self._qc_post_pass_release_note(release, release_body)
+        self._qc_post_pass_release_note(self, receipt_body)
+        checks = self.env["matiamobility.qc.check"].sudo().search(
+            [("picking_id", "=", self.id)]
+        )
+        for check in checks:
+            self._qc_post_pass_release_note(check, check_body)
+
     def action_qc_release_quarantine(self):
         """Release quarantined goods to stock without an inspection.
 
         The sanctioned skip path: for products whose inspection step
         is deliberately bypassed — including plans deactivated after
         the receipt already landed in quarantine, where no check can
-        pass any more. NCR managers only; creates the same draft
-        putaway release as a QC pass and leaves an audit note naming
-        the user on this receipt. Idempotent per receipt.
+        pass any more. NCR managers only, on incoming receipts only;
+        creates the putaway release, validates it automatically and
+        notes the actual outcome on the release transfer, on this
+        receipt and on every linked check. Idempotent per receipt: a
+        repeat call on an already validated release just reopens it,
+        while a still-draft release gets another validation attempt.
 
-        :raises UserError: for non-managers, or when nothing sits in
-            quarantine on this receipt.
+        :raises UserError: for non-managers, for non-incoming or
+            return transfers, or when nothing sits in quarantine on
+            this receipt.
         :return: window action opening the release transfer.
         """
         self.ensure_one()
@@ -765,6 +857,13 @@ class StockPicking(models.Model):
                 self.env._(
                     "Only an NCR Manager can release quarantined goods "
                     "without inspection."
+                )
+            )
+        if self.picking_type_id.code != "incoming" or self.return_id:
+            raise UserError(
+                self.env._(
+                    "Quarantined goods can only be released from an "
+                    "incoming receipt."
                 )
             )
         if self.state != "done":
@@ -793,6 +892,7 @@ class StockPicking(models.Model):
                 limit=1,
             )
         )
+        transitioned = False
         if existing:
             release = existing
         else:
@@ -808,7 +908,9 @@ class StockPicking(models.Model):
                         picking=self.display_name,
                     )
                 )
-            release, dest_names = self._qc_build_release_picking(groups, origin)
+            release, _dest_names = self._qc_build_release_picking(
+                groups, origin
+            )
             if not release:
                 raise UserError(
                     self.env._(
@@ -816,16 +918,21 @@ class StockPicking(models.Model):
                         picking=self.display_name,
                     )
                 )
-            self.message_post(
-                body=self.env._(
-                    "Quarantine released without inspection by "
-                    "%(user)s; release transfer %(transfer)s to "
-                    "%(location)s created for the warehouse to validate.",
-                    user=self.env.user.display_name,
-                    transfer=release.name,
-                    location=dest_names,
-                ),
-                subtype_xmlid="mail.mt_note",
+            transitioned = True
+        if release.state not in ("done", "cancel"):
+            transitioned = True
+            try:
+                with self.env.cr.savepoint():
+                    release.button_validate()
+            except Exception:
+                _logger.exception(
+                    "Manual quarantine release validation failed for %s",
+                    release.name,
+                )
+            release.invalidate_recordset()
+        if transitioned and release.state != "cancel":
+            self._qc_post_manual_release_notes(
+                release, release.state == "done"
             )
         return {
             "type": "ir.actions.act_window",

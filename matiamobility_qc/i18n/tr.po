@@ -8893,6 +8893,54 @@ msgstr "Bu irsaliye, QC kontrolü başarılı serbest bırakmasını veya yönet
 msgid "Only an NCR Manager can release quarantined goods without inspection."
 msgstr "Karantinadaki malı denetimsiz yalnızca NCR Yöneticisi serbest bırakabilir."
 
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Quarantined goods can only be released from an incoming receipt."
+msgstr "Karantinadaki mallar yalnızca gelen irsaliyeden serbest bırakılabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Released from quarantine without inspection by %(user)s from %(receipt)s to %(destinations)s; validated automatically."
+msgstr "Karantinadaki mallar %(user)s tarafından denetim yapılmadan %(receipt)s üzerinden %(destinations)s konumuna serbest bırakıldı; otomatik onaylandı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Quarantine released without inspection by %(user)s; release transfer %(transfer)s to %(destinations)s validated automatically."
+msgstr "Karantina, denetim yapılmadan %(user)s tarafından serbest bırakıldı; serbest bırakma transferi %(transfer)s, %(destinations)s konumuna otomatik onaylandı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Quarantined goods of this check were released to stock without inspection by %(user)s; release transfer %(transfer)s to %(destinations)s validated automatically."
+msgstr "Bu kontrolün karantinadaki malları, denetim yapılmadan %(user)s tarafından stoğa serbest bırakıldı; serbest bırakma transferi %(transfer)s, %(destinations)s konumuna otomatik onaylandı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Released from quarantine without inspection by %(user)s from %(receipt)s to %(destinations)s; validation failed, the draft transfer stays for the warehouse to validate."
+msgstr "Karantinadaki mallar %(user)s tarafından denetim yapılmadan %(receipt)s üzerinden %(destinations)s konumuna serbest bırakıldı; onaylama başarısız oldu, taslak transfer depo tarafından onaylanmak üzere bekliyor."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Quarantine released without inspection by %(user)s; release transfer %(transfer)s to %(destinations)s was created as a draft because automatic validation failed; the warehouse must validate it manually."
+msgstr "Karantina, denetim yapılmadan %(user)s tarafından serbest bırakıldı; serbest bırakma transferi %(transfer)s, %(destinations)s konumuna otomatik onaylama başarısız olduğu için taslak olarak oluşturuldu; deponun elle onaylaması gerekir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/stock_picking.py:0
+msgid "Quarantined goods of this check were released to stock without inspection by %(user)s; release transfer %(transfer)s to %(destinations)s left as draft for the warehouse to validate."
+msgstr "Bu kontrolün karantinadaki malları, denetim yapılmadan %(user)s tarafından stoğa serbest bırakıldı; serbest bırakma transferi %(transfer)s, %(destinations)s konumuna taslak olarak kaldı; deponun onaylaması gerekiyor."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_picking_form_ncr_button
+msgid "Release these quarantined goods to stock without inspection?"
+msgstr "Bu karantinadaki mallar kontrol yapılmadan stoğa alınacak. Emin misiniz?"
+
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/stock_picking.py:0

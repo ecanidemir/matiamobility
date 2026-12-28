@@ -545,9 +545,10 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         )
 
     def test_manager_releases_quarantine_without_inspection(self):
-        """Skip path: manager release lands on the putaway shelf."""
+        """Skip path: manager release auto-validates onto the shelf."""
         picking = self._receipt(self.product, qty=10.0)
         picking.button_validate()
+        check = self._check_from_button(picking)
         self.assertTrue(picking.x_qc_has_quarantine_stock)
         action = picking.action_qc_release_quarantine()
         release = self.env["stock.picking"].browse(action["res_id"])
@@ -555,13 +556,18 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             release.origin, "%s / MANUAL-RELEASE" % picking.name
         )
         self.assertEqual(release.move_ids.location_dest_id, self.shelf)
-        # Idempotent per receipt.
-        again = picking.action_qc_release_quarantine()
-        self.assertEqual(again["res_id"], release.id)
-        release.action_confirm()
-        release.button_validate()
+        self.assertEqual(release.state, "done")
         self.assertEqual(self._qty_at(self.product, self.shelf), 10.0)
         self.assertEqual(self._qty_at(self.product, self.qc_location), 0.0)
+        for record in (release, picking, check):
+            bodies = " ".join(record.message_ids.mapped("body"))
+            self.assertIn("without inspection", bodies)
+        # Idempotent per receipt: same transfer, no duplicate notes.
+        note_count = len(release.message_ids)
+        again = picking.action_qc_release_quarantine()
+        self.assertEqual(again["res_id"], release.id)
+        release.invalidate_recordset()
+        self.assertEqual(len(release.message_ids), note_count)
 
     def test_non_manager_cannot_skip_release(self):
         """Releasing without inspection is a manager-only action."""
@@ -569,6 +575,75 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         picking.button_validate()
         with self.assertRaises(UserError):
             picking.with_user(self.reporter).action_qc_release_quarantine()
+
+    def test_manual_release_rejected_on_internal_picking(self):
+        """The skip path is incoming-only, even for managers."""
+        receipt = self._receipt(self.product, qty=3.0)
+        receipt.button_validate()
+        internal = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.internal_type.id,
+                "location_id": self.qc_location.id,
+                "location_dest_id": self.shelf.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 3.0,
+                            "product_uom": self.product.uom_id.id,
+                            "location_id": self.qc_location.id,
+                            "location_dest_id": self.shelf.id,
+                        },
+                    )
+                ],
+            }
+        )
+        internal.action_confirm()
+        internal.move_ids.quantity = 3.0
+        internal.button_validate()
+        self.assertEqual(internal.state, "done")
+        with self.assertRaisesRegex(UserError, "incoming receipt"):
+            internal.action_qc_release_quarantine()
+        self.assertFalse(
+            self.env["stock.picking"].search(
+                [("origin", "=", "%s / MANUAL-RELEASE" % internal.name)]
+            )
+        )
+
+    def test_manual_release_after_plan_deactivated(self):
+        """Deactivating the plan still lets a manager release."""
+        picking = self._receipt(self.product, qty=10.0)
+        picking.button_validate()
+        check = self._check_from_button(picking)
+        check.plan_id.sudo().write({"active": False})
+        action = picking.action_qc_release_quarantine()
+        release = self.env["stock.picking"].browse(action["res_id"])
+        self.assertEqual(release.state, "done")
+        self.assertEqual(self._qty_at(self.product, self.shelf), 10.0)
+        self.assertEqual(self._qty_at(self.product, self.qc_location), 0.0)
+
+    def test_manual_release_validate_failure_keeps_draft(self):
+        """Failed auto-validation keeps the draft and says so."""
+        picking = self._receipt(self.product, qty=4.0)
+        picking.button_validate()
+        with mock.patch.object(
+            type(picking), "button_validate", side_effect=Exception("boom")
+        ):
+            picking.action_qc_release_quarantine()
+        release = self.env["stock.picking"].search(
+            [("origin", "=", "%s / MANUAL-RELEASE" % picking.name)]
+        )
+        self.assertEqual(len(release), 1)
+        release.invalidate_recordset()
+        self.assertIn(release.state, ("draft", "confirmed", "assigned"))
+        self.assertEqual(self._qty_at(self.product, self.qc_location), 4.0)
+        bodies = " ".join(release.message_ids.mapped("body"))
+        bodies += " ".join(picking.message_ids.mapped("body"))
+        self.assertIn("validation failed", bodies)
+        release.button_validate()
+        self.assertEqual(self._qty_at(self.product, self.shelf), 4.0)
 
     def test_unplanned_product_unchanged(self):
         """No plan: dest stays stock and validation is free."""
