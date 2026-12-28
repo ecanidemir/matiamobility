@@ -336,7 +336,7 @@ class TestResOversupplyOpenMo(TransactionCase):
             backorder.action_backorder()
 
     def _setup_partial_chain(self):
-        """PO 3 confirmed, 1 component sent, 1 finished received.
+        """PO 3 confirmed, components sent (full RES), 1 finished received.
 
         The partially received MO is then closed with a backorder
         (button_mark_done + standard backorder wizard), which leaves
@@ -359,8 +359,28 @@ class TestResOversupplyOpenMo(TransactionCase):
         self.env["stock.quant"]._update_available_quantity(
             self.comp, res[0].location_id, 20.0
         )
-        self._comp_move(res[0]).quantity = 1.0
+        # Send the full RES demand: a partial button_validate stops
+        # at the backorder wizard and never completes the move, so
+        # the component never reaches the subcontractor location
+        # (staging proof: receipt shortfall "sent 0 + 0"). Full
+        # quantity validates in one go (pp04/pp05 pattern); assert
+        # both picking and move are really done afterwards.
+        comp_move = self._comp_move(res[0])
+        comp_move.quantity = comp_move.product_uom_qty
+        res[0].action_assign()
         res[0].button_validate()
+        res[0].invalidate_recordset()
+        comp_move.invalidate_recordset()
+        self.assertEqual(
+            res[0].state,
+            "done",
+            "setup: RES picking %s not done after full validate" % res[0].name,
+        )
+        self.assertEqual(
+            comp_move.state,
+            "done",
+            "setup: RES move not done after full validate",
+        )
         receipt = po.picking_ids.filtered(
             lambda p: p.picking_type_id.code == "incoming"
             and p.state not in ("done", "cancel")
@@ -370,7 +390,18 @@ class TestResOversupplyOpenMo(TransactionCase):
         )
         for move in receipt.move_ids:
             move.quantity = 1.0
-        receipt.button_validate()
+        receipt.action_assign()
+        # Partial receipt: call _action_done directly so the move
+        # completes server-side (button_validate would stop at the
+        # backorder wizard without a UI to confirm it).
+        receipt._action_done()
+        receipt.invalidate_recordset()
+        self.assertEqual(
+            receipt.state,
+            "done",
+            "setup: partial receipt %s not done after _action_done"
+            % receipt.name,
+        )
         line.invalidate_recordset()
         # Close the partially received MO with a backorder so the
         # remainder becomes a fresh successor MO (qty_produced 0)
