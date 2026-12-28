@@ -407,7 +407,10 @@ class TestResOversupplyOpenMo(TransactionCase):
         )
         for move in receipt.move_ids:
             move.quantity = 1.0
-        receipt.action_assign()
+        # NOTE: no action_assign() here (unlike the RES step above):
+        # assigning after setting quantity=1 re-reserves the full
+        # demand and inflates the done quantity to 3, leaving
+        # nothing remaining on the PO line (staging proof).
         # Partial receipt: button_validate stops at the stock
         # backorder confirmation wizard; run it like the OCA test
         # helper pattern (sale-workflow _validate_picking): create
@@ -429,6 +432,13 @@ class TestResOversupplyOpenMo(TransactionCase):
             "confirmation (validate result: %r)" % (receipt.name, result),
         )
         line.invalidate_recordset()
+        self.assertEqual(
+            line.qty_received,
+            1.0,
+            "setup: qty_received after partial receipt != 1 "
+            "(got %r, product_qty %r)"
+            % (line.qty_received, line.product_qty),
+        )
         # Manual chain build (NOT a flow simulation): after the
         # partial receipt the tracking-none sync has shrunk the MO
         # to 1 and marked it done, leaving no successor (staging
@@ -452,7 +462,11 @@ class TestResOversupplyOpenMo(TransactionCase):
         )
         remaining = line.product_qty - line.qty_received
         self.assertGreater(
-            remaining, 0.0, "setup: nothing remaining on the PO line"
+            remaining,
+            0.0,
+            "setup: nothing remaining on the PO line "
+            "(qty_received %r, product_qty %r)"
+            % (line.qty_received, line.product_qty),
         )
         bom = self.env["mrp.bom"].search(
             [
