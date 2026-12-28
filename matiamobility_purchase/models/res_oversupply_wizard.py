@@ -954,10 +954,21 @@ class ResOversupplyWizard(models.TransientModel):
             if mo:
                 # The standard PO write above already syncs open
                 # subcontract MOs; only apply the quantity-change flow if
-                # the MO is still short of the target.
-                if mo.product_uom_id.compare(wiz_line.new_mo_qty, mo.product_qty) > 0:
+                # the MO is still short of the target. The target grows
+                # from the MO found now (old_mo) by this line's delta:
+                # a stale wizard may carry quantities computed from a
+                # since-closed predecessor MO, and applying its absolute
+                # new_mo_qty would overshoot the successor MO by the
+                # already received quantity. In the normal flow both
+                # values coincide.
+                target_mo = old_mo + line.product_id.uom_id._compute_quantity(
+                    wiz_line.delta_qty,
+                    mo.product_uom_id,
+                    rounding_method="HALF-UP",
+                )
+                if mo.product_uom_id.compare(target_mo, mo.product_qty) > 0:
                     self.env["change.production.qty"].create(
-                        {"mo_id": mo.id, "product_qty": wiz_line.new_mo_qty}
+                        {"mo_id": mo.id, "product_qty": target_mo}
                     ).change_prod_qty()
                 mo.message_post(
                     body=self.env._(

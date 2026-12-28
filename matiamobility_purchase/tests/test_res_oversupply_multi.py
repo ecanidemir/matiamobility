@@ -182,3 +182,268 @@ class TestResOversupplyMulti(TransactionCase):
         self.assertFalse(mo)
         self.assertIn("matches multiple open subcontract MOs", reason)
         self.assertIn("Widget", reason)
+
+
+@tagged("post_install", "-at_install", "matiamobility_purchase")
+class TestResOversupplyOpenMo(TransactionCase):
+    """RES over-supply growth on a partially received PO line (real chain).
+
+    Setup mirrors the production shape behind the fix: a partial
+    receipt leaves a done MO slice plus one confirmed successor MO
+    with qty_produced 0, while the PO line already shows
+    qty_received > 0. The oversupply wizard must grow through that
+    single open successor instead of reporting the MO as missing.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        """Vendor, component, finished product and subcontract BOM."""
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.vendor = cls.env["res.partner"].create(
+            {"name": "TEST RESMO Vendor", "supplier_rank": 1}
+        )
+        cls.comp = cls.env["product.product"].create(
+            {"name": "TEST RESMO Comp", "is_storable": True}
+        )
+        cls.finished = cls.env["product.product"].create(
+            {"name": "TEST RESMO Finished", "is_storable": True}
+        )
+        cls.env["product.supplierinfo"].create(
+            {
+                "partner_id": cls.vendor.id,
+                "product_tmpl_id": cls.finished.product_tmpl_id.id,
+                "price": 10.0,
+            }
+        )
+        warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        assert warehouse, "warehouse missing in test database"
+        internal_type = cls.env["stock.picking.type"].search(
+            [
+                ("code", "=", "internal"),
+                ("warehouse_id", "=", warehouse.id),
+            ],
+            limit=1,
+        )
+        if not internal_type:
+            stock = warehouse.lot_stock_id
+            cls.env["stock.picking.type"].create(
+                {
+                    "name": "TEST RESMO Internal",
+                    "code": "internal",
+                    "sequence_code": "RESMO-INT",
+                    "warehouse_id": warehouse.id,
+                    "default_location_src_id": stock.id,
+                    "default_location_dest_id": stock.id,
+                }
+            )
+        cls.env["mrp.bom"].create(
+            {
+                "type": "subcontract",
+                "product_tmpl_id": cls.finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "subcontractor_ids": [(4, cls.vendor.id)],
+                "bom_line_ids": [
+                    (0, 0, {"product_id": cls.comp.id, "product_qty": 1.0})
+                ],
+            }
+        )
+
+    def _make_po(self, qty):
+        """Create a draft PO with a single subcontract finished line."""
+        return self.env["purchase.order"].create(
+            {
+                "partner_id": self.vendor.id,
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.finished.id,
+                            "product_qty": qty,
+                            "price_unit": 10.0,
+                        },
+                    )
+                ],
+            }
+        )
+
+    def _open_res_pickings(self, po):
+        """Open internal RES pickings carrying this PO's origin."""
+        return self.env["stock.picking"].search(
+            [
+                ("origin", "=", po.name),
+                ("company_id", "=", po.company_id.id),
+            ]
+        ).filtered(
+            lambda p: p.picking_type_id.code == "internal"
+            and p.location_id.usage == "internal"
+            and p.location_dest_id.usage == "internal"
+            and p.state not in ("done", "cancel")
+        )
+
+    def _comp_move(self, picking):
+        """Return the open component move of an RES picking."""
+        move = picking.move_ids.filtered(
+            lambda m: m.product_id.id == self.comp.id
+            and m.state not in ("done", "cancel")
+        )[:1]
+        self.assertTrue(
+            move, "RES %s carries no open component move" % picking.name
+        )
+        return move
+
+    def _res_for_mo(self, po, mo):
+        """Return the open RES picking whose moves belong to ``mo``."""
+        for picking in self._open_res_pickings(po):
+            if mo.id in picking.move_ids.mapped("production_id").ids:
+                return picking
+        self.fail(
+            "no open RES picking linked to MO %s (pickings: %s)"
+            % (
+                mo.name,
+                ", ".join(p.name for p in self._open_res_pickings(po)),
+            )
+        )
+
+    def _setup_partial_chain(self):
+        """PO 3 confirmed, 1 component sent, 1 finished received.
+
+        @return: (po, line, open_mo, done_mos) with the line partially
+            received (qty_received == 1), exactly one open successor
+            MO with qty_produced 0 and at least one done MO slice.
+        """
+        po = self._make_po(3.0)
+        po.button_confirm()
+        line = po.order_line[:1]
+        res = self._open_res_pickings(po)[:1]
+        self.assertTrue(res, "PO %s formed no RES picking" % po.name)
+        self._comp_move(res[0]).quantity = 1.0
+        res[0].button_validate()
+        receipt = po.picking_ids.filtered(
+            lambda p: p.picking_type_id.code == "incoming"
+            and p.state not in ("done", "cancel")
+        )[:1]
+        self.assertTrue(
+            receipt, "PO %s formed no open incoming receipt" % po.name
+        )
+        for move in receipt.move_ids:
+            move.quantity = 1.0
+        receipt.button_validate()
+        line.invalidate_recordset()
+        self.assertEqual(
+            line.qty_received,
+            1.0,
+            "setup precondition failed: line not partially received",
+        )
+        chain = (
+            line.move_ids.filtered(lambda m: m.is_subcontract)
+            .move_orig_ids.production_id
+        )
+        open_mos = chain.filtered(
+            lambda m: m.state in ("confirmed", "progress")
+        )
+        self.assertEqual(
+            len(open_mos),
+            1,
+            "setup precondition failed: expected one open MO, got %s"
+            % ", ".join("%s/%s" % (m.name, m.state) for m in chain),
+        )
+        open_mo = open_mos
+        self.assertAlmostEqual(
+            open_mo.qty_produced,
+            0.0,
+            places=2,
+            msg="successor MO %s already produced units" % open_mo.name,
+        )
+        done_mos = chain.filtered(lambda m: m.state == "done")
+        self.assertTrue(
+            done_mos,
+            "setup precondition failed: partial receipt left no done MO "
+            "(backorder split shape expected, chain: %s)"
+            % ", ".join("%s/%s" % (m.name, m.state) for m in chain),
+        )
+        return po, line, open_mo, done_mos
+
+    def test_09_partially_received_line_opens_oversupply_wizard(self):
+        """qty_received > 0 still grows via the single open MO."""
+        po, line, open_mo, done_mos = self._setup_partial_chain()
+        res = self._res_for_mo(po, open_mo)
+        move = self._comp_move(res)
+        extra = self.comp.uom_id._compute_quantity(
+            1.0, move.product_uom, rounding_method="HALF-UP"
+        )
+        move.quantity = move.product_uom_qty + extra
+        result = res.button_validate()
+        self.assertIsInstance(
+            result,
+            dict,
+            "RES %s did not open the over-supply wizard" % res.name,
+        )
+        self.assertEqual(
+            result.get("res_model"), "matiamobility.res.oversupply.wizard"
+        )
+        wiz = self.env["matiamobility.res.oversupply.wizard"].browse(
+            result["res_id"]
+        )
+        wiz_line = wiz.line_ids.filtered(
+            lambda wl: not wl.is_allowance and wl.po_line_id.id == line.id
+        )[:1]
+        self.assertTrue(
+            wiz_line, "wizard holds no growth line for the PO line"
+        )
+        self.assertAlmostEqual(
+            wiz_line.new_po_qty, line.product_qty + 1.0, places=2
+        )
+        self.assertAlmostEqual(
+            wiz_line.new_mo_qty, open_mo.product_qty + 1.0, places=2
+        )
+        self.assertEqual(wiz_line.mo_id.id, open_mo.id)
+
+    def test_10_stale_wizard_grows_successor_without_overshoot(self):
+        """Stale mo_id/new_mo_qty: confirm targets successor by delta."""
+        po, line, open_mo, done_mos = self._setup_partial_chain()
+        stale_mo = done_mos[:1]
+        delta = 2.0
+        res = self._res_for_mo(po, open_mo)
+        move = self._comp_move(res)
+        extra = self.comp.uom_id._compute_quantity(
+            delta, move.product_uom, rounding_method="HALF-UP"
+        )
+        move.quantity = move.product_uom_qty + extra
+        wiz = self.env["matiamobility.res.oversupply.wizard"].create(
+            {"picking_id": res.id}
+        )
+        self.env["matiamobility.res.oversupply.wizard.line"].create(
+            {
+                "wizard_id": wiz.id,
+                "component_id": self.comp.id,
+                "finished_id": self.finished.id,
+                "po_line_id": line.id,
+                "order_id": po.id,
+                # Stale: MO closed since the wizard was planned, and a
+                # new_mo_qty computed from the pre-split MO (3 + delta).
+                "mo_id": stale_mo.id,
+                "demand_qty": move.product_uom_qty,
+                "demand_uom": self.comp.uom_id.display_name,
+                "sending_qty": move.quantity,
+                "extra_qty": extra,
+                "delta_qty": delta,
+                "new_po_qty": line.product_qty + delta,
+                "new_mo_qty": 3.0 + delta,
+                "amount_delta": delta * line.price_unit,
+            }
+        )
+        old_open_qty = open_mo.product_qty
+        wiz.action_confirm()
+        open_mo.invalidate_recordset()
+        line.invalidate_recordset()
+        self.assertAlmostEqual(
+            open_mo.product_qty,
+            old_open_qty + delta,
+            places=2,
+            msg="successor MO overshot (stale absolute target applied)",
+        )
+        self.assertAlmostEqual(line.product_qty, 3.0 + delta, places=2)
