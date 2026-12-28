@@ -247,7 +247,13 @@ class ProductTemplate(models.Model):
         plans = self.env["matiamobility.qc.plan"].search(
             [("product_tmpl_id", "=", self.id), ("active", "=", True)]
         )
-        plan = plans.filtered(lambda p: p.plan_type == "incoming")[:1] or plans[:1]
+        approved = plans.filtered("reviewed_by")
+        plan = (
+            approved.filtered(lambda p: p.plan_type == "incoming")[:1]
+            or approved[:1]
+            or plans.filtered(lambda p: p.plan_type == "incoming")[:1]
+            or plans[:1]
+        )
         if not plan:
             raise UserError(
                 self.env._("No active QC plan is attached to %(product)s.")

@@ -8868,13 +8868,13 @@ msgstr "Talimat Adımları Var"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_has_instruction_steps
-msgid "True when the ordered product has an active instruction-step plan to show under the components."
-msgstr "Sipariş edilen ürünün bileşenlerin altında gösterilecek aktif bir talimat adım planı varsa işaretlidir."
+msgid "True when the ordered product has an approved instruction-step plan to show under the components."
+msgstr "Ürünün, bileşenlerin altında gösterilecek onaylı bir talimat adımı planı varsa işaretlidir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_mrp_workorder__x_instruction_steps_html
-msgid "Steps of the ordered product's active instruction plan, shown inline under the components."
-msgstr "Sipariş edilen ürünün aktif talimat planının adımları; bileşenlerin altında gösterilir."
+msgid "Steps of the ordered product's approved instruction plan, shown inline under the components."
+msgstr "Ürünün onaylı talimat planının adımları; bileşenlerin altında satır içi gösterilir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__step_label
@@ -9228,3 +9228,148 @@ msgstr "Adım %(no)s fotoğrafı değiştirildi (sıra %(seq)d)"
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Step %(no)s photo removed (seq %(seq)d)"
 msgstr "Adım %(no)s fotoğrafı silindi (sıra %(seq)d)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__is_approved
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_list
+msgid "Approved"
+msgstr "Onaylı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__is_approved
+msgid "True when a quality manager approved this revision."
+msgstr "Kalite yöneticisi bu revizyonu onayladığında işaretlidir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__inplace_edit
+msgid "In-Place Correction"
+msgstr "Yerinde Düzeltme"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__inplace_edit
+msgid "While on, managers may fix this approved revision without a revision increase; every change is logged in the chatter with old/new values."
+msgstr "Açıkken yöneticiler bu onaylı revizyonu revizyon artırmadan düzeltebilir; her değişiklik eski/yeni değerleriyle chatter'a kaydedilir."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Correct in Place"
+msgstr "Yerinde Düzelt"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Finish Correction"
+msgstr "Düzeltmeyi Bitir"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+msgid "Start a new draft revision for editing? This revision stays approved and active until the draft is approved."
+msgstr "Düzenlemek için yeni bir taslak revizyon başlatılsın mı? Taslak onaylanana kadar bu revizyon onaylı ve aktif kalır."
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+msgid "Correct in Place"
+msgstr "Yerinde Düzelt"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+msgid "Finish Correction"
+msgstr "Düzeltmeyi Bitir"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form_instruction
+msgid "Start a new draft revision for editing? This revision stays approved and active until the draft is approved."
+msgstr "Düzenlemek için yeni bir taslak revizyon başlatılsın mı? Taslak onaylanana kadar bu revizyon onaylı ve aktif kalır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Superseded revisions deactivated: %(revs)s."
+msgstr "Eski revizyonlar pasife alındı: %(revs)s."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "In-place correction started by %(user)s on Rev %(rev)d (no revision increase)."
+msgstr "Yerinde düzeltme %(user)s tarafından Rev %(rev)d üzerinde başlatıldı (revizyon artırılmadı)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "In-place correction finished by %(user)s on Rev %(rev)d."
+msgstr "Yerinde düzeltme %(user)s tarafından Rev %(rev)d üzerinde bitirildi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Rev %(new)d draft created by %(user)s for editing; this Rev %(old)d stays approved and active."
+msgstr "Rev %(new)d taslağı düzenlemek için %(user)s tarafından oluşturuldu; bu Rev %(old)d onaylı ve aktif kalır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Draft copy of Rev %(old)d created by %(user)s."
+msgstr "Rev %(old)d taslak kopyası %(user)s tarafından oluşturuldu."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Only quality managers can correct an approved revision in place."
+msgstr "Onaylı bir revizyonu yerinde yalnız kalite yöneticileri düzeltebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Only approved revisions can be corrected in place."
+msgstr "Yerinde yalnız onaylı revizyonlar düzeltilebilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Only one approved active %(plan_type)s plan is allowed for %(tmpl)s."
+msgstr "%(plan_type)s tipi için %(tmpl)s üzerinde yalnız bir onaylı aktif plan olabilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__version
+msgid "Revision number, assigned automatically: 0 for the first revision. Quality managers start the next draft with the Edit button (this revision stays approved until the draft is approved). Cannot be entered manually."
+msgstr "Revizyon numarası otomatik atanır: ilk revizyon 0. Kalite yöneticileri Edit butonuyla sonraki taslağı başlatır (bu revizyon taslak onaylanana kadar onaylı kalır). Elle girilemez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__active
+msgid "Only one approved active plan per template and type; checks use the approved one when present."
+msgstr "Şablon ve tip başına yalnız bir onaylı aktif plan; kontroller varsa onaylı olanı kullanır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__plan_type
+msgid "One approved active plan per type and template; drafts may coexist."
+msgstr "Tip ve şablon başına bir onaylı aktif plan; taslaklar bir arada bulunabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "In-place correction by %(user)s on Rev %(rev)d: %(what)s changed."
+msgstr "Yerinde düzeltme %(user)s tarafından Rev %(rev)d üzerinde yapıldı: %(what)s değişti."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__edit_blocked_by_draft
+msgid "Newer Draft Exists"
+msgstr "Daha Yeni Taslak Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__edit_blocked_by_draft
+msgid "True while a newer unapproved draft revision exists; starting another Edit is blocked until it is approved or deactivated."
+msgstr "Daha yeni, onaylanmamış bir taslak revizyon varken işaretlidir; taslak onaylanana veya devre dışı bırakılana kadar yeni Edit başlatılamaz."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Rev %(draft)d draft already exists for this product; approve it (or deactivate and delete it) before starting another revision."
+msgstr "Bu ürün için Rev %(draft)d taslağı zaten var; yeni bir revizyon başlatmadan önce onu onaylayın (veya devre dışı bırakıp silin)."

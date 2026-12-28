@@ -194,23 +194,25 @@ class MrpWorkorder(models.Model):
     x_has_instruction_steps = fields.Boolean(
         string="Has Instruction Steps",
         compute="_compute_x_instruction_lines",
-        help="True when the ordered product has an active "
+        help="True when the ordered product has an approved "
         "instruction-step plan to show under the components.",
     )
     x_instruction_steps_html = fields.Html(
         string="Instruction Steps",
         compute="_compute_x_instruction_lines",
-        help="Steps of the ordered product's active instruction "
+        help="Steps of the ordered product's approved instruction "
         "plan, shown inline under the components.",
     )
 
     @api.depends("production_id.product_tmpl_id")
     def _compute_x_instruction_lines(self):
-        """Render the ordered product's active instruction steps.
+        """Render the ordered product's approved instruction steps.
 
-        Each step becomes a block: heading, all its photos (each
-        linking to the full image), then the step text — mirroring
-        the PDF step table layout.
+        Only approved revisions are operative: draft edits (even
+        after a revision-number bump) stay invisible here until a
+        manager approves them. Each step becomes a block: heading,
+        all its photos (each linking to the full image), then the
+        step text — mirroring the PDF step table layout.
 
         :return: None (writes computed fields).
         """
@@ -222,7 +224,9 @@ class MrpWorkorder(models.Model):
                     ("product_tmpl_id", "=", template.id),
                     ("plan_type", "=", "instruction"),
                     ("active", "=", True),
+                    ("reviewed_by", "!=", False),
                 ],
+                order="version desc",
                 limit=1,
             )
             wo.x_has_instruction_steps = bool(plan)
