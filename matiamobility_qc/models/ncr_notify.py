@@ -276,6 +276,7 @@ class NcrNotify(models.Model):
                         "email_to": ", ".join(
                             user.email.strip() for user in emailed
                         ),
+                        "recipient_ids": [(6, 0, partners.ids)],
                         "mail_message_id": message.id,
                         "auto_delete": False,
                     }
@@ -316,16 +317,21 @@ class NcrNotify(models.Model):
         ).rstrip("/")
         if not base:
             return Markup("")
-        records = self
+        # Mixed models cannot be unioned into one recordset
+        # ("inconsistent models"); collect records in a plain list.
+        records = [self]
         if self.decision in ("return_stock", "vendor_return"):
-            records |= self.return_picking_id
+            if self.return_picking_id:
+                records.append(self.return_picking_id)
         if self.decision == "scrap":
-            records |= self.line_ids.mapped("scrap_id")
+            records.extend(self.line_ids.mapped("scrap_id"))
         if self.decision in ("rework", "split"):
-            records |= self.rework_job_ids.filtered(
-                lambda job: job.state in ("open", "in_progress", "done")
+            records.extend(
+                self.rework_job_ids.filtered(
+                    lambda job: job.state in ("open", "in_progress", "done")
+                )
             )
-            records |= self._split_child_ids()
+            records.extend(self._split_child_ids())
         anchors = []
         for record in records:
             anchors.append(
