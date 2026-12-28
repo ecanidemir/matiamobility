@@ -515,6 +515,7 @@ class StockPicking(models.Model):
                                 "product_id": product.id,
                                 "lot_id": lot.id or False,
                                 "package_id": package.id or False,
+                                "result_package_id": package.id or False,
                                 "quantity": qty,
                                 "product_uom_id": base_uom.id,
                                 "location_id": qc_location.id,
