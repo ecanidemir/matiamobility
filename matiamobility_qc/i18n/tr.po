@@ -3976,8 +3976,8 @@ msgstr "Bitiren"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__name
-msgid "Format: <TEMPLATE CODE> Rev <N> (e.g. M3T2MN15 Rev 2). Imports set this automatically; keep the format when creating manually."
-msgstr "Biçim: <ŞABLON KODU> Rev <N> (örn. M3T2MN15 Rev 2). İçe aktarma otomatik yazar; elle açarken biçimi koruyun."
+msgid "Auto-generated label (<TEMPLATE CODE> Rev <N>); the real identity is the product template, plan type and revision. Not shown on the forms."
+msgstr "Otomatik üretilen etiket (<ŞABLON KODU> Rev <N>); gerçek kimlik ürün şablonu, plan tipi ve revizyondur. Formlarda gösterilmez."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__inspector_id
@@ -7786,8 +7786,10 @@ msgstr "Plan Tipi"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_incoming
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_incoming
-msgid "Incoming Quality"
-msgstr "Giriş Kalite"
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_gate.py:0
+msgid "Incoming Control"
+msgstr "Giriş Kontrol"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_qc_plan__plan_type__production_tracking
@@ -7837,8 +7839,8 @@ msgstr "Plan revizyonundan dondurulan yöntem."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__plan_type
-msgid "Incoming Quality plans run at warehouse receipt. Production tracking plans hold the producer's own assembly tests, run during the manufacturing order (electronics work center). One approved active plan per type and template; drafts may coexist."
-msgstr "Giriş kalite planları depo kabulünde çalışır. Üretim takip planları, üretim emri sırasında yapılan üreticinin kendi montaj testlerini tutar (elektronik iş merkezi). Tip ve şablon başına bir onaylı aktif plan; taslaklar bir arada bulunabilir."
+msgid "Incoming Control plans run at warehouse receipt. Production tracking plans hold the producer's own assembly tests, run during the manufacturing order (electronics work center). One approved active plan per type and template; drafts may coexist."
+msgstr "Giriş Kontrol planları depo kabulünde çalışır. Üretim takip planları, üretim emri sırasında yapılan üreticinin kendi montaj testlerini tutar (elektronik iş merkezi). Tip ve şablon başına bir onaylı aktif plan; taslaklar bir arada bulunabilir."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__description
@@ -8708,8 +8710,8 @@ msgstr "Dakika"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_mrp_production__x_has_incoming_plan
-msgid "Has Incoming Quality Plan"
-msgstr "Giriş Kalite Planı Var"
+msgid "Has Incoming Control Plan"
+msgstr "Giriş Kontrol Planı Var"
 
 
 #. module: matiamobility_qc
@@ -9531,29 +9533,29 @@ msgstr "Üretim Kontrol Kayıtları"
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__plan_type
 msgid "Usage type frozen at check time: receipts run as "
-"incoming quality, the final manufacturing order check as "
+"incoming control, the final manufacturing order check as "
 "production control (both resolve to the product's single "
 "control plan when the other type has no plan), and the "
 "producer's own tests as production tracking."
 msgstr "Kontrol anında dondurulan kullanım tipi: mal kabulleri "
-"giriş kalite, üretim emri final kontrolü üretim kontrol olarak "
+"giriş kontrol, üretim emri final kontrolü üretim kontrol olarak "
 "çalışır (ikisi de ürünün tek kontrol planına çözülür; diğer "
 "tipte plan yoksa), üreticinin kendi testleri üretim takip olarak çalışır."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__plan_type
-msgid "Incoming Quality plans run at warehouse receipt. Production "
+msgid "Incoming Control plans run at warehouse receipt. Production "
 "control plans run as the final quality check after a "
-"manufacturing order. Incoming and production control form a "
+"manufacturing order. Incoming control and production control form a "
 "pair: a product normally has one control plan, and each flow "
 "resolves to the other type when its own type has no plan. "
 "Production tracking plans hold the producer's own assembly "
 "tests, run during the manufacturing order (electronics work "
 "center). One approved active plan per type and template; "
 "drafts may coexist."
-msgstr "Giriş Kalite planları mal kabulde çalışır. Üretim "
+msgstr "Giriş Kontrol planları mal kabulde çalışır. Üretim "
 "Kontrol planları bir üretim emri tamamlandıktan sonraki final "
-"kalite kontrolünde çalışır. Giriş Kalite ve Üretim Kontrol bir "
+"kalite kontrolünde çalışır. Giriş Kontrol ve Üretim Kontrol bir "
 "çifttir: bir ürünün normalde tek kontrol planı vardır ve her "
 "akış, kendi tipinde plan yoksa diğer tipe çözülür. Üretim Takip "
 "planları üretim emri sırasında (elektronik iş merkezi) "
@@ -9562,10 +9564,10 @@ msgstr "Giriş Kalite planları mal kabulde çalışır. Üretim "
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_mrp_production__x_has_incoming_plan
-msgid "Whether the template has an active incoming quality or "
+msgid "Whether the template has an active incoming control or "
 "production control plan (final quality check on this order); "
 "drives the warehouse button."
-msgstr "Şablonun aktif giriş kalite veya üretim kontrol planı "
+msgstr "Şablonun aktif giriş kontrol veya üretim kontrol planı "
 "olup olmadığı (bu emirdeki final kalite kontrolü); depo "
 "butonunu belirler."
 
@@ -9576,14 +9578,14 @@ msgstr "Aktif Reçete Var"
 
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__has_active_bom
 #. module: matiamobility_qc
-msgid "True when the product template has an active bill of materials; control-pair plans of such products are listed under Production Control."
-msgstr "Ürün şablonunda aktif reçete varsa doğrudur; bu ürünlerin kontrol çifti planları Üretim Kontrol altında listelenir."
+msgid "True when the product template has an active bill of materials; control-pair plans of such products are listed under Production Control, the others under Incoming Control."
+msgstr "Ürün şablonunda aktif reçete varsa doğrudur; bu ürünlerin kontrol çifti planları Üretim Kontrol altında, diğerleri Giriş Kontrol altında listelenir."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
-msgid "An active control plan already exists for this product (%(plan)s). One control plan serves both incoming quality and production control; use the existing plan."
-msgstr "Bu ürün için zaten aktif bir kontrol planı var (%(plan)s). Tek kontrol planı hem giriş kaliteye hem üretim kontrole hizmet eder; mevcut planı kullanın."
+msgid "An active control plan already exists for this product (%(plan)s). One control plan serves both incoming control and production control; use the existing plan."
+msgstr "Bu ürün için zaten aktif bir kontrol planı var (%(plan)s). Tek kontrol planı hem giriş kontrole hem üretim kontrole hizmet eder; mevcut planı kullanın."
 
 #. module: matiamobility_qc
 #. odoo-python

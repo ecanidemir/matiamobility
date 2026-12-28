@@ -4,10 +4,10 @@
          a future plan type adds one action + one submenu line here).
          Defined before the menuitems that reference them. -->
     <record id="action_qc_plan_incoming" model="ir.actions.act_window">
-        <field name="name">Incoming Quality</field>
+        <field name="name">Incoming Control</field>
         <field name="res_model">matiamobility.qc.plan</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('plan_type', '=', 'incoming')]</field>
+        <field name="domain">[('plan_type', 'in', ('incoming', 'production_control')), ('has_active_bom', '=', False)]</field>
         <field name="context">{"default_plan_type": "incoming", "active_test": False}</field>
     </record>
     <record id="action_qc_plan_tracking" model="ir.actions.act_window">
@@ -21,7 +21,7 @@
         <field name="name">Production Control</field>
         <field name="res_model">matiamobility.qc.plan</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('plan_type', '=', 'production_control')]</field>
+        <field name="domain">[('plan_type', 'in', ('incoming', 'production_control')), ('has_active_bom', '=', True)]</field>
         <field name="context">{"default_plan_type": "production_control", "active_test": False}</field>
     </record>
     <record id="action_qc_plan_instruction" model="ir.actions.act_window">
@@ -100,7 +100,7 @@
     <menuitem id="menu_qc_records_tracking" name="Production Tracking Records" parent="menu_qc_check_list" action="action_qc_check_tracking" sequence="20" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_records_production_control" name="Production Control Records" parent="menu_qc_check_list" action="action_qc_check_production_control" sequence="25" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_plan_list" name="Plans" parent="menu_qc_root" action="action_qc_plan" sequence="20" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
-    <menuitem id="menu_qc_plans_incoming" name="Incoming Quality" parent="menu_qc_plan_list" action="action_qc_plan_incoming" sequence="10" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
+    <menuitem id="menu_qc_plans_incoming" name="Incoming Control" parent="menu_qc_plan_list" action="action_qc_plan_incoming" sequence="10" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_plans_tracking" name="Production Tracking" parent="menu_qc_plan_list" action="action_qc_plan_tracking" sequence="20" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_plans_production_control" name="Production Control" parent="menu_qc_plan_list" action="action_qc_plan_production_control" sequence="25" groups="matiamobility_qc.group_ncr_user,base.group_system"/>
     <menuitem id="menu_qc_plans_instruction" name="Production Instruction" parent="menu_qc_plan_list" action="action_qc_plan_instruction" sequence="30" groups="matiamobility_qc.group_ncr_user,base.group_system"/>

@@ -535,7 +535,7 @@ class MrpProductionQcGate(models.Model):
         required = self.product_uom_id._compute_quantity(self.qty_produced, base)
         blockers = []
         type_labels = {
-            "incoming": self.env._("Incoming Quality"),
+            "incoming": self.env._("Incoming Control"),
             "production_tracking": self.env._("Production Tracking"),
             "production_control": self.env._("Production Control"),
         }

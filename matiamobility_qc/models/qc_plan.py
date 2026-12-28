@@ -21,8 +21,9 @@ class QcPlan(models.Model):
     name = fields.Char(
         string="Plan Name",
         required=True,
-        help="Format: <TEMPLATE CODE> Rev <N> (e.g. M3T2MN15 Rev 2). "
-        "Imports set this automatically; keep the format when creating manually.",
+        help="Auto-generated label (<TEMPLATE CODE> Rev <N>); the real "
+        "identity is the product template, plan type and revision. "
+        "Not shown on the forms.",
     )
     product_tmpl_id = fields.Many2one(
         string="Product Template",
@@ -61,7 +62,7 @@ class QcPlan(models.Model):
         store=True,
         help="True when the product template has an active bill of "
         "materials; control-pair plans of such products are listed "
-        "under Production Control, the others under Incoming Quality.",
+        "under Production Control, the others under Incoming Control.",
     )
 
     @api.depends(
@@ -371,16 +372,16 @@ class QcPlan(models.Model):
     plan_type = fields.Selection(
         string="Plan Type",
         selection=[
-            ("incoming", "Incoming Quality"),
+            ("incoming", "Incoming Control"),
             ("production_tracking", "Production Tracking"),
             ("production_control", "Production Control"),
             ("instruction", "Production Instruction"),
         ],
         required=True,
         default="incoming",
-        help="Incoming Quality plans run at warehouse receipt. Production "
+        help="Incoming Control plans run at warehouse receipt. Production "
         "control plans run as the final quality check after a "
-        "manufacturing order. Incoming and production control form a "
+        "manufacturing order. Incoming control and production control form a "
         "pair: a product normally has one control plan, and each flow "
         "resolves to the other type when its own type has no plan. "
         "Production tracking plans hold the producer's own assembly "
@@ -550,14 +551,18 @@ class QcPlan(models.Model):
             order="version desc",
             limit=1,
         )
+        new_version = (existing.version or 0) + 1
         default.update(
             {
+                "name": self._auto_plan_name(
+                    self.product_tmpl_id.id, new_version
+                ),
                 "reviewed_by": False,
                 "review_date": False,
                 "prepared_by": self.env.user.id,
                 "prepare_date": fields.Date.context_today(self),
                 "active": False,
-                "version": (existing.version or 0) + 1,
+                "version": new_version,
             }
         )
         # Copied criteria land under the new inactive parent in the
@@ -586,6 +591,24 @@ class QcPlan(models.Model):
                 }
             )
         return copied
+
+    @api.model
+    def _auto_plan_name(self, product_tmpl_id, version):
+        """Build the automatic plan label from template and revision.
+
+        :param product_tmpl_id: template id (or False).
+        :param version: revision number.
+        :return: ``<CODE> Rev <N>`` label, or False without a template.
+        """
+        if isinstance(product_tmpl_id, (list, tuple)):
+            product_tmpl_id = product_tmpl_id[0] if product_tmpl_id else False
+        if not product_tmpl_id:
+            return False
+        tmpl = self.env["product.template"].browse(product_tmpl_id)
+        label = tmpl.default_code or tmpl.name
+        if not label:
+            return False
+        return f"{label} Rev {version or 0}"
 
     def _pair_blocker(self, plan_type, tmpl_id, exclude_id=False):
         """Find an active plan of the other control-pair type.
@@ -620,6 +643,13 @@ class QcPlan(models.Model):
         :raises UserError: when stamps are preseeded by hand.
         :return: created recordset.
         """
+        # The plan name is an automatic label, never typed by hand:
+        # plans created from the forms arrive without one.
+        for vals in vals_list:
+            if not vals.get("name") and vals.get("product_tmpl_id"):
+                vals["name"] = self._auto_plan_name(
+                    vals.get("product_tmpl_id"), vals.get("version") or 0
+                )
         # Archived copies (edit-revision) carry their stamps under
         # BOTH contexts from a manager; a bare stamp context from a
         # preparer-manager must not mint an approved plan.
@@ -679,7 +709,7 @@ class QcPlan(models.Model):
                             self.env._(
                                 "An active control plan already exists "
                                 "for this product (%(plan)s). One control "
-                                "plan serves both incoming quality and "
+                                "plan serves both incoming control and "
                                 "production control; use the existing plan.",
                                 plan=blocker.display_name,
                             )
@@ -858,6 +888,20 @@ class QcPlan(models.Model):
                         )
                     )
         result = super().write(vals)
+        # Keep the automatic label in sync when identity fields move
+        # (revision bump, template change); an explicitly written name
+        # (imports/scripts) is respected. Bypass via super() so the
+        # frozen-revision guard does not block label maintenance.
+        if (
+            set(vals) & {"version", "product_tmpl_id", "plan_type"}
+            and "name" not in vals
+        ):
+            for plan in self:
+                expected = self._auto_plan_name(
+                    plan.product_tmpl_id.id, plan.version
+                )
+                if expected and plan.name != expected:
+                    super(QcPlan, plan).write({"name": expected})
         # Line/photo changes log themselves with their own detail;
         # here only the plan's own fields are noted, with old/new diff.
         if (
@@ -1231,7 +1275,6 @@ class QcPlan(models.Model):
         skip = {"qc_skip_rev_log": True}
         new_plan = self.env["matiamobility.qc.plan"].with_context(**skip).create(
             {
-                "name": self.name,
                 "product_tmpl_id": self.product_tmpl_id.id,
                 "plan_type": self.plan_type,
                 "version": new_version,

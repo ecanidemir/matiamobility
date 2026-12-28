@@ -7,7 +7,6 @@
         <field name="arch" type="xml">
             <list string="Plans" default_order="product_tmpl_id,version desc">
                 <field name="product_tmpl_id"/>
-                <field name="name"/>
                 <field name="plan_type"/>
                 <field name="version"/>
                 <field name="active"/>
@@ -37,7 +36,6 @@
                     <group>
                         <group>
                             <field name="product_tmpl_id"/>
-                            <field name="name"/>
                             <field name="plan_type"/>
                             <field name="version"/>
                             <field name="active"/>
@@ -123,7 +121,6 @@
                     <group>
                         <group>
                             <field name="product_tmpl_id"/>
-                            <field name="name"/>
                             <field name="plan_type"/>
                             <field name="version"/>
                             <field name="active"/>
@@ -194,12 +191,11 @@
         <field name="model">matiamobility.qc.plan</field>
         <field name="arch" type="xml">
             <search string="Search Plans">
-                <field name="name"/>
                 <field name="product_tmpl_id"/>
                 <field name="reviewed_by"/>
                 <filter string="Active" name="active" domain="[('active', '=', True)]"/>
                 <filter string="Approved" name="approved" domain="[('reviewed_by', '!=', False)]"/>
-                <filter string="Incoming Quality" name="incoming" domain="[('plan_type', '=', 'incoming')]"/>
+                <filter string="Incoming Control" name="incoming" domain="[('plan_type', '=', 'incoming')]"/>
                 <filter string="Production Tracking" name="tracking" domain="[('plan_type', '=', 'production_tracking')]"/>
                 <filter string="Production Instruction" name="instruction" domain="[('plan_type', '=', 'instruction')]"/>
                 <filter string="Plan Type" name="group_plan_type" context="{'group_by': 'plan_type'}"/>

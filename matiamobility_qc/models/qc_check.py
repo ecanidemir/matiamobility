@@ -104,13 +104,13 @@ class QcCheck(models.Model):
     plan_type = fields.Selection(
         string="Plan Type",
         selection=[
-            ("incoming", "Incoming Quality"),
+            ("incoming", "Incoming Control"),
             ("production_tracking", "Production Tracking"),
             ("production_control", "Production Control"),
         ],
         readonly=True,
         help="Usage type frozen at check time: receipts run as "
-        "incoming quality, the final manufacturing order check as "
+        "incoming control, the final manufacturing order check as "
         "production control (both resolve to the product's single "
         "control plan when the other type has no plan), and the "
         "producer's own tests as production tracking.",
