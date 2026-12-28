@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Inspection plans per product template (revisioned)."""
 
+import logging
 from datetime import timedelta
 from xml.sax.saxutils import escape
 
@@ -9,6 +10,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 from . import product_pdf as pdf_helper
+
+_logger = logging.getLogger(__name__)
 
 
 class QcPlan(models.Model):
@@ -399,6 +402,10 @@ class QcPlan(models.Model):
                 ]
             )
             keep = written | fresh
+            _logger.warning(
+                "SELLER_DEBUG written=%s fresh=%s keep=%s tmpl_sellers=%s",
+                written.ids, fresh.ids, keep.ids, tmpl.seller_ids.ids,
+            )
             current = supplierinfo.search(
                 [
                     ("product_tmpl_id", "=", tmpl.id),
