@@ -1,8 +1,10 @@
-/* Step photo thumbnails in the step editor: fixed small size. */
+/* Step photo thumbnails in the step editor: fixed height, free
+   width (wide step photos must not be cropped). */
 .qc_step_photo_thumb img {
-    width: 90px;
+    width: auto;
+    max-width: 100%;
     height: 90px;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 /* Step number column in the instruction steps list: keep it narrow. */
