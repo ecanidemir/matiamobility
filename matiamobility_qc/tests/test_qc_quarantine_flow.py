@@ -1170,3 +1170,49 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             1.0,
             "Sync must never rewrite a finished check.",
         )
+
+    def test_check_company_must_match_picking_company(self):
+        """C1: a check cannot live in another company than its receipt."""
+        other_company = self.env["res.company"].create(
+            {"name": "QCQR Other Company"}
+        )
+        picking = self._receipt(self.product, qty=5.0)
+        with self.assertRaisesRegex(UserError, "company must match"):
+            self.env["matiamobility.qc.check"].create(
+                {
+                    "picking_id": picking.id,
+                    "source_type": "picking",
+                    "product_id": self.product.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.product.uom_id.id,
+                    "company_id": other_company.id,
+                }
+            )
+        check = self.env["matiamobility.qc.check"].create(
+            {
+                "picking_id": picking.id,
+                "source_type": "picking",
+                "product_id": self.product.id,
+                "product_uom_qty": 1.0,
+                "uom_id": self.product.uom_id.id,
+            }
+        )
+        self.assertEqual(check.company_id, picking.company_id)
+
+    def test_check_product_must_be_on_picking(self):
+        """C1: a receipt check cannot reference products never received."""
+        lot = self.env["stock.lot"].create(
+            {"name": "QCQR-C1-LOT", "product_id": self.lot_product.id}
+        )
+        picking = self._receipt(self.product, qty=5.0)
+        with self.assertRaisesRegex(UserError, "not on this transfer"):
+            self.env["matiamobility.qc.check"].create(
+                {
+                    "picking_id": picking.id,
+                    "source_type": "picking",
+                    "product_id": self.lot_product.id,
+                    "lot_id": lot.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": self.lot_product.uom_id.id,
+                }
+            )

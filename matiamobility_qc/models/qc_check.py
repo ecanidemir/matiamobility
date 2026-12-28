@@ -308,6 +308,15 @@ class QcCheck(models.Model):
                             "exists; open the check again from the order."
                         )
                     )
+                if not vals.get("company_id"):
+                    if picking_id:
+                        vals["company_id"] = self.env["stock.picking"].browse(
+                            picking_id
+                        ).company_id.id
+                    elif production_id:
+                        vals["company_id"] = self.env[
+                            "mrp.production"
+                        ].browse(production_id).company_id.id
             if vals.get("name", self.env._("New")) == self.env._("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     "matiamobility.qc.check"
@@ -343,6 +352,14 @@ class QcCheck(models.Model):
         :raises UserError: when the plan snapshot is touched outside freeze.
         :return: True.
         """
+        if vals.get("product_id"):
+            for rec in self.filtered("plan_id"):
+                if vals["product_id"] != rec.product_id.id:
+                    raise UserError(
+                        self.env._(
+                            "The product cannot be changed once the plan is frozen."
+                        )
+                    )
         freeze_fields = ("plan_id", "plan_version", "plan_html")
         if any(field in vals for field in freeze_fields) and not is_trusted_migration(
             self.env
@@ -696,6 +713,48 @@ class QcCheck(models.Model):
                     self.env._(
                         "This receipt line already has a check for %(product)s.",
                         product=check.product_id.display_name,
+                    )
+                )
+
+    @api.constrains(
+        "company_id", "picking_id", "production_id", "source_type"
+    )
+    def _check_company_matches_source(self):
+        """A check lives in its source transfer/order's company.
+
+        :raises ValidationError: on a company mismatch with the source.
+        """
+        for check in self:
+            source_company = False
+            if check.picking_id:
+                source_company = check.picking_id.company_id
+            elif check.production_id:
+                source_company = check.production_id.company_id
+            if source_company and check.company_id != source_company:
+                raise ValidationError(
+                    self.env._(
+                        "The check company must match the source "
+                        "transfer company."
+                    )
+                )
+
+    @api.constrains("product_id", "picking_id")
+    def _check_product_on_picking(self):
+        """A receipt check can only inspect products on its transfer.
+
+        :raises ValidationError: when the product is not on the picking.
+        """
+        for check in self:
+            if not check.picking_id:
+                continue
+            picking = check.picking_id
+            picking_products = picking.move_ids.filtered(
+                lambda move: move.state != "cancel"
+            ).product_id | picking.move_line_ids.product_id
+            if check.product_id not in picking_products:
+                raise ValidationError(
+                    self.env._(
+                        "The checked product is not on this transfer."
                     )
                 )
 

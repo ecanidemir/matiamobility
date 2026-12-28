@@ -10104,3 +10104,21 @@ msgstr "Hatırlatma Aralığı (gün)"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__reminder_days
 msgid "Awaiting-status rules only: send a reminder mail when the status has not changed for this many days, then repeat every this many days (0 means 3)."
 msgstr "Yalnız bekleyen durum kuralları için: durum bu kadar gündür değişmediyse hatırlatma maili gönderir, sonra her bu kadar günde tekrarlar (0 demek 3 gün demektir)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "The check company must match the source transfer company."
+msgstr "Kontrolün şirketi, kaynak transferin şirketiyle eşleşmelidir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "The checked product is not on this transfer."
+msgstr "Kontrol edilen ürün bu transferde bulunmuyor."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "The product cannot be changed once the plan is frozen."
+msgstr "Plan dondurulduktan sonra ürün değiştirilemez."

@@ -6105,6 +6105,21 @@ class TestNcrContextForgery(TransactionCase):
             {
                 "picking_type_id": self.warehouse.in_type_id.id,
                 "location_dest_id": self.warehouse.lot_stock_id.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1.0,
+                            "product_uom": self.product.uom_id.id,
+                            "location_id": (
+                                self.warehouse.in_type_id.default_location_src_id.id
+                            ),
+                            "location_dest_id": self.warehouse.lot_stock_id.id,
+                        },
+                    )
+                ],
             }
         )
         check = self.env["matiamobility.qc.check"].create(
