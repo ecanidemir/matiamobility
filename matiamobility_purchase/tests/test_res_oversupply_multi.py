@@ -481,14 +481,22 @@ class TestResOversupplyOpenMo(TransactionCase):
             "got %s"
             % ", ".join("%s/%s" % (m.name, m.state) for m in chain_before),
         )
-        # Only connection fix (manual link, no MO created): the
-        # core successor's raw moves arrive without a picking, so
-        # _res_for_mo finds no RES for it on staging. Put them on a
-        # fresh RES picking mirroring the first RES (same type and
-        # locations), with the PO name as origin.
-        raw_no_picking = open_mo.move_raw_ids.filtered(
-            lambda m: not m.picking_id
+        # Only connection fixes (manual links, no MO created): the
+        # core successor's raw moves arrive without a picking and
+        # without production_id pointing at the successor (staging
+        # proof: RES picking exists and passes the open/origin
+        # filters, but _res_for_mo's production_id match fails).
+        # Link production_id to the successor, put picking-less raw
+        # moves on a fresh RES picking mirroring the first RES
+        # (same type and locations, PO name as origin), and
+        # normalize any existing picking's origin the same way.
+        raw_moves = open_mo.move_raw_ids.filtered(
+            lambda m: m.state not in ("done", "cancel")
         )
+        for move in raw_moves:
+            if move.production_id.id != open_mo.id:
+                move.write({"production_id": open_mo.id})
+        raw_no_picking = raw_moves.filtered(lambda m: not m.picking_id)
         if raw_no_picking:
             picking = self.env["stock.picking"].create(
                 {
@@ -500,11 +508,27 @@ class TestResOversupplyOpenMo(TransactionCase):
                 }
             )
             raw_no_picking.write({"picking_id": picking.id})
-        # _res_for_mo resolves RES pickings by PO origin; normalize
-        # the successor picking's origin the same way.
         for picking in open_mo.move_raw_ids.mapped("picking_id"):
             if picking.origin != po.name:
                 picking.write({"origin": po.name})
+        self.assertTrue(
+            [
+                p
+                for p in self._open_res_pickings(po)
+                if open_mo.id in p.move_ids.mapped("production_id").ids
+            ],
+            "setup: successor RES picking not resolvable (raw moves: %s)"
+            % ", ".join(
+                "%s/%s/prod=%s/picking=%s"
+                % (
+                    m.product_id.name,
+                    m.state,
+                    m.production_id.name,
+                    m.picking_id.name,
+                )
+                for m in raw_moves
+            ),
+        )
         line.invalidate_recordset()
         self.assertEqual(
             line.qty_received,
