@@ -382,14 +382,19 @@ class QcPlan(models.Model):
             if not tmpl:
                 continue
             desired = plan.product_seller_ids
+            for line in desired - tmpl.seller_ids:
+                line.product_tmpl_id = tmpl
+            # The cached computed value may predate the (0, 0) creates
+            # of this very write; recompute before deciding removals so
+            # freshly added lines are not unlinked again.
+            plan.invalidate_recordset(fnames=["product_seller_ids"])
+            desired = plan.product_seller_ids
             current = supplierinfo.search(
                 [
                     ("product_tmpl_id", "=", tmpl.id),
                     ("company_id", "in", self.env.companies.ids),
                 ]
             )
-            for line in desired - tmpl.seller_ids:
-                line.product_tmpl_id = tmpl
             for line in current - desired:
                 line.unlink()
     plan_type = fields.Selection(
