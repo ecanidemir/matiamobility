@@ -6459,12 +6459,6 @@ msgid "QC Criterion Library"
 msgstr "KK Kriter Kütüphanesi"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__criterion_id
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
-msgid "Criterion Library"
-msgstr "Kriter Kütüphanesi"
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__criterion_id
 msgid "Pick a standard criterion; its name and default target, tolerance, equipment, sample size and guidance are copied into this line and stay editable. Deactivating or deleting the library entry never changes this line."
 msgstr "Standart bir kriter seçin; adı ve default hedef, tolerans, ekipman, örneklem ve yönlendirme bu satıra kopyalanır ve düzenlenebilir kalır. Kütüphane kaydı pasifleşse veya silinse bile bu satır değişmez."
@@ -9373,3 +9367,75 @@ msgstr "Daha yeni, onaylanmamış bir taslak revizyon varken işaretlidir; tasla
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Rev %(draft)d draft already exists for this product; approve it (or deactivate and delete it) before starting another revision."
 msgstr "Bu ürün için Rev %(draft)d taslağı zaten var; yeni bir revizyon başlatmadan önce onu onaylayın (veya devre dışı bırakıp silin)."
+
+#. module: matiamobility_qc
+#: model:ir.model,_description:matiamobility_qc.model_matiamobility_qc_plan_image
+msgid "QC Plan Main Image"
+msgstr "Plan Ana Görseli"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__plan_image_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__plan_images_html
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_main_images_editor
+msgid "Main Images"
+msgstr "Ana Görseller"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__plan_image_ids
+msgid "Plan-level main photos, shown above the tabs."
+msgstr "Plan düzeyinde ana fotoğraflar; sekmelerin üstünde gösterilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__plan_images_html
+msgid "Main photos of this plan, shown above the tabs."
+msgstr "Bu planın ana fotoğrafları; sekmelerin üstünde gösterilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Plan photos"
+msgstr "Plan fotoğrafları"
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Main photo added (seq %(seq)d)"
+msgstr "Ana fotoğraf eklendi (sıra %(seq)d)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Main photo removed (seq %(seq)d)"
+msgstr "Ana fotoğraf silindi (sıra %(seq)d)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Main photo order: %(old)d -> %(new)d"
+msgstr "Ana fotoğraf sırası: %(old)d -> %(new)d"
+
+#. module: matiamobility_qc
+#. odoo-python
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Main photo replaced (seq %(seq)d)"
+msgstr "Ana fotoğraf değiştirildi (sıra %(seq)d)"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_image__plan_id
+msgid "Parent plan."
+msgstr "Üst plan."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_image__sequence
+msgid "Display order (left to right)."
+msgstr "Görüntüleme sırası (soldan sağa)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_image__image
+msgid "Main photo."
+msgstr "Ana fotoğraf."

@@ -67,11 +67,88 @@
                                 <list string="Criteria" editable="bottom">
                                     <field name="sequence" column_invisible="1"/>
                                     <field name="name" string="Criterion"/>
-                                    <field name="criterion_id" string="Criterion Library" optional="hide"/>
+                                    <field name="criterion_id" optional="hide"/>
                                     <field name="target_value"/>
-                                    <field name="step_image" optional="hide"/>
-                                    <field name="step_photo_ids" optional="hide"/>
-                                    <button name="action_open_step_editor" type="object" icon="fa-image" string="Images"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>
+                        </page>
+                        <page string="Instruction" name="instruction">
+                            <field name="html_instruction" nolabel="1"/>
+                        </page>
+                        <page string="Purchase" name="purchase" invisible="qc_group not in ('purchased', 'subcontract', 'subcontract_manufactured')">
+                            <label for="purchase_description"/>
+                            <field name="purchase_description" nolabel="1" placeholder="Purchase description"/>
+                            <separator string="Suppliers"/>
+                            <field name="product_seller_ids">
+                                <list string="Suppliers" editable="bottom">
+                                    <field name="partner_id"/>
+                                    <field name="product_code" optional="show"/>
+                                    <field name="product_name" optional="hide"/>
+                                    <field name="delay" optional="show"/>
+                                    <field name="min_qty" optional="hide"/>
+                                    <field name="price" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_qc_plan_form_incoming" model="ir.ui.view">
+        <field name="name">matiamobility.qc.plan.form.incoming</field>
+        <field name="model">matiamobility.qc.plan</field>
+        <field name="arch" type="xml">
+            <form string="Inspection Plan">
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="reviewed_by" confirm="Approve this revision? The reviewer must differ from the preparer."/>
+                    <button name="action_edit_revision" string="Edit" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or not active or inplace_edit or edit_blocked_by_draft" confirm="Start a new draft revision for editing? This revision stays approved and active until the draft is approved."/>
+                    <button name="action_inplace_edit_start" string="Correct in Place" type="object" class="btn-secondary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not reviewed_by or not active or inplace_edit"/>
+                    <button name="action_inplace_edit_finish" string="Finish Correction" type="object" class="btn-primary" groups="matiamobility_qc.group_ncr_manager,base.group_system" invisible="not inplace_edit"/>
+                    <field name="inplace_edit" invisible="1"/>
+                    <field name="edit_blocked_by_draft" invisible="1"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_tmpl_id"/>
+                            <field name="name"/>
+                            <field name="plan_type"/>
+                            <field name="version"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="prepared_by"/>
+                            <field name="prepare_date"/>
+                            <field name="reviewed_by"/>
+                            <field name="review_date"/>
+                        </group>
+                    </group>
+                    <field name="qc_group" invisible="1"/>
+                    <field name="has_drawing_pdf" invisible="1"/>
+                    <div class="d-flex align-items-start gap-3" invisible="not product_image_1920 and not has_drawing_pdf and not plan_images_html">
+                        <field name="product_image_1920" widget="image" class="qc_plan_product_image" nolabel="1" readonly="1"/>
+                        <button name="action_open_product_pdf" string="Drawing" type="object" icon="fa-file-pdf-o" class="btn btn-outline-danger mt-2" invisible="not has_drawing_pdf"/>
+                        <field name="plan_images_html" widget="html" readonly="1" nolabel="1" invisible="plan_type != 'incoming'"/>
+                        <button name="action_open_plan_images_editor" string="Images" type="object" icon="fa-image" class="btn btn-outline-secondary mt-2" invisible="plan_type != 'incoming' or (reviewed_by and not inplace_edit)"/>
+                    </div>
+                    <field name="bom_html" widget="html" readonly="1" nolabel="1" invisible="not bom_html"/>
+                    <field name="rev_change_pending" invisible="1"/>
+                    <div class="alert alert-warning" invisible="not rev_change_pending" role="alert">
+                        <p><strong>Content changed on this revision.</strong> Increase the revision number, or keep this revision as is. Either way the change is recorded in the chatter.</p>
+                        <button name="action_bump_revision" string="Increase Revision" type="object" class="btn-primary"/>
+                        <button name="action_keep_revision" string="Keep This Revision" type="object" class="btn-secondary"/>
+                    </div>
+                    <notebook>
+                        <page string="Criteria" name="criteria">
+                            <field name="line_ids">
+                                <list string="Criteria" editable="bottom">
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="criterion_id"/>
+                                    <field name="target_value"/>
                                 </list>
                             </field>
                             <p class="text-muted">Deactivating a plan freezes it: past checks keep this revision, new checks require another active plan for the template. Drawings (PDF) are attached via the chatter.</p>

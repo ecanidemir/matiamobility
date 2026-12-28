@@ -68,6 +68,47 @@ class QcPlan(models.Model):
         "without a revision increase; every change is logged in "
         "the chatter with old/new values.",
     )
+    plan_image_ids = fields.One2many(
+        string="Main Images",
+        comodel_name="matiamobility.qc.plan.image",
+        inverse_name="plan_id",
+        copy=False,
+        help="Plan-level main photos, shown above the tabs.",
+    )
+    plan_images_html = fields.Html(
+        string="Main Images",
+        compute="_compute_plan_images_html",
+        help="Main photos of this plan, shown above the tabs.",
+    )
+
+    @api.depends(
+        "plan_image_ids.image",
+        "plan_image_ids.sequence",
+        "plan_image_ids.plan_id",
+        "plan_type",
+    )
+    def _compute_plan_images_html(self):
+        """Render main photos as clickable thumbnails (incoming only).
+
+        :return: None (writes computed field).
+        """
+        for plan in self:
+            if plan.plan_type != "incoming" or not plan.plan_image_ids:
+                plan.plan_images_html = False
+                continue
+            thumbs = "".join(
+                f'<a href="/web/image/matiamobility.qc.plan.image/{photo.id}/image" target="_blank">'
+                f'<img src="/web/image/matiamobility.qc.plan.image/{photo.id}/image" '
+                'style="height:140px;width:auto;max-width:240px;'
+                'object-fit:cover;border-radius:4px;"/></a>'
+                for photo in plan.plan_image_ids.filtered("image")
+            )
+            plan.plan_images_html = (
+                f'<div style="display:flex;flex-wrap:wrap;gap:8px;">{thumbs}</div>'
+                if thumbs
+                else False
+            )
+
     edit_blocked_by_draft = fields.Boolean(
         string="Newer Draft Exists",
         compute="_compute_edit_blocked_by_draft",
@@ -1005,6 +1046,14 @@ class QcPlan(models.Model):
                         "image": line.step_image,
                     }
                 )
+        for photo in self.plan_image_ids:
+            self.env["matiamobility.qc.plan.image"].with_context(**skip).create(
+                {
+                    "plan_id": new_plan.id,
+                    "sequence": photo.sequence,
+                    "image": photo.image,
+                }
+            )
         new_plan._sync_bom_fingerprint()
         self.message_post(
             body=self.env._(
@@ -1047,6 +1096,29 @@ class QcPlan(models.Model):
             "views": views,
         }
 
+    def action_open_plan_images_editor(self):
+        """Open the main-photos editor popup for this plan.
+
+        :return: ``ir.actions.act_window`` dict (``target=new``).
+        """
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Main Images"),
+            "res_model": "matiamobility.qc.plan",
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "matiamobility_qc.view_qc_plan_main_images_editor"
+                    ).id,
+                    "form",
+                )
+            ],
+            "target": "new",
+        }
+
     def action_open_product_pdf(self):
         """Open the template's technical drawing PDF in a large popup.
 
@@ -1085,7 +1157,7 @@ class QcPlanLine(models.Model):
         help="Line order in the plan.",
     )
     criterion_id = fields.Many2one(
-        string="Criterion Library",
+        string="Criterion",
         comodel_name="matiamobility.qc.criterion",
         ondelete="set null",
         help="Pick a standard criterion; its name and default target are "
@@ -1513,4 +1585,131 @@ class QcPlanLineImage(models.Model):
             plan._note_content_change(
                 self.env._("Step photos"), "\n".join(details)
             )
+        return result
+
+
+class QcPlanImage(models.Model):
+    """One main photo of a plan, ordered by sequence number."""
+
+    _name = "matiamobility.qc.plan.image"
+    _description = "QC Plan Main Image"
+    _order = "sequence, id"
+
+    plan_id = fields.Many2one(
+        string="Plan",
+        comodel_name="matiamobility.qc.plan",
+        required=True,
+        ondelete="cascade",
+        help="Parent plan.",
+    )
+    sequence = fields.Integer(
+        string="Seq",
+        default=10,
+        help="Display order (left to right).",
+    )
+    image = fields.Binary(
+        string="Image",
+        attachment=True,
+        help="Main photo.",
+    )
+
+    def _check_plans_editable(self, plans):
+        """Reuse the plan-line locked/frozen guard for parent plans.
+
+        :param plans: parent plan recordset.
+        :raises UserError: when a parent plan is locked or inactive.
+        """
+        if plans:
+            self.env["matiamobility.qc.plan.line"]._check_plan_editable(plans)
+
+    def _note_photo_changes(self, plans, details_by_plan):
+        """Post one detailed chatter note per plan (unless skipped).
+
+        :param plans: plan recordset.
+        :param details_by_plan: mapping plan -> detail lines.
+        :return: None.
+        """
+        if self.env.context.get("qc_skip_rev_log") or self.env.context.get(
+            "qc_in_plan_write"
+        ):
+            return
+        for plan, details in details_by_plan.items():
+            if details:
+                plan._note_content_change(
+                    self.env._("Plan photos"), "\n".join(details)
+                )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Guard creates with the parent plan's editability.
+
+        :param vals_list: list of value dicts.
+        :raises UserError: when the parent plan is locked or inactive.
+        :return: created recordset.
+        """
+        plans = self.env["matiamobility.qc.plan"]
+        for vals in vals_list:
+            if vals.get("plan_id"):
+                plans |= self.env["matiamobility.qc.plan"].browse(vals["plan_id"])
+        self._check_plans_editable(plans.exists())
+        records = super().create(vals_list)
+        details_by_plan = {}
+        for photo in records:
+            details_by_plan.setdefault(photo.plan_id, []).append(
+                self.env._(
+                    "Main photo added (seq %(seq)d)", seq=photo.sequence
+                )
+            )
+        self._note_photo_changes(records.mapped("plan_id"), details_by_plan)
+        return records
+
+    def write(self, vals):
+        """Guard writes with the parent plan's editability.
+
+        :param vals: values to write.
+        :raises UserError: when the parent plan is locked or inactive.
+        :return: True.
+        """
+        self._check_plans_editable(self.mapped("plan_id"))
+        old_vals = {photo.id: photo.sequence for photo in self}
+        result = super().write(vals)
+        details_by_plan = {}
+        for photo in self:
+            if "sequence" in vals and photo.sequence != old_vals[photo.id]:
+                details_by_plan.setdefault(photo.plan_id, []).append(
+                    self.env._(
+                        "Main photo order: %(old)d -> %(new)d",
+                        old=old_vals[photo.id],
+                        new=photo.sequence,
+                    )
+                )
+            elif "image" in vals:
+                details_by_plan.setdefault(photo.plan_id, []).append(
+                    self.env._(
+                        "Main photo replaced (seq %(seq)d)",
+                        seq=photo.sequence,
+                    )
+                )
+        self._note_photo_changes(self.mapped("plan_id"), details_by_plan)
+        return result
+
+    def unlink(self):
+        """Guard deletes, then log the removal on the parent plan.
+
+        :raises UserError: when the parent plan is locked or inactive.
+        :return: True.
+        """
+        self._check_plans_editable(self.mapped("plan_id"))
+        details_by_plan = {}
+        for photo in self:
+            details_by_plan.setdefault(photo.plan_id, []).append(
+                self.env._(
+                    "Main photo removed (seq %(seq)d)", seq=photo.sequence
+                )
+            )
+        result = super().unlink()
+        self._note_photo_changes(
+            self.env["matiamobility.qc.plan"].browse(details_by_plan.keys()),
+            details_by_plan,
+        )
         return result

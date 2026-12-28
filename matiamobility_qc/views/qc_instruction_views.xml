@@ -61,6 +61,28 @@
         </field>
     </record>
 
+    <!-- Plan main images editor popup (incoming form) -->
+    <record id="view_qc_plan_main_images_editor" model="ir.ui.view">
+        <field name="name">matiamobility.qc.plan.main_images.editor</field>
+        <field name="model">matiamobility.qc.plan</field>
+        <field name="arch" type="xml">
+            <form string="Main Images">
+                <sheet>
+                    <group>
+                        <field name="name" readonly="1"/>
+                    </group>
+                    <separator string="Main Images"/>
+                    <field name="plan_image_ids" nolabel="1">
+                        <list string="Main Images" editable="bottom">
+                            <field name="sequence" string="Seq"/>
+                            <field name="image" string="Image" widget="image" class="qc_step_photo_thumb"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
     <!-- Instruction plan form: steps only, no criteria/targets -->
     <record id="view_qc_plan_form_instruction" model="ir.ui.view">
         <field name="name">matiamobility.qc.plan.form.instruction</field>

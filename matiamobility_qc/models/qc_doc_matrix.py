@@ -274,6 +274,20 @@ class ProductTemplate(models.Model):
                     "form",
                 ],
             ]
+        elif plan.plan_type == "incoming":
+            # Incoming plans have their own simplified form.
+            views = [
+                [
+                    self.env.ref("matiamobility_qc.view_qc_plan_list").id,
+                    "list",
+                ],
+                [
+                    self.env.ref(
+                        "matiamobility_qc.view_qc_plan_form_incoming"
+                    ).id,
+                    "form",
+                ],
+            ]
         return {
             "type": "ir.actions.act_window",
             "name": plan.name,
