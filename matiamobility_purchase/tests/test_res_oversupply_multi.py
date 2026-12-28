@@ -196,26 +196,50 @@ class TestResOversupplyOpenMo(TransactionCase):
     """
 
     @classmethod
+    def _search_or_create(cls, model, name, extra_vals=None):
+        """Return the record named ``name`` or create it (rerun-safe).
+
+        Post-install class data commits to the staging database, so
+        a plain create of the same names on the next run collides
+        (product template name is a jsonb column in staging).
+        Searching first reuses the records a previous run created.
+        """
+        record = cls.env[model].search([("name", "=", name)], limit=1)
+        if record:
+            return record
+        vals = {"name": name}
+        vals.update(extra_vals or {})
+        return cls.env[model].create(vals)
+
+    @classmethod
     def setUpClass(cls):
         """Vendor, component, finished product and subcontract BOM."""
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
-        cls.vendor = cls.env["res.partner"].create(
-            {"name": "TEST RESMO Vendor", "supplier_rank": 1}
+        cls.vendor = cls._search_or_create(
+            "res.partner", "TEST RESMO Vendor", {"supplier_rank": 1}
         )
-        cls.comp = cls.env["product.product"].create(
-            {"name": "TEST RESMO Comp", "is_storable": True}
+        cls.comp = cls._search_or_create(
+            "product.product", "TEST RESMO Comp", {"is_storable": True}
         )
-        cls.finished = cls.env["product.product"].create(
-            {"name": "TEST RESMO Finished", "is_storable": True}
+        cls.finished = cls._search_or_create(
+            "product.product", "TEST RESMO Finished", {"is_storable": True}
         )
-        cls.env["product.supplierinfo"].create(
-            {
-                "partner_id": cls.vendor.id,
-                "product_tmpl_id": cls.finished.product_tmpl_id.id,
-                "price": 10.0,
-            }
+        supplierinfo = cls.env["product.supplierinfo"].search(
+            [
+                ("partner_id", "=", cls.vendor.id),
+                ("product_tmpl_id", "=", cls.finished.product_tmpl_id.id),
+            ],
+            limit=1,
         )
+        if not supplierinfo:
+            cls.env["product.supplierinfo"].create(
+                {
+                    "partner_id": cls.vendor.id,
+                    "product_tmpl_id": cls.finished.product_tmpl_id.id,
+                    "price": 10.0,
+                }
+            )
         warehouse = cls.env["stock.warehouse"].search(
             [("company_id", "=", cls.env.company.id)], limit=1
         )
@@ -239,17 +263,25 @@ class TestResOversupplyOpenMo(TransactionCase):
                     "default_location_dest_id": stock.id,
                 }
             )
-        cls.env["mrp.bom"].create(
-            {
-                "type": "subcontract",
-                "product_tmpl_id": cls.finished.product_tmpl_id.id,
-                "product_qty": 1.0,
-                "subcontractor_ids": [(4, cls.vendor.id)],
-                "bom_line_ids": [
-                    (0, 0, {"product_id": cls.comp.id, "product_qty": 1.0})
-                ],
-            }
+        bom = cls.env["mrp.bom"].search(
+            [
+                ("product_tmpl_id", "=", cls.finished.product_tmpl_id.id),
+                ("type", "=", "subcontract"),
+            ],
+            limit=1,
         )
+        if not bom:
+            cls.env["mrp.bom"].create(
+                {
+                    "type": "subcontract",
+                    "product_tmpl_id": cls.finished.product_tmpl_id.id,
+                    "product_qty": 1.0,
+                    "subcontractor_ids": [(4, cls.vendor.id)],
+                    "bom_line_ids": [
+                        (0, 0, {"product_id": cls.comp.id, "product_qty": 1.0})
+                    ],
+                }
+            )
         # Pin the conversion-gate inputs (test_pp03_estimated_price
         # test_10 pattern): a US-country company (or a Finished Goods
         # product category) would make _collect_oversupply block the
@@ -257,9 +289,9 @@ class TestResOversupplyOpenMo(TransactionCase):
         tr = cls.env["res.country"].search([("code", "=", "TR")], limit=1)
         assert tr, "TR country missing in test database"
         cls.env.company.country_id = tr
-        cls.finished.product_tmpl_id.categ_id = cls.env[
-            "product.category"
-        ].create({"name": "TEST RESMO Components"})
+        cls.finished.product_tmpl_id.categ_id = cls._search_or_create(
+            "product.category", "TEST RESMO Components"
+        )
 
     def _make_po(self, qty):
         """Create a draft PO with a single subcontract finished line."""
