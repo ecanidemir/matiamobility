@@ -167,6 +167,11 @@ class StockPicking(models.Model):
             quantity, and uom_id, ordered by product then lot.
         """
         self.ensure_one()
+        if (
+            self.picking_type_id.code != "incoming"
+            or self.return_id
+        ):
+            return []
         templates = {
             move.product_id.product_tmpl_id.id
             for move in self.move_ids.filtered("product_id")
@@ -207,15 +212,21 @@ class StockPicking(models.Model):
                             "product_id": product.id,
                             "lot_id": lot,
                             "quantity": 0.0,
-                            "uom_id": line.product_uom_id.id,
+                            "uom_id": product.uom_id.id,
                         }
-                    grouped[key]["quantity"] += line.quantity
+                    grouped[key]["quantity"] += (
+                        line.product_uom_id._compute_quantity(
+                            line.quantity, product.uom_id
+                        )
+                    )
             else:
                 if product.tracking in ("lot", "serial"):
                     # No lot assigned yet: a lot-less check would be
                     # rejected at creation; wait for assignment.
                     continue
-                qty = move.quantity or move.product_uom_qty
+                qty = move.product_uom._compute_quantity(
+                    move.quantity or move.product_uom_qty, product.uom_id
+                )
                 if not qty:
                     continue
                 key = (product.id, False)
@@ -224,7 +235,7 @@ class StockPicking(models.Model):
                         "product_id": product.id,
                         "lot_id": False,
                         "quantity": 0.0,
-                        "uom_id": move.product_uom.id,
+                        "uom_id": product.uom_id.id,
                     }
                 grouped[key]["quantity"] += qty
         return [
@@ -232,7 +243,12 @@ class StockPicking(models.Model):
             for key in sorted(grouped, key=lambda k: (k[0], k[1] or 0))
         ]
 
-    @api.depends("move_ids.product_id", "move_line_ids.product_id")
+    @api.depends(
+        "move_ids.product_id",
+        "move_line_ids.product_id",
+        "picking_type_id.code",
+        "return_id",
+    )
     def _compute_x_has_qc_plan(self):
         """Flag transfers with at least one planned product line.
 
@@ -244,6 +260,12 @@ class StockPicking(models.Model):
         """
         plan_model = self.env["matiamobility.qc.plan"].sudo()
         for picking in self:
+            if (
+                picking.picking_type_id.code != "incoming"
+                or picking.return_id
+            ):
+                picking.x_has_qc_plan = False
+                continue
             templates = (
                 picking.move_ids.mapped("product_id.product_tmpl_id")
                 | picking.move_line_ids.mapped("product_id.product_tmpl_id")

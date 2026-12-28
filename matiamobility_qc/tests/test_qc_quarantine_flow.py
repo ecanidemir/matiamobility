@@ -211,6 +211,53 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         )
         return product
 
+    def _box_uom(self, product):
+        """Return (create if needed) a 12-per-box UoM above Units."""
+        box = self.env["uom.uom"].search(
+            [("name", "=", "QCQR Box 12")], limit=1
+        )
+        if not box:
+            box = self.env["uom.uom"].create(
+                {
+                    "name": "QCQR Box 12",
+                    "relative_factor": 12.0,
+                    "relative_uom_id": product.uom_id.id,
+                }
+            )
+        return box
+
+    def _receipt_in_uom(self, product, uom, qty):
+        """Receipt entered in ``uom`` (planned: lands in QC)."""
+        dest = self.warehouse.lot_stock_id
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.incoming_type.id,
+                "partner_id": self.vendor.id,
+                "location_id": (
+                    self.incoming_type.default_location_src_id.id
+                ),
+                "location_dest_id": dest.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": product.id,
+                            "product_uom_qty": qty,
+                            "product_uom": uom.id,
+                            "location_id": (
+                                self.incoming_type.default_location_src_id.id
+                            ),
+                            "location_dest_id": dest.id,
+                        },
+                    )
+                ],
+            }
+        )
+        picking.action_confirm()
+        picking.move_ids.quantity = qty
+        return picking
+
     def _check_from_button(self, picking):
         """Open (find-or-create) the single-unit check of a receipt."""
         action = picking.action_open_qc_checks()
@@ -282,6 +329,107 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             "Production-control-only receipts must land in QC.",
         )
         self.assertFalse(picking._qc_gate_blockers())
+
+    def test_multi_uom_receipt_check_qty_converted_to_product_uom(self):
+        """S8: 2 Boxes entered -> check shows 24 in the product UoM."""
+        box = self._box_uom(self.product)
+        picking = self._receipt_in_uom(self.product, box, 2.0)
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        self.assertEqual(
+            self._qty_at(self.product, self.qc_location), 24.0
+        )
+        check = self._check_from_button(picking)
+        self.assertEqual(check.product_uom_qty, 24.0)
+        self.assertEqual(check.uom_id, self.product.uom_id)
+
+    def test_pass_release_cap_converts_check_uom(self):
+        """Polish-2a: a 1-Box check caps the release at 12 Units."""
+        box = self._box_uom(self.product)
+        picking = self._receipt_in_uom(self.product, box, 2.0)
+        picking.button_validate()
+        self.assertEqual(
+            self._qty_at(self.product, self.qc_location), 24.0
+        )
+        check = self._check_from_button(picking)
+        check.write({"product_uom_qty": 1.0, "uom_id": box.id})
+        check.line_ids.result = "pass"
+        check.action_finish()
+        self.assertEqual(self._qty_at(self.product, self.shelf), 12.0)
+        self.assertEqual(
+            self._qty_at(self.product, self.qc_location), 12.0
+        )
+
+    def test_internal_picking_has_no_qc_plan_scope(self):
+        """S17: internal transfers never offer/create QC checks."""
+        picking = self._receipt(self.product, qty=5.0)
+        picking.button_validate()
+        internal = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.internal_type.id,
+                "location_id": self.qc_location.id,
+                "location_dest_id": self.shelf.id,
+                "move_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "product_uom_qty": 5.0,
+                            "product_uom": self.product.uom_id.id,
+                            "location_id": self.qc_location.id,
+                            "location_dest_id": self.shelf.id,
+                        },
+                    )
+                ],
+            }
+        )
+        internal.action_confirm()
+        internal.move_ids.quantity = 5.0
+        internal.button_validate()
+        self.assertEqual(internal.state, "done")
+        self.assertFalse(internal.x_has_qc_plan)
+        self.assertEqual(internal._planned_qc_units(), [])
+        internal.action_open_qc_checks()
+        self.assertEqual(
+            self.env["matiamobility.qc.check"].search_count(
+                [("picking_id", "=", internal.id)]
+            ),
+            0,
+            "Opening checks on an internal transfer creates none.",
+        )
+
+    def test_resolve_prefers_stocked_location_over_empty_field(self):
+        """Resolve: empty wh-field loc loses to the one stocked rival."""
+        if "wh_qc_stock_loc_id" not in self.warehouse._fields:
+            self.skipTest("Warehouse QC location field not installed.")
+        picking = self._receipt(self.product, qty=3.0)
+        picking.button_validate()
+        self.assertEqual(
+            self._qty_at(self.product, self.qc_location), 3.0
+        )
+        duplicate = self.env["stock.location"].create(
+            {
+                "name": "Quality Control",
+                "usage": "internal",
+                "location_id": self.warehouse.view_location_id.id,
+                "company_id": self.warehouse.company_id.id,
+            }
+        )
+        self.warehouse.write({"wh_qc_stock_loc_id": duplicate.id})
+        self.assertEqual(
+            resolve_qc_location(self.env, self.warehouse, create=False),
+            self.qc_location,
+            "An empty field location must not hide stocked quarantine.",
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            self.product, duplicate, 1.0
+        )
+        self.assertEqual(
+            resolve_qc_location(self.env, self.warehouse, create=False),
+            duplicate,
+            "Once the field location holds stock, the field wins.",
+        )
 
     def test_direct_to_stock_is_structurally_blocked(self):
         """Rerouting a planned line to stock blocks every user."""

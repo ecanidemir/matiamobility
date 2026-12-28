@@ -13,6 +13,10 @@ segregation flow, exactly like the NCR location.
 QC_LOCATION_NAMES = ("Quality Control", "Quality Control Area")
 """Names ever used for the QC quarantine location."""
 
+import logging
+
+_logger = logging.getLogger(__name__)
+
 QC_LOCATION_NAME = "Quality Control"
 """Canonical name created for new warehouses."""
 
@@ -37,16 +41,54 @@ def resolve_qc_location(env, warehouse, create=True):
     view_root = warehouse.view_location_id
     if not view_root or not view_root.exists():
         return location_model.browse()
-    location = location_model.sudo().search(
+    candidates = location_model.sudo().search(
         [
             ("location_id", "=", view_root.id),
             ("name", "in", list(QC_LOCATION_NAMES)),
             ("usage", "=", "internal"),
         ],
-        limit=1,
+        order="id",
     )
-    if location:
-        return location
+    if candidates:
+        # Stock-safe warehouse-field preference: the warehouse QC
+        # field wins, unless it is empty while exactly one duplicate
+        # same-name location holds all the quarantine stock (returning
+        # the empty field location would hide that stock from every
+        # group/gate/release path until the data dedupe moves it).
+        preferred = location_model.browse()
+        if "wh_qc_stock_loc_id" in warehouse._fields:
+            field_location = warehouse.wh_qc_stock_loc_id
+            if field_location in candidates:
+                preferred = field_location
+        if not preferred:
+            return candidates[:1]
+        if len(candidates) == 1:
+            return preferred
+        quant_model = env["stock.quant"].sudo()
+
+        def _has_stock(loc):
+            return bool(
+                quant_model.search(
+                    [("location_id", "=", loc.id), ("quantity", "!=", 0)],
+                    limit=1,
+                )
+            )
+
+        if not _has_stock(preferred):
+            stocked = [
+                loc for loc in candidates if loc != preferred and _has_stock(loc)
+            ]
+            if len(stocked) == 1:
+                _logger.warning(
+                    "Duplicate QC quarantine locations for warehouse %s: "
+                    "field location %s is empty while %s holds the stock; "
+                    "using the stocked location until data dedupe.",
+                    warehouse.display_name,
+                    preferred.id,
+                    stocked[0].id,
+                )
+                return stocked[0]
+        return preferred
     if not create:
         return location_model.browse()
     try:
@@ -70,5 +112,6 @@ def resolve_qc_location(env, warehouse, create=True):
                 ("name", "in", list(QC_LOCATION_NAMES)),
                 ("usage", "=", "internal"),
             ],
+            order="id",
             limit=1,
         )
