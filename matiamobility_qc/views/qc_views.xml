@@ -138,9 +138,9 @@
                     <div class="d-flex align-items-start gap-3" invisible="not product_image_1920 and not has_drawing_pdf and not plan_images_html">
                         <field name="product_image_1920" widget="image" class="qc_plan_product_image" nolabel="1" readonly="1" invisible="plan_images_html"/>
                         <button name="action_open_product_pdf" string="Drawing" type="object" icon="fa-file-pdf-o" class="btn btn-outline-danger mt-2" invisible="not has_drawing_pdf"/>
-                        <field name="plan_images_html" widget="html" readonly="1" nolabel="1" invisible="plan_type != 'incoming'"/>
+                        <field name="plan_images_html" widget="html" readonly="1" nolabel="1" invisible="plan_type not in ('incoming', 'production_control')"/>
                     </div>
-                        <button name="action_open_plan_images_editor" string="Images" type="object" icon="fa-image" class="btn btn-outline-secondary mt-2" invisible="plan_type != 'incoming'"/>
+                        <button name="action_open_plan_images_editor" string="Images" type="object" icon="fa-image" class="btn btn-outline-secondary mt-2" invisible="plan_type not in ('incoming', 'production_control')"/>
                     <field name="bom_html" widget="html" readonly="1" nolabel="1" invisible="not bom_html"/>
                     <field name="rev_change_pending" invisible="1"/>
                     <field name="bom_changed" invisible="1"/>

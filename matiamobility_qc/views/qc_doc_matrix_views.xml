@@ -78,5 +78,6 @@
         <field name="view_id" ref="view_qc_doc_matrix_list"/>
         <field name="search_view_id" ref="view_qc_doc_matrix_search"/>
         <field name="domain">[('qc_doc_group', '!=', 'other')]</field>
+        <field name="context">{}</field>
     </record>
 </odoo>
