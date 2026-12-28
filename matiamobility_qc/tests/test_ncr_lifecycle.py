@@ -1604,8 +1604,13 @@ class TestNcrNotifyEmail(TransactionCase):
             }
         )
         user.partner_id.email = "decider@example.com"
-        manager_group = self.env.ref("matiamobility_qc.group_ncr_manager")
-        user.write({"group_ids": [(4, manager_group.id)]})
+        # Manager for the decide gate, stock user for the repair
+        # operator rights check (superuser id 1 is exempt there).
+        groups = [
+            self.env.ref("matiamobility_qc.group_ncr_manager"),
+            self.env.ref("stock.group_stock_user"),
+        ]
+        user.write({"group_ids": [(4, group.id) for group in groups]})
         return user
 
     def _decided_rework_ncr(self, decider=None):
