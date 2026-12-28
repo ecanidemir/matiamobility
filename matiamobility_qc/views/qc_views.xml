@@ -199,8 +199,8 @@
                 <filter string="Production Tracking" name="tracking" domain="[('plan_type', '=', 'production_tracking')]"/>
                 <filter string="Production Instruction" name="instruction" domain="[('plan_type', '=', 'instruction')]"/>
                 <filter string="Plan Type" name="group_plan_type" context="{'group_by': 'plan_type'}"/>
-                <filter string="Main Kit" name="filter_main_kit" domain="[('product_tmpl_id.qc_is_kit_component', '=', True)]"/>
-                <filter string="Main Kit" name="group_main_kit" context="{'group_by': 'product_tmpl_id.qc_is_kit_component'}"/>
+                <filter string="Main Kit" name="filter_main_kit" domain="[('qc_product_main_kit', '=', True)]"/>
+                <filter string="Main Kit" name="group_main_kit" context="{'group_by': 'qc_product_main_kit'}"/>
             </search>
         </field>
     </record>

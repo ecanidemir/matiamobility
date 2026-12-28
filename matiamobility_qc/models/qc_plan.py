@@ -80,6 +80,14 @@ class QcPlan(models.Model):
             plan.has_active_bom = bool(
                 plan.product_tmpl_id.bom_ids.filtered("active")
             )
+    qc_product_main_kit = fields.Boolean(
+        string="Main Kit",
+        related="product_tmpl_id.qc_is_kit_component",
+        store=True,
+        readonly=True,
+        help="True when the plan's product is a TekRMD main-kit component; "
+        "drives the Main Kit filter/grouping in plan lists.",
+    )
     is_approved = fields.Boolean(
         string="Approved",
         compute="_compute_is_approved",

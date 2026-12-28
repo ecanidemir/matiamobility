@@ -6432,6 +6432,7 @@ msgstr "TEKRMD02 ağacı, reçete tipleri ve satın alınabilirlikten otomatik t
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_is_kit_component
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__qc_product_main_kit
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 msgid "Main Kit"
@@ -9740,3 +9741,8 @@ msgstr "%(moved)d plan Üretim Kontrole taşındı."
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "%(skipped)d skipped: %(details)s"
 msgstr "%(skipped)d atlandı: %(details)s"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__qc_product_main_kit
+msgid "True when the plan's product is a TekRMD main-kit component; drives the Main Kit filter/grouping in plan lists."
+msgstr "Planın ürünü bir TekRMD ana kit bileşeniyse işaretlidir; plan listelerindeki Ana Kit filtresini/gruplamasını belirler."
