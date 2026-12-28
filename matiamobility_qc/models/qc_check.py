@@ -386,6 +386,16 @@ class QcCheck(models.Model):
         if "state" in vals or "finished_by" in vals or "finish_date" in vals:
             if is_trusted_migration(self.env):
                 pass
+            elif self.env.context.get("qc_finish_check") and any(
+                rec.picking_id and rec.picking_id.state == "cancel"
+                for rec in self
+            ):
+                raise UserError(
+                    self.env._(
+                        "This check belongs to a cancelled receipt and "
+                        "cannot be finished."
+                    )
+                )
             elif not (
                 self.env.context.get("qc_finish_check")
                 and vals.get("state") == "done"
@@ -716,6 +726,13 @@ class QcCheck(models.Model):
         if any(line.result == "unset" for line in self.line_ids):
             raise UserError(
                 self.env._("Every criterion needs a pass/fail result.")
+            )
+        if self.picking_id and self.picking_id.state == "cancel":
+            raise UserError(
+                self.env._(
+                    "This check belongs to a cancelled receipt and "
+                    "cannot be finished."
+                )
             )
         if self.state != "draft":
             raise UserError(

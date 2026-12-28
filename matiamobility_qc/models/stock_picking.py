@@ -673,6 +673,15 @@ class StockPicking(models.Model):
             self._qc_post_pass_release_note(check, body)
             return empty
         if not release:
+            if self.state == "done":
+                body = self.env._(
+                    "QC check %(check)s passed, but its release transfer "
+                    "could not be created automatically; please release "
+                    "the quarantined goods manually.",
+                    check=check.name,
+                )
+                self._qc_post_pass_release_note(self, body)
+                self._qc_post_pass_release_note(check, body)
             return empty
         was_done = release.state == "done"
         if release.state not in ("done", "cancel"):

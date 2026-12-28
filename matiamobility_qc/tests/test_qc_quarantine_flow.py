@@ -896,6 +896,15 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertIn(release.state, ("draft", "confirmed", "assigned"))
         self.assertEqual(self._qty_at(self.product, self.qc_location), 4.0)
         self.assertEqual(self._qty_at(self.product, self.shelf), 0.0)
+        for record in (check, picking):
+            self.assertTrue(
+                any(
+                    "could not be validated" in (body or "")
+                    for body in record.message_ids.mapped("body")
+                ),
+                "The validation failure note must land on %s."
+                % record.display_name,
+            )
         release.button_validate()
         self.assertEqual(self._qty_at(self.product, self.shelf), 4.0)
         self.assertEqual(self._qty_at(self.product, self.qc_location), 0.0)
@@ -912,4 +921,223 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 [("picking_id", "=", picking.id)]
             ),
             "A lot-less tracked unit must not create a check yet.",
+        )
+
+    def _multi_lot_receipt(self, product, lot_qtys):
+        """Receipt with one move line per (lot, qty), dest already QC."""
+        total = sum(qty for _lot, qty in lot_qtys)
+        picking = self._receipt(product, qty=total)
+        move = picking.move_ids
+        move.move_line_ids.unlink()
+        for lot, qty in lot_qtys:
+            self.env["stock.move.line"].create(
+                {
+                    "move_id": move.id,
+                    "picking_id": picking.id,
+                    "product_id": product.id,
+                    "lot_id": lot.id,
+                    "quantity": qty,
+                    "product_uom_id": product.uom_id.id,
+                    "location_id": move.location_id.id,
+                    "location_dest_id": move.location_dest_id.id,
+                }
+            )
+        return picking
+
+    def test_finish_blocked_on_cancelled_receipt(self):
+        """S16: a check of a cancelled receipt cannot be finished."""
+        picking = self._receipt(self.product, qty=5.0)
+        check = self._check_from_button(picking)
+        picking.action_cancel()
+        self.assertEqual(picking.state, "cancel")
+        check.line_ids.result = "pass"
+        with self.assertRaisesRegex(UserError, "cancelled receipt"):
+            check.action_finish()
+        self.assertEqual(check.state, "draft")
+        self.assertFalse(
+            self.env["stock.picking"].search(
+                [("origin", "=", "%s / %s" % (picking.name, check.name))]
+            ),
+            "No release may be created for a cancelled receipt.",
+        )
+        count_before = self.env["matiamobility.qc.check"].search_count(
+            [("picking_id", "=", picking.id)]
+        )
+        picking.action_open_qc_checks()
+        self.assertEqual(
+            self.env["matiamobility.qc.check"].search_count(
+                [("picking_id", "=", picking.id)]
+            ),
+            count_before,
+            "Reopening on a cancelled picking creates no new check.",
+        )
+
+    def test_consecutive_partials(self):
+        """S3: two partial validations chain checks 4 / 2 / 4, QC 6."""
+        picking = self._receipt(self.product, qty=10.0)
+        check = self._check_from_button(picking)
+        self.assertEqual(check.product_uom_qty, 10.0)
+        picking.move_ids.quantity = 4.0
+        picking.with_context(skip_backorder=True).button_validate()
+        backorder_a = picking.backorder_ids.filtered(
+            lambda back: back.state != "cancel"
+        )
+        self.assertTrue(backorder_a, "First partial must backorder.")
+        self.assertEqual(
+            self._check_from_button(picking).product_uom_qty,
+            4.0,
+            "The pre-opened draft syncs to the first partial.",
+        )
+        backorder_a.move_ids.quantity = 2.0
+        backorder_a.with_context(skip_backorder=True).button_validate()
+        backorder_b = backorder_a.backorder_ids.filtered(
+            lambda back: back.state != "cancel"
+        )
+        self.assertTrue(backorder_b, "Second partial must backorder.")
+        self.assertEqual(
+            self._qty_at(self.product, self.qc_location), 6.0
+        )
+        self.assertEqual(
+            self._check_from_button(backorder_a).product_uom_qty, 2.0
+        )
+        self.assertEqual(
+            self._check_from_button(backorder_b).product_uom_qty, 4.0
+        )
+
+    def test_split_lots_release_per_lot(self):
+        """S5: lotA/lotB checks release independently per lot."""
+        lot_a = self.env["stock.lot"].create(
+            {"name": "QCQR-LOTA", "product_id": self.lot_product.id}
+        )
+        lot_b = self.env["stock.lot"].create(
+            {"name": "QCQR-LOTB", "product_id": self.lot_product.id}
+        )
+        picking = self._multi_lot_receipt(
+            self.lot_product, [(lot_a, 6.0), (lot_b, 4.0)]
+        )
+        picking.button_validate()
+        picking.action_open_qc_checks()
+        checks = self.env["matiamobility.qc.check"].search(
+            [("picking_id", "=", picking.id)]
+        )
+        self.assertEqual(len(checks), 2)
+        by_lot = {check.lot_id: check for check in checks}
+        self.assertEqual(by_lot[lot_a].product_uom_qty, 6.0)
+        self.assertEqual(by_lot[lot_b].product_uom_qty, 4.0)
+        by_lot[lot_a].line_ids.result = "pass"
+        by_lot[lot_a].action_finish()
+        self.assertEqual(
+            self._qty_at(self.lot_product, self.shelf, lot=lot_a), 6.0
+        )
+        self.assertEqual(
+            self._qty_at(self.lot_product, self.qc_location, lot=lot_b),
+            4.0,
+        )
+
+    def test_serial_receipt_per_serial_checks(self):
+        """S6: one check per serial; a pass releases only that serial."""
+        product = self.env["product.product"].create(
+            {
+                "name": "QCQR Serial Part",
+                "is_storable": True,
+                "tracking": "serial",
+            }
+        )
+        self.env["matiamobility.qc.plan"].create(
+            {
+                "name": "QCQR Serial Plan",
+                "product_tmpl_id": product.product_tmpl_id.id,
+                "version": 1,
+                "active": True,
+                "line_ids": [(0, 0, {"name": "Visual", "sequence": 1})],
+            }
+        )
+        serials = [
+            self.env["stock.lot"].create(
+                {"name": "QCQR-SER-%d" % number, "product_id": product.id}
+            )
+            for number in (1, 2, 3)
+        ]
+        picking = self._multi_lot_receipt(
+            product, [(serial, 1.0) for serial in serials]
+        )
+        picking.button_validate()
+        picking.action_open_qc_checks()
+        checks = self.env["matiamobility.qc.check"].search(
+            [("picking_id", "=", picking.id)]
+        )
+        self.assertEqual(len(checks), 3)
+        self.assertEqual(
+            set(checks.mapped("lot_id")), set(serials),
+            "Every serial must own exactly one check.",
+        )
+        first = checks.filtered(lambda c: c.lot_id == serials[0])
+        first.line_ids.result = "pass"
+        first.action_finish()
+        release = self.env["stock.picking"].search(
+            [("origin", "=", "%s / %s" % (picking.name, first.name))]
+        )
+        self.assertEqual(len(release), 1)
+        self.assertEqual(release.state, "done")
+        self.assertEqual(
+            self._qty_at(product, self.shelf, lot=serials[0]), 1.0
+        )
+        for serial in serials[1:]:
+            self.assertEqual(
+                self._qty_at(product, self.qc_location, lot=serial), 1.0
+            )
+
+    def test_reporter_cannot_validate_rerouted_receipt(self):
+        """S13: the structural gate also bites the reporter server-side."""
+        picking = self._receipt(self.product, qty=10.0)
+        picking.move_ids.write(
+            {"location_dest_id": self.warehouse.lot_stock_id.id}
+        )
+        with self.assertRaises(UserError):
+            picking.with_user(self.reporter).button_validate()
+        picking.invalidate_recordset()
+        self.assertNotEqual(picking.state, "done")
+
+    def test_receipt_freezes_production_control_only_plan(self):
+        """S14: a lone production-control plan freezes on the check."""
+        product = self._plan_type_product(
+            "FreezeControl", "production_control"
+        )
+        plan = self.env["matiamobility.qc.plan"].search(
+            [
+                ("product_tmpl_id", "=", product.product_tmpl_id.id),
+                ("active", "=", True),
+            ],
+            limit=1,
+        )
+        picking = self._receipt(product, qty=5.0)
+        picking.button_validate()
+        check = self._check_from_button(picking)
+        self.assertEqual(check.plan_id, plan)
+        self.assertEqual(check.plan_type, "production_control")
+
+    def test_done_check_not_resynced_on_reopen(self):
+        """S15: a finished check keeps its quantity on reopen."""
+        picking = self._receipt(self.product, qty=5.0)
+        check = self._check_from_button(picking)
+        picking.move_ids.quantity = 2.0
+        picking.with_context(skip_backorder=True).button_validate()
+        backorder = picking.backorder_ids.filtered(
+            lambda back: back.state != "cancel"
+        )
+        self.assertTrue(backorder, "A backorder must carry the remainder.")
+        reopened = self._check_from_button(picking)
+        self.assertEqual(reopened.product_uom_qty, 2.0)
+        reopened.line_ids.result = "pass"
+        reopened.action_finish()
+        self.assertEqual(reopened.state, "done")
+        backorder.move_ids.quantity = 3.0
+        backorder.button_validate()
+        again = self._check_from_button(picking)
+        self.assertEqual(again, reopened)
+        self.assertEqual(again.state, "done")
+        self.assertEqual(
+            again.product_uom_qty,
+            2.0,
+            "Sync must never rewrite a finished check.",
         )

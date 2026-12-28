@@ -6987,6 +6987,12 @@ msgstr "Yalnızca taslak kontrol bitirilebilir."
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "This check belongs to a cancelled receipt and cannot be finished."
+msgstr "Bu kontrol iptal edilmiş bir irsaliyeye aittir ve bitirilemez."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "Checks open in draft; finishing stamps them automatically."
 msgstr "Kontroller taslak açılır; bitirme damgaları otomatik basılır."
 
