@@ -273,7 +273,15 @@ class StockPicking(models.Model):
             picking.x_has_qc_plan = bool(
                 templates
                 and plan_model.search(
-                    [("product_tmpl_id", "in", templates.ids), ("active", "=", True)],
+                    [
+                        ("product_tmpl_id", "in", templates.ids),
+                        ("active", "=", True),
+                        (
+                            "plan_type",
+                            "in",
+                            ("incoming", "production_control"),
+                        ),
+                    ],
                     limit=1,
                 )
             )

@@ -69,7 +69,7 @@ def resolve_qc_location(env, warehouse, create=True):
         def _has_stock(loc):
             return bool(
                 quant_model.search(
-                    [("location_id", "=", loc.id), ("quantity", "!=", 0)],
+                    [("location_id", "=", loc.id), ("quantity", ">", 0)],
                     limit=1,
                 )
             )

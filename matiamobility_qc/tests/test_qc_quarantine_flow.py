@@ -567,6 +567,14 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             ),
             "No release can exist before the receipt is validated.",
         )
+        check.invalidate_recordset()
+        self.assertFalse(
+            any(
+                "could not be created automatically" in (body or "")
+                for body in check.message_ids.mapped("body")
+            ),
+            "Pre-validation deferral must stay silent on the check.",
+        )
         picking.button_validate()
         self.assertEqual(picking.state, "done")
         release = self.env["stock.picking"].search(
@@ -1116,6 +1124,19 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(check.plan_id, plan)
         self.assertEqual(check.plan_type, "production_control")
 
+    def test_pass_empty_groups_notes_manual_release(self):
+        """Polish-3: empty pass release on a done receipt notes it."""
+        picking = self._receipt(self.product, qty=5.0)
+        picking.button_validate()
+        check = self._check_from_button(picking)
+        picking.action_qc_release_quarantine()
+        check.line_ids.result = "pass"
+        check.action_finish()
+        self.assertEqual(check.state, "done")
+        for record in (picking, check):
+            bodies = " ".join(record.message_ids.mapped("body"))
+            self.assertIn("could not be created automatically", bodies)
+
     def test_done_check_not_resynced_on_reopen(self):
         """S15: a finished check keeps its quantity on reopen."""
         picking = self._receipt(self.product, qty=5.0)
@@ -1128,6 +1149,9 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertTrue(backorder, "A backorder must carry the remainder.")
         reopened = self._check_from_button(picking)
         self.assertEqual(reopened.product_uom_qty, 2.0)
+        # Diverge from the planned 2.0 so a buggy resync writing the
+        # planned quantity onto the finished check would be caught.
+        reopened.write({"product_uom_qty": 1.0})
         reopened.line_ids.result = "pass"
         reopened.action_finish()
         self.assertEqual(reopened.state, "done")
@@ -1138,6 +1162,6 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(again.state, "done")
         self.assertEqual(
             again.product_uom_qty,
-            2.0,
+            1.0,
             "Sync must never rewrite a finished check.",
         )
