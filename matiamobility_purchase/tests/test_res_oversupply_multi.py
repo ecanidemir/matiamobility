@@ -455,8 +455,9 @@ class TestResOversupplyOpenMo(TransactionCase):
             chain_before,
             "setup: no MO linked to the line after partial receipt",
         )
+        done_mo = chain_before.filtered(lambda m: m.state == "done")[:1]
         self.assertTrue(
-            chain_before.filtered(lambda m: m.state == "done"),
+            done_mo,
             "setup: partial receipt left no done MO (chain: %s)"
             % ", ".join("%s/%s" % (m.name, m.state) for m in chain_before),
         )
@@ -468,22 +469,12 @@ class TestResOversupplyOpenMo(TransactionCase):
             "(qty_received %r, product_qty %r)"
             % (line.qty_received, line.product_qty),
         )
-        bom = self.env["mrp.bom"].search(
-            [
-                ("product_tmpl_id", "=", self.finished.product_tmpl_id.id),
-                ("type", "=", "subcontract"),
-            ],
-            limit=1,
-        )
-        self.assertTrue(bom, "setup: subcontract BOM missing")
-        open_mo = self.env["mrp.production"].create(
-            {
-                "product_id": self.finished.id,
-                "product_qty": remaining,
-                "bom_id": bom.id,
-                "origin": po.name,
-            }
-        )
+        # Copy the done MO instead of creating a fresh production:
+        # a plain create lacks the subcontractor context and spawns
+        # an extra in-house MO on confirm (staging proof: chain
+        # held a third WHTR/MO confirmed). The copy keeps bom,
+        # subcontractor and type; only the quantity changes.
+        open_mo = done_mo.copy({"product_qty": remaining})
         open_mo.action_confirm()
         fin_move = open_mo.move_finished_ids.filtered(
             lambda m: m.product_id.id == self.finished.id
@@ -521,6 +512,11 @@ class TestResOversupplyOpenMo(TransactionCase):
                 }
             )
             raw_no_picking.write({"picking_id": picking.id})
+        # _res_for_mo resolves RES pickings by PO origin; normalize
+        # an auto-created picking's origin the same way.
+        for picking in open_mo.move_raw_ids.mapped("picking_id"):
+            if picking.origin != po.name:
+                picking.write({"origin": po.name})
         line.invalidate_recordset()
         self.assertEqual(
             line.qty_received,
@@ -546,6 +542,10 @@ class TestResOversupplyOpenMo(TransactionCase):
             0.0,
             places=2,
             msg="successor MO %s already produced units" % open_mo.name,
+        )
+        self.assertTrue(
+            open_mo.subcontractor_id,
+            "setup: open MO %s is not a subcontract MO" % open_mo.name,
         )
         done_mos = chain.filtered(lambda m: m.state == "done")
         self.assertTrue(
