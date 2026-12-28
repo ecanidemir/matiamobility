@@ -1588,9 +1588,30 @@ class TestNcrNotifyEmail(TransactionCase):
         self.assertEqual(len(messages), 1)
         self.assertEqual(len(mails), 1)
 
-    def _decided_rework_ncr(self):
+    def _make_decider(self):
+        """Active manager user acting as decider.
+
+        The test superuser cannot be activated (and is filtered
+        out of recipients), so decider flows need a real user.
+
+        :return: res.users record.
+        """
+        user = self.env["res.users"].create(
+            {
+                "name": "Notify Decider",
+                "login": "notify_decider",
+                "company_ids": [(6, 0, self.env.company.ids)],
+            }
+        )
+        user.partner_id.email = "decider@example.com"
+        manager_group = self.env.ref("matiamobility_qc.group_ncr_manager")
+        user.write({"group_ids": [(4, manager_group.id)]})
+        return user
+
+    def _decided_rework_ncr(self, decider=None):
         """Decided repair NCR with its first job open.
 
+        :param decider: optional user recording the decision.
         :return: (ncr, first rework job) records.
         """
         ncr = self._submitted_ncr()
@@ -1614,20 +1635,23 @@ class TestNcrNotifyEmail(TransactionCase):
             "matiamobility.ncr.notify.rule"
         ].sudo()._ensure_stage("decide")
         decide_rule.sudo().write({"active": False})
-        ncr.action_decide()
+        ncr.with_user(decider or self.env.user).action_decide()
         self.assertEqual(ncr.state, "decided")
         job = ncr.rework_job_ids[:1]
         self.assertTrue(job, "Deciding rework must open a repair job.")
         return ncr, job
 
-    def _finish_job_pass(self, job):
+    def _finish_job_pass(self, job, actor=None):
         """Start and finish a repair job with a pass verdict.
 
         :param job: open rework job record.
+        :param actor: optional acting user (job operator).
         """
+        actor = actor or self.env.user
+        job = job.with_user(actor)
         job.write(
             {
-                "operator_id": self.env.user.id,
+                "operator_id": actor.id,
                 "labor_hours": 1.0,
                 "work_note": "Fixed.",
                 "verify_note": "Criterion met, measured OK.",
@@ -1640,14 +1664,9 @@ class TestNcrNotifyEmail(TransactionCase):
     def test_awaiting_decision_mail_after_repair_pass(self):
         """Repair pass mails once when the NCR awaits a new decision."""
         self._stage_rule("awaiting_decision", to_decider=True)
-        # The decider is the acting user; give the partner an
-        # address so the decider recipient branch is asserted too.
-        # The test superuser is inactive in the DB (filtered out
-        # of recipients), so activate it like a real decider user.
-        self.env.user.write({"active": True})
-        self.env.user.partner_id.email = "decider@example.com"
-        ncr, job = self._decided_rework_ncr()
-        self._finish_job_pass(job)
+        decider = self._make_decider()
+        ncr, job = self._decided_rework_ncr(decider=decider)
+        self._finish_job_pass(job, actor=decider)
         ncr.invalidate_recordset(["execution_status"])
         self.assertEqual(ncr.execution_status, "awaiting_decision")
         messages, mails = self._submit_mails(
@@ -1683,9 +1702,9 @@ class TestNcrNotifyEmail(TransactionCase):
         """Cron reminds after reminder_days, repeats on that cadence."""
         rule = self._stage_rule("awaiting_decision", to_decider=True)
         rule.sudo().write({"reminder_days": 5})
-        self.env.user.write({"active": True})
-        ncr, job = self._decided_rework_ncr()
-        self._finish_job_pass(job)
+        decider = self._make_decider()
+        ncr, job = self._decided_rework_ncr(decider=decider)
+        self._finish_job_pass(job, actor=decider)
         ncr.invalidate_recordset(["execution_status"])
         self.assertEqual(ncr.execution_status, "awaiting_decision")
         base_summary = str(
