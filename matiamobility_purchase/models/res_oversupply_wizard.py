@@ -13,8 +13,10 @@ standard PO write, and every step is noted in the chatter.
 Scope (v2): single-component subcontract BOMs plus balanced
 multi-component BOMs. The move's production group resolves the exact
 PO line first, so lines sharing one component no longer block each
-other; genuinely ambiguous matches and partially received lines are
-still blocked with a reason instead of guessing. A multi-component
+other; genuinely ambiguous matches are still blocked with a reason
+instead of guessing. Partially received lines may still grow: the
+single open (confirmed/progress) subcontract MO behind the line is
+scaled, while closed MO links of a backorder chain are ignored. A multi-component
 group only grows when every BOM component is over-supplied in the same
 picking with the same finished delta (e.g. 1x/2x BOM with +1/+2
 extra); otherwise it is blocked as unbalanced. Non-unit extras (e.g.
@@ -88,6 +90,37 @@ def _resolve_order(env, move, picking):
             limit=1,
         )
     return Order
+
+
+def _open_subcontract_mo(po_line):
+    """Pick the single open subcontract MO behind a PO line, if any.
+
+    A received line may sit behind several MOs (backorder chain: done
+    MOs plus one still open), so counting every linked MO misreports
+    closed chains as missing. Only MOs in state confirmed/progress
+    count as open; done/cancelled links are ignored.
+
+    @param po_line: ``purchase.order.line`` record (single).
+    @return: ``(mo, None)`` with the single open ``mrp.production``
+        when exactly one exists, else ``(False, reason)`` where reason
+        is a translated message ready for ``UserError``.
+    """
+    mos = (
+        po_line.move_ids.filtered(lambda m: m.is_subcontract)
+        .move_orig_ids.production_id
+    )
+    open_mos = mos.filtered(lambda m: m.state in ("confirmed", "progress"))
+    if len(open_mos) == 1:
+        return open_mos, None
+    product_name = po_line.product_id.display_name
+    if not open_mos:
+        return False, po_line.env._(
+            "No open subcontract MO for %s (order line fully received / "
+            "MOs closed); resolve manually."
+        ) % product_name
+    return False, po_line.env._(
+        "%s matches multiple open subcontract MOs; resolve manually."
+    ) % product_name
 
 
 def _resolve_line(env, move, order, comp):
@@ -858,23 +891,11 @@ class ResOversupplyWizard(models.TransientModel):
                     self.env._("PO %s is no longer editable (state: %s).")
                     % (order.name, order.state)
                 )
-            if order.state == "purchase" and (
-                float_compare(
-                    line.qty_received, 0.0, precision_rounding=line.product_uom_id.rounding
-                )
-                > 0
-            ):
-                raise UserError(
-                    self.env._("PO line %s already received; handle it manually.")
-                    % line.display_name
-                )
             mo = wiz_line.mo_id
             if order.state == "purchase":
-                if not mo:
-                    raise UserError(
-                        self.env._("Subcontract MO for %s was not found; close it manually.")
-                        % line.product_id.display_name
-                    )
+                mo, reason = _open_subcontract_mo(line)
+                if reason:
+                    raise UserError(reason)
                 if mo.state not in ("confirmed", "progress"):
                     raise UserError(
                         self.env._("Subcontract MO %s is no longer open (state: %s).")

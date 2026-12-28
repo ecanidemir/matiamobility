@@ -17,7 +17,11 @@ from odoo import _, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from .res_oversupply_wizard import _collect_oversupply, _collect_receipt_shortfalls
+from .res_oversupply_wizard import (
+    _collect_oversupply,
+    _collect_receipt_shortfalls,
+    _open_subcontract_mo,
+)
 from .in_overreceipt_wizard import _collect_in_overreceipt
 
 
@@ -160,19 +164,9 @@ class StockPicking(models.Model):
                 mo = False
                 new_mo = 0.0
                 if order.state == "purchase":
-                    mos = (
-                        line.move_ids.filtered(lambda m: m.is_subcontract)
-                        .move_orig_ids.production_id
-                    )
-                    if len(mos) != 1:
-                        raise UserError(
-                            self.env._(
-                                "Subcontract MO for %s was not found; "
-                                "close it manually."
-                            )
-                            % line.product_id.display_name
-                        )
-                    mo = mos[0]
+                    mo, reason = _open_subcontract_mo(line)
+                    if reason:
+                        raise UserError(reason)
                     if mo.state not in ("confirmed", "progress"):
                         raise UserError(
                             self.env._("Subcontract MO %s is no longer open (state: %s).")
@@ -189,18 +183,6 @@ class StockPicking(models.Model):
                         raise UserError(
                             self.env._("Subcontract MO %s already produced; handle it manually.")
                             % mo.name
-                        )
-                    if (
-                        float_compare(
-                            line.qty_received,
-                            0.0,
-                            precision_rounding=line.product_uom_id.rounding,
-                        )
-                        > 0
-                    ):
-                        raise UserError(
-                            self.env._("PO line %s already received; handle it manually.")
-                            % line.display_name
                         )
                     new_mo = mo.product_qty + line.product_uom_id._compute_quantity(
                         delta,

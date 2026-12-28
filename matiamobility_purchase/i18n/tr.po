@@ -438,9 +438,14 @@ msgstr "%s satınalma emri artık düzenlenemez (durum: %s)."
 #. module: matiamobility_purchase
 #. odoo-python
 #: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
-#: code:addons/matiamobility_purchase/models/stock_picking.py:0
-msgid "PO line %s already received; handle it manually."
-msgstr "%s satınalma satırı teslim alınmış; elle işleyin."
+msgid "No open subcontract MO for %s (order line fully received / MOs closed); resolve manually."
+msgstr "%s için açık fason üretim emri yok (satır tamamen teslim alındı / üretim emirleri kapalı); elle çözün."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%s matches multiple open subcontract MOs; resolve manually."
+msgstr "%s birden fazla açık fason üretim emriyle eşleşiyor; elle çözün."
 
 #. module: matiamobility_purchase
 #. odoo-python
