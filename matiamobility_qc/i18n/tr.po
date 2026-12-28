@@ -9578,14 +9578,20 @@ msgstr "Aktif Reçete Var"
 
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan__has_active_bom
 #. module: matiamobility_qc
-msgid "True when the product template has an active bill of materials; control-pair plans of such products are listed under Production Control, the others under Incoming Control."
-msgstr "Ürün şablonunda aktif reçete varsa doğrudur; bu ürünlerin kontrol çifti planları Üretim Kontrol altında, diğerleri Giriş Kontrol altında listelenir."
+msgid "True when the product template has an active bill of materials."
+msgstr "Ürün şablonunda aktif reçete varsa doğrudur."
 
 #. module: matiamobility_qc
 #. odoo-python
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "An active control plan already exists for this product (%(plan)s). One control plan serves both incoming control and production control; use the existing plan."
 msgstr "Bu ürün için zaten aktif bir kontrol planı var (%(plan)s). Tek kontrol planı hem giriş kontrole hem üretim kontrole hizmet eder; mevcut planı kullanın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Plan fields changed by %(user)s: %(details)s"
+msgstr "Plan alanları %(user)s tarafından değiştirildi: %(details)s"
 
 #. module: matiamobility_qc
 #. odoo-python

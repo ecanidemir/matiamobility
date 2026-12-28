@@ -7,7 +7,7 @@
         <field name="name">Incoming Control</field>
         <field name="res_model">matiamobility.qc.plan</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('plan_type', 'in', ('incoming', 'production_control')), ('has_active_bom', '=', False)]</field>
+        <field name="domain">[('plan_type', '=', 'incoming')]</field>
         <field name="context">{"default_plan_type": "incoming", "active_test": False}</field>
     </record>
     <record id="action_qc_plan_tracking" model="ir.actions.act_window">
@@ -21,7 +21,7 @@
         <field name="name">Production Control</field>
         <field name="res_model">matiamobility.qc.plan</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('plan_type', 'in', ('incoming', 'production_control')), ('has_active_bom', '=', True)]</field>
+        <field name="domain">[('plan_type', '=', 'production_control')]</field>
         <field name="context">{"default_plan_type": "production_control", "active_test": False}</field>
     </record>
     <record id="action_qc_plan_instruction" model="ir.actions.act_window">

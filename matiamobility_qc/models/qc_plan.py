@@ -61,8 +61,7 @@ class QcPlan(models.Model):
         compute="_compute_has_active_bom",
         store=True,
         help="True when the product template has an active bill of "
-        "materials; control-pair plans of such products are listed "
-        "under Production Control, the others under Incoming Control.",
+        "materials.",
     )
 
     @api.depends(
@@ -899,7 +898,13 @@ class QcPlan(models.Model):
                         "revision to change the inspection."
                     )
                 )
-        tracked = {"name", "source_ref", "product_tmpl_id", "html_instruction"}
+        tracked = {
+            "name",
+            "source_ref",
+            "product_tmpl_id",
+            "html_instruction",
+            "plan_type",
+        }
         changed_tracked = set(vals) & tracked
         old_vals = {}
         if changed_tracked:
@@ -953,6 +958,13 @@ class QcPlan(models.Model):
                 "name": self.env._("Plan name"),
                 "source_ref": self.env._("Source"),
                 "product_tmpl_id": self.env._("Product"),
+                "plan_type": self.env._("Plan Type"),
+            }
+            type_labels = {
+                "incoming": self.env._("Incoming Control"),
+                "production_tracking": self.env._("Production Tracking"),
+                "production_control": self.env._("Production Control"),
+                "instruction": self.env._("Production Instruction"),
             }
             for plan in self:
                 details = []
@@ -974,6 +986,16 @@ class QcPlan(models.Model):
                                     new=new.display_name or "-",
                                 )
                             )
+                    elif fname == "plan_type":
+                        if old != new:
+                            details.append(
+                                self.env._(
+                                    "%(label)s: %(old)s -> %(new)s",
+                                    label=labels[fname],
+                                    old=type_labels.get(old, old or "-"),
+                                    new=type_labels.get(new, new or "-"),
+                                )
+                            )
                     elif old != new:
                         details.append(
                             self.env._(
@@ -984,9 +1006,24 @@ class QcPlan(models.Model):
                             )
                         )
                 if details:
-                    plan._note_content_change(
-                        self.env._("Plan fields"), "\n".join(details)
-                    )
+                    if plan.reviewed_by and not plan.inplace_edit:
+                        # Approved revisions are skipped by
+                        # _note_content_change; a type change (the
+                        # usual reason to land here) must still leave
+                        # an audit note in the chatter.
+                        plan.message_post(
+                            body=self.env._(
+                                "Plan fields changed by %(user)s: "
+                                "%(details)s",
+                                user=self.env.user.display_name,
+                                details="; ".join(details),
+                            ),
+                            subtype_xmlid="mail.mt_note",
+                        )
+                    else:
+                        plan._note_content_change(
+                            self.env._("Plan fields"), "\n".join(details)
+                        )
         return result
 
     def _note_content_change(self, what, detail=""):
