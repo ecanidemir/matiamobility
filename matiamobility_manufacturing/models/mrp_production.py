@@ -878,8 +878,9 @@ class MrpProduction(models.Model):
         the shelf holds other lots), phase 2 extends the top-up to
         lots already in stock that were not previously selected:
         shelf quants with free quantity, grouped by (lot, exact
-        location), allocated FEFO-style — lot ``expiry_date``
-        ascending (no expiry last), then lot id, then location id —
+        location), allocated FEFO-style when the lot ``expiry_date``
+        field exists (``product_expiry`` installed; expiry ascending,
+        no expiry last), otherwise by lot id then location id —
         each chunk capped by the free quantity at that exact
         lot/location and converted DOWN to the move UoM. Phase 2
         creates new lines with ``picked=False`` (standard
@@ -1048,9 +1049,11 @@ class MrpProduction(models.Model):
         for quant in move._matia_shelf_quants():
             if not quant.lot_id or quant.lot_id.id in selected_lot_ids:
                 continue
+            # Negative-free quants (reserved > quantity, over-reserved
+            # by another move) MUST net against the group total here;
+            # the allocation loop below skips groups whose netted
+            # free quantity is <= 0.
             quant_free_qty = quant.quantity - quant.reserved_quantity
-            if product_uom.compare(quant_free_qty, 0.0) <= 0:
-                continue
             key = (quant.lot_id.id, quant.location_id.id)
             free_by_group[key] = free_by_group.get(key, 0.0) + quant_free_qty
             group_lot[key] = quant.lot_id
@@ -1058,9 +1061,14 @@ class MrpProduction(models.Model):
 
         def _phase2_sort_key(key):
             lot = group_lot[key]
+            # expiry_date exists only with product_expiry installed;
+            # without the field, FEFO degrades to lot/location order.
+            expiry = (
+                lot.expiry_date if "expiry_date" in lot._fields else False
+            )
             return (
-                not lot.expiry_date,
-                lot.expiry_date or False,
+                not expiry,
+                expiry or False,
                 lot.id,
                 key[1],
             )

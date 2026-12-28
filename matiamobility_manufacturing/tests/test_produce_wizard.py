@@ -1715,38 +1715,26 @@ class TestProduceWizard(TransactionCase):
         """Larger line UoM allocates with DOWN rounding, never overshooting.
 
         Picked line is 1 dozen (12 Units) on a 32-Unit lot (free 20);
-        the grown need is 36 (shortage 24). The product-UoM allocation
-        caps at free 20, and DOWN conversion to dozens grants exactly
-        1 dozen (12 Units): reserved grows 12 -> 24, i.e. delta 12 <=
-        free 20 and <= shortage 24 (HALF-UP would grant 2 dozen).
+        the grown need is 36 (shortage 24). The expected allocation
+        is computed in-test with the same DOWN conversion the code
+        must use, whatever grid the dozen UoM carries: on a 0.01
+        grid DOWN grants 1.66 dozen (19.92u) while HALF-UP would
+        grant 1.67 dozen (20.04u), overshooting the free 20. The
+        dozen ``rounding`` field is computed (readonly, store=False)
+        in Odoo 19, so it cannot be set at create/write; it is read
+        as-is instead of preconditioned.
         """
         mo, comp = self._make_tracked_mo("lot", line_qty=40.0)
-        # rounding=1.0 (like core Dozen) is load-bearing: with the
-        # default 0.01 grid the DOWN conversion of 20 Units would
-        # grant 1.66 dozen instead of exactly 1 dozen. CI showed a
-        # create-time rounding=1.0 does not stick on uom.uom in
-        # Odoo 19, so prefer the core-seeded Dozen when present with
-        # rounding 1.0, else create one and write the rounding
-        # explicitly.
-        dozen = self.env["uom.uom"].browse()
         try:
-            ref_dozen = self.env.ref("uom.product_uom_dozen")
+            dozen = self.env.ref("uom.product_uom_dozen")
         except ValueError:
-            ref_dozen = self.env["uom.uom"].browse()
-        if ref_dozen and abs(ref_dozen.rounding - 1.0) < 1e-9:
-            dozen = ref_dozen
-        else:
             dozen = self.env["uom.uom"].create(
                 {
                     "name": "TEST TOPUP DOZEN",
                     "relative_factor": 12.0,
                     "relative_uom_id": comp.uom_id.id,
-                    "rounding": 1.0,
                 }
             )
-            dozen.write({"rounding": 1.0})
-            dozen.invalidate_recordset()
-        self.assertAlmostEqual(dozen.rounding, 1.0)
         lot_a = self.env["stock.lot"].create(
             {"name": "265415", "product_id": comp.id}
         )
@@ -1782,19 +1770,36 @@ class TestProduceWizard(TransactionCase):
         self.assertAlmostEqual(move._matia_needed_run_qty(), 18.0)
         mo.write({"qty_producing": 0.9})
         self.assertAlmostEqual(move._matia_needed_run_qty(), 36.0)
+        # Expected allocation via the code's DOWN conversion, on
+        # whatever rounding grid this dozen actually carries.
+        shortage_qty = (
+            move._matia_needed_run_qty() - move._matia_own_held_qty()
+        )
+        self.assertAlmostEqual(shortage_qty, 24.0)
+        free_qty = move._matia_shelf_free_qty()
+        self.assertAlmostEqual(free_qty, 20.0)
+        expected_alloc_dozen = comp.uom_id._compute_quantity(
+            min(shortage_qty, free_qty), dozen, rounding_method="DOWN"
+        )
+        expected_delta_product = dozen._compute_quantity(
+            expected_alloc_dozen,
+            comp.uom_id,
+            rounding_method="HALF-UP",
+        )
         line_id_before = line.id
         mo.action_assign()
         lines = move.move_line_ids.filtered(
             lambda ml: ml.state not in ("done", "cancel")
         )
         self.assertEqual(lines.ids, [line_id_before])
-        self.assertAlmostEqual(lines.quantity, 2.0)
+        self.assertAlmostEqual(lines.quantity, 1.0 + expected_alloc_dozen)
         reserved_after = self._lot_reserved_qty(comp, lot_a)
-        self.assertAlmostEqual(reserved_after, 24.0)
+        reserved_delta = reserved_after - 12.0
+        self.assertAlmostEqual(reserved_delta, expected_delta_product)
         # No overshoot: reserved delta never exceeds the free 20 or
         # the shortage 24 (in product Units).
-        self.assertLessEqual(reserved_after - 12.0, 20.0)
-        self.assertLessEqual(reserved_after - 12.0, 24.0)
+        self.assertLessEqual(reserved_delta, 20.0)
+        self.assertLessEqual(reserved_delta, 24.0)
 
     def test_46_picked_lot_topup_phase1_partial_then_phase2(self):
         """Selected lot partially covers; the remainder comes from lot B.
@@ -1864,3 +1869,139 @@ class TestProduceWizard(TransactionCase):
         self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 16.0)
         self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_b), 2.0)
         self.assertAlmostEqual(move._matia_covered_run_qty(), 18.0)
+
+    def test_47_picked_lot_topup_phase2_nets_over_reserved_quant(self):
+        """Phase-2 group free nets an over-reserved sibling quant.
+
+        Unselected lot B at the source has two quants differing by
+        owner: an owned quant with quantity 4 reserved 10 by another
+        move's lot line (free -6) and an unowned quant with quantity
+        10 reserved 0 (free 10). Net group free is therefore
+        (4-10)+10 = 4, not the gross-positive 10. Selected lot A
+        (16 on hand, picked 14, free 2) covers only part of the
+        grown shortage, so phase 2 must cap its B line at the net
+        4: total reserved at lot B then equals its 14 on hand, the
+        remainder stays open, and a second press adds no B line.
+        """
+        mo, comp = self._make_tracked_mo("lot", line_qty=30.0)
+        lot_a = self.env["stock.lot"].create(
+            {"name": "265418", "product_id": comp.id}
+        )
+        lot_b = self.env["stock.lot"].create(
+            {"name": "265419", "product_id": comp.id}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 16.0, lot_id=lot_a
+        )
+        mo.action_assign()
+        move = mo.move_raw_ids
+        move.move_line_ids.write({"picked": False})
+        move.write({"picked": False, "manual_consumption": False})
+        move._do_unreserve()
+        move.move_line_ids.unlink()
+        line_a = self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "product_id": comp.id,
+                "product_uom_id": move.product_uom.id,
+                "quantity": 14.0,
+                "lot_id": lot_a.id,
+                "picked": True,
+                "location_id": mo.location_src_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "company_id": move.company_id.id,
+            }
+        )
+        line_a.write({"quantity": 14.0})
+        move.write({"picked": True})
+        self.assertAlmostEqual(move._matia_own_held_qty(), 14.0)
+        # Lot B: owned quant 4 over-reserved to 10 by another move,
+        # plus an unowned free quant of 10 at the same location.
+        owner = self.env["res.partner"].create(
+            {"name": "TEST TOPUP OWNER"}
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 4.0, lot_id=lot_b, owner_id=owner
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            comp, mo.location_src_id, 10.0, lot_id=lot_b
+        )
+        supplier = self.env["stock.location"].search(
+            [("usage", "=", "supplier")], limit=1
+        )
+        self.assertTrue(supplier)
+        other_move = self.env["stock.move"].create(
+            {
+                "product_id": comp.id,
+                "product_uom_qty": 10.0,
+                "product_uom": comp.uom_id.id,
+                "location_id": supplier.id,
+                "location_dest_id": mo.location_src_id.id,
+            }
+        )
+        other_move._action_confirm()
+        other_line = (
+            self.env["stock.move.line"]
+            .with_context(matia_allow_lotless_planning=True)
+            .create(
+                {
+                    "move_id": other_move.id,
+                    "product_id": comp.id,
+                    "product_uom_id": comp.uom_id.id,
+                    "quantity": 10.0,
+                    "lot_id": lot_b.id,
+                    "picked": False,
+                    "owner_id": owner.id,
+                    "location_id": mo.location_src_id.id,
+                    "location_dest_id": move.location_dest_id.id,
+                    "company_id": move.company_id.id,
+                }
+            )
+        )
+        other_line.with_context(
+            matia_allow_lotless_planning=True
+        ).write({"quantity": 10.0})
+        owner_quants = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", comp.id),
+                ("lot_id", "=", lot_b.id),
+                ("owner_id", "=", owner.id),
+            ]
+        )
+        self.assertAlmostEqual(sum(owner_quants.mapped("quantity")), 4.0)
+        self.assertAlmostEqual(
+            sum(owner_quants.mapped("reserved_quantity")), 10.0
+        )
+        lot_b_quants = self.env["stock.quant"].search(
+            [("product_id", "=", comp.id), ("lot_id", "=", lot_b.id)]
+        )
+        self.assertAlmostEqual(sum(lot_b_quants.mapped("quantity")), 14.0)
+        # Need 27 (0.9 of 30): phase 1 takes A's free 2, phase 2 must
+        # cap B at the net free 4, leaving 7 open.
+        line_a_id = line_a.id
+        mo.write({"qty_producing": 0.9})
+        self.assertAlmostEqual(move._matia_needed_run_qty(), 27.0)
+        mo.action_assign()
+        lines = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(len(lines), 2)
+        kept_a = lines.filtered(lambda ml: ml.id == line_a_id)
+        self.assertTrue(kept_a.picked)
+        self.assertAlmostEqual(kept_a.quantity, 16.0)
+        line_b = lines.filtered(lambda ml: ml.lot_id == lot_b)
+        self.assertEqual(len(line_b), 1)
+        self.assertFalse(line_b.picked)
+        self.assertAlmostEqual(line_b.quantity, 4.0)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_a), 16.0)
+        reserved_b = self._lot_reserved_qty(comp, lot_b)
+        self.assertAlmostEqual(reserved_b, 14.0)
+        self.assertLessEqual(reserved_b, 14.0)
+        # Second press: B net free is now 0, no second B line appears.
+        line_ids_after_first = lines.ids
+        mo.action_assign()
+        lines_after = move.move_line_ids.filtered(
+            lambda ml: ml.state not in ("done", "cancel")
+        )
+        self.assertEqual(lines_after.ids, line_ids_after_first)
+        self.assertAlmostEqual(self._lot_reserved_qty(comp, lot_b), 14.0)
