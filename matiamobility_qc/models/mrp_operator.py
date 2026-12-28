@@ -257,8 +257,8 @@ class MrpWorkorder(models.Model):
                     thumbs = "".join(
                         f'<a href="{uri}" target="_blank">'
                         f'<img src="{uri}" '
-                        'style="height:140px;width:auto;max-width:240px;'
-                        'object-fit:cover;border-radius:4px;"/></a>'
+                        'style="height:140px;width:auto;max-width:100%;'
+                        'object-fit:contain;border-radius:4px;"/></a>'
                         for uri in img_uris
                     )
                     parts.append(
