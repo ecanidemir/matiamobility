@@ -46,6 +46,7 @@
                             <field name="prepare_date"/>
                             <field name="reviewed_by"/>
                             <field name="review_date"/>
+                            <field name="source_ref"/>
                         </group>
                     </group>
                     <field name="qc_group" invisible="1"/>
@@ -125,6 +126,7 @@
                             <field name="prepare_date"/>
                             <field name="reviewed_by"/>
                             <field name="review_date"/>
+                            <field name="source_ref"/>
                         </group>
                     </group>
                     <field name="qc_group" invisible="1"/>
