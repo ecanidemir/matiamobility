@@ -1178,16 +1178,19 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         )
         picking = self._receipt(self.product, qty=5.0)
         with self.assertRaisesRegex(UserError, "company must match"):
-            self.env["matiamobility.qc.check"].create(
-                {
-                    "picking_id": picking.id,
-                    "source_type": "picking",
-                    "product_id": self.product.id,
-                    "product_uom_qty": 1.0,
-                    "uom_id": self.product.uom_id.id,
-                    "company_id": other_company.id,
-                }
-            )
+            # Savepoint: a failed create must not leave its row behind
+            # for the positive create below (single-check constraint).
+            with self.env.cr.savepoint():
+                self.env["matiamobility.qc.check"].create(
+                    {
+                        "picking_id": picking.id,
+                        "source_type": "picking",
+                        "product_id": self.product.id,
+                        "product_uom_qty": 1.0,
+                        "uom_id": self.product.uom_id.id,
+                        "company_id": other_company.id,
+                    }
+                )
         check = self.env["matiamobility.qc.check"].create(
             {
                 "picking_id": picking.id,
@@ -1232,7 +1235,7 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 "product_uom_id": self.product.uom_id.id,
                 "location_id": picking.location_id.id,
                 "location_dest_id": move.location_dest_id.id,
-                "package_id": package.id,
+                "result_package_id": package.id,
             }
         )
         picking.button_validate()

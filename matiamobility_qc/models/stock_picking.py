@@ -395,7 +395,9 @@ class StockPicking(models.Model):
                 },
             )
             group["qty"] += qty
-            group["lines"].append((line.lot_id, qty, line.package_id))
+            group["lines"].append(
+                (line.lot_id, qty, line.result_package_id or line.package_id)
+            )
         # Net out what a validated QC release of this receipt already
         # moved out (pass origins "<receipt> / <check>", manual origin
         # "<receipt> / MANUAL-RELEASE"): this receipt's done lines are
