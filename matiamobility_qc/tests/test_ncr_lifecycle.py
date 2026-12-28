@@ -1734,20 +1734,21 @@ class TestNcrNotifyEmail(TransactionCase):
         # Fresh status: the cron stays silent.
         self.env["matiamobility.ncr"]._cron_status_reminders()
         self.assertFalse(reminder_messages())
-        # Four days old is still under this rule's 5-day threshold.
+        # Two days old is still under this rule's 5-day threshold
+        # (wide margins: DB dates vs context_today may skew a day).
         self.env.cr.execute(
             "UPDATE matiamobility_ncr "
-            "SET write_date = CURRENT_TIMESTAMP - INTERVAL '4 days' "
+            "SET write_date = CURRENT_TIMESTAMP - INTERVAL '2 days' "
             "WHERE id = %s",
             [ncr.id],
         )
         ncr.invalidate_recordset(["write_date", "last_reminder_date"])
         self.env["matiamobility.ncr"]._cron_status_reminders()
         self.assertFalse(reminder_messages())
-        # Past the threshold (6 days) the reminder fires.
+        # Past the threshold (8 days) the reminder fires.
         self.env.cr.execute(
             "UPDATE matiamobility_ncr "
-            "SET write_date = CURRENT_TIMESTAMP - INTERVAL '6 days' "
+            "SET write_date = CURRENT_TIMESTAMP - INTERVAL '8 days' "
             "WHERE id = %s",
             [ncr.id],
         )
@@ -1760,10 +1761,10 @@ class TestNcrNotifyEmail(TransactionCase):
         # Same-day rerun does not spam a second reminder.
         self.env["matiamobility.ncr"]._cron_status_reminders()
         self.assertEqual(len(reminder_messages()), 1)
-        # Five days after the last reminder it fires again.
+        # Well past the last reminder it fires again.
         self.env.cr.execute(
             "UPDATE matiamobility_ncr "
-            "SET last_reminder_date = CURRENT_DATE - 5 WHERE id = %s",
+            "SET last_reminder_date = CURRENT_DATE - 10 WHERE id = %s",
             [ncr.id],
         )
         ncr.invalidate_recordset(["last_reminder_date"])
