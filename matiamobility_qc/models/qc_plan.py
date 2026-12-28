@@ -1200,6 +1200,14 @@ class QcPlan(models.Model):
                 "message": message,
                 "type": "success" if moved else "warning",
                 "sticky": True,
+                # Reload the current list so moved plans disappear
+                # from the incoming listing right away (core client
+                # action chaining via params.next).
+                "next": {
+                    "type": "ir.actions.client",
+                    "tag": "reload",
+                    "params": {},
+                },
             },
         }
 
