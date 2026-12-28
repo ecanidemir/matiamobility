@@ -1151,6 +1151,49 @@ class QcPlan(models.Model):
         )
         return True
 
+    def action_convert_to_production_control(self):
+        """Move selected incoming plans to the production control type.
+
+        Listing follows the plan type, so active incoming plans can be
+        reclassified in bulk from the list action menu. Inactive or
+        non-incoming records and plans rejected by the pair blocker
+        are skipped and reported; every moved plan keeps its revision
+        and the type change is logged in its chatter (see write()).
+
+        :return: notification dict with moved/skipped counts.
+        """
+        moved = 0
+        skipped = []
+        for plan in self:
+            if plan.plan_type != "incoming" or not plan.active:
+                skipped.append(plan.display_name)
+                continue
+            try:
+                plan.write({"plan_type": "production_control"})
+                moved += 1
+            except (UserError, ValidationError) as exc:
+                skipped.append(f"{plan.display_name}: {exc}")
+        message = self.env._(
+            "%(moved)d plan(s) moved to Production Control.",
+            moved=moved,
+        )
+        if skipped:
+            message += " " + self.env._(
+                "%(skipped)d skipped: %(details)s",
+                skipped=len(skipped),
+                details="; ".join(skipped),
+            )
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": self.env._("Move to Production Control"),
+                "message": message,
+                "type": "success" if moved else "warning",
+                "sticky": True,
+            },
+        }
+
     def action_approve(self):
         """Approve this revision (reviewer must differ from the preparer).
 

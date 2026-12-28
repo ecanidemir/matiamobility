@@ -6433,6 +6433,7 @@ msgstr "TEKRMD02 ağacı, reçete tipleri ve satın alınabilirlikten otomatik t
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_product_template__qc_is_kit_component
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_doc_matrix_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 msgid "Main Kit"
 msgstr "Ana Kit"
 
@@ -9720,3 +9721,22 @@ msgstr "Değiştirme kriteri, aktarılan kriterden farklı olmalıdır."
 #: code:addons/matiamobility_qc/wizards/qc_criterion_transfer_wizard.py:0
 msgid "The replacement criterion is inactive; pick an active criterion."
 msgstr "Değiştirme kriteri pasif; aktif bir kriter seçin."
+
+#. module: matiamobility_qc
+#: model:ir.actions.server,name:matiamobility_qc.action_qc_plan_convert_to_production
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "Move to Production Control"
+msgstr "Üretim Kontrole Taşı"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "%(moved)d plan(s) moved to Production Control."
+msgstr "%(moved)d plan Üretim Kontrole taşındı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
+msgid "%(skipped)d skipped: %(details)s"
+msgstr "%(skipped)d atlandı: %(details)s"

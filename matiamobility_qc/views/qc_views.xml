@@ -199,6 +199,8 @@
                 <filter string="Production Tracking" name="tracking" domain="[('plan_type', '=', 'production_tracking')]"/>
                 <filter string="Production Instruction" name="instruction" domain="[('plan_type', '=', 'instruction')]"/>
                 <filter string="Plan Type" name="group_plan_type" context="{'group_by': 'plan_type'}"/>
+                <filter string="Main Kit" name="filter_main_kit" domain="[('product_tmpl_id.qc_is_kit_component', '=', True)]"/>
+                <filter string="Main Kit" name="group_main_kit" context="{'group_by': 'product_tmpl_id.qc_is_kit_component'}"/>
             </search>
         </field>
     </record>
@@ -210,6 +212,18 @@
         <!-- Show archived (inactive) revisions too: past revisions stay
              viewable for change tracking. -->
         <field name="context">{"active_test": False}</field>
+    </record>
+
+    <!-- List action: reclassify selected incoming plans as production
+         control (listing follows the plan type). -->
+    <record id="action_qc_plan_convert_to_production" model="ir.actions.server">
+        <field name="name">Move to Production Control</field>
+        <field name="model_id" ref="matiamobility_qc.model_matiamobility_qc_plan"/>
+        <field name="binding_model_id" ref="matiamobility_qc.model_matiamobility_qc_plan"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('matiamobility_qc.group_ncr_manager')), (4, ref('base.group_system'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_convert_to_production_control()</field>
     </record>
 
     <!-- Check list/form -->
