@@ -2,16 +2,12 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
 """Inspection plans per product template (revisioned)."""
 
-import logging
-from datetime import timedelta
 from xml.sax.saxutils import escape
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 from . import product_pdf as pdf_helper
-
-_logger = logging.getLogger(__name__)
 
 
 class QcPlan(models.Model):
@@ -342,8 +338,8 @@ class QcPlan(models.Model):
         string="Suppliers",
         comodel_name="product.supplierinfo",
         compute="_compute_product_seller_ids",
-        inverse="_inverse_product_seller_ids",
-        help="Registered suppliers of the template; add or remove lines here.",
+        help="Registered suppliers of the template for the allowed "
+        "companies (read-only here; maintain them on the product).",
     )
 
     @api.depends(
@@ -372,48 +368,6 @@ class QcPlan(models.Model):
                     ]
                 )
 
-    def _inverse_product_seller_ids(self):
-        """Sync the template suppliers edited on this plan form.
-
-        Only records of the allowed companies participate: newly added
-        lines are linked to the template, removed lines of the current
-        companies are unlinked. Foreign-company supplierinfo records
-        are never touched from here.
-        """
-        supplierinfo = self.env["product.supplierinfo"]
-        for plan in self:
-            tmpl = plan.product_tmpl_id
-            if not tmpl:
-                continue
-            written = plan.product_seller_ids
-            for line in written - tmpl.seller_ids:
-                line.product_tmpl_id = tmpl
-            # Lines created by a (0, 0) command of this very write may be
-            # missing from the cached written value (flush timing); protect
-            # what was created moments ago. Lines removed by (2, id) are
-            # absent from `written` and older than the window, so they are
-            # still unlinked below.
-            fresh_since = fields.Datetime.now() - timedelta(seconds=120)
-            fresh = supplierinfo.search(
-                [
-                    ("product_tmpl_id", "=", tmpl.id),
-                    ("company_id", "in", self.env.companies.ids),
-                    ("create_date", ">=", fresh_since),
-                ]
-            )
-            keep = written | fresh
-            _logger.warning(
-                "SELLER_DEBUG written=%s fresh=%s keep=%s tmpl_sellers=%s",
-                written.ids, fresh.ids, keep.ids, tmpl.seller_ids.ids,
-            )
-            current = supplierinfo.search(
-                [
-                    ("product_tmpl_id", "=", tmpl.id),
-                    ("company_id", "in", self.env.companies.ids),
-                ]
-            )
-            for line in current - keep:
-                line.unlink()
     plan_type = fields.Selection(
         string="Plan Type",
         selection=[
