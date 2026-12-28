@@ -19,7 +19,7 @@ class MrpProduction(models.Model):
         "Technical view aid for the QC button; never stored.",
     )
     x_has_incoming_plan = fields.Boolean(
-        string="Has Incoming QC Plan",
+        string="Has Incoming Quality Plan",
         compute="_compute_x_has_incoming_plan",
         store=False,
         help="Whether the template has an active incoming QC plan "
