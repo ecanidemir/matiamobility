@@ -337,11 +337,61 @@ class QcPlan(models.Model):
     product_seller_ids = fields.One2many(
         string="Suppliers",
         comodel_name="product.supplierinfo",
-        inverse_name="product_tmpl_id",
-        related="product_tmpl_id.seller_ids",
-        readonly=False,
+        compute="_compute_product_seller_ids",
+        inverse="_inverse_product_seller_ids",
         help="Registered suppliers of the template; add or remove lines here.",
     )
+
+    @api.depends(
+        "product_tmpl_id",
+        "product_tmpl_id.seller_ids",
+        "product_tmpl_id.seller_ids.company_id",
+    )
+    def _compute_product_seller_ids(self):
+        """Suppliers of the template scoped to the allowed companies.
+
+        A plain related One2many returns the ids of ALL supplierinfo
+        records of the template; the web client then reads them by id
+        and a record owned by another company raises AccessError under
+        the company record rule (the browser env only carries the
+        current company). Searching with the company scope instead
+        keeps foreign-company rows out of the result entirely.
+        """
+        for plan in self:
+            if not plan.product_tmpl_id:
+                plan.product_seller_ids = self.env["product.supplierinfo"]
+            else:
+                plan.product_seller_ids = self.env["product.supplierinfo"].search(
+                    [
+                        ("product_tmpl_id", "=", plan.product_tmpl_id.id),
+                        ("company_id", "in", self.env.companies.ids),
+                    ]
+                )
+
+    def _inverse_product_seller_ids(self):
+        """Sync the template suppliers edited on this plan form.
+
+        Only records of the allowed companies participate: newly added
+        lines are linked to the template, removed lines of the current
+        companies are unlinked. Foreign-company supplierinfo records
+        are never touched from here.
+        """
+        supplierinfo = self.env["product.supplierinfo"]
+        for plan in self:
+            tmpl = plan.product_tmpl_id
+            if not tmpl:
+                continue
+            desired = plan.product_seller_ids
+            current = supplierinfo.search(
+                [
+                    ("product_tmpl_id", "=", tmpl.id),
+                    ("company_id", "in", self.env.companies.ids),
+                ]
+            )
+            for line in desired - tmpl.seller_ids:
+                line.product_tmpl_id = tmpl
+            for line in current - desired:
+                line.unlink()
     plan_type = fields.Selection(
         string="Plan Type",
         selection=[

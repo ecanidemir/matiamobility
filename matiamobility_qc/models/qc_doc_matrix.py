@@ -7,6 +7,26 @@ from odoo.exceptions import UserError
 
 from . import product_pdf as pdf_helper
 
+class ProductSupplierinfo(models.Model):
+    """Fill the required template on supplierinfo created from a plan.
+
+    The plan form edits suppliers through a computed One2many, so new
+    lines arrive without product_tmpl_id. The form passes
+    default_product_tmpl_id in context; adopt it when present.
+    """
+
+    _inherit = "product.supplierinfo"
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Create supplierinfo rows, adopting the context template default."""
+        tmpl_id = self.env.context.get("default_product_tmpl_id")
+        if tmpl_id:
+            for vals in vals_list:
+                vals.setdefault("product_tmpl_id", tmpl_id)
+        return super().create(vals_list)
+
+
 KIT_BOM_PRODUCT_NAMES = (
     "TekRMD Common Parts v2",
     "TekRMD Outdoor Parts",
