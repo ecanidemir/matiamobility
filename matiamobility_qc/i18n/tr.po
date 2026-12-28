@@ -7798,6 +7798,8 @@ msgstr "Giriş Kontrol"
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_tracking
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_tracking
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Production Tracking"
 msgstr "Üretim Takip"
 
@@ -8753,6 +8755,8 @@ msgstr "Giriş kontrolü %(name)s geçti. Takip ve depo formlarını inceleyip e
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_operator_wo_form
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_instruction
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_instruction
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Production Instruction"
 msgstr "Üretim Talimatı"
 
@@ -9521,6 +9525,8 @@ msgstr "Düzenlemek için yeni bir taslak revizyon başlatılsın mı? Mevcut on
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_search
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plans_production_control
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan_production_control
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Production Control"
 msgstr "Üretim Kontrol"
 
