@@ -34,6 +34,35 @@ class StockScrap(models.Model):
         was_draft = {
             scrap.id: scrap.state == "draft" for scrap in self
         }
+        # Snapshot execution statuses BEFORE the scrap validates:
+        # the stored compute may refresh during validation, and the
+        # hook below needs the pre-change value to fire once.
+        old_statuses = {}
+        for scrap in self:
+            if scrap.state != "draft":
+                continue
+            try:
+                linked = self.env["matiamobility.ncr"].sudo().search(
+                    [
+                        ("line_ids.scrap_id", "=", scrap.id),
+                        ("state", "=", "decided"),
+                    ]
+                )
+                if scrap.origin:
+                    linked |= self.env["matiamobility.ncr"].sudo().search(
+                        [
+                            ("name", "=", scrap.origin),
+                            ("state", "=", "decided"),
+                        ]
+                    )
+                for ncr in linked:
+                    old_statuses[ncr.id] = ncr.execution_status
+            except Exception:
+                _logger.warning(
+                    "NCR execution status snapshot skipped for %s",
+                    scrap.name,
+                    exc_info=True,
+                )
         res = super().do_scrap()
         for scrap in self:
             if scrap.state != "done" or not was_draft.get(scrap.id):
@@ -68,6 +97,17 @@ class StockScrap(models.Model):
                 except Exception:
                     _logger.warning(
                         "NCR execution badge refresh skipped for %s",
+                        ncr.name,
+                        exc_info=True,
+                    )
+                try:
+                    ncr._notify_exec_change(
+                        old_statuses.get(ncr.id, ncr.execution_status),
+                        ncr.execution_status,
+                    )
+                except Exception:
+                    _logger.warning(
+                        "NCR execution status notification skipped for %s",
                         ncr.name,
                         exc_info=True,
                     )

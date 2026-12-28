@@ -9762,3 +9762,254 @@ msgstr "Kullanıldığı Planlar"
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion_transfer__used_plan_products
 msgid "Products whose plans use the criterion being transferred, sorted alphabetically."
 msgstr "Aktarılan kriteri kullanan planların ürünleri (alfabetik sıralı)."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__cancel
+msgid "NCR Cancelled"
+msgstr "NCR İptal Edildi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__awaiting_repair
+msgid "Execution: Awaiting Repair"
+msgstr "Yürütme: Tamir Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__in_repair
+msgid "Execution: In Repair"
+msgstr "Yürütme: Tamirde"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__awaiting_verification
+msgid "Execution: Awaiting Verification"
+msgstr "Yürütme: Doğrulama Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__awaiting_decision
+msgid "Execution: Awaiting Decision"
+msgstr "Yürütme: Karar Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__ready_to_close
+msgid "Execution: Ready to Close"
+msgstr "Yürütme: Kapatmaya Hazır"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__awaiting_transfer
+msgid "Execution: Awaiting Transfer"
+msgstr "Yürütme: Transfer Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__transferred
+msgid "Execution: Transferred"
+msgstr "Yürütme: Transfer Edildi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__awaiting_return
+msgid "Execution: Awaiting Return"
+msgstr "Yürütme: İade Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__returned
+msgid "Execution: Returned"
+msgstr "Yürütme: İade Edildi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__awaiting_scrap
+msgid "Execution: Awaiting Scrap"
+msgstr "Yürütme: Hurda Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__scrapped
+msgid "Execution: Scrapped"
+msgstr "Yürütme: Hurdaya Çıkarıldı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__awaiting_children
+msgid "Execution: Awaiting Children"
+msgstr "Yürütme: Çocuk NCR Bekliyor"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__children_closed
+msgid "Execution: Children Closed"
+msgstr "Yürütme: Çocuklar Kapandı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__in_execution
+msgid "Execution: In Execution"
+msgstr "Yürütme: Yürütmede"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__description
+msgid "Description"
+msgstr "Açıklama"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__description
+msgid "What this event means, shown next to the event name so the right mail can be switched on at a glance."
+msgstr "Bu olayın ne anlama geldiği; doğru bildirimi tek bakışta açabilmeniz için olay adının yanında gösterilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__to_decider
+msgid "Notify Decider"
+msgstr "Kararı Verene Bildir"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_notify_rule__to_decider
+msgid "Notify the user who recorded the current decision on the NCR (execution-status events only)."
+msgstr "NCR'daki güncel kararı kaydeden kullanıcıya bildirir (yalnız yürütme durumu olayları)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "NCR status changed: %s (%s)"
+msgstr "NCR durumu değişti: %s (%s)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "The execution status of this NCR is now: %s."
+msgstr "Bu NCR'ın yürütme durumu artık: %s."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "NCR cancelled: %s"
+msgstr "İptal edilen NCR: %s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "This NCR was cancelled."
+msgstr "Bu NCR iptal edildi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "NCR back to draft: %s"
+msgstr "Taslağa geri alınan NCR: %s"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify.py:0
+msgid "This NCR was sent back to draft for rework of the submission."
+msgstr "Bu NCR, bildirimin düzeltilmesi için taslağa geri alındı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "NCR submitted for review; the managers who must decide are notified."
+msgstr "NCR incelemeye sunuldu; karar vermesi gereken yöneticilere bildirim gider."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "A decision was recorded on the NCR (also used when a repair NCR gets a new decision)."
+msgstr "NCR'a bir karar kaydedildi (tamir NCR'ına yeni karar verildiğinde de kullanılır)."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "The NCR was closed after its execution finished."
+msgstr "NCR, yürütmesi bittikten sonra kapatıldı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "A repair technician was assigned to a repair job."
+msgstr "Bir tamir işine tamir teknisyeni atandı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "The NCR was cancelled before any decision."
+msgstr "NCR, herhangi bir karardan önce iptal edildi."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "A submitted NCR was sent back to draft for correction."
+msgstr "Sunulmuş bir NCR, düzeltilmesi için taslağa geri alındı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "Decision is repair, but no repair job exists yet."
+msgstr "Karar tamir; ancak henüz bir tamir işi yok."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "At least one repair job is open or in progress."
+msgstr "En az bir tamir işi açık veya sürüyor."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "Repair jobs exist but the round is not verified with a pass verdict yet."
+msgstr "Tamir işleri var ancak tur henüz geçer kararıyla doğrulanmadı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "Repair finished and verified; a manager must record a new decision."
+msgstr "Tamir bitti ve doğrulandı; bir yönetici yeni karar kaydetmeli."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "Execution finished; the NCR can be closed. (Reserved: not assigned by the system yet.)"
+msgstr "Yürütme bitti; NCR kapatılabilir. (Ayrılmış: sistem henüz bu durumu atamıyor.)"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "A decision transfer is pending or incomplete."
+msgstr "Bir karar transferi bekliyor veya eksik."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "The decision transfer was validated in full."
+msgstr "Karar transferi tamamen doğrulandı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "A vendor return is pending or incomplete."
+msgstr "Bir tedarikçi iadesi bekliyor veya eksik."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "The vendor return was completed in full."
+msgstr "Tedarikçi iadesi tamamen tamamlandı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "Scrap orders are pending or incomplete."
+msgstr "Hurda emirleri bekliyor veya eksik."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "All scrap orders validated in full."
+msgstr "Tüm hurda emirleri tamamen doğrulandı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "Split decision: child NCRs are still open."
+msgstr "Bölme kararı: çocuk NCR'lar hâlâ açık."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "All split child NCRs are closed."
+msgstr "Bölme ile oluşan tüm çocuk NCR'lar kapandı."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "Execution is in progress. (Reserved: not assigned by the system yet.)"
+msgstr "Yürütme sürüyor. (Ayrılmış: sistem henüz bu durumu atamıyor.)"

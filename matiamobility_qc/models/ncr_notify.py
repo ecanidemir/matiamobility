@@ -3,7 +3,8 @@
 """Settings-driven NCR notifications (no hardcoded recipients).
 
 Reads ``matiamobility.ncr.notify.rule`` per event. Broadcast events
-(submit/decide/close) never schedule per-recipient to-dos - they
+(submit/decide/close/cancel/back/execution-status changes) never
+schedule per-recipient to-dos - they
 piled up identical overdue entries on the record chatter - they
 only mail when the rule opted in. The single scheduled to-do left
 is the technician assignment (one user, one job). Record history
@@ -40,7 +41,7 @@ class NcrNotify(models.Model):
         :param name: record display name for the summary.
         :return: (summary, note) lazy-translated pair.
         """
-        return {
+        texts = {
             "submit": (
                 self.env._("NCR awaiting decision: %s", name),
                 self.env._("Evaluate the nonconformity and record a decision."),
@@ -62,7 +63,34 @@ class NcrNotify(models.Model):
                 self.env._("Repair assigned: %s", name),
                 self.env._("You are assigned as technician."),
             ),
-        }[stage]
+            "cancel": (
+                self.env._("NCR cancelled: %s", name),
+                self.env._("This NCR was cancelled."),
+            ),
+            "back_to_draft": (
+                self.env._("NCR back to draft: %s", name),
+                self.env._(
+                    "This NCR was sent back to draft for rework "
+                    "of the submission."
+                ),
+            ),
+        }
+        if stage in texts:
+            return texts[stage]
+        # Execution-status stages share one wording; the label comes
+        # from the execution_status selection itself.
+        labels = dict(
+            self._fields["execution_status"]._description_selection(
+                self.env
+            )
+        )
+        label = labels.get(stage, stage)
+        return (
+            self.env._("NCR status changed: %s (%s)", name, label),
+            self.env._(
+                "The execution status of this NCR is now: %s.", label
+            ),
+        )
 
     def _notify_stage(self, stage, technician=None):
         """Email the rule recipients; to-do only for technician assignment.
@@ -93,6 +121,19 @@ class NcrNotify(models.Model):
             recipients |= self.reporter_id
         if rule.to_technician and technician:
             recipients |= technician
+        if self.decider_id:
+            # to_decider is a new stored column: during the deploy
+            # window (code pulled, module not yet upgraded) reading
+            # it raises UndefinedColumn. A savepoint-guarded read
+            # degrades to "off" instead of breaking the transition;
+            # after the upgrade the flag works normally.
+            try:
+                with self.env.cr.savepoint():
+                    to_decider = rule.to_decider
+            except Exception:
+                to_decider = False
+            if to_decider:
+                recipients |= self.decider_id
         recipients |= rule.extra_user_ids.sudo()
         recipients = recipients.filtered("active")
         if not recipients:
@@ -121,13 +162,65 @@ class NcrNotify(models.Model):
                 )
         return True
 
+    def _notify_exec_change(self, old_status, new_status, technician=None):
+        """Notify when the execution status changed to a new value.
+
+        The changed-to value is used as the rule stage, so every
+        Execution Status badge value has its own rule row. Silent
+        for trusted migrations, for suppressed transactions (the
+        decide/close flows fire their own stage at the end), and
+        when the status did not change or became empty.
+
+        :param old_status: execution_status before the change.
+        :param new_status: execution_status after the change.
+        :param technician: user record for the technician branch.
+        :return: True.
+        """
+        if is_trusted_migration(self.env):
+            return True
+        if self.env.context.get("ncr_exec_notify_suppress"):
+            return True
+        if not new_status or old_status == new_status:
+            return True
+        return self._notify_stage(
+            new_status, technician=technician
+        )
+
+    def write(self, vals):
+        """Write, then notify on execution-status changes.
+
+        Snapshots the (stored) execution_status before the write
+        and fires the changed-to stage afterwards. Trusted
+        migrations and suppressed transactions pass through plain.
+
+        :param vals: values to write.
+        :return: True.
+        """
+        if is_trusted_migration(self.env):
+            return super().write(vals)
+        old_statuses = {
+            rec.id: rec.execution_status for rec in self
+        }
+        result = super().write(vals)
+        if not self.env.context.get("ncr_exec_notify_suppress"):
+            for rec in self:
+                rec._notify_exec_change(
+                    old_statuses.get(rec.id), rec.execution_status
+                )
+        return result
+
     def _notify_email(self, summary, note, recipients):
-        """Email the rule recipients that have an email address.
+        """Email the rule recipients with ONE grouped mail.
 
         Same summary/note wording as the to-do; the body adds the NCR
-        name. Recipients without an email address are skipped silently,
-        and any mail failure is swallowed so notifications never break
-        the NCR transition.
+        name. All recipients that have an email address share a
+        single outgoing mail (one To: list) instead of one mail per
+        manager/recipient, so a status change never spams a flurry
+        of identical mails. The chatter message is still posted and
+        every recipient keeps their own notification tracking row.
+        Recipients without an email address are skipped silently,
+        and any mail failure is swallowed so notifications never
+        break the NCR transition.
 
         :param summary: email subject (same as the to-do summary).
         :param note: email body text (same as the to-do note).
@@ -144,10 +237,62 @@ class NcrNotify(models.Model):
             links = self._notify_link_html()
             if links:
                 body = Markup("%s<br/>%s") % (body, links)
-            self.sudo().message_notify(
-                subject=summary,
-                body=body,
-                partner_ids=emailed.mapped("partner_id").ids,
+            partners = emailed.mapped("partner_id")
+            # Create the chatter message directly: message_post
+            # would notify every partner with its own mail, which
+            # is exactly the per-recipient spam this grouping
+            # avoids (and 19.0 has no notify=False escape hatch).
+            sender = self.env.user
+            message = (
+                self.sudo()
+                .env["mail.message"]
+                .sudo()
+                .create(
+                    {
+                        "model": self._name,
+                        "res_id": self.id,
+                        "subject": summary,
+                        "body": body,
+                        "message_type": "user_notification",
+                        "subtype_id": self.env.ref("mail.mt_note").id,
+                        "author_id": self.env.user.partner_id.id,
+                        "email_from": sender.partner_id.email_formatted,
+                        "partner_ids": [(6, 0, partners.ids)],
+                    }
+                )
+            )
+            mail = (
+                self.env["mail.mail"]
+                .sudo()
+                .create(
+                    {
+                        "subject": summary,
+                        "body_html": body,
+                        "email_from": (
+                            sender.partner_id.email_formatted
+                            or self.env.company.email_formatted
+                            or message.email_from
+                        ),
+                        "email_to": ", ".join(
+                            user.email.strip() for user in emailed
+                        ),
+                        "mail_message_id": message.id,
+                        "auto_delete": False,
+                    }
+                )
+            )
+            self.env["mail.notification"].sudo().create(
+                [
+                    {
+                        "mail_message_id": message.id,
+                        "mail_mail_id": mail.id,
+                        "res_partner_id": user.partner_id.id,
+                        "mail_email_address": user.email.strip(),
+                        "notification_type": "email",
+                        "notification_status": "ready",
+                    }
+                    for user in emailed
+                ]
             )
         except Exception:
             _logger.warning(
@@ -207,10 +352,25 @@ class NcrReworkNotify(models.Model):
         :param vals_list: list of value dicts.
         :return: created recordset.
         """
+        old_statuses = {}
+        if not is_trusted_migration(self.env):
+            ncr_ids = {
+                vals.get("ncr_id")
+                for vals in vals_list
+                if vals.get("ncr_id")
+            }
+            for ncr in self.env["matiamobility.ncr"].browse(ncr_ids):
+                old_statuses[ncr.id] = ncr.execution_status
         jobs = super().create(vals_list)
         if is_trusted_migration(self.env):
             return jobs
         for job in jobs:
+            if job.ncr_id:
+                job.ncr_id._notify_exec_change(
+                    old_statuses.get(job.ncr_id.id),
+                    job.ncr_id.execution_status,
+                    technician=job.operator_id or None,
+                )
             if job.operator_id and job.state in ("open", "in_progress"):
                 try:
                     job.ncr_id._notify_stage(
@@ -231,7 +391,22 @@ class NcrReworkNotify(models.Model):
         :param vals: values to write.
         :return: True.
         """
+        old_statuses = {}
+        if not is_trusted_migration(self.env):
+            for job in self:
+                if job.ncr_id:
+                    old_statuses[job.ncr_id.id] = (
+                        job.ncr_id.execution_status
+                    )
         result = super().write(vals)
+        if not is_trusted_migration(self.env):
+            for job in self:
+                if job.ncr_id:
+                    job.ncr_id._notify_exec_change(
+                        old_statuses.get(job.ncr_id.id),
+                        job.ncr_id.execution_status,
+                        technician=job.operator_id or None,
+                    )
         if "operator_id" in vals and not is_trusted_migration(self.env):
             for job in self:
                 if job.operator_id and job.state in (

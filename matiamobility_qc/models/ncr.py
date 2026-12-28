@@ -4950,6 +4950,7 @@ class Ncr(models.Model):
             ),
             subtype_xmlid="mail.mt_note",
         )
+        self._notify_stage("back_to_draft")
         return True
 
     def _batch_summary(self):
@@ -5546,6 +5547,11 @@ class Ncr(models.Model):
         :return: True.
         """
         self.ensure_one()
+        old_status = self.execution_status
+        # Suppress per-write execution notifications inside this
+        # transaction (transient statuses); the final status fires
+        # once below, next to the decide stage mail.
+        self = self.with_context(ncr_exec_notify_suppress=True)
         self._lock_for_button()
         self._check_ncr_stock()
         self.with_context(ncr_button="decide").write(
@@ -5565,6 +5571,9 @@ class Ncr(models.Model):
                 exc_info=True,
             )
         self._notify_stage("decide")
+        self.with_context(ncr_exec_notify_suppress=False)._notify_exec_change(
+            old_status, self.execution_status
+        )
         return True
 
     def _split_child_ids(self):
@@ -5845,6 +5854,11 @@ class Ncr(models.Model):
             validated execution transfer.
         """
         self.ensure_one()
+        old_status = self.execution_status
+        # Suppress per-write execution notifications inside this
+        # transaction (transient statuses); the final status fires
+        # once below, next to the decide stage mail.
+        self = self.with_context(ncr_exec_notify_suppress=True)
         self._lock_for_button()
         options = dict(options or {})
         if (
@@ -5959,6 +5973,10 @@ class Ncr(models.Model):
                 ),
                 subtype_xmlid="mail.mt_note",
             )
+        self._notify_stage("decide")
+        self.with_context(ncr_exec_notify_suppress=False)._notify_exec_change(
+            old_status, self.execution_status
+        )
         return True
 
     def action_close(self):
@@ -6068,6 +6086,11 @@ class Ncr(models.Model):
                 self.env._("Closing %(ncr)s failed: %(error)s",
                   ncr=self.name, error=exc)
             )
+        if (
+            self.decision == "split"
+            and self.execution_status == "children_closed"
+        ):
+            self._notify_stage("children_closed")
         self.with_context(ncr_button="close").write(
             {
                 "state": "closed",
@@ -6125,6 +6148,8 @@ class Ncr(models.Model):
                 subtype_xmlid="mail.mt_note",
             )
             return
+        if parent.execution_status == "children_closed":
+            parent._notify_stage("children_closed")
         parent.with_context(ncr_button="close").write(
             {
                 "state": "closed",
@@ -6200,6 +6225,7 @@ class Ncr(models.Model):
                 body=self.env._("Cancelled before segregation; no stock to move back."),
                 subtype_xmlid="mail.mt_note",
             )
+        self._notify_stage("cancel")
         return True
 
     # -- Closing implementations (private helpers are underscore-prefixed) -----

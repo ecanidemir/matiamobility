@@ -752,6 +752,11 @@ class StockPicking(models.Model):
         :return: super result.
         """
         self._check_qc_gate(notify_bypass=True)
+        # Snapshot execution statuses BEFORE validation: the stored
+        # compute may already refresh during the validation flush,
+        # and the post-validation hooks need the pre-change value
+        # to fire the changed-to notification exactly once.
+        old_statuses = self._ncr_exec_old_statuses()
         res = super()._action_done()
         # Backorder split moves recompute their destination from the
         # backorder picking header (stock root) when their picking_id
@@ -759,14 +764,63 @@ class StockPicking(models.Model):
         # move. Reroute them (and their lines) back to quarantine.
         (self | self.mapped("backorder_ids"))._qc_fix_planned_dests()
         for picking in self:
-            self._notify_decision_transfer(picking)
-            self._notify_receipt_return(picking)
+            self._notify_decision_transfer(picking, old_statuses)
+            self._notify_receipt_return(picking, old_statuses)
         return res
 
-    def _notify_decision_transfer(self, picking):
+    def _ncr_exec_old_statuses(self):
+        """Snapshot execution_status of NCRs this validation touches.
+
+        Covers decision-transfer NCRs (header link and backorder
+        origin) and receipt-based vendor-return NCRs (source
+        receipt). On failure the snapshot is empty and the hooks
+        fall back to the current status, so nothing fires spuriously.
+
+        :return: dict mapping NCR id to its execution_status.
+        """
+        try:
+            pickings = self | self.mapped("backorder_ids")
+            ncrs = self.env["matiamobility.ncr"].sudo().search(
+                [
+                    ("return_picking_id", "in", pickings.ids),
+                    ("state", "=", "decided"),
+                ]
+            )
+            origins = [o for o in pickings.mapped("origin") if o]
+            if origins:
+                ncrs |= self.env["matiamobility.ncr"].sudo().search(
+                    [
+                        ("name", "in", origins),
+                        ("state", "=", "decided"),
+                    ]
+                )
+            receipt_ids = [
+                r.id
+                for r in pickings.mapped("return_id")
+                if r and r.picking_type_id.code == "incoming"
+            ]
+            if receipt_ids:
+                ncrs |= self.env["matiamobility.ncr"].sudo().search(
+                    [
+                        ("decision", "=", "vendor_return"),
+                        ("state", "=", "decided"),
+                        "|",
+                        ("picking_id", "in", receipt_ids),
+                        ("receipt_picking_id", "in", receipt_ids),
+                    ]
+                )
+            return {ncr.id: ncr.execution_status for ncr in ncrs}
+        except Exception:
+            _logger.warning(
+                "NCR execution status snapshot skipped", exc_info=True
+            )
+            return {}
+
+    def _notify_decision_transfer(self, picking, old_statuses=None):
         """Refresh the NCR that owns this decision transfer.
 
         :param picking: the just validated transfer.
+        :param old_statuses: pre-validation execution_status by NCR id.
         :return: None.
         """
         try:
@@ -802,6 +856,17 @@ class StockPicking(models.Model):
                     exc_info=True,
                 )
             try:
+                ncr._notify_exec_change(
+                    (old_statuses or {}).get(ncr.id, ncr.execution_status),
+                    ncr.execution_status,
+                )
+            except Exception:
+                _logger.warning(
+                    "NCR execution status notification skipped for %s",
+                    ncr.name,
+                    exc_info=True,
+                )
+            try:
                 if self._ncr_documents_done(ncr, "_check_close_execution"):
                     ncr.message_post(
                         body=self.env._(
@@ -832,13 +897,14 @@ class StockPicking(models.Model):
                     exc_info=True,
                 )
 
-    def _notify_receipt_return(self, picking):
+    def _notify_receipt_return(self, picking, old_statuses=None):
         """Refresh the receipt-based vendor return NCRs.
 
         A return picking carries ``return_id`` pointing at its source
         receipt; only incoming receipts run the NCR vendor-return flow.
 
         :param picking: the just validated transfer.
+        :param old_statuses: pre-validation execution_status by NCR id.
         :return: None.
         """
         receipt = picking.return_id
@@ -875,6 +941,17 @@ class StockPicking(models.Model):
             except Exception:
                 _logger.warning(
                     "NCR execution badge refresh skipped for %s",
+                    ncr.name,
+                    exc_info=True,
+                )
+            try:
+                ncr._notify_exec_change(
+                    (old_statuses or {}).get(ncr.id, ncr.execution_status),
+                    ncr.execution_status,
+                )
+            except Exception:
+                _logger.warning(
+                    "NCR execution status notification skipped for %s",
                     ncr.name,
                     exc_info=True,
                 )

@@ -641,7 +641,7 @@ class TestReworkAutoSource(TransactionCase):
 class TestNcrNotifyInactive(TransactionCase):
     """Inactive notification rules silence to-dos without breaking flow.
 
-    Regression for the staging crash where all four
+    Regression for the staging crash where all
     ``matiamobility.ncr.notify.rule`` rows inactive made submit/decide
     raise UNIQUE(stage): the lookup hid inactive rows and tried to
     create duplicates.
@@ -709,11 +709,11 @@ class TestNcrNotifyInactive(TransactionCase):
         """Inactive rules silence to-dos; submit/decide keep chatter."""
         rule_model = self.env["matiamobility.ncr.notify.rule"].sudo()
         before = rule_model.with_context(active_test=False).search([])
-        self.assertEqual(len(before), 4)
+        self.assertEqual(len(before), 20)
         before.write({"active": False})
         ncr = self._submitted_ncr()
         after_submit = rule_model.with_context(active_test=False).search([])
-        self.assertEqual(len(after_submit), 4)
+        self.assertEqual(len(after_submit), 20)
         todos = self.env["mail.activity"].search(
             [("res_model", "=", "matiamobility.ncr"), ("res_id", "=", ncr.id)]
         )
@@ -733,7 +733,7 @@ class TestNcrNotifyInactive(TransactionCase):
             self.assertTrue(rule)
             self.assertFalse(rule.active)
         self.assertEqual(
-            len(rule_model.with_context(active_test=False).search([])), 4
+            len(rule_model.with_context(active_test=False).search([])), 20
         )
         todos = self.env["mail.activity"].search(
             [("res_model", "=", "matiamobility.ncr"), ("res_id", "=", ncr.id)]
@@ -1482,13 +1482,169 @@ class TestNcrNotifyEmail(TransactionCase):
         self._submit_rule(send_email=True)
         ncr = self._draft_ncr()
         with mock.patch.object(
-            type(ncr), "message_notify", side_effect=Exception("SMTP down")
+            type(ncr),
+            "_notify_link_html",
+            side_effect=Exception("SMTP down"),
         ):
             ncr.action_submit()
         self.assertEqual(ncr.state, "submitted")
         messages, mails = self._submit_mails(ncr)
         self.assertFalse(messages)
         self.assertFalse(mails)
+
+    def _stage_rule(self, stage, **overrides):
+        """Rule for one stage scoped to the addressed extra user.
+
+        :param stage: event key.
+        :return: rule record.
+        """
+        rule = self.env["matiamobility.ncr.notify.rule"].sudo()._ensure_stage(
+            stage
+        )
+        vals = {
+            "active": True,
+            "to_managers": False,
+            "to_reporter": False,
+            "to_technician": False,
+            "to_decider": False,
+            "extra_user_ids": [(6, 0, self.emailed_user.ids)],
+            "send_email": True,
+        }
+        vals.update(overrides)
+        rule.sudo().write(vals)
+        return rule
+
+    def test_grouped_mail_single_for_all_recipients(self):
+        """One outgoing mail carries every addressed recipient."""
+        other = self.env["res.users"].create(
+            {"name": "Notify Other", "login": "notify_other"}
+        )
+        other.partner_id.email = "other@example.com"
+        self._submit_rule(
+            send_email=True,
+            extra_user_ids=[
+                (6, 0, (self.emailed_user | other).ids)
+            ],
+        )
+        ncr = self._submitted_ncr()
+        messages, mails = self._submit_mails(ncr)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(len(mails), 1)
+        self.assertIn("emailed@example.com", mails.email_to)
+        self.assertIn("other@example.com", mails.email_to)
+        notifications = self.env["mail.notification"].search(
+            [("mail_mail_id", "=", mails.id)]
+        )
+        self.assertEqual(len(notifications), 2)
+
+    def test_cancel_mail(self):
+        """Cancelling mails the cancel-rule recipients once."""
+        self._stage_rule("cancel")
+        ncr = self._submitted_ncr()
+        ncr.action_cancel()
+        self.assertEqual(ncr.state, "cancelled")
+        messages, mails = self._submit_mails(ncr, stage="cancel")
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(len(mails), 1)
+        self.assertIn("emailed@example.com", mails.email_to)
+
+    def test_back_to_draft_mail(self):
+        """Sending back to draft mails the back-rule recipients."""
+        self._stage_rule("back_to_draft")
+        ncr = self._submitted_ncr()
+        ncr.action_back_to_draft()
+        self.assertEqual(ncr.state, "draft")
+        messages, mails = self._submit_mails(ncr, stage="back_to_draft")
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(len(mails), 1)
+
+    def _decided_rework_ncr(self):
+        """Decided repair NCR with its first job open.
+
+        :return: (ncr, first rework job) records.
+        """
+        ncr = self._submitted_ncr()
+        tag = self.env["matiamobility.ncr.containment.action"].search(
+            [("active", "=", True)], limit=1
+        )
+        self.assertTrue(tag, "An active containment action must exist.")
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Repair it.",
+                "risk_assessment": "Low risk left.",
+                "rework_instructions": "Fix it.",
+                "rework_adverse_effect": "None.",
+                "containment_actions": [(6, 0, tag.ids)],
+            }
+        )
+        # The first decide must stay mail-silent whatever the data
+        # defaults are, so the re-decide test counts exactly its own.
+        decide_rule = self.env[
+            "matiamobility.ncr.notify.rule"
+        ].sudo()._ensure_stage("decide")
+        decide_rule.sudo().write({"send_email": False})
+        ncr.action_decide()
+        self.assertEqual(ncr.state, "decided")
+        job = ncr.rework_job_ids[:1]
+        self.assertTrue(job, "Deciding rework must open a repair job.")
+        return ncr, job
+
+    def _finish_job_pass(self, job):
+        """Start and finish a repair job with a pass verdict.
+
+        :param job: open rework job record.
+        """
+        job.write(
+            {
+                "operator_id": self.env.user.id,
+                "labor_hours": 1.0,
+                "work_note": "Fixed.",
+                "verify_note": "Criterion met, measured OK.",
+                "verify_verdict": "pass",
+            }
+        )
+        job.action_start()
+        job.action_finish()
+
+    def test_awaiting_decision_mail_after_repair_pass(self):
+        """Repair pass mails once when the NCR awaits a new decision."""
+        self._stage_rule("awaiting_decision", to_decider=True)
+        # The decider is the acting user; give the partner an
+        # address so the decider recipient branch is asserted too.
+        self.env.user.partner_id.email = "decider@example.com"
+        ncr, job = self._decided_rework_ncr()
+        self._finish_job_pass(job)
+        ncr.invalidate_recordset(["execution_status"])
+        self.assertEqual(ncr.execution_status, "awaiting_decision")
+        messages, mails = self._submit_mails(
+            ncr, stage="awaiting_decision"
+        )
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(len(mails), 1)
+        self.assertIn("emailed@example.com", mails.email_to)
+        self.assertIn("decider@example.com", mails.email_to)
+
+    def test_redecide_sends_decide_mail(self):
+        """Recording a new decision mails like the first decide."""
+        ncr, job = self._decided_rework_ncr()
+        self._finish_job_pass(job)
+        self._stage_rule("decide")
+        ncr.write(
+            {
+                "distributed_affected": "no",
+                "customer_notification_required": "no",
+                "advisory_required": "no",
+                "supplier_notified": "no",
+                "capa_required": "no",
+            }
+        )
+        ncr.action_redecide(
+            "scrap", {"decision_note": "Repair held, scrap anyway."}
+        )
+        messages, mails = self._submit_mails(ncr, stage="decide")
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(len(mails), 1)
 
 
 @tagged("standard", "at_install")
