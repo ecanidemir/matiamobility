@@ -99,7 +99,7 @@ class QcPlan(models.Model):
             thumbs = "".join(
                 f'<a href="/web/image/matiamobility.qc.plan.image/{photo.id}/image" target="_blank">'
                 f'<img src="/web/image/matiamobility.qc.plan.image/{photo.id}/image" '
-                'style="height:140px;width:auto;max-width:240px;'
+                'style="height:240px;width:240px;max-width:none;'
                 'object-fit:cover;border-radius:4px;"/></a>'
                 for photo in plan.plan_image_ids.filtered("image")
             )
