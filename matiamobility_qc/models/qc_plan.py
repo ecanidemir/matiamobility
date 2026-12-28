@@ -194,6 +194,33 @@ class QcPlan(models.Model):
                 != self._bom_fingerprint(plan.product_tmpl_id)
             )
 
+    def _seed_main_image_from_template(self, force=False):
+        """Copy the template photo as this plan's first main image.
+
+        Incoming plans only, and only while the plan has no main
+        images yet. The copy is a snapshot: later template photo
+        changes do not propagate (like criterion defaults).
+
+        :param force: seed approved revisions too (migration only).
+        :return: None (creates image records).
+        """
+        image_model = self.env["matiamobility.qc.plan.image"]
+        for plan in self:
+            if plan.plan_type != "incoming" or plan.plan_image_ids:
+                continue
+            if plan.reviewed_by and not force:
+                continue
+            if not plan.active and not force:
+                continue
+            photo = plan.product_tmpl_id.image_1920
+            if not photo:
+                continue
+            image_model.with_context(
+                qc_skip_rev_log=True, qc_allow_frozen_lines=True
+            ).create(
+                {"plan_id": plan.id, "sequence": 10, "image": photo}
+            )
+
     def _sync_bom_fingerprint(self):
         """Refresh instruction plans' BoM snapshot (create/approve/bump).
 
@@ -556,6 +583,7 @@ class QcPlan(models.Model):
             # Imported/copied silently: stay disarmed until the
             # copy flow or an approval arms the revision.
             records.write({"rev_log_armed": False})
+        records._seed_main_image_from_template()
         records._sync_bom_fingerprint()
         return records
 
