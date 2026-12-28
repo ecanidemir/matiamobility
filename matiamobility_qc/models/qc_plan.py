@@ -1087,6 +1087,19 @@ class QcPlan(models.Model):
                     "form",
                 ],
             ]
+        elif self.plan_type == "incoming":
+            views = [
+                [
+                    self.env.ref("matiamobility_qc.view_qc_plan_list").id,
+                    "list",
+                ],
+                [
+                    self.env.ref(
+                        "matiamobility_qc.view_qc_plan_form_incoming"
+                    ).id,
+                    "form",
+                ],
+            ]
         return {
             "type": "ir.actions.act_window",
             "name": new_plan.name,

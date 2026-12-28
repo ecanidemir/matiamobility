@@ -114,6 +114,11 @@
                             <field name="source_ref"/>
                         </group>
                     </group>
+                    <div class="d-flex align-items-start gap-3" invisible="not product_image_1920 and not has_drawing_pdf">
+                        <field name="product_image_1920" widget="image" class="qc_plan_product_image" nolabel="1" readonly="1"/>
+                        <button name="action_open_product_pdf" string="Drawing" type="object" icon="fa-file-pdf-o" class="btn btn-outline-danger mt-2" invisible="not has_drawing_pdf"/>
+                    </div>
+                    <field name="has_drawing_pdf" invisible="1"/>
                     <field name="rev_change_pending" invisible="1"/>
                     <field name="bom_changed" invisible="1"/>
                     <div class="alert alert-danger" invisible="not bom_changed" role="alert">
