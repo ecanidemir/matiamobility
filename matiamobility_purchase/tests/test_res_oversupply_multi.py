@@ -350,30 +350,15 @@ class TestResOversupplyOpenMo(TransactionCase):
             )
         )
 
-    def _close_backorder(self, res):
-        """Run the standard backorder wizard when the close chains it.
-
-        Copied from matiamobility_manufacturing produce-wizard tests
-        (test_produce_wizard.py _close_backorder pattern).
-
-        @param res: action returned by ``button_mark_done``.
-        @return: None.
-        """
-        if isinstance(res, dict) and res.get("res_model") == "mrp.production.backorder":
-            backorder = (
-                self.env["mrp.production.backorder"]
-                .with_context(**res.get("context", {}))
-                .create({})
-            )
-            backorder.action_backorder()
-
     def _setup_partial_chain(self):
         """PO 3 confirmed, components sent (full RES), 1 finished received.
 
-        The partially received MO is then closed with a backorder
-        (button_mark_done + standard backorder wizard), which leaves
-        the production shape the fix targets: one done MO slice plus
-        one confirmed successor MO with qty_produced 0.
+        The production shape the fix targets (one done MO slice plus
+        one confirmed successor MO with qty_produced 0) is built by
+        hand after the partial receipt: the tracking-none sync
+        shrinks the MO to the received quantity and marks it done
+        without leaving a successor, so the successor MO is created
+        explicitly below (not a flow simulation).
 
         @return: (po, line, open_mo, done_mos) with the line partially
             received (qty_received == 1), exactly one open successor
@@ -444,22 +429,84 @@ class TestResOversupplyOpenMo(TransactionCase):
             "confirmation (validate result: %r)" % (receipt.name, result),
         )
         line.invalidate_recordset()
-        # Close the partially received MO with a backorder so the
-        # remainder becomes a fresh successor MO (qty_produced 0)
-        # instead of staying open on the same production.
+        # Manual chain build (NOT a flow simulation): after the
+        # partial receipt the tracking-none sync has shrunk the MO
+        # to 1 and marked it done, leaving no successor (staging
+        # proof: chain held a single done MO). Build the production
+        # shape by hand: a confirmed successor MO for the remaining
+        # quantity, its finished move linked into the open
+        # backorder receipt move, and an RES picking for its raw
+        # moves when the confirm created none.
         chain_before = (
             line.move_ids.filtered(lambda m: m.is_subcontract)
             .move_orig_ids.production_id
         )
-        open_before = chain_before.filtered(
-            lambda m: m.state in ("confirmed", "progress")
-        )[:1]
         self.assertTrue(
-            open_before,
-            "setup: no open MO to close after partial receipt (chain: %s)"
+            chain_before,
+            "setup: no MO linked to the line after partial receipt",
+        )
+        self.assertTrue(
+            chain_before.filtered(lambda m: m.state == "done"),
+            "setup: partial receipt left no done MO (chain: %s)"
             % ", ".join("%s/%s" % (m.name, m.state) for m in chain_before),
         )
-        self._close_backorder(open_before.button_mark_done())
+        remaining = line.product_qty - line.qty_received
+        self.assertGreater(
+            remaining, 0.0, "setup: nothing remaining on the PO line"
+        )
+        bom = self.env["mrp.bom"].search(
+            [
+                ("product_tmpl_id", "=", self.finished.product_tmpl_id.id),
+                ("type", "=", "subcontract"),
+            ],
+            limit=1,
+        )
+        self.assertTrue(bom, "setup: subcontract BOM missing")
+        open_mo = self.env["mrp.production"].create(
+            {
+                "product_id": self.finished.id,
+                "product_qty": remaining,
+                "bom_id": bom.id,
+                "origin": po.name,
+            }
+        )
+        open_mo.action_confirm()
+        fin_move = open_mo.move_finished_ids.filtered(
+            lambda m: m.product_id.id == self.finished.id
+        )[:1]
+        self.assertTrue(
+            fin_move,
+            "setup: successor MO %s formed no finished move" % open_mo.name,
+        )
+        backorder = po.picking_ids.filtered(
+            lambda p: p.picking_type_id.code == "incoming"
+            and p.state not in ("done", "cancel")
+        )[:1]
+        self.assertTrue(
+            backorder,
+            "setup: no open backorder receipt after partial receipt",
+        )
+        bo_move = backorder.move_ids.filtered(
+            lambda m: m.is_subcontract
+        )[:1] or backorder.move_ids[:1]
+        self.assertTrue(
+            bo_move, "setup: backorder receipt %s has no move" % backorder.name
+        )
+        bo_move.move_orig_ids = [(4, fin_move.id)]
+        raw_no_picking = open_mo.move_raw_ids.filtered(
+            lambda m: not m.picking_id
+        )
+        if raw_no_picking:
+            picking = self.env["stock.picking"].create(
+                {
+                    "picking_type_id": res[0].picking_type_id.id,
+                    "location_id": res[0].location_id.id,
+                    "location_dest_id": res[0].location_dest_id.id,
+                    "company_id": po.company_id.id,
+                    "origin": po.name,
+                }
+            )
+            raw_no_picking.write({"picking_id": picking.id})
         line.invalidate_recordset()
         self.assertEqual(
             line.qty_received,
