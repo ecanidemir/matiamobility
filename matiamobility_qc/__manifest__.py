@@ -1,6 +1,6 @@
 {
     "name": "Matia QC (Quality Control & NCR)",
-    "version": "19.0.1.3.511",
+    "version": "19.0.1.3.512",
     "category": "Matia",
     "summary": "ISO 13485 quality control: inspection plans, checks, NCR lifecycle.",
     "description": """
@@ -34,6 +34,7 @@ ISO 13485 quality control for medical devices (no OCA/standard Quality app).
         "wizards/ncr_rework_nomaterial_wizard_views.xml",
         "wizards/ncr_rework_pick_wizard_views.xml",
         "wizards/ncr_linked_wizard_views.xml",
+        "wizards/qc_criterion_transfer_wizard_views.xml",
         # Reports must load BEFORE the views: views/ncr_views.xml references
         # action_report_ncr via %(...)d, which is resolved at load time.
         # A clean install otherwise fails with "External ID not found"

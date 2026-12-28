@@ -68,6 +68,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_requirement_category__active
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_containment_action_search
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_requirement_category_search
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_criterion__active
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_criterion_search
 msgid "Active"
 msgstr "Aktif"
 
@@ -593,6 +595,9 @@ msgstr "Pasif planın kriterleri değişemez."
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_plan
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_form
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_criterion__name
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__criterion_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_criterion_transfer__criterion_id
 msgid "Criterion"
 msgstr "Kriter"
 
@@ -1074,6 +1079,7 @@ msgstr "Kontrol Planı"
 #: model:ir.actions.act_window,name:matiamobility_qc.action_qc_plan
 #: model:ir.ui.menu,name:matiamobility_qc.menu_qc_plan_list
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_plan_list
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_criterion_transfer__plan_count
 msgid "Plans"
 msgstr "Planlar"
 
@@ -4132,6 +4138,7 @@ msgstr "%(count)d NCR'de kullanılan etiketler silinemez; yerine arşivleyin."
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_plan_line__target_value
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check_line__target_value
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_criterion__target_value
 msgid "Target Value"
 msgstr "Hedef Değer"
 
@@ -6494,11 +6501,6 @@ msgid "QC Criterion Library"
 msgstr "KK Kriter Kütüphanesi"
 
 #. module: matiamobility_qc
-#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__criterion_id
-msgid "Pick a standard criterion; its name and default target, tolerance, equipment, sample size and guidance are copied into this line and stay editable. Deactivating or deleting the library entry never changes this line."
-msgstr "Standart bir kriter seçin; adı ve default hedef, tolerans, ekipman, örneklem ve yönlendirme bu satıra kopyalanır ve düzenlenebilir kalır. Kütüphane kaydı pasifleşse veya silinse bile bu satır değişmez."
-
-#. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion__name
 msgid "Criterion wording copied into plan lines that pick this entry."
 msgstr "Bu kaydı seçen plan satırlarına kopyalanan kriter ifadesi."
@@ -6557,8 +6559,8 @@ msgstr "Kriter Ara"
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan_line__criterion_id
-msgid "Pick a standard criterion; its name and default target are copied into this line and stay editable. Deactivating or deleting the library entry never changes this line."
-msgstr "Standart bir kriter seçin; adı ve default hedefi bu satıra kopyalanır ve düzenlenebilir kalır. Kütüphane kaydı pasifleşse veya silinse bile bu satır değişmez."
+msgid "Pick a standard criterion; its name and default target are copied into this line and stay editable. A criterion used by plan lines cannot be deleted until its lines are transferred to another criterion."
+msgstr "Standart bir kriter seçin; adı ve varsayılan hedefi bu satıra kopyalanır ve düzenlenebilir kalır. Plan satırlarının kullandığı bir kriter, satırları başka bir kritere aktarılmadan silinemez."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_plan__version
@@ -9644,3 +9646,77 @@ msgstr "Bu ürünün diğer kontrol planı zaten onaylı ve aktif (%(plan)s). Ö
 #: code:addons/matiamobility_qc/models/qc_plan.py:0
 msgid "Another control plan (%(plan)s) is already approved and active for this product; deactivate it before reactivating this one."
 msgstr "Bu ürün için başka bir kontrol planı (%(plan)s) zaten onaylı ve aktif; bunu yeniden etkinleştirmeden önce onu devre dışı bırakın."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_criterion.py:0
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_criterion_form
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_criterion_list
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_criterion_transfer_wizard_form
+msgid "Transfer and Delete"
+msgstr "Aktar ve Sil"
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/models/qc_criterion.py:0
+msgid "%(name)s is used by %(lines)d plan line(s) in %(plans)d plan(s); transfer its lines to another criterion before deleting it."
+msgstr "%(name)s, %(plans)d planda %(lines)d plan satırı tarafından kullanılıyor; silmeden önce satırlarını başka bir kritere aktarın."
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_qc_criterion_transfer
+msgid "QC Criterion Transfer"
+msgstr "KK Kriter Aktarımı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion_transfer__criterion_id
+msgid "Criterion being transferred; deleted once its lines moved."
+msgstr "Aktarılan kriter; satırları taşındıktan sonra silinir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_criterion_transfer__replacement_id
+msgid "Transfer To"
+msgstr "Aktarım Hedefi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion_transfer__replacement_id
+msgid "Active criterion that replaces the source criterion on every plan line. Lines receive its name and default target."
+msgstr "Her plan satırında kaynak kriterin yerine geçen aktif kriter. Satırlar onun adını ve varsayılan hedefini alır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_criterion_transfer__plan_line_count
+msgid "Plan Lines"
+msgstr "Plan Satırları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion_transfer__plan_line_count
+msgid "Plan lines currently using the source criterion."
+msgstr "Kaynak kriteri şu anda kullanan plan satırları."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_criterion_transfer__plan_count
+msgid "Plans containing at least one line with the source criterion."
+msgstr "Kaynak kriteri kullanan en az bir satır içeren planlar."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/qc_criterion_transfer_wizard.py:0
+msgid "Choose a criterion to transfer; it may have been deleted already."
+msgstr "Aktarılacak bir kriter seçin; daha önce silinmiş olabilir."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/qc_criterion_transfer_wizard.py:0
+msgid "Choose a replacement criterion; the selected one no longer exists."
+msgstr "Değiştirme kriteri seçin; seçilen kriter artık mevcut değil."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/qc_criterion_transfer_wizard.py:0
+msgid "The replacement must differ from the criterion being transferred."
+msgstr "Değiştirme kriteri, aktarılan kriterden farklı olmalıdır."
+
+#. module: matiamobility_qc
+#. odoo-python
+#: code:addons/matiamobility_qc/wizards/qc_criterion_transfer_wizard.py:0
+msgid "The replacement criterion is inactive; pick an active criterion."
+msgstr "Değiştirme kriteri pasif; aktif bir kriter seçin."

@@ -92,3 +92,5 @@ access_qc_plan_line_image_sysadmin,QC Plan Line Image (system administrator),mod
 access_qc_plan_image_user,QC Plan Main Image (reporter),model_matiamobility_qc_plan_image,matiamobility_qc.group_ncr_user,1,0,0,0
 access_qc_plan_image_manager,QC Plan Main Image (manager),model_matiamobility_qc_plan_image,matiamobility_qc.group_ncr_manager,1,1,1,1
 access_qc_plan_image_sysadmin,QC Plan Main Image (system administrator),model_matiamobility_qc_plan_image,base.group_system,1,1,1,1
+access_qc_criterion_transfer_manager,QC Criterion Transfer (manager),model_matiamobility_qc_criterion_transfer,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_qc_criterion_transfer_sysadmin,QC Criterion Transfer (system administrator),model_matiamobility_qc_criterion_transfer,base.group_system,1,1,1,0

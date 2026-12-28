@@ -1518,8 +1518,9 @@ class QcPlanLine(models.Model):
         comodel_name="matiamobility.qc.criterion",
         ondelete="set null",
         help="Pick a standard criterion; its name and default target are "
-        "copied into this line and stay editable. Deactivating or "
-        "deleting the library entry never changes this line.",
+        "copied into this line and stay editable. A criterion used by "
+        "plan lines cannot be deleted until its lines are transferred "
+        "to another criterion.",
     )
     name = fields.Char(
         string="Criterion",

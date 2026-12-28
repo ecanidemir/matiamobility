@@ -11,3 +11,4 @@ from . import ncr_rework_overuse_wizard
 from . import ncr_rework_nomaterial_wizard
 from . import ncr_linked_wizard
 from . import ncr_rework_pick_wizard
+from . import qc_criterion_transfer_wizard

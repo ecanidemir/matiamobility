@@ -94,6 +94,7 @@
                 <field name="name"/>
                 <field name="target_value"/>
                 <field name="active"/>
+                <button name="action_open_transfer_wizard" string="Transfer and Delete" type="object" icon="fa-exchange"/>
             </list>
         </field>
     </record>
@@ -103,6 +104,9 @@
         <field name="model">matiamobility.qc.criterion</field>
         <field name="arch" type="xml">
             <form string="QC Criterion">
+                <header>
+                    <button name="action_open_transfer_wizard" string="Transfer and Delete" type="object" class="btn-secondary"/>
+                </header>
                 <sheet>
                     <group>
                         <group>

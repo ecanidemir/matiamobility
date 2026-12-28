@@ -8,6 +8,7 @@ library entry never changes existing plans or past checks.
 """
 
 from odoo import fields, models
+from odoo.exceptions import UserError
 
 
 class QcCriterion(models.Model):
@@ -35,3 +36,61 @@ class QcCriterion(models.Model):
         help="Inactive entries disappear from the picking list but stay "
         "on existing plan lines that already use them.",
     )
+
+    def unlink(self):
+        """Block deletion while plan lines still reference the criterion.
+
+        :raises UserError: when any criterion is used by a plan line; the
+            message names every blocked criterion with its line and plan
+            counts and tells the user to transfer the lines first.
+        :return: True when the deletion went through.
+        """
+        lines = self.env["matiamobility.qc.plan.line"].with_context(
+            active_test=False
+        ).search([("criterion_id", "in", self.ids)])
+        if lines:
+            blockers = []
+            for criterion in self:
+                used = lines.filtered(
+                    lambda line: line.criterion_id == criterion
+                )
+                if used:
+                    blockers.append(
+                        self.env._(
+                            "%(name)s is used by %(lines)d plan line(s) in "
+                            "%(plans)d plan(s); transfer its lines to "
+                            "another criterion before deleting it.",
+                            name=criterion.name,
+                            lines=len(used),
+                            plans=len(used.mapped("plan_id")),
+                        )
+                    )
+            raise UserError("\n".join(blockers))
+        return super().unlink()
+
+    def action_open_transfer_wizard(self):
+        """Open the transfer wizard for this criterion.
+
+        :return: ``ir.actions.act_window`` dict opening the wizard form.
+        """
+        self.ensure_one()
+        wizard = self.env["matiamobility.qc.criterion.transfer"].create(
+            {"criterion_id": self.id}
+        )
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Transfer and Delete"),
+            "res_model": "matiamobility.qc.criterion.transfer",
+            "res_id": wizard.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "matiamobility_qc."
+                        "view_qc_criterion_transfer_wizard_form"
+                    ).id,
+                    "form",
+                )
+            ],
+            "target": "new",
+        }
