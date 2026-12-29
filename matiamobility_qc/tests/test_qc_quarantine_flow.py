@@ -1272,3 +1272,67 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 ]
             )
         )
+
+    def test_partial_package_release_behavior(self):
+        """C2/TurD: a partial release splits the package quant."""
+        package = self.env["stock.package"].create(
+            {"name": "QCQR-PKG-PART"}
+        )
+        picking = self._receipt(self.product, qty=10.0)
+        move = picking.move_ids
+        move.move_line_ids.unlink()
+        self.env["stock.move.line"].create(
+            {
+                "move_id": move.id,
+                "picking_id": picking.id,
+                "product_id": self.product.id,
+                "quantity": 10.0,
+                "product_uom_id": self.product.uom_id.id,
+                "location_id": picking.location_id.id,
+                "location_dest_id": move.location_dest_id.id,
+                "result_package_id": package.id,
+            }
+        )
+        picking.button_validate()
+        qc_quant = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", self.product.id),
+                ("location_id", "=", self.qc_location.id),
+                ("package_id", "=", package.id),
+            ]
+        )
+        self.assertEqual(sum(qc_quant.mapped("quantity")), 10.0)
+        check = self._check_from_button(picking)
+        check.write({"product_uom_qty": 4.0})
+        check.line_ids.result = "pass"
+        check.action_finish()
+        self.assertEqual(check.state, "done")
+        self.assertEqual(check.verdict, "pass")
+        release = self.env["stock.picking"].search(
+            [("origin", "=", "%s / %s" % (picking.name, check.name))]
+        )
+        self.assertEqual(len(release), 1)
+        self.assertEqual(release.state, "done")
+        dest_quant = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", self.product.id),
+                ("package_id", "=", package.id),
+                ("location_id", "=", release.move_ids.location_dest_id.id),
+            ]
+        )
+        self.assertEqual(sum(dest_quant.mapped("quantity")), 4.0)
+        qc_quant = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", self.product.id),
+                ("location_id", "=", self.qc_location.id),
+                ("package_id", "=", package.id),
+            ]
+        )
+        self.assertEqual(sum(qc_quant.mapped("quantity")), 6.0)
+        all_package_quant = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", self.product.id),
+                ("package_id", "=", package.id),
+            ]
+        )
+        self.assertEqual(sum(all_package_quant.mapped("quantity")), 10.0)
