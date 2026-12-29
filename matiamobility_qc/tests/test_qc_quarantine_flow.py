@@ -1274,7 +1274,7 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         )
 
     def test_partial_package_release_behavior(self):
-        """C2/TurD: a partial release splits the package quant."""
+        """C2/TurD: a partial release unpacks, the rest stays packaged."""
         package = self.env["stock.package"].create(
             {"name": "QCQR-PKG-PART"}
         )
@@ -1320,7 +1320,15 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 ("location_id", "=", release.move_ids.location_dest_id.id),
             ]
         )
-        self.assertEqual(sum(dest_quant.mapped("quantity")), 4.0)
+        self.assertEqual(sum(dest_quant.mapped("quantity")), 0.0)
+        unpacked_quant = self.env["stock.quant"].search(
+            [
+                ("product_id", "=", self.product.id),
+                ("package_id", "=", False),
+                ("location_id", "=", release.move_ids.location_dest_id.id),
+            ]
+        )
+        self.assertEqual(sum(unpacked_quant.mapped("quantity")), 4.0)
         qc_quant = self.env["stock.quant"].search(
             [
                 ("product_id", "=", self.product.id),
@@ -1335,4 +1343,30 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 ("package_id", "=", package.id),
             ]
         )
-        self.assertEqual(sum(all_package_quant.mapped("quantity")), 10.0)
+        # Only the 6.0 remainder is still in the package; the
+        # released 4.0 arrived unpackaged (core refuses to split
+        # one package into two locations).
+        self.assertEqual(sum(all_package_quant.mapped("quantity")), 6.0)
+
+    def test_resolve_finds_inactive_field_location(self):
+        """Resolve: an inactive warehouse-field QC loc is still found."""
+        if "wh_qc_stock_loc_id" not in self.warehouse._fields:
+            self.skipTest("Warehouse QC location field not installed.")
+        duplicate = self.env["stock.location"].create(
+            {
+                "name": "Quality Control",
+                "usage": "internal",
+                "location_id": self.warehouse.view_location_id.id,
+                "company_id": self.warehouse.company_id.id,
+            }
+        )
+        self.env["stock.quant"]._update_available_quantity(
+            self.product, duplicate, 1.0
+        )
+        duplicate.write({"active": False})
+        self.warehouse.write({"wh_qc_stock_loc_id": duplicate.id})
+        self.assertEqual(
+            resolve_qc_location(self.env, self.warehouse, create=False),
+            duplicate,
+            "An inactive field location must not be skipped by resolve.",
+        )

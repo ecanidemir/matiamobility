@@ -491,6 +491,17 @@ class StockPicking(models.Model):
         stock_root = warehouse.lot_stock_id
         move_vals = []
         dest_names = []
+        # Core refuses to split one package into two locations, so
+        # the result package is kept only when the whole package
+        # content moves; a partial line unpacks at the destination
+        # and the remainder keeps the package in quarantine.
+        package_totals = {}
+        for group in groups:
+            for _lot, line_qty, package in group["lines"]:
+                if package:
+                    package_totals[package.id] = (
+                        package_totals.get(package.id, 0.0) + line_qty
+                    )
         for group in groups:
             product = group["product"]
             base_uom = product.uom_id
@@ -515,7 +526,13 @@ class StockPicking(models.Model):
                                 "product_id": product.id,
                                 "lot_id": lot.id or False,
                                 "package_id": package.id or False,
-                                "result_package_id": package.id or False,
+                                "result_package_id": (
+                                    package.id or False
+                                )
+                                if package
+                                and abs(qty - package_totals.get(package.id, 0.0))
+                                < 1e-9
+                                else False,
                                 "quantity": qty,
                                 "product_uom_id": base_uom.id,
                                 "location_id": qc_location.id,
