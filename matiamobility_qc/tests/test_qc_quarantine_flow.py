@@ -1455,8 +1455,14 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         self.assertEqual(
             wizard.line_ids.source_location_id, self.qc_location
         )
-        self.assertEqual(len(wizard.line_ids), 1)
-        wizard.line_ids.write({"product_uom_qty": 6.0})
+        line_a = wizard.line_ids.filtered(
+            lambda line: line.lot_id == lot_a
+        )
+        self.assertEqual(len(line_a), 1)
+        line_a.write({"product_uom_qty": 6.0})
+        wizard.line_ids.filtered(
+            lambda line: line.lot_id == lot_b
+        ).write({"product_uom_qty": 0.0})
         ncr = self.env["matiamobility.ncr"].browse(
             wizard.action_confirm()["res_id"]
         )
