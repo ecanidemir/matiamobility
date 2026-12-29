@@ -714,7 +714,7 @@ class TestNcrNotifyInactive(TransactionCase):
         before.write({"active": False})
         ncr = self._submitted_ncr()
         after_submit = rule_model.with_context(active_test=False).search([])
-        self.assertEqual(len(after_submit), 20)
+        self.assertEqual(len(after_submit), 21)
         todos = self.env["mail.activity"].search(
             [("res_model", "=", "matiamobility.ncr"), ("res_id", "=", ncr.id)]
         )
@@ -734,7 +734,7 @@ class TestNcrNotifyInactive(TransactionCase):
             self.assertTrue(rule)
             self.assertFalse(rule.active)
         self.assertEqual(
-            len(rule_model.with_context(active_test=False).search([])), 20
+            len(rule_model.with_context(active_test=False).search([])), 21
         )
         todos = self.env["mail.activity"].search(
             [("res_model", "=", "matiamobility.ncr"), ("res_id", "=", ncr.id)]

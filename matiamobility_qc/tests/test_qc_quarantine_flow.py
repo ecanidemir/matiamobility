@@ -1548,8 +1548,18 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             [check.id],
         )
         check.invalidate_recordset(["create_date", "last_reminder_date"])
-        self.env["matiamobility.qc.check"]._cron_stale_check_reminders()
-        self.assertEqual(len(reminder_messages()), 1)
+        today = fields.Date.context_today(check)
+        self.assertGreaterEqual(
+            (today - check.create_date.date()).days,
+            3,
+            "Backdated create_date not visible: %s" % check.create_date,
+        )
+        self.assertTrue(
+            check._stale_reminder_recipients(rule),
+            "No stale-reminder recipients resolved.",
+        )
+        sent = self.env["matiamobility.qc.check"]._cron_stale_check_reminders()
+        self.assertEqual(len(reminder_messages()), 1, "sent=%s" % sent)
         self.assertEqual(
             check.last_reminder_date, fields.Date.context_today(check)
         )
