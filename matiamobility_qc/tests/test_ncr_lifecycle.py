@@ -710,7 +710,7 @@ class TestNcrNotifyInactive(TransactionCase):
         """Inactive rules silence to-dos; submit/decide keep chatter."""
         rule_model = self.env["matiamobility.ncr.notify.rule"].sudo()
         before = rule_model.with_context(active_test=False).search([])
-        self.assertEqual(len(before), 20)
+        self.assertEqual(len(before), 21)
         before.write({"active": False})
         ncr = self._submitted_ncr()
         after_submit = rule_model.with_context(active_test=False).search([])
@@ -1361,6 +1361,7 @@ class TestNcrNotifyEmail(TransactionCase):
                 (6, 0, (self.emailed_user | self.addressless_user).ids)
             ],
             "active": True,
+            "mail_enabled": True,
         }
         vals.update(overrides)
         rule.sudo().write(vals)
@@ -1440,7 +1441,7 @@ class TestNcrNotifyEmail(TransactionCase):
 
     def test_rework_assign_schedules_only_the_technician(self):
         """Assignment to-dos go to the technician alone, never broadcast."""
-        self._submit_rule(active=False)
+        self._submit_rule(mail_enabled=False)
         ncr = self._submitted_ncr()
         self.assertFalse(self._submit_todos(ncr))
         ncr._notify_stage("rework_assign", technician=self.emailed_user)
@@ -1462,7 +1463,7 @@ class TestNcrNotifyEmail(TransactionCase):
 
     def test_email_off_queues_nothing(self):
         """Inactive rule queues neither mail nor broadcast to-dos."""
-        self._submit_rule(active=False)
+        self._submit_rule(mail_enabled=False)
         ncr = self._submitted_ncr()
         messages, mails = self._submit_mails(ncr)
         self.assertFalse(messages)
@@ -1471,7 +1472,7 @@ class TestNcrNotifyEmail(TransactionCase):
 
     def test_inactive_rule_sends_neither(self):
         """Inactive rule silences both bells and mail, even opted in."""
-        self._submit_rule(active=False)
+        self._submit_rule(mail_enabled=False)
         ncr = self._submitted_ncr()
         self.assertFalse(self._submit_todos(ncr))
         messages, mails = self._submit_mails(ncr)
@@ -1504,6 +1505,7 @@ class TestNcrNotifyEmail(TransactionCase):
         )
         vals = {
             "active": True,
+            "mail_enabled": True,
             "to_managers": False,
             "to_reporter": False,
             "to_technician": False,
@@ -1640,7 +1642,7 @@ class TestNcrNotifyEmail(TransactionCase):
         decide_rule = self.env[
             "matiamobility.ncr.notify.rule"
         ].sudo()._ensure_stage("decide")
-        decide_rule.sudo().write({"active": False})
+        decide_rule.sudo().write({"mail_enabled": False})
         ncr.with_user(decider or self.env.user).action_decide()
         self.assertEqual(ncr.state, "decided")
         job = ncr.rework_job_ids[:1]

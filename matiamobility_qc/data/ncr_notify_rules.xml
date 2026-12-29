@@ -32,7 +32,8 @@
         </record>
         <record id="notify_rule_cancel" model="matiamobility.ncr.notify.rule">
             <field name="stage">cancel</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="True"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -41,7 +42,8 @@
         </record>
         <record id="notify_rule_back_to_draft" model="matiamobility.ncr.notify.rule">
             <field name="stage">back_to_draft</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="False"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -50,7 +52,8 @@
         </record>
         <record id="notify_rule_awaiting_repair" model="matiamobility.ncr.notify.rule">
             <field name="stage">awaiting_repair</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="False"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -59,7 +62,8 @@
         </record>
         <record id="notify_rule_in_repair" model="matiamobility.ncr.notify.rule">
             <field name="stage">in_repair</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="False"/>
             <field name="to_reporter" eval="False"/>
             <field name="to_technician" eval="True"/>
@@ -68,7 +72,8 @@
         </record>
         <record id="notify_rule_awaiting_verification" model="matiamobility.ncr.notify.rule">
             <field name="stage">awaiting_verification</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="False"/>
             <field name="to_reporter" eval="False"/>
             <field name="to_technician" eval="True"/>
@@ -78,6 +83,7 @@
         <record id="notify_rule_awaiting_decision" model="matiamobility.ncr.notify.rule">
             <field name="stage">awaiting_decision</field>
             <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="True"/>
             <field name="to_managers" eval="True"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -86,7 +92,8 @@
         </record>
         <record id="notify_rule_ready_to_close" model="matiamobility.ncr.notify.rule">
             <field name="stage">ready_to_close</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="True"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -95,7 +102,8 @@
         </record>
         <record id="notify_rule_awaiting_transfer" model="matiamobility.ncr.notify.rule">
             <field name="stage">awaiting_transfer</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="False"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -104,7 +112,8 @@
         </record>
         <record id="notify_rule_transferred" model="matiamobility.ncr.notify.rule">
             <field name="stage">transferred</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="True"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -113,7 +122,8 @@
         </record>
         <record id="notify_rule_awaiting_return" model="matiamobility.ncr.notify.rule">
             <field name="stage">awaiting_return</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="False"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -122,7 +132,8 @@
         </record>
         <record id="notify_rule_returned" model="matiamobility.ncr.notify.rule">
             <field name="stage">returned</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="True"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -131,7 +142,8 @@
         </record>
         <record id="notify_rule_awaiting_scrap" model="matiamobility.ncr.notify.rule">
             <field name="stage">awaiting_scrap</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="False"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -140,7 +152,8 @@
         </record>
         <record id="notify_rule_scrapped" model="matiamobility.ncr.notify.rule">
             <field name="stage">scrapped</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="True"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -149,7 +162,8 @@
         </record>
         <record id="notify_rule_awaiting_children" model="matiamobility.ncr.notify.rule">
             <field name="stage">awaiting_children</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="True"/>
             <field name="to_reporter" eval="False"/>
             <field name="to_technician" eval="False"/>
@@ -158,7 +172,8 @@
         </record>
         <record id="notify_rule_children_closed" model="matiamobility.ncr.notify.rule">
             <field name="stage">children_closed</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="True"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
@@ -198,7 +213,8 @@
         </record>
         <record id="notify_rule_in_execution" model="matiamobility.ncr.notify.rule">
             <field name="stage">in_execution</field>
-            <field name="active" eval="False"/>
+            <field name="active" eval="True"/>
+            <field name="mail_enabled" eval="False"/>
             <field name="to_managers" eval="True"/>
             <field name="to_reporter" eval="True"/>
             <field name="to_technician" eval="False"/>
