@@ -82,6 +82,7 @@ def ensure_qc_check_unique_index(env):
                 ("product_id", "=", product_id),
                 ("lot_id", "=", lot_key or False),
                 ("state", "=", "draft"),
+                ("ncr_ids", "=", False),
                 ("id", "!=", keep_id),
             ]
         ).unlink()
