@@ -1555,9 +1555,24 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             3,
             "Backdated create_date not visible: %s" % check.create_date,
         )
+        group = self.env.ref("matiamobility_qc.group_ncr_manager")
         self.assertTrue(
             check._stale_reminder_recipients(rule),
-            "No stale-reminder recipients resolved.",
+            "No stale-reminder recipients resolved. "
+            "rule(active=%s,to_mgr=%s,to_rep=%s,days=%s) "
+            "group_users=%s inspector=%s env_user_companies=%s "
+            "check_company=%s env_user_active=%s"
+            % (
+                rule.active,
+                rule.to_managers,
+                rule.to_reporter,
+                rule.reminder_days,
+                group.sudo().user_ids.ids,
+                check.inspector_id.id,
+                self.env.user.sudo().company_ids.ids,
+                check.company_id.id,
+                self.env.user.active,
+            ),
         )
         sent = self.env["matiamobility.qc.check"]._cron_stale_check_reminders()
         self.assertEqual(len(reminder_messages()), 1, "sent=%s" % sent)
