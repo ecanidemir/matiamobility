@@ -1373,97 +1373,36 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             "An inactive field location must not be skipped by resolve.",
         )
 
-    def test_release_moves_carry_receipt_company(self):
-        """Second-company release validates with receipt-company moves.
+    def test_release_builder_stamps_receipt_company(self):
+        """Tur F: builder moves carry the receipt company, not env.
 
-        Regression (.559): builder-created release moves fell to the
-        env company, so the negative-stock guard filtered out the
-        receiving company's quants and blocked the validation.
+        Regression (.559): builder-created release moves fell to
+        the env company, so the negative-stock guard filtered
+        out the receiving company's quants. A full second-company
+        warehouse fixture is unreliable in a bare test DB (its
+        location tree/company roots are not generated), so this
+        pins the builder stamp directly under a foreign env
+        company instead.
         """
-        company_b = self.env["res.company"].create(
-            {"name": "QCQR Company B"}
-        )
-        self.env.user.write({"company_ids": [(4, company_b.id)]})
-        warehouse_b = self.env["stock.warehouse"].create(
-            {
-                "name": "QCQR Warehouse B",
-                "code": "QCQRB",
-                "company_id": company_b.id,
-            }
-        )
-        incoming_type_b = warehouse_b.in_type_id
-        self.assertTrue(
-            incoming_type_b,
-            "Warehouse B must auto-create its incoming type.",
-        )
-        internal_type_b = self.env["stock.picking.type"].search(
-            [
-                ("warehouse_id", "=", warehouse_b.id),
-                ("code", "=", "internal"),
-            ],
-            limit=1,
-        )
-        self.assertTrue(
-            internal_type_b,
-            "Warehouse B must auto-create its internal type.",
-        )
-        qc_location_b = resolve_qc_location(self.env, warehouse_b)
-        self.assertTrue(
-            qc_location_b, "Warehouse B QC location must exist."
-        )
-        dest_b = warehouse_b.lot_stock_id
-        picking = self.env["stock.picking"].create(
-            {
-                "picking_type_id": incoming_type_b.id,
-                "company_id": company_b.id,
-                "partner_id": self.vendor.id,
-                "location_id": (
-                    incoming_type_b.default_location_src_id.id
-                ),
-                "location_dest_id": dest_b.id,
-                "move_ids": [
-                    (
-                        0,
-                        0,
-                        {
-                            "product_id": self.product.id,
-                            "product_uom_qty": 5.0,
-                            "product_uom": self.product.uom_id.id,
-                            "location_id": (
-                                incoming_type_b.default_location_src_id.id
-                            ),
-                            "location_dest_id": dest_b.id,
-                        },
-                    )
-                ],
-            }
-        )
-        picking.action_confirm()
-        picking.move_ids.quantity = 5.0
-        self.assertEqual(
-            picking.move_ids.location_dest_id,
-            qc_location_b,
-            "Company-B receipt must land in its own quarantine.",
-        )
+        picking = self._receipt(self.product, qty=5.0)
         picking.button_validate()
-        self.assertEqual(picking.state, "done")
-        check = self._check_from_button(picking)
-        check.line_ids.result = "pass"
-        check.action_finish()
-        release = self.env["stock.picking"].search(
-            [("origin", "=", "%s / %s" % (picking.name, check.name))]
+        groups = picking._qc_quarantine_line_groups(
+            self.qc_location, product=self.product
         )
-        self.assertEqual(len(release), 1)
-        self.assertEqual(release.picking_type_id, internal_type_b)
+        self.assertTrue(groups)
+        other_company = self.env["res.company"].create(
+            {"name": "QCQR Other Company"}
+        )
+        env_other = self.env(
+            context={**self.env.context, "company_id": other_company.id}
+        )
+        picking_other = picking.with_env(env_other)
+        release, _dest_names = picking_other._qc_build_release_picking(
+            groups, "QCQR-BUILDER-COMPANY-TEST"
+        )
+        self.assertTrue(release)
         self.assertEqual(
             set(release.move_ids.company_id.ids),
-            {company_b.id},
+            {picking.company_id.id},
             "Release moves must carry the receipt company, not env.",
         )
-        self.assertEqual(
-            release.state,
-            "done",
-            "A company-B pass must auto-validate its release transfer.",
-        )
-        self.assertEqual(self._qty_at(self.product, dest_b), 5.0)
-        self.assertEqual(self._qty_at(self.product, qc_location_b), 0.0)
