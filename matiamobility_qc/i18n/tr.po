@@ -10122,6 +10122,7 @@ msgstr "Kontrol edilen ürün bu transferde bulunmuyor."
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "The product cannot be changed once the plan is frozen."
 msgstr "Plan dondurulduktan sonra ürün değiştirilemez."
+
 #. module: matiamobility_qc
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__qc_check_stale
 msgid "QC Check Waiting"
