@@ -4,20 +4,37 @@
 
 import logging
 
-from psycopg2 import IntegrityError
-
-try:
-    from psycopg.errors import UniqueViolation
-except ImportError:  # pragma: no cover - psycopg2-only installs
-    UniqueViolation = IntegrityError
-
 from odoo import _, api, fields, models
-from odoo.exceptions import IntegrityError as OdooIntegrityError
 from odoo.exceptions import UserError
 
 from ..qc_location import resolve_qc_location
 
 _logger = logging.getLogger(__name__)
+
+
+def _is_unique_violation(exc):
+    """Whether an exception chain carries a DB unique violation.
+
+    Odoo 19 wraps driver errors before they reach model code, so
+    class-matching alone proved unreliable live (the violation
+    escaped both psycopg2 and psycopg3 handlers). The SQLSTATE
+    (23505) and our index name survive wrapping in the chain.
+
+    :param exc: the exception to inspect.
+    :return: True when the chain shows a unique violation.
+    """
+    current = exc
+    for _attempt in range(8):
+        if current is None:
+            return False
+        if getattr(current, "pgcode", None) == "23505":
+            return True
+        if getattr(current, "sqlstate", None) == "23505":
+            return True
+        if "matiamobility_qc_check_picking_product_lot_uniq" in str(current):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 
 class StockPicking(models.Model):
@@ -132,20 +149,16 @@ class StockPicking(models.Model):
                                 "company_id": self.company_id.id,
                             }
                         )
-                except (IntegrityError, UniqueViolation, OdooIntegrityError):
-                    # A concurrent click created the check first and
-                    # the partial unique index rejected ours; reuse
-                    # the winner instead of duplicating it.
-                    check = check_model.search(
-                        [
-                            ("picking_id", "=", self.id),
-                            ("product_id", "=", unit["product_id"]),
-                            ("lot_id", "=", unit["lot_id"] or False),
-                        ],
-                        limit=1,
-                    )
-                    if not check:
+                except Exception as exc:
+                    if not _is_unique_violation(exc):
                         raise
+                    # A concurrent click created the check first and
+                    # the partial unique index rejected ours. This
+                    # transaction runs REPEATABLE READ, so its
+                    # snapshot cannot see the winner yet: skip the
+                    # unit and fall back to the list action below,
+                    # whose fresh request shows the winner's check.
+                    continue
             elif check.state == "draft" and (
                 check.product_uom_qty != unit["quantity"]
                 or check.uom_id.id != unit["uom_id"]
@@ -157,7 +170,7 @@ class StockPicking(models.Model):
                     }
                 )
             checks.append(check)
-        if len(units) == 1:
+        if len(units) == 1 and len(checks) == 1:
             return {
                 "type": "ir.actions.act_window",
                 "name": self.env._("Incoming Control"),
