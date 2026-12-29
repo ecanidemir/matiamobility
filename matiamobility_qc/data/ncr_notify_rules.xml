@@ -165,6 +165,26 @@
             <field name="to_decider" eval="True"/>
             <field name="send_email" eval="False"/>
         </record>
+        <record id="notify_rule_qc_check_stale" model="matiamobility.ncr.notify.rule">
+            <field name="stage">qc_check_stale</field>
+            <field name="active" eval="True"/>
+            <field name="to_managers" eval="True"/>
+            <field name="to_reporter" eval="True"/>
+            <field name="to_technician" eval="False"/>
+            <field name="to_decider" eval="False"/>
+            <field name="send_email" eval="False"/>
+        </record>
+        <record id="ir_cron_qc_check_stale_reminders" model="ir.cron">
+            <field name="name">QC Check Stale Reminders</field>
+            <field name="model_id" ref="model_matiamobility_qc_check"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_stale_check_reminders()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number" eval="1"/>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">51</field>
+        </record>
         <record id="ir_cron_ncr_status_reminders" model="ir.cron">
             <field name="name">NCR Status Reminders</field>
             <field name="model_id" ref="model_matiamobility_ncr"/>

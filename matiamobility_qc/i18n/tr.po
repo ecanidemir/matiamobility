@@ -10122,3 +10122,32 @@ msgstr "Kontrol edilen ürün bu transferde bulunmuyor."
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "The product cannot be changed once the plan is frozen."
 msgstr "Plan dondurulduktan sonra ürün değiştirilemez."
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__qc_check_stale
+msgid "QC Check Waiting"
+msgstr "QC Kontrolu Bekliyor"
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
+msgid "A draft QC check has been waiting unfinished longer than the reminder interval."
+msgstr "Bekleyen bir taslak QC kontrolü, hatırlatma aralığından uzun süredir bitirilmeden bekliyor."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_qc_check__last_reminder_date
+msgid "Last Reminder Date"
+msgstr "Son Hatırlatma Tarihi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_qc_check__last_reminder_date
+msgid "Last date the stale-check reminder mail was sent (internal bookkeeping for the daily reminder cron)."
+msgstr "Bekleyen kontrol hatırlatma mailinin son gönderim tarihi (günlük hatırlatma cron'u için iç kayıt)."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "Reminder: QC check waiting: %s"
+msgstr "Hatırlatma: QC kontrolü bekleniyor: %s"
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/qc_check.py:0
+msgid "This QC check has been waiting %(days)s days without being finished. Product: %(product)s. Source: %(source)s. Please complete the inspection."
+msgstr "Bu QC kontrolü %(days)s gündür bitirilmeden bekliyor. Ürün: %(product)s. Kaynak: %(source)s. Lütfen kontrolü tamamlayın."

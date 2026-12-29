@@ -59,6 +59,7 @@ class NcrNotifyRule(models.Model):
             ("awaiting_children", "Execution: Awaiting Children"),
             ("children_closed", "Execution: Children Closed"),
             ("in_execution", "Execution: In Execution"),
+            ("qc_check_stale", "QC Check Waiting"),
         ],
         required=True,
         readonly=True,
@@ -196,6 +197,10 @@ class NcrNotifyRule(models.Model):
                 "Execution is in progress. "
                 "(Reserved: not assigned by the system yet.)"
             ),
+            "qc_check_stale": self.env._(
+                "A draft QC check has been waiting unfinished "
+                "longer than the reminder interval."
+            ),
         }
         for rule in self:
             rule.description = texts.get(rule.stage, False)
@@ -297,6 +302,11 @@ class NcrNotifyRule(models.Model):
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
+            },
+            "qc_check_stale": {
+                "active": True,
+                "to_managers": True,
+                "to_reporter": True,
             },
             "in_execution": {
                 "active": False,

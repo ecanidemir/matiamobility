@@ -10,6 +10,7 @@ the ordinary NCR wizard. Direct-to-stock validation of a planned
 line stays blocked for every user; unplanned products never change.
 """
 
+from datetime import timedelta
 from unittest import mock
 
 from odoo.exceptions import UserError
@@ -1493,4 +1494,115 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         )
         self.assertEqual(
             self._qty_at(self.lot_product, self.qc_location, lot=lot_b), 0.0
+        )
+
+
+    def test_stale_draft_check_reminder_cycle(self):
+        """Stale draft checks remind per the notify rule cadence."""
+        rule = (
+            self.env["matiamobility.ncr.notify.rule"]
+            .sudo()
+            ._ensure_stage("qc_check_stale")
+        )
+        rule.write(
+            {
+                "active": True,
+                "reminder_days": 3,
+                "to_managers": True,
+                "to_reporter": True,
+            }
+        )
+        picking = self._receipt(self.product, qty=5.0)
+        check = self._check_from_button(picking)
+
+        def reminder_messages():
+            return self.env["mail.message"].search(
+                [
+                    ("model", "=", "matiamobility.qc.check"),
+                    ("res_id", "=", check.id),
+                    (
+                        "subject",
+                        "=",
+                        "Reminder: QC check waiting: %s" % check.name,
+                    ),
+                ]
+            )
+
+        # Fresh draft: silent. Two days old: still silent.
+        self.env["matiamobility.qc.check"]._cron_stale_check_reminders()
+        self.assertFalse(reminder_messages())
+        self.env.cr.execute(
+            "UPDATE matiamobility_qc_check "
+            "SET create_date = CURRENT_TIMESTAMP - INTERVAL '2 days' "
+            "WHERE id = %s",
+            [check.id],
+        )
+        check.invalidate_recordset(["create_date", "last_reminder_date"])
+        self.env["matiamobility.qc.check"]._cron_stale_check_reminders()
+        self.assertFalse(reminder_messages())
+        # Past the threshold the reminder fires and stamps.
+        self.env.cr.execute(
+            "UPDATE matiamobility_qc_check "
+            "SET create_date = CURRENT_TIMESTAMP - INTERVAL '8 days' "
+            "WHERE id = %s",
+            [check.id],
+        )
+        check.invalidate_recordset(["create_date", "last_reminder_date"])
+        self.env["matiamobility.qc.check"]._cron_stale_check_reminders()
+        self.assertEqual(len(reminder_messages()), 1)
+        self.assertEqual(
+            check.last_reminder_date, fields.Date.context_today(check)
+        )
+        # Same-day rerun does not spam a second reminder.
+        self.env["matiamobility.qc.check"]._cron_stale_check_reminders()
+        self.assertEqual(len(reminder_messages()), 1)
+        # Past the last reminder it fires again.
+        check.sudo().write(
+            {
+                "last_reminder_date": fields.Date.context_today(check)
+                - timedelta(days=10)
+            }
+        )
+        self.env["matiamobility.qc.check"]._cron_stale_check_reminders()
+        self.assertEqual(len(reminder_messages()), 2)
+
+    def test_stale_reminder_skips_inactive_rule_and_cancelled(self):
+        """Inactive rule and cancelled-receipt drafts stay silent."""
+        rule = (
+            self.env["matiamobility.ncr.notify.rule"]
+            .sudo()
+            ._ensure_stage("qc_check_stale")
+        )
+        rule.write({"active": True, "reminder_days": 3})
+        picking = self._receipt(self.product, qty=5.0)
+        check = self._check_from_button(picking)
+        self.env.cr.execute(
+            "UPDATE matiamobility_qc_check "
+            "SET create_date = CURRENT_TIMESTAMP - INTERVAL '8 days' "
+            "WHERE id = %s",
+            [check.id],
+        )
+        check.invalidate_recordset(["create_date", "last_reminder_date"])
+        # Inactive rule: silent and unstamped.
+        rule.write({"active": False})
+        self.assertEqual(
+            self.env["matiamobility.qc.check"]._cron_stale_check_reminders(),
+            0,
+        )
+        self.assertFalse(check.last_reminder_date)
+        # Cancelled receipt: excluded even with an active rule.
+        rule.write({"active": True})
+        picking.action_cancel()
+        self.assertEqual(
+            self.env["matiamobility.qc.check"]._cron_stale_check_reminders(),
+            0,
+        )
+        self.assertFalse(
+            self.env["mail.message"].search(
+                [
+                    ("model", "=", "matiamobility.qc.check"),
+                    ("res_id", "=", check.id),
+                    ("subject", "like", "Reminder: QC check waiting:%"),
+                ]
+            )
         )

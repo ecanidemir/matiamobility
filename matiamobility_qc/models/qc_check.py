@@ -4,6 +4,8 @@
 
 import logging
 
+from markupsafe import Markup, escape
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -219,6 +221,13 @@ class QcCheck(models.Model):
         string="Finish Date",
         readonly=True,
         help="Date the check was finished. Set automatically.",
+    )
+    last_reminder_date = fields.Date(
+        string="Last Reminder Date",
+        readonly=True,
+        copy=False,
+        help="Last date the stale-check reminder mail was sent "
+        "(internal bookkeeping for the daily reminder cron).",
     )
     line_ids = fields.One2many(
         string="Criteria Results",
@@ -830,6 +839,172 @@ class QcCheck(models.Model):
                     ),
                     "date_deadline": fields.Date.today(),
                 }
+            )
+        return True
+
+    @api.model
+    def _cron_stale_check_reminders(self):
+        """Remind rule recipients when a draft check goes stale.
+
+        Daily cron: a draft check waiting at least the
+        ``qc_check_stale`` rule's reminder_days (measured from the
+        last reminder, or creation before the first reminder)
+        gets one grouped reminder mail, then again every
+        reminder_days days. Inactive rules stay silent and are
+        not stamped. Checks on cancelled sources are excluded:
+        they can never be finished, so reminding would only
+        noise the queue.
+
+        :return: number of reminders sent.
+        """
+        today = fields.Date.context_today(self)
+        rule = (
+            self.env["matiamobility.ncr.notify.rule"]
+            .sudo()
+            ._ensure_stage("qc_check_stale")
+        )
+        if not rule.active:
+            return 0
+        days = rule.reminder_days if rule.reminder_days and rule.reminder_days > 0 else 3
+        candidates = self.search([("state", "=", "draft")])
+        sent = 0
+        for rec in candidates:
+            try:
+                if rec.picking_id and rec.picking_id.state == "cancel":
+                    continue
+                if rec.production_id and rec.production_id.state == "cancel":
+                    continue
+                base = rec.last_reminder_date or (
+                    rec.create_date.date() if rec.create_date else today
+                )
+                waiting = (today - base).days
+                if waiting < days:
+                    continue
+                recipients = rec._stale_reminder_recipients(rule)
+                if not recipients:
+                    continue
+                rec._send_stale_reminder(recipients, waiting)
+                rec.sudo().write({"last_reminder_date": today})
+                sent += 1
+            except Exception:
+                _logger.warning(
+                    "Stale QC check reminder skipped for %s", rec.name,
+                    exc_info=True,
+                )
+                continue
+        return sent
+
+    def _stale_reminder_recipients(self, rule):
+        """Resolve the stale-check rule recipients for this check.
+
+        Mirrors the NCR rule flags: managers from the NCR manager
+        group, the inspector when Reporter is on, plus the rule's
+        extra people; inactive and foreign-company users dropped.
+
+        :param rule: the ``qc_check_stale`` notify rule record.
+        :return: res.users recordset.
+        """
+        self.ensure_one()
+        users = self.env.user.browse()
+        if rule.to_managers:
+            group = self.env.ref("matiamobility_qc.group_ncr_manager", raise_if_not_found=False)
+            if group:
+                users |= group.sudo().user_ids
+        if rule.to_reporter and self.inspector_id:
+            users |= self.inspector_id
+        users |= rule.extra_user_ids
+        company = self.company_id
+        return users.sudo().filtered(
+            lambda user: user.active
+            and (not company or company.id in user.sudo().company_ids.ids)
+        )
+
+    def _send_stale_reminder(self, recipients, waiting_days):
+        """Send one grouped reminder mail for this stale check.
+
+        Same mechanics as the NCR notification email: one chatter
+        message plus one outgoing mail for every recipient that
+        has an email address.
+
+        :param recipients: res.users recordset from the rule.
+        :param waiting_days: days since creation/last reminder.
+        :return: True.
+        """
+        self.ensure_one()
+        source = (
+            self.picking_id.display_name
+            or self.production_id.display_name
+            or ""
+        )
+        summary = self.env._(
+            "Reminder: QC check waiting: %s", self.name
+        )
+        note = self.env._(
+            "This QC check has been waiting %(days)s days without "
+            "being finished. Product: %(product)s. Source: "
+            "%(source)s. Please complete the inspection.",
+            days=waiting_days,
+            product=self.product_id.display_name,
+            source=source,
+        )
+        body = Markup("%s<br/>%s") % (escape(note), escape(self.name))
+        sender = self.env.user
+        partners = recipients.mapped("partner_id")
+        message = (
+            self.sudo()
+            .env["mail.message"]
+            .sudo()
+            .create(
+                {
+                    "model": self._name,
+                    "res_id": self.id,
+                    "subject": summary,
+                    "body": body,
+                    "message_type": "user_notification",
+                    "subtype_id": self.env.ref("mail.mt_note").id,
+                    "author_id": sender.partner_id.id,
+                    "email_from": sender.partner_id.email_formatted,
+                    "partner_ids": [(6, 0, partners.ids)],
+                }
+            )
+        )
+        emailed = recipients.sudo().filtered(
+            lambda user: (user.email or "").strip()
+        )
+        if emailed:
+            mail = (
+                self.env["mail.mail"]
+                .sudo()
+                .create(
+                    {
+                        "subject": summary,
+                        "body_html": body,
+                        "email_from": (
+                            sender.partner_id.email_formatted
+                            or self.env.company.email_formatted
+                            or message.email_from
+                        ),
+                        "email_to": ", ".join(
+                            user.email.strip() for user in emailed
+                        ),
+                        "recipient_ids": [(6, 0, partners.ids)],
+                        "mail_message_id": message.id,
+                        "auto_delete": False,
+                    }
+                )
+            )
+            self.env["mail.notification"].sudo().create(
+                [
+                    {
+                        "mail_message_id": message.id,
+                        "mail_mail_id": mail.id,
+                        "res_partner_id": user.partner_id.id,
+                        "mail_email_address": user.email.strip(),
+                        "notification_type": "email",
+                        "notification_status": "ready",
+                    }
+                    for user in emailed
+                ]
             )
         return True
 
