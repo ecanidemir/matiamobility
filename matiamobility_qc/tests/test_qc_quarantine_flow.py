@@ -1360,10 +1360,12 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
                 "company_id": self.warehouse.company_id.id,
             }
         )
+        # Deactivate while still empty: core refuses to disable a
+        # location that still contains products.
+        duplicate.write({"active": False})
         self.env["stock.quant"]._update_available_quantity(
             self.product, duplicate, 1.0
         )
-        duplicate.write({"active": False})
         self.warehouse.write({"wh_qc_stock_loc_id": duplicate.id})
         self.assertEqual(
             resolve_qc_location(self.env, self.warehouse, create=False),
