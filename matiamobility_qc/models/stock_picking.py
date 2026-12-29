@@ -6,6 +6,11 @@ import logging
 
 from psycopg2 import IntegrityError
 
+try:
+    from psycopg.errors import UniqueViolation
+except ImportError:  # pragma: no cover - psycopg2-only installs
+    UniqueViolation = IntegrityError
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -126,7 +131,7 @@ class StockPicking(models.Model):
                                 "company_id": self.company_id.id,
                             }
                         )
-                except IntegrityError:
+                except (IntegrityError, UniqueViolation):
                     # A concurrent click created the check first and
                     # the partial unique index rejected ours; reuse
                     # the winner instead of duplicating it.
