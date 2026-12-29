@@ -1515,6 +1515,23 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
         )
         picking = self._receipt(self.product, qty=5.0)
         check = self._check_from_button(picking)
+        # The CI test env user is archived, so point the check at a
+        # real active manager/inspector for recipient resolution.
+        manager = self.env["res.users"].create(
+            {
+                "name": "QCQR Stale Manager",
+                "login": "qcqr_stale_manager",
+                "group_ids": [
+                    (
+                        4,
+                        self.env.ref(
+                            "matiamobility_qc.group_ncr_manager"
+                        ).id,
+                    )
+                ],
+            }
+        )
+        check.write({"inspector_id": manager.id})
 
         def reminder_messages():
             return self.env["mail.message"].search(
