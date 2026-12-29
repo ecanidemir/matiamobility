@@ -4,6 +4,8 @@
 
 import logging
 
+from psycopg2 import IntegrityError
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -90,7 +92,10 @@ class StockPicking(models.Model):
             action with creation defaults (several units).
         """
         self.ensure_one()
-        # Serialize find-or-create against concurrent clicks.
+        # Serialize find-or-create against concurrent clicks (first
+        # layer; the partial unique index from the post-init hook is
+        # the hard guarantee when live RPC transactions raced past
+        # this lock on staging).
         self.env.cr.execute(
             "SELECT id FROM stock_picking WHERE id = %s FOR UPDATE",
             (self.id,),
@@ -108,17 +113,33 @@ class StockPicking(models.Model):
                 limit=1,
             )
             if not check:
-                check = check_model.create(
-                    {
-                        "source_type": "picking",
-                        "picking_id": self.id,
-                        "product_id": unit["product_id"],
-                        "lot_id": unit["lot_id"] or False,
-                        "product_uom_qty": unit["quantity"],
-                        "uom_id": unit["uom_id"],
-                        "company_id": self.company_id.id,
-                    }
-                )
+                try:
+                    with self.env.cr.savepoint():
+                        check = check_model.create(
+                            {
+                                "source_type": "picking",
+                                "picking_id": self.id,
+                                "product_id": unit["product_id"],
+                                "lot_id": unit["lot_id"] or False,
+                                "product_uom_qty": unit["quantity"],
+                                "uom_id": unit["uom_id"],
+                                "company_id": self.company_id.id,
+                            }
+                        )
+                except IntegrityError:
+                    # A concurrent click created the check first and
+                    # the partial unique index rejected ours; reuse
+                    # the winner instead of duplicating it.
+                    check = check_model.search(
+                        [
+                            ("picking_id", "=", self.id),
+                            ("product_id", "=", unit["product_id"]),
+                            ("lot_id", "=", unit["lot_id"] or False),
+                        ],
+                        limit=1,
+                    )
+                    if not check:
+                        raise
             elif check.state == "draft" and (
                 check.product_uom_qty != unit["quantity"]
                 or check.uom_id.id != unit["uom_id"]

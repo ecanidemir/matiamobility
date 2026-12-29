@@ -1373,6 +1373,16 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             "An inactive field location must not be skipped by resolve.",
         )
 
+    def test_picking_check_unique_index_exists(self):
+        """Tur G: DB partial unique index backs concurrent clicks."""
+        self.env.cr.execute(
+            "SELECT 1 FROM pg_indexes WHERE indexname = %s",
+            ("matiamobility_qc_check_picking_product_lot_uniq",),
+        )
+        self.assertTrue(
+            self.env.cr.fetchone(),
+            "Partial unique index on picking checks is missing.",
+        )
     def test_release_builder_stamps_receipt_company(self):
         """Tur F: builder moves carry the receipt company, not env.
 
