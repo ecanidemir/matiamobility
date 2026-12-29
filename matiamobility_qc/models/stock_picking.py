@@ -524,6 +524,12 @@ class StockPicking(models.Model):
             move_vals.append(
                 {
                     "product_id": product.id,
+                    # Moves must carry the receipt company: without it
+                    # they fall back to the env company and the
+                    # negative-stock guard filters out this company's
+                    # quants (live WHUS release 2208: move company 1
+                    # vs picking/quant company 2).
+                    "company_id": self.company_id.id,
                     "product_uom_qty": group["qty"],
                     "product_uom": base_uom.id,
                     "location_id": qc_location.id,
