@@ -493,14 +493,24 @@ class StockPicking(models.Model):
         dest_names = []
         # Core refuses to split one package into two locations, so
         # the result package is kept only when the whole package
-        # content moves; a partial line unpacks at the destination
-        # and the remainder keeps the package in quarantine.
+        # content at QC moves; a partial line unpacks at the
+        # destination and the remainder keeps the package in
+        # quarantine. Totals are measured on the quants actually at
+        # QC (not on these post-cap release lines, which would
+        # always equal themselves).
         package_totals = {}
         for group in groups:
-            for _lot, line_qty, package in group["lines"]:
-                if package:
-                    package_totals[package.id] = (
-                        package_totals.get(package.id, 0.0) + line_qty
+            for _lot, _line_qty, package in group["lines"]:
+                if package and package.id not in package_totals:
+                    quants = self.env["stock.quant"].sudo().search(
+                        [
+                            ("package_id", "=", package.id),
+                            ("location_id", "=", qc_location.id),
+                            ("quantity", ">", 0),
+                        ]
+                    )
+                    package_totals[package.id] = sum(
+                        quants.mapped("quantity")
                     )
         for group in groups:
             product = group["product"]

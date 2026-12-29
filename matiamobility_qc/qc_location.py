@@ -64,7 +64,7 @@ def resolve_qc_location(env, warehouse, create=True):
             if field_location in candidates:
                 preferred = field_location
         if not preferred:
-            return candidates[:1]
+            return (candidates.filtered("active") or candidates)[:1]
         if len(candidates) == 1:
             return preferred
         quant_model = env["stock.quant"].sudo()
