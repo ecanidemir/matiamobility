@@ -941,11 +941,11 @@ class QcCheck(models.Model):
         )
         note = self.env._(
             "This QC check has been waiting %(days)s days without "
-            "being finished. Product: %(product)s. Source: "
-            "%(source)s. Please complete the inspection.",
+            "being finished. Product: %(product)s. Origin: "
+            "%(origin)s. Please complete the inspection.",
             days=waiting_days,
             product=self.product_id.display_name,
-            source=source,
+            origin=source,
         )
         body = Markup("%s<br/>%s") % (escape(note), escape(self.name))
         sender = self.env.user

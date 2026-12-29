@@ -10150,8 +10150,8 @@ msgstr "Hatırlatma: QC kontrolü bekleniyor: %s"
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/qc_check.py:0
-msgid "This QC check has been waiting %(days)s days without being finished. Product: %(product)s. Source: %(source)s. Please complete the inspection."
-msgstr "Bu QC kontrolü %(days)s gündür bitirilmeden bekliyor. Ürün: %(product)s. Kaynak: %(source)s. Lütfen kontrolü tamamlayın."
+msgid "This QC check has been waiting %(days)s days without being finished. Product: %(product)s. Origin: %(origin)s. Please complete the inspection."
+msgstr "Bu QC kontrolü %(days)s gündür bitirilmeden bekliyor. Ürün: %(product)s. Kaynak: %(origin)s. Lütfen kontrolü tamamlayın."
 
 #. module: matiamobility_qc
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_notify_rule__mail_enabled
