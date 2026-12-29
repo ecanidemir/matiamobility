@@ -1437,9 +1437,11 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             self.lot_product, [(lot_a, 6.0), (lot_b, 4.0)]
         )
         picking.button_validate()
+        picking.action_open_qc_checks()
         checks = self.env["matiamobility.qc.check"].search(
             [("picking_id", "=", picking.id)]
         )
+        self.assertEqual(len(checks), 2)
         check_a = checks.filtered(lambda check: check.lot_id == lot_a)
         self.assertTrue(check_a)
         check_a.line_ids.result = "fail"
