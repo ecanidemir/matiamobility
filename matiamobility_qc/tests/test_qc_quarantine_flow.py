@@ -13,6 +13,7 @@ line stays blocked for every user; unplanned products never change.
 from datetime import timedelta
 from unittest import mock
 
+from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
