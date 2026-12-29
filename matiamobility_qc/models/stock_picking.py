@@ -12,6 +12,7 @@ except ImportError:  # pragma: no cover - psycopg2-only installs
     UniqueViolation = IntegrityError
 
 from odoo import _, api, fields, models
+from odoo.exceptions import IntegrityError as OdooIntegrityError
 from odoo.exceptions import UserError
 
 from ..qc_location import resolve_qc_location
@@ -131,7 +132,7 @@ class StockPicking(models.Model):
                                 "company_id": self.company_id.id,
                             }
                         )
-                except (IntegrityError, UniqueViolation):
+                except (IntegrityError, UniqueViolation, OdooIntegrityError):
                     # A concurrent click created the check first and
                     # the partial unique index rejected ours; reuse
                     # the winner instead of duplicating it.
