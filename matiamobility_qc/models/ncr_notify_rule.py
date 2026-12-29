@@ -71,10 +71,18 @@ class NcrNotifyRule(models.Model):
         "so the right mail can be switched on at a glance.",
     )
     active = fields.Boolean(
-        string="Enabled",
+        string="Active",
         default=True,
-        help="Untick to silence all notifications for this event. "
+        help="Archive this rule record. Mail sending is controlled "
+        "by Mail Enabled below; archived rules never notify. "
         "The record history (chatter) is always kept.",
+    )
+    mail_enabled = fields.Boolean(
+        string="Mail Enabled",
+        default=True,
+        help="Send the notification mail for this event while the "
+        "rule is active. Untick to silence mail without archiving "
+        "the rule.",
     )
     to_managers = fields.Boolean(
         string="Notify NCR Managers",
@@ -225,25 +233,25 @@ class NcrNotifyRule(models.Model):
             # awaiting_decision: the user switches each event on
             # from Notification Rules. Active means mail is sent.
             "cancel": {
-                "active": False,
+                "mail_enabled": False,
                 "to_managers": True,
                 "to_reporter": True,
             },
             "back_to_draft": {
-                "active": False,
+                "mail_enabled": False,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_repair": {
-                "active": False,
+                "mail_enabled": False,
                 "to_reporter": True,
             },
             "in_repair": {
-                "active": False,
+                "mail_enabled": False,
                 "to_technician": True,
             },
             "awaiting_verification": {
-                "active": False,
+                "mail_enabled": False,
                 "to_technician": True,
             },
             "awaiting_decision": {
@@ -252,54 +260,54 @@ class NcrNotifyRule(models.Model):
                 "to_decider": True,
             },
             "ready_to_close": {
-                "active": False,
+                "mail_enabled": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_transfer": {
-                "active": False,
+                "mail_enabled": False,
                 "to_reporter": True,
             },
             "transferred": {
-                "active": False,
+                "mail_enabled": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_return": {
-                "active": False,
+                "mail_enabled": False,
                 "to_reporter": True,
             },
             "returned": {
-                "active": False,
+                "mail_enabled": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_scrap": {
-                "active": False,
+                "mail_enabled": False,
                 "to_reporter": True,
             },
             "scrapped": {
-                "active": False,
+                "mail_enabled": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "awaiting_children": {
-                "active": False,
+                "mail_enabled": False,
                 "to_managers": True,
                 "to_decider": True,
             },
             "children_closed": {
-                "active": False,
+                "mail_enabled": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,
             },
             "in_execution": {
-                "active": False,
+                "mail_enabled": False,
                 "to_managers": True,
                 "to_reporter": True,
                 "to_decider": True,

@@ -50,6 +50,7 @@
                 <field name="to_reporter"/>
                 <field name="to_technician"/>
                 <field name="to_decider"/>
+                <field name="mail_enabled"/>
                 <field name="reminder_days"/>
             </list>
         </field>
@@ -71,6 +72,7 @@
                             <field name="to_reporter"/>
                             <field name="to_technician"/>
                             <field name="to_decider"/>
+                            <field name="mail_enabled"/>
                             <field name="reminder_days"/>
                         </group>
                     </group>

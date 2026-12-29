@@ -110,6 +110,22 @@ class NcrNotify(models.Model):
         )
         if not rule.active:
             return True
+        # mail_enabled is a new stored column: during the deploy
+        # window (code pulled, module not yet upgraded) reading it
+        # raises UndefinedColumn. A savepoint-guarded read defaults
+        # to enabled instead of breaking the transition.
+        try:
+            with self.env.cr.savepoint(flush=False):
+                mail_enabled = rule.mail_enabled
+        except Exception:
+            _logger.warning(
+                "Notify mail flag read failed for %s; sending anyway",
+                self.name,
+                exc_info=True,
+            )
+            mail_enabled = True
+        if not mail_enabled:
+            return True
         recipients = self.env["res.users"]
         if rule.to_managers:
             recipients |= (
@@ -274,7 +290,7 @@ class NcrNotify(models.Model):
                     .sudo()
                     ._ensure_stage(rec.execution_status)
                 )
-                if not rule.active:
+                if not rule.active or not rule.mail_enabled:
                     continue
                 days = (
                     rule.reminder_days
