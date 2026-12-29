@@ -10129,6 +10129,7 @@ msgid "QC Check Waiting"
 msgstr "QC Kontrolu Bekliyor"
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/ncr_notify_rule.py:0
 msgid "A draft QC check has been waiting unfinished longer than the reminder interval."
 msgstr "Bekleyen bir taslak QC kontrolü, hatırlatma aralığından uzun süredir bitirilmeden bekliyor."
@@ -10144,11 +10145,13 @@ msgid "Last date the stale-check reminder mail was sent (internal bookkeeping fo
 msgstr "Bekleyen kontrol hatırlatma mailinin son gönderim tarihi (günlük hatırlatma cron'u için iç kayıt)."
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "Reminder: QC check waiting: %s"
 msgstr "Hatırlatma: QC kontrolü bekleniyor: %s"
 
 #. module: matiamobility_qc
+#. odoo-python
 #: code:addons/matiamobility_qc/models/qc_check.py:0
 msgid "This QC check has been waiting %(days)s days without being finished. Product: %(product)s. Origin: %(origin)s. Please complete the inspection."
 msgstr "Bu QC kontrolü %(days)s gündür bitirilmeden bekliyor. Ürün: %(product)s. Kaynak: %(origin)s. Lütfen kontrolü tamamlayın."
