@@ -466,6 +466,28 @@ class StockPicking(models.Model):
                     rel_line.quantity, rel_line.product_id.uom_id
                 )
             )
+        # NCR segregations of this receipt's checks also leave QC
+        # without a release picking; net them too or a later manual
+        # release rebuilds segregated quantities and faults with
+        # "Not enough stock" (live repro on a fail-segregated lot).
+        linked_checks = self.env["matiamobility.qc.check"].sudo().search(
+            [("picking_id", "=", self.id)]
+        )
+        seg_moves = linked_checks.mapped(
+            "ncr_ids.line_ids.segregate_move_id"
+        ).filtered(
+            lambda move: move.state == "done"
+            and move.location_id.id == qc_location.id
+        )
+        for seg_line in seg_moves.mapped("move_line_ids"):
+            if not seg_line.quantity:
+                continue
+            seg_key = (seg_line.product_id.id, seg_line.lot_id.id or False)
+            released[seg_key] = released.get(seg_key, 0.0) + (
+                seg_line.product_uom_id._compute_quantity(
+                    seg_line.quantity, seg_line.product_id.uom_id
+                )
+            )
         for key, group in list(groups.items()):
             to_net = released.get(key, 0.0)
             if not to_net:

@@ -1416,3 +1416,71 @@ class TestQcReceiptQuarantineFlow(TransactionCase):
             {picking.company_id.id},
             "Release moves must carry the receipt company, not env.",
         )
+
+
+    def test_manual_release_after_fail_segregation_releases_remainder(
+        self,
+    ):
+        """Tur H: a segregated lot is netted out of manual release.
+
+        Live repro: after lot A failed and segregated at submit,
+        a manual release rebuilt lot A from the receipt's history
+        lines and faulted "Not enough stock", trapping lot B.
+        """
+        lot_a = self.env["stock.lot"].create(
+            {"name": "QCQR-LOT-HA", "product_id": self.lot_product.id}
+        )
+        lot_b = self.env["stock.lot"].create(
+            {"name": "QCQR-LOT-HB", "product_id": self.lot_product.id}
+        )
+        picking = self._multi_lot_receipt(
+            self.lot_product, [(lot_a, 6.0), (lot_b, 4.0)]
+        )
+        picking.button_validate()
+        checks = self.env["matiamobility.qc.check"].search(
+            [("picking_id", "=", picking.id)]
+        )
+        check_a = checks.filtered(lambda check: check.lot_id == lot_a)
+        self.assertTrue(check_a)
+        check_a.line_ids.result = "fail"
+        check_a.action_finish()
+        self.assertEqual(check_a.verdict, "fail")
+        wizard = self.env["matiamobility.ncr.wizard"].with_context(
+            default_source_type="picking",
+            default_picking_id=picking.id,
+            default_qc_check_id=check_a.id,
+        ).create({})
+        self.assertEqual(
+            wizard.line_ids.source_location_id, self.qc_location
+        )
+        ncr = self.env["matiamobility.ncr"].browse(
+            wizard.action_confirm()["res_id"]
+        )
+        ncr.write(
+            {
+                "defect_description": "Lot A failed quarantine control.",
+                "requirement_category_ids": [(6, 0, self.category.ids)],
+                "severity": "critical",
+                "corrective_proposal_preset": "scrap",
+            }
+        )
+        ncr.action_submit()
+        self.assertEqual(
+            self._qty_at(self.lot_product, self.qc_location, lot=lot_a), 0.0
+        )
+        self.assertEqual(
+            self._qty_at(self.lot_product, self.qc_location, lot=lot_b), 4.0
+        )
+        picking.action_qc_release_quarantine()
+        release = self.env["stock.picking"].search(
+            [("origin", "=", "%s / MANUAL-RELEASE" % picking.name)]
+        )
+        self.assertEqual(len(release), 1)
+        self.assertEqual(release.state, "done")
+        self.assertEqual(set(release.move_line_ids.lot_id), {lot_b})
+        self.assertEqual(
+            self._qty_at(self.lot_product, self.shelf, lot=lot_b), 4.0
+        )
+        self.assertEqual(
+            self._qty_at(self.lot_product, self.qc_location, lot=lot_b), 0.0
+        )
