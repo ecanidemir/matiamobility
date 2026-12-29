@@ -41,7 +41,10 @@ def resolve_qc_location(env, warehouse, create=True):
     view_root = warehouse.view_location_id
     if not view_root or not view_root.exists():
         return location_model.browse()
-    candidates = location_model.sudo().search(
+    # active_test=False: an inactive warehouse-field location must
+    # stay a candidate (the preference below decides); otherwise
+    # resolution mints a new duplicate instead of using it.
+    candidates = location_model.sudo().with_context(active_test=False).search(
         [
             ("location_id", "=", view_root.id),
             ("name", "in", list(QC_LOCATION_NAMES)),
