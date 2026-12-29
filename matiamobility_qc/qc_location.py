@@ -10,14 +10,14 @@ through the QC-pass release transfer (putaway target) or the NCR
 segregation flow, exactly like the NCR location.
 """
 
-QC_LOCATION_NAMES = ("Quality Control", "Quality Control Area")
+QC_LOCATION_NAMES = ("QC", "Quality Control", "Quality Control Area")
 """Names ever used for the QC quarantine location."""
 
 import logging
 
 _logger = logging.getLogger(__name__)
 
-QC_LOCATION_NAME = "Quality Control"
+QC_LOCATION_NAME = "QC"
 """Canonical name created for new warehouses."""
 
 
