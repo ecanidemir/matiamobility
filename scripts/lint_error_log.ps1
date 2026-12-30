@@ -56,7 +56,8 @@ else {
   # HOT terfi adayi: ayni parmakizi basi (ilk kelime) >=3 satirda geciyor ama HOT.md'de yoksa uyari.
   $hotText = ""
   if (Test-Path -LiteralPath $hotFile) { $hotText = ((Get-Content -LiteralPath $hotFile -Encoding UTF8) -join "`n").ToLowerInvariant() }
-  $heads = @($data | ForEach-Object { ((($_ -split "\|", 3)[1].Trim() -replace "\[auto\]\s*", "") -split "\s+")[0] } | Where-Object { $_ -ne "" })
+  # Yalniz kurate satirlardan say: [auto] tool-error satirlari ayni gun birikip sahte 'tool-error' adayi uretir.
+  $heads = @($data | Where-Object { $_ -notmatch "\[auto\]" } | ForEach-Object { (((($_ -split "\|", 3)[1].Trim()) -split "\s+")[0]) } | Where-Object { $_ -ne "" })
   # Yalniz slug-benzeri basliklar (>=10 kr): kisa konu kelimeleri (ncr/qc/mfg) gurultu olur.
   $headGroups = @($heads | Group-Object | Where-Object { $_.Count -ge 3 -and $_.Name.Length -ge 10 })
   foreach ($g in $headGroups) {

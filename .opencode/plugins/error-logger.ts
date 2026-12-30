@@ -93,18 +93,18 @@ export default Plugin.define({
     }
 
     // 2) Bugünkü kürate edilmemiş [auto] satırı varsa tek satırlık hatırlatma.
-    let cache: { mtimeMs: number; count: number } | null = null
+    let cache: { mtimeMs: number; date: string; count: number } | null = null
     try {
       await ctx.session.hook("context", async (event: any) => {
         try {
           const file = path.join(directory, LOG_REL)
           const st = await stat(file).catch(() => null)
           if (!st) return
-          if (!cache || cache.mtimeMs !== st.mtimeMs) {
+          const today = new Date().toISOString().slice(0, 10)
+          if (!cache || cache.mtimeMs !== st.mtimeMs || cache.date !== today) {
             const cur = await readFile(file, "utf8").catch(() => "")
-            const today = new Date().toISOString().slice(0, 10)
             const count = cur.split("\n").filter((l) => l.includes("[auto]") && l.startsWith(today)).length
-            cache = { mtimeMs: st.mtimeMs, count }
+            cache = { mtimeMs: st.mtimeMs, date: today, count }
           }
           if (cache.count > 0) {
             event.system.push({

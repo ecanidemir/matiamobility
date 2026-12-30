@@ -194,3 +194,4 @@
 2026-12-30 | ci fresh DB purchase journal yok wizard test | TestSupplierXmlWizard.setUp sadece journal search edip assertTrue ile dusuyordu; --without-demo taze DB'de purchase journal yok -> setUp'ta find-or-create purchase journal (PP04 deseni)
 2026-12-30 | opencode worktree_create permission denied edit | tools.opencode.worktree_create bu oturumda edit yetkisine takildi (izinli path disi) -> git worktree add ile kardes dizinde ac; is bitince git worktree remove
 2026-12-30 | res.partner tag_ids alani yok Invalid field | Wizard supplier tag'lerini tag_ids ile yaziyordu; res.partner'da tag alani category_id (res.partner.category), tag_ids diye alan yok - staging fields_get ile de dogrulandi -> values'da category_id kullan; testi de category_id ile guncelle
+2026-12-30 | tool-error shell: Permission denied | code-reviewer salt-okunur profilinde shell yetkisi yok, izin reddi -> review dosya içeriginden ilerledi; shell'li dogrulamalari parent yapar
