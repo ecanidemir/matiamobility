@@ -9,3 +9,4 @@ from . import purchase_price_correction
 from . import res_oversupply_wizard
 from . import stock_move
 from . import stock_picking
+from . import subcontract_audit_wizard

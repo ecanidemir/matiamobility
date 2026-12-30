@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo noupdate="0">
+    <record id="ir_cron_subcontract_audit" model="ir.cron">
+        <field name="name">Matia: Subcontract &amp; Stock Exception Audit</field>
+        <field name="model_id" ref="model_matiamobility_subcontract_audit_wizard"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_subcontract_audit()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+</odoo>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_subcontract_audit_wizard_form" model="ir.ui.view">
+        <field name="name">matiamobility.subcontract.audit.wizard.form</field>
+        <field name="model">matiamobility.subcontract.audit.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Subcontract &amp; Stock Exceptions" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="exception_count"/>
+                    </group>
+                    <field name="line_ids" readonly="1">
+                        <list create="false" edit="false" delete="false">
+                            <field name="finding_type" widget="badge"
+                                decoration-danger="finding_type in ('negative_quant', 'sbc_received_unproduced')"
+                                decoration-warning="finding_type in ('open_res_done_in', 'po_sub_missing')"
+                                decoration-info="finding_type == 'draft_mo_old'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="reference"/>
+                            <field name="product_id"/>
+                            <field name="location_id"/>
+                            <field name="quantity"/>
+                            <field name="detail"/>
+                        </list>
+                    </field>
+                </sheet>
+                <footer>
+                    <button string="Close" class="btn-primary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_subcontract_audit_wizard" model="ir.actions.act_window">
+        <field name="name">Subcontract &amp; Stock Exceptions</field>
+        <field name="res_model">matiamobility.subcontract.audit.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+
+    <menuitem
+        id="menu_subcontract_audit_wizard"
+        name="Subcontract &amp; Stock Exceptions"
+        parent="purchase.purchase_report_main"
+        action="action_subcontract_audit_wizard"
+        groups="purchase.group_purchase_user,mrp.group_mrp_user,stock.group_stock_user"
+        sequence="90"
+    />
+</odoo>

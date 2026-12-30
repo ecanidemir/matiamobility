@@ -1,6 +1,6 @@
 {
     "name": "Matia Purchase",
-    "version": "19.0.1.9.37",
+    "version": "19.0.1.9.38",
     "category": "Matia",
     "summary": "Matia purchase and subcontracting extensions.",
     "description": """
@@ -49,7 +49,9 @@ scaled RES to be validated before the receipt.
         "views/res_oversupply_wizard_views.xml",
         "views/in_overreceipt_wizard_views.xml",
         "views/stock_picking_docs_views.xml",
+        "views/subcontract_audit_wizard_views.xml",
         "data/purchase_ppv_data.xml",
+        "data/subcontract_audit_cron.xml",
     ],
     "installable": True,
     "application": False,

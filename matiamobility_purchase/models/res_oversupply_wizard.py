@@ -24,6 +24,7 @@ mm) never grow: they travel as allowance, noted in chatter,
 validation continues.
 """
 
+import logging
 import math
 from collections import defaultdict
 
@@ -32,6 +33,8 @@ from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
 from .common import conversion_block_reason, find_bom
+
+_logger = logging.getLogger(__name__)
 
 
 def _resolve_order(env, move, picking):
@@ -684,6 +687,34 @@ def _collect_receipt_shortfalls(env, picking):
         sent_cache[key] = net
         return net
 
+    strict_chain = (
+        env["ir.config_parameter"]
+        .sudo()
+        .get_param("matiamobility_purchase.subcontract_strict_chain", "0")
+        == "1"
+    )
+
+    def _note_unattributed(move, reason):
+        """Log (and in strict mode block) an unattributed subcontract move."""
+        if not move.is_subcontract:
+            return
+        _logger.warning(
+            "Subcontract receipt gate could not verify %s (%s): %s",
+            picking.name,
+            move.product_id.display_name,
+            reason,
+        )
+        if strict_chain:
+            shortfalls.append(
+                env._(
+                    "%(picking)s receipt of %(finished)s could not verify "
+                    "subcontract components: %(reason)s",
+                    picking=picking.name,
+                    finished=move.product_id.display_name,
+                    reason=reason,
+                )
+            )
+
     for move in picking.move_ids.filtered(
         lambda m: m.state not in ("done", "cancel") and m.product_id
     ):
@@ -694,17 +725,23 @@ def _collect_receipt_shortfalls(env, picking):
             continue
         order, line = _resolve_receipt_line(env, move, picking, finished)
         if not line or not order:
+            _note_unattributed(move, env._("purchase order line not found."))
             continue
         bom = find_bom(env, line.product_id, "subcontract", order.company_id)
         if not bom:
+            _note_unattributed(move, env._("active subcontract BOM not found."))
             continue
         sub_mos = (
             line.move_ids.filtered(lambda m: m.is_subcontract)
             .move_orig_ids.production_id
         )
         if not sub_mos:
+            _note_unattributed(move, env._("linked subcontract MO not found."))
             continue
         if not any(mo.move_raw_ids for mo in sub_mos):
+            _note_unattributed(
+                move, env._("subcontract MO has no component moves.")
+            )
             continue
         # Prefer the move's own subcontract chain: a line may carry
         # several MOs (splits, growth), and the RES net must come from
@@ -774,11 +811,27 @@ def _collect_receipt_shortfalls(env, picking):
                 need = bline.product_qty * total_finished
             sent = sent_net.get(comp.id, 0.0)
             vendor = _vendor_stock(order, comp)
-            if comp.uom_id.compare(need - sent - vendor, 0.0) > 0:
+            # Avoid double-counting unconsumed RES components that are
+            # counted both in ``sent`` (done RES moves) and in ``vendor``
+            # (on-hand quant at the subcontracting location). Only pool
+            # stock beyond this chain's unconsumed sent quantity counts
+            # as extra coverage.
+            try:
+                received_need = bline.product_uom_id._compute_quantity(
+                    bline.product_qty * received,
+                    comp.uom_id,
+                    rounding_method="HALF-UP",
+                )
+            except Exception:
+                received_need = bline.product_qty * received
+            unconsumed_sent = max(0.0, sent - received_need)
+            pool_extra = max(0.0, vendor - unconsumed_sent)
+            covered = sent + pool_extra
+            if comp.uom_id.compare(need - covered, 0.0) > 0:
                 shortfalls.append(
                     env._(
                         "%(picking)s receipt of %(finished)s exceeds available "
-                        "components: %(comp)s sent %(sent)g + %(vendor)g at "
+                        "components: %(comp)s sent %(sent)g + %(pool)g extra at "
                         "subcontractor of %(need)g %(uom)s required; send the "
                         "missing components (RES) first."
                     )
@@ -787,7 +840,7 @@ def _collect_receipt_shortfalls(env, picking):
                         "finished": finished.display_name,
                         "comp": comp.display_name,
                         "sent": sent,
-                        "vendor": vendor,
+                        "pool": pool_extra,
                         "need": need,
                         "uom": comp.uom_id.name,
                     }

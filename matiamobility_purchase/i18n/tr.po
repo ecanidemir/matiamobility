@@ -1232,3 +1232,182 @@ msgstr "%(user)s fazla teslimi onayladı: %(n)s ürün için SA/ÜE büyütüld�
 #: code:addons/matiamobility_purchase/models/in_overreceipt_wizard.py:0
 msgid "Components for %s were already sent to the subcontractor (done RES); handle it manually."
 msgstr "%s bileşenleri fasoncuya zaten gönderilmiş (tamamlanmış RES); elle çözün."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%(picking)s receipt of %(finished)s exceeds available components: %(comp)s sent %(sent)g + %(pool)g extra at subcontractor of %(need)g %(uom)s required; send the missing components (RES) first."
+msgstr "%(picking)s %(finished)s kabulü mevcut bileşenleri aşıyor: %(comp)s için %(sent)g gönderildi + fasoncuda %(pool)g fazla, gereken %(need)g %(uom)s; önce eksik bileşenleri (RES) gönderin."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "%(picking)s receipt of %(finished)s could not verify subcontract components: %(reason)s"
+msgstr "%(picking)s %(finished)s kabulü için fason bileşenleri doğrulanamadı: %(reason)s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "purchase order line not found."
+msgstr "satın alma sipariş satırı bulunamadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "active subcontract BOM not found."
+msgstr "aktif fason ürün ağacı (BOM) bulunamadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "linked subcontract MO not found."
+msgstr "bağlı fason üretim emri bulunamadı."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/res_oversupply_wizard.py:0
+msgid "subcontract MO has no component moves."
+msgstr "fason üretim emrinin bileşen hareketi yok."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/stock_picking.py:0
+msgid "Subcontract component gate bypassed by %(user)s (Purchase Manager):\n%(details)s"
+msgstr "Fason bileşen kapısı %(user)s (Satınalma Yöneticisi) tarafından atlandı:\n%(details)s"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Subcontract Audit"
+msgstr "Fason Denetimi"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Subcontract Audit Exception Line"
+msgstr "Fason Denetim İstisna Satırı"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Subcontract & Stock Exceptions"
+msgstr "Fason ve Stok İstisnaları"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Exception Type"
+msgstr "İstisna Türü"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Stale Draft MO"
+msgstr "Eski Taslak ÜE"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Received PO / Open SBC MO"
+msgstr "Teslim Alınmış SA / Açık Fason ÜE"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Open RES / Done Receipt"
+msgstr "Açık RES / Tamamlanmış Kabul"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Negative Stock Quant"
+msgstr "Negatif Stok Bakiyesi"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "PO Missing Subcontract Components"
+msgstr "Eksik Fason Bileşenli SA"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Company"
+msgstr "Şirket"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Document"
+msgstr "Belge"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Product"
+msgstr "Ürün"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Location"
+msgstr "Konum"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Quantity"
+msgstr "Miktar"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Details"
+msgstr "Detaylar"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Exceptions"
+msgstr "İstisnalar"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Total Exceptions"
+msgstr "Toplam İstisna"
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Draft for %(days)d days (not counted in forecast)."
+msgstr "%(days)d gündür taslakta (öngörüye dahil edilmez)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Negative on-hand balance."
+msgstr "Negatif elde stok bakiyesi."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "Open RES move (state: %(state)s) in group with done receipt."
+msgstr "Tamamlanmış kabulü olan grupta açık RES hareketi (durum: %(state)s)."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/models/subcontract_audit_wizard.py:0
+msgid "PO %(po)s received %(rec)g, MO chain produced %(prod)g/%(rec)g."
+msgstr "SA %(po)s teslim alınan %(rec)g, ÜE zinciri üretilen %(prod)g/%(rec)g."
+
+#. module: matiamobility_purchase
+#. odoo-python
+#: code:addons/matiamobility_purchase/views/subcontract_audit_wizard_views.xml:0
+msgid "Close"
+msgstr "Kapat"
+
+#. module: matiamobility_purchase
+#: model:ir.cron,name:matiamobility_purchase.ir_cron_subcontract_audit
+msgid "Matia: Subcontract & Stock Exception Audit"
+msgstr "Matia: Fason ve Stok İstisna Denetimi"

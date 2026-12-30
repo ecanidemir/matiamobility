@@ -3385,3 +3385,9 @@ msgstr "Seçim"
 #: code:addons/matiamobility_planning/static/src/xml/cost.xml:0
 msgid "Screws are included in Base (same 1-device set as Excel)."
 msgstr "Vidalar Base'e dahildir (Excel ile aynı 1'li set)."
+
+#. module: matiamobility_planning
+#. odoo-python
+#: code:addons/matiamobility_planning/models/subcontract_auto.py:0
+msgid "Could not automatically register vendor on subcontract BOM %(bom)s; please verify resupply transfers were created."
+msgstr "Tedarikçi fason ürün ağacına (%(bom)s) otomatik eklenemedi; lütfen ikmal (RES) transferlerinin oluştuğunu doğrulayın."

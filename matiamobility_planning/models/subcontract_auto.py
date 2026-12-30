@@ -99,6 +99,20 @@ class PurchaseOrderSubcontractAuto(models.Model):
                         _logger.warning(
                             'PO %s: could not update BOM %s.',
                             order.name, bom.id, exc_info=True)
+                        try:
+                            order.message_post(
+                                body=self.env._(
+                                    'Could not automatically register vendor '
+                                    'on subcontract BOM %(bom)s; please verify '
+                                    'resupply transfers were created.',
+                                    bom=bom.display_name,
+                                ),
+                                subtype_xmlid='mail.mt_note',
+                            )
+                        except Exception:
+                            _logger.warning(
+                                'PO %s: could not post BOM warning to chatter.',
+                                order.name, exc_info=True)
             except Exception:
                 _logger.warning(
                     'Subcontract auto-register failed for an order.',

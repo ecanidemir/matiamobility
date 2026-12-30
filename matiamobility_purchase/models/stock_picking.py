@@ -13,6 +13,8 @@ missing components are sent (RES): finished goods cannot be received
 before their raw materials reached the subcontractor.
 """
 
+import logging
+
 from odoo import _, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
@@ -23,6 +25,8 @@ from .res_oversupply_wizard import (
     _open_subcontract_mo,
 )
 from .in_overreceipt_wizard import _collect_in_overreceipt
+
+_logger = logging.getLogger(__name__)
 
 
 class StockPicking(models.Model):
@@ -219,3 +223,52 @@ class StockPicking(models.Model):
                 "target": "new",
             }
         return super().button_validate()
+
+    def _action_done(self):
+        """Run the subcontract component gate at the final choke point.
+
+        Controlled by ``ir.config_parameter``
+        ``matiamobility_purchase.subcontract_gate_mode``:
+
+        * ``shadow`` (default): log shortfalls without blocking so existing
+          chains can be audited before enforcement.
+        * ``enforce``: block non-managers with ``UserError``; purchase
+          managers bypass with an audit note in the chatter.
+        """
+        if not self.env.context.get("skip_oversupply_check"):
+            mode = (
+                self.env["ir.config_parameter"]
+                .sudo()
+                .get_param(
+                    "matiamobility_purchase.subcontract_gate_mode", "shadow"
+                )
+            )
+            if mode in ("shadow", "enforce"):
+                is_manager = self.env.user.has_group(
+                    "purchase.group_purchase_manager"
+                )
+                for picking in self:
+                    shortfalls = _collect_receipt_shortfalls(self.env, picking)
+                    if not shortfalls:
+                        continue
+                    details = "\n".join(shortfalls)
+                    if mode == "shadow":
+                        _logger.warning(
+                            "Subcontract gate (shadow) flagged %s:\n%s",
+                            picking.name,
+                            details,
+                        )
+                        continue
+                    if is_manager:
+                        picking.message_post(
+                            body=self.env._(
+                                "Subcontract component gate bypassed by "
+                                "%(user)s (Purchase Manager):\n%(details)s",
+                                user=self.env.user.display_name,
+                                details=details,
+                            ),
+                            subtype_xmlid="mail.mt_note",
+                        )
+                        continue
+                    raise UserError(details)
+        return super()._action_done()
