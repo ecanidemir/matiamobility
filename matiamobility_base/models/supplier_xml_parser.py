@@ -146,8 +146,10 @@ def parse_supplier_party(xml_bytes):
 
     identifications = {}
     for identification in _children(party, "PartyIdentification"):
-        scheme = _attr(identification, "schemeID").upper()
-        value = clean_code(_text(_child(identification, "ID")))
+        # UBL puts schemeID on the ID child element, not the wrapper.
+        id_element = _child(identification, "ID")
+        scheme = _attr(id_element, "schemeID").upper()
+        value = clean_code(_text(id_element))
         if scheme and value:
             identifications.setdefault(scheme, value)
 
