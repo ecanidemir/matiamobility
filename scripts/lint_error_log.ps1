@@ -66,7 +66,7 @@ else {
     $causeLen = $rest.Substring(0, $arrow).Trim().Length
     $fixLen = $rest.Substring($arrow + 2).Trim().Length
     if ($causeLen -lt 20 -or $fixLen -lt 10) {
-      $fpTrim = $parts[1].Trim()
+      $fpTrim = $parts[1].Trim() -replace "(?i)(m0-[A-Za-z0-9]{10,}|sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,})", "***" -replace "(?i)((?:password|passwd|api[_-]?key|token|secret|bearer)\s*[=:]\s*)\S+", '$1***'
       $shallow += ($fpTrim.Substring(0, [Math]::Min(40, $fpTrim.Length)) + " (cause " + $causeLen + "kr fix " + $fixLen + "kr)")
     }
   }

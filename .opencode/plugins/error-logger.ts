@@ -86,6 +86,9 @@ export default Plugin.define({
       "Segmentation fault",
       "UnhandledPromiseRejection",
       "uncaughtException",
+      "ERR_UNHANDLED_REJECTION",
+      "Exception in thread",
+      "panic:",
     ]
     try {
       await ctx.tool.hook("execute.after", async (event: any) => {
@@ -100,17 +103,22 @@ export default Plugin.define({
             return
           }
           if (!/shell|bash/i.test(toolName)) return
+          let budget = 200000
           const texts: string[] = []
           const walk = (v: any): void => {
-            if (typeof v === "string") texts.push(v)
+            if (budget <= 0) return
+            if (typeof v === "string") { texts.push(v.slice(0, budget)); budget -= v.length }
             else if (Array.isArray(v)) v.forEach(walk)
             else if (v && typeof v === "object") Object.values(v).forEach(walk)
           }
           walk(event?.result ?? event?.output ?? event?.content ?? "")
-          const blob = texts.join("\n").slice(0, 200000)
-          const marker = CRASH_MARKERS.find((m) => blob.includes(m))
-          if (!marker) return
-          const idx = blob.indexOf(marker)
+          const blob = texts.join("\n")
+          let idx = -1
+          for (const m of CRASH_MARKERS) {
+            const i = blob.indexOf(m)
+            if (i >= 0 && (idx < 0 || i < idx)) idx = i
+          }
+          if (idx < 0) return
           const sig = blob.slice(idx, idx + 160).replace(/\\n/g, " ").replace(/\s+/g, " ").trim()
           const msg = redact(`tool-error ${toolName}: [crash] ${sig}`).slice(0, 160)
           if (msg) await appendAuto(directory, msg)
