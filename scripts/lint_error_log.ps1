@@ -3,8 +3,9 @@
 # Kontrol eder (degisiklik YAPMAZ, sadece raporlar):
 #   1. errors-log.md satir formati: `YYYY-MM-DD | parmakizi | kok neden -> cozum`
 #      (toleransli: basinda `- ` bullet olabilir)
-#   2. Kurate edilmemis [auto] satirlar: tarihi bugunden eskiyse satir basina FAIL,
-#      bugunku ise WARNING (yarin FAIL olur); tarih parse edilemezse WARNING sayilir
+#   2. Kurate edilmemis [auto] satirlar: tarihi bugunden eskiyse veya gelecekteyse satir basina FAIL,
+#      bugunku ise WARNING (yarin FAIL olur). Tarih prefixi asagidaki $data filtresiyle garantili;
+#      parse edilemeyen satir data sayilmaz, bu yuzden ayrica WARNING dali yok.
 #   3. Secret deseni taramasi - MASKELI raporlar (eslesme bicilmis haliyle gosterilir,
 #      deger ASLA loga dusmez)
 #   4. Mukerrer parmak izi (ayni iz 2+ kez -> FAIL; eski satir guncellenmeli)
@@ -16,7 +17,7 @@
 [CmdletBinding()]
 param(
   # AutoWarnAt: bugunku [auto] satirlari icin uyari esigi (bugunku sayi >= esikse WARNING).
-  # Eski tarihli [auto] satirlari bu esige bakilmaksizin FAIL olur.
+  # Eski veya gelecek tarihli [auto] satirlari bu esige bakilmaksizin FAIL olur.
   [int]$AutoWarnAt = 1,
   [int]$HotMaxLines = 30
 )
@@ -35,13 +36,14 @@ else {
   $lines = Get-Content -LiteralPath $logFile -Encoding UTF8
   $data = @($lines | Where-Object { $_ -match "^\s*(?:-\s*)?\d{4}-\d{2}-\d{2} \|" })
   $auto = @($data | Where-Object { $_ -match "\[auto\]" })
-  # [auto] tarih disiplini: tarihi bugunden (UTC, pluginler UTC yazar) eskiyse satir basina FAIL; bugunku WARNING.
+  # [auto] tarih disiplini: tarihi bugunden (UTC, pluginler UTC yazar) eskiyse veya gelecekteyse satir basina FAIL; bugunku WARNING.
   $today = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd")
   $todayAuto = 0
   foreach ($a in $auto) {
     $m = [regex]::Match($a, "^\s*(?:-\s*)?(\d{4}-\d{2}-\d{2}) \|")
-    $d = if ($m.Success) { $m.Groups[1].Value } else { "" }
-    if ($d -ne "" -and $d -lt $today) { $failures += ("eski tarihli kurate edilmemis [auto] satir (" + $d + " < " + $today + "): " + $a.Substring(0, [Math]::Min(100, $a.Length))) }
+    $d = $m.Groups[1].Value
+    if ($d -lt $today) { $failures += ("eski tarihli kurate edilmemis [auto] satir (" + $d + " < " + $today + "): " + $a.Substring(0, [Math]::Min(100, $a.Length))) }
+    elseif ($d -gt $today) { $failures += ("gelecek tarihli kurate edilmemis [auto] satir (" + $d + " > " + $today + "): " + $a.Substring(0, [Math]::Min(100, $a.Length))) }
     else { $todayAuto++ }
   }
   if ($todayAuto -ge $AutoWarnAt) { $warnings += ("bugun tarihli kurate edilmemis [auto] satir: " + $todayAuto + " - /log-error ile isle; yarin FAIL olur") }

@@ -15,10 +15,16 @@ export function pruneAutoLines(content: string, fingerprint: string): string {
   return content
     .split("\n")
     .filter((l) => {
-      const lower = l.toLowerCase()
-      return !(lower.includes("[auto]") && lower.includes(needle))
+      const seg = l.toLowerCase().split("|")[1] ?? ""
+      return !(seg.includes("[auto]") && seg.includes(needle))
     })
     .join("\n")
+}
+
+/** Fingerprint, [auto] ICERMEYEN (kurate) bir satirda geciyor mu? [auto]-only eslesme curated sayilmaz. */
+export function hasCuratedLine(content: string, fingerprint: string): boolean {
+  if (!fingerprint) return false
+  return content.split("\n").some((l) => !l.includes("[auto]") && l.includes(fingerprint))
 }
 
 export default Plugin.define({
@@ -61,7 +67,7 @@ export default Plugin.define({
           try {
             const cur = await readFile(file, "utf8").catch(() => "")
             let updated = cur
-            if (!cur.includes(args.fingerprint)) {
+            if (!hasCuratedLine(cur, args.fingerprint)) {
               await appendFile(file, line, "utf8")
               fileResult = "eklendi"
               updated = cur + line

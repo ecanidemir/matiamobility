@@ -7,31 +7,34 @@
 # Atlatma (yalnizca acil durum): git commit --no-verify
 # (kural push oncesi denetimde gecerli kalir, lint yine kosmalidir).
 
-if ! command -v python >/dev/null 2>&1; then
-    echo "pre-commit: 'python' bulunamadi, i18n kapisi atlandi (PATH'e python ekleyin)" >&2
-    exit 0
-fi
-
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null)"
 if [ -z "$repo_root" ]; then
-    echo "pre-commit: repo koku bulunamadi, i18n kapisi atlandi" >&2
+    echo "pre-commit: repo koku bulunamadi, kapilar atlandi" >&2
     exit 0
 fi
 
-python "$repo_root/scripts/lint_i18n.py" --strict
-status=$?
-if [ $status -ne 0 ]; then
-    echo "pre-commit: i18n kapisi GECMEDI -> commit durduruldu." >&2
-    echo "pre-commit: once 'python scripts/lint_i18n.py --strict' ciktisindaki HATA satirlarini duzeltin." >&2
-    exit 1
+have_python=1
+if ! command -v python >/dev/null 2>&1; then
+    have_python=0
+    echo "pre-commit: 'python' bulunamadi, i18n (kapi 1) ve manifest-bump (kapi 2) kapilari atlandi; error-log kapisi (kapi 3) yine kosacak (PATH'e python ekleyin)" >&2
 fi
 
-# Kapi 2: kod/asset (tests/ dahil) staged degisikliginde index manifestinde bump zorunlu.
-python "$repo_root/scripts/check_manifest_bump.py"
-status=$?
-if [ $status -ne 0 ]; then
-    echo "pre-commit: manifest version kapisi GECMEDI -> commit durduruldu." >&2
-    exit 1
+if [ "$have_python" -eq 1 ]; then
+    python "$repo_root/scripts/lint_i18n.py" --strict
+    status=$?
+    if [ $status -ne 0 ]; then
+        echo "pre-commit: i18n kapisi GECMEDI -> commit durduruldu." >&2
+        echo "pre-commit: once 'python scripts/lint_i18n.py --strict' ciktisindaki HATA satirlarini duzeltin." >&2
+        exit 1
+    fi
+
+    # Kapi 2: kod/asset (tests/ dahil) staged degisikliginde index manifestinde bump zorunlu.
+    python "$repo_root/scripts/check_manifest_bump.py"
+    status=$?
+    if [ $status -ne 0 ]; then
+        echo "pre-commit: manifest version kapisi GECMEDI -> commit durduruldu." >&2
+        exit 1
+    fi
 fi
 
 # Kapi 3: hata hafizasi sagligi (format + mukerrer + secret + eski tarihli [auto] FAIL).
