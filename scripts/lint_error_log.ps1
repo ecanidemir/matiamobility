@@ -3,18 +3,21 @@
 # Kontrol eder (degisiklik YAPMAZ, sadece raporlar):
 #   1. errors-log.md satir formati: `YYYY-MM-DD | parmakizi | kok neden -> cozum`
 #      (toleransli: basinda `- ` bullet olabilir)
-#   2. Kurate edilmemis [auto] satir sayisi (esik ustundeyse uyari)
+#   2. Kurate edilmemis [auto] satirlar: tarihi bugunden eskiyse satir basina FAIL,
+#      bugunku ise WARNING (yarin FAIL olur); tarih parse edilemezse WARNING sayilir
 #   3. Secret deseni taramasi - MASKELI raporlar (eslesme bicilmis haliyle gosterilir,
 #      deger ASLA loga dusmez)
 #   4. Mukerrer parmak izi (ayni iz 2+ kez -> FAIL; eski satir guncellenmeli)
 #   5. HOT.md satir siniri (<=30 veri satiri)
 #
-# Kullanim: push oncesi calistir. Cikis 0 = temiz, 1 = sorun var.
+# Kullanim: her commit oncesi calistir (pre-commit kapi 3 de kosar). Cikis 0 = temiz, 1 = sorun var.
 #   powershell -ExecutionPolicy Bypass -File scripts/lint_error_log.ps1
 
 [CmdletBinding()]
 param(
-  [int]$AutoWarnAt = 5,
+  # AutoWarnAt: bugunku [auto] satirlari icin uyari esigi (bugunku sayi >= esikse WARNING).
+  # Eski tarihli [auto] satirlari bu esige bakilmaksizin FAIL olur.
+  [int]$AutoWarnAt = 1,
   [int]$HotMaxLines = 30
 )
 
@@ -32,7 +35,16 @@ else {
   $lines = Get-Content -LiteralPath $logFile -Encoding UTF8
   $data = @($lines | Where-Object { $_ -match "^\s*(?:-\s*)?\d{4}-\d{2}-\d{2} \|" })
   $auto = @($data | Where-Object { $_ -match "\[auto\]" })
-  if ($auto.Count -ge $AutoWarnAt) { $warnings += ("kurate edilmemis [auto] satir: " + $auto.Count + " (esik " + $AutoWarnAt + ") - /log-error ile isle") }
+  # [auto] tarih disiplini: tarihi bugunden (UTC, pluginler UTC yazar) eskiyse satir basina FAIL; bugunku WARNING.
+  $today = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd")
+  $todayAuto = 0
+  foreach ($a in $auto) {
+    $m = [regex]::Match($a, "^\s*(?:-\s*)?(\d{4}-\d{2}-\d{2}) \|")
+    $d = if ($m.Success) { $m.Groups[1].Value } else { "" }
+    if ($d -ne "" -and $d -lt $today) { $failures += ("eski tarihli kurate edilmemis [auto] satir (" + $d + " < " + $today + "): " + $a.Substring(0, [Math]::Min(100, $a.Length))) }
+    else { $todayAuto++ }
+  }
+  if ($todayAuto -ge $AutoWarnAt) { $warnings += ("bugun tarihli kurate edilmemis [auto] satir: " + $todayAuto + " - /log-error ile isle; yarin FAIL olur") }
   $badFormat = @($data | Where-Object { $_ -notmatch "^\s*(?:-\s*)?\d{4}-\d{2}-\d{2} \| [^|]+ \| .+ -> .+" })
   foreach ($b in $badFormat) { $failures += ("format disi satir: " + $b.Substring(0, [Math]::Min(100, $b.Length))) }
   $fps = @($data | ForEach-Object { ($_ -split "\|", 3)[1].Trim().ToLowerInvariant() } | Where-Object { $_ -ne "" })
