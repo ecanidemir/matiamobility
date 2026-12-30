@@ -82,6 +82,7 @@ Bu projede (Odoo 19 CE, CloudPepper, iki instance: prod `matia.cloudpepper.site`
 - **i18n Kapisi (ZORUNLU, push oncesi)**: `python scripts/lint_i18n.py` 0 hata vermeli. Script kaynak kodda Turkce metin, `i18n/tr.po`'da eksik/bos ceviri ve `#. module:`/`#:` occurrence eksikligini yakalar. Yeni modul acildiginda `i18n/tr.po` dosyasi da acilir. Detay kural: §1 "Cift Dil (EN + TR)".
 - **Skill-First Yazim (ZORUNLU, atlanamaz)**: Odoo Python/XML yazmadan ONCE `odoo19-core` reference'ta ilgili sayfayi oku (`field_registry.md` -> modul sayfasi) + ilgili skill'i yukle + supheli her alan/yapi icin `fields_get`/RNG veya core ornekle dogrula. **Gecit:** her model import'undan once staging `fields_get` ciktisi plana eklenir; fields_get'siz merge YOK. Ezberden API/alan adi yazmak YASAK. Her oturum basinda `.agents/memory/HOT.md`'yi oku, bu oturumun yazimlarinda HOT desenlerine aykiri kalip kullanma; ihlal canli ortamda patlamadan once local `py_compile`+XML parse ile yakalanmali.
 - **User-env + Restart**: OpenCode `{env:...}` process env okur, proje `.env`'sini OTOMATIK YUKLEMEZ. Degerler Windows Kullanici-duzeyi env'de tutulur; **her env degisikliginde `taskkill /F /IM OpenCode.exe` + tam yeniden acilis sarttir** (`service restart` yetmez).
+- **ps1 BOM/ASCII**: BOM'suz UTF-8 .ps1, Windows PowerShell'de ANSI okunur; em-dash/curly-quote U+201D parse hatasi uretir -> .ps1'i ASCII-only tut veya UTF-8 BOM ile yaz.
 
 ## 10. Worktree ve Gecici Alan Düzeni (2026-12-30)
 

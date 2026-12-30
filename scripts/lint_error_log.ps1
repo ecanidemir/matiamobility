@@ -82,7 +82,7 @@ else {
   # HOT yas uyarisi: 30 gunden eski satir (tarih = son gorulme / yeniden teyit tarihi) -> buda veya tazele.
   $hotCutoff = (Get-Date).ToUniversalTime().AddDays(-30).ToString('yyyy-MM-dd')
   foreach ($hl in $hot) {
-    if ($hl -match '^(\d{4}-\d{2}-\d{2}) \|') {
+    if ($hl -match '^\s*(?:-\s*)?(\d{4}-\d{2}-\d{2}) \|') {
       if ($Matches[1] -lt $hotCutoff) {
         $fp = (($hl -split '\|')[1].Trim())
         $warnings += ("HOT bayat satir (" + $Matches[1] + "): " + $fp.Substring(0, [Math]::Min(40, $fp.Length)) + " - buda veya yeniden teyit edip tarihi tazele")
