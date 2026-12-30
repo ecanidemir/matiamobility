@@ -1,7 +1,8 @@
 #!/bin/sh
-# matiamobility pre-commit: iki kapi.
+# matiamobility pre-commit: uc kapi.
 #  1) Cift dil (EN kaynak + TR ceviri): python scripts/lint_i18n.py --strict
 #  2) Kod/asset (tests/ dahil) staged degisikliginde manifest version bump: scripts/check_manifest_bump.py
+#  3) Hata hafizasi sagligi: powershell scripts/lint_error_log.ps1 (eski tarihli [auto] FAIL)
 # Herhangi biri sifir disinda cikarsa commit durur.
 # Atlatma (yalnizca acil durum): git commit --no-verify
 # (kural push oncesi denetimde gecerli kalir, lint yine kosmalidir).
@@ -31,6 +32,19 @@ status=$?
 if [ $status -ne 0 ]; then
     echo "pre-commit: manifest version kapisi GECMEDI -> commit durduruldu." >&2
     exit 1
+fi
+
+# Kapi 3: hata hafizasi sagligi (format + mukerrer + secret + eski tarihli [auto] FAIL).
+if ! command -v powershell >/dev/null 2>&1; then
+    echo "pre-commit: 'powershell' bulunamadi, error-log kapisi atlandi (PATH'e powershell ekleyin)" >&2
+else
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$repo_root/scripts/lint_error_log.ps1"
+    status=$?
+    if [ $status -ne 0 ]; then
+        echo "pre-commit: error-log kapisi GECMEDI -> commit durduruldu." >&2
+        echo "pre-commit: once 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts/lint_error_log.ps1' ciktisindaki FAIL satirlarini duzeltin (eski [auto] satirlarini /log-error ile kurate edin)." >&2
+        exit 1
+    fi
 fi
 
 exit 0

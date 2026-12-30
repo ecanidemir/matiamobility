@@ -76,7 +76,7 @@ Bu projede (Odoo 19 CE, CloudPepper, iki instance: prod `matia.cloudpepper.site`
   1. Once `ctx_search` ile parmakizini ara + `.agents/memory/HOT.md`'yi oku.
   2. Sonra tek satir yaz: `.agents/memory/errors-log.md`'ye ekle. Kalici ders ise `ctx_memory` (action `write`, kategori CONSTRAINTS/PROJECT_RULES/...) ile Magic Context hafizasina kaydet. Max 1-2 satir: `parmakizi | kök neden -> çözüm`. Secret ASLA yazma. Tercihen `log_error` tool'u (`/log-error`) dosya kaydini yapar.
   3. 3+ tekrar eden hata `HOT.md`'ye terfi eder (≤30 satir, 30 gün).
-  4. Push oncesi `powershell -File scripts/lint_error_log.ps1` temiz olmali (format + secret + [auto] birikimi + mukerrer parmak izi).
+  4. `powershell -File scripts/lint_error_log.ps1` pre-commit'te Kapı 3 olarak her committe kosar ve temiz olmali (format + secret + mukerrer parmak izi); tarihi bugunden eski kuratesiz `[auto]` satiri FAIL, bugunku WARNING'dir - `log_error` curated satiri yazarken ayni fingerprint'i iceren `[auto]` satirini otomatik siler.
   Detay icin global `error-memory` skill'ini yükle. Magic Context otomatik recall ve historian terfisini yapar.
 - **Secretli Komut Kurali**: `$env:SECRET` iceren komut ASLA cift tirnakli `-Command "..."` icine gomulmez (dis shell once genisletir, hata ciktisina duser). Test icin `cmd /c "(set VAR= && ...)"` kalibi kullan. Sizan anahtar aninda rotate edilir.
 - **i18n Kapisi (ZORUNLU, push oncesi)**: `python scripts/lint_i18n.py` 0 hata vermeli. Script kaynak kodda Turkce metin, `i18n/tr.po`'da eksik/bos ceviri ve `#. module:`/`#:` occurrence eksikligini yakalar. Yeni modul acildiginda `i18n/tr.po` dosyasi da acilir. Detay kural: §1 "Cift Dil (EN + TR)".
