@@ -74,15 +74,45 @@ export default Plugin.define({
     })()
 
     // 1) Tool hatalarını da ham log'a düşür (sessiz araç hataları).
+    //    Shell komutları non-zero exit ile status=completed döner; bu yüzden
+    //    shell sonucundaki istisna imzaları (traceback vb.) crash sayılır.
+    //    Ham exit-code yakalanmaz (grep exit 1 gibi zararsızlar gürültü olur).
+    const CRASH_MARKERS = [
+      "Traceback (most recent call last):",
+      "FullyQualifiedErrorId",
+      "CommandNotFoundException",
+      "OperationStopped",
+      "panicked at",
+      "Segmentation fault",
+      "UnhandledPromiseRejection",
+      "uncaughtException",
+    ]
     try {
       await ctx.tool.hook("execute.after", async (event: any) => {
         try {
-          if (event?.status !== "error") return
           const toolName = String(event?.tool ?? event?.id ?? "tool")
-          const raw = event?.error?.message ?? event?.error ?? ""
-          const body = typeof raw === "string" ? raw : JSON.stringify(raw)
-          if (!body) return
-          const msg = redact(`tool-error ${toolName}: ${body}`.replace(/\s+/g, " ").trim()).slice(0, 160)
+          if (event?.status === "error") {
+            const raw = event?.error?.message ?? event?.error ?? ""
+            const body = typeof raw === "string" ? raw : JSON.stringify(raw)
+            if (!body) return
+            const msg = redact(`tool-error ${toolName}: ${body}`.replace(/\s+/g, " ").trim()).slice(0, 160)
+            if (msg) await appendAuto(directory, msg)
+            return
+          }
+          if (!/shell|bash/i.test(toolName)) return
+          const texts: string[] = []
+          const walk = (v: any): void => {
+            if (typeof v === "string") texts.push(v)
+            else if (Array.isArray(v)) v.forEach(walk)
+            else if (v && typeof v === "object") Object.values(v).forEach(walk)
+          }
+          walk(event?.result ?? event?.output ?? event?.content ?? "")
+          const blob = texts.join("\n").slice(0, 200000)
+          const marker = CRASH_MARKERS.find((m) => blob.includes(m))
+          if (!marker) return
+          const idx = blob.indexOf(marker)
+          const sig = blob.slice(idx, idx + 160).replace(/\\n/g, " ").replace(/\s+/g, " ").trim()
+          const msg = redact(`tool-error ${toolName}: [crash] ${sig}`).slice(0, 160)
           if (msg) await appendAuto(directory, msg)
         } catch (e) {
           console.warn(`[error-logger] tool hook skip: ${String(e).slice(0, 120)}`)

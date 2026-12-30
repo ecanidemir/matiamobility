@@ -12,6 +12,7 @@
 #   5. HOT.md satir siniri (<=30 veri satiri)
 #   6. HOT terfi adayi: ayni parmakizi basi >=3 satirda geciyor ama HOT.md'de yoksa uyari (FAIL degil)
 #   7. HOT yas uyarisi: tarihi 30 gunu gecen satir -> uyari (FAIL degil)
+#   8. Kurasyon uzunluk uyarisi: cause <20 veya fix <10 kr -> uyari (FAIL degil, toplu)
 #
 # Kullanim: her commit oncesi calistir (pre-commit kapi 3 de kosar). Cikis 0 = temiz, 1 = sorun var.
 #   powershell -ExecutionPolicy Bypass -File scripts/lint_error_log.ps1
@@ -54,6 +55,22 @@ else {
   $fps = @($data | ForEach-Object { ($_ -split "\|", 3)[1].Trim().ToLowerInvariant() } | Where-Object { $_ -ne "" })
   $dupes = @($fps | Group-Object | Where-Object { $_.Count -gt 1 })
   foreach ($d in $dupes) { $failures += ("mukerrer parmak izi x" + $d.Count + ": " + $d.Name + " - eski satiri guncelle, /log-error kuralı") }
+  # Kurasyon uzunluk uyarisi: curate satirda cause <20 veya fix <10 kr -> placeholder suphesi (WARNING, toplu tek satir).
+  $shallow = @()
+  foreach ($l in $data) {
+    if ($l -match "\[auto\]") { continue }
+    $parts = $l -split "\|", 3
+    if ($parts.Count -lt 3) { continue }
+    $rest = $parts[2]; $arrow = $rest.IndexOf("->")
+    if ($arrow -lt 0) { continue }
+    $causeLen = $rest.Substring(0, $arrow).Trim().Length
+    $fixLen = $rest.Substring($arrow + 2).Trim().Length
+    if ($causeLen -lt 20 -or $fixLen -lt 10) {
+      $fpTrim = $parts[1].Trim()
+      $shallow += ($fpTrim.Substring(0, [Math]::Min(40, $fpTrim.Length)) + " (cause " + $causeLen + "kr fix " + $fixLen + "kr)")
+    }
+  }
+  if ($shallow.Count -gt 0) { $warnings += ("Sig kurasyon: " + $shallow.Count + " satir cause<20/fix<10 - ornekler: " + (($shallow | Select-Object -First 3) -join "; ")) }
   # HOT terfi adayi: ayni parmakizi basi (ilk kelime) >=3 satirda geciyor ama HOT.md'de yoksa uyari.
   $hotText = ""
   if (Test-Path -LiteralPath $hotFile) { $hotText = ((Get-Content -LiteralPath $hotFile -Encoding UTF8) -join "`n").ToLowerInvariant() }
