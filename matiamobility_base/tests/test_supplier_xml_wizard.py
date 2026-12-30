@@ -202,9 +202,18 @@ class TestSupplierXmlWizard(TransactionCase):
         self.office = self.env[
             "l10n_tr_nilvera_einvoice_extended.tax.office"
         ].create({"name": "Testville Vergi Dairesi Mudurlugu", "code": 990001})
+        # Fresh demo-less DBs have no purchase journal; create one here
+        # (same find-or-create pattern as the purchase module tests).
         journal = self.env["account.journal"].search(
-            [("type", "=", "purchase")], limit=1)
-        self.assertTrue(journal, "A purchase journal is required")
+            [("company_id", "=", self.env.company.id),
+             ("type", "=", "purchase")], limit=1)
+        if not journal:
+            journal = self.env["account.journal"].create({
+                "name": "TEST Supplier XML Bills",
+                "code": "SUPX",
+                "type": "purchase",
+                "company_id": self.env.company.id,
+            })
         self.move = self.env["account.move"].create({
             "move_type": "in_invoice",
             "journal_id": journal.id,
