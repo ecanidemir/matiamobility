@@ -187,7 +187,14 @@ foreach ($row in $removable) {
 }
 
 foreach ($dir in $looseEmpty) {
-    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    # Re-verify right before deleting: another session may have written
+    # into the directory between the scan and this loop (TOCTOU). Without
+    # -Recurse, Remove-Item refuses a directory that filled up meanwhile.
+    if (@(Get-ChildItem -LiteralPath $dir -Recurse -File -Force -ErrorAction SilentlyContinue).Count -gt 0) {
+        Write-Host "Skipped (no longer empty): $dir" -ForegroundColor Yellow
+        continue
+    }
+    Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
     if (-not (Test-Path -LiteralPath $dir)) {
         Write-Host "Deleted empty directory: $dir" -ForegroundColor Green
     } else {
