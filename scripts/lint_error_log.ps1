@@ -11,6 +11,7 @@
 #   4. Mukerrer parmak izi (ayni iz 2+ kez -> FAIL; eski satir guncellenmeli)
 #   5. HOT.md satir siniri (<=30 veri satiri)
 #   6. HOT terfi adayi: ayni parmakizi basi >=3 satirda geciyor ama HOT.md'de yoksa uyari (FAIL degil)
+#   7. HOT yas uyarisi: tarihi 30 gunu gecen satir -> uyari (FAIL degil)
 #
 # Kullanim: her commit oncesi calistir (pre-commit kapi 3 de kosar). Cikis 0 = temiz, 1 = sorun var.
 #   powershell -ExecutionPolicy Bypass -File scripts/lint_error_log.ps1
@@ -78,6 +79,16 @@ if (-not (Test-Path -LiteralPath $hotFile)) { $warnings += "HOT.md bulunamadi" }
 else {
   $hot = @((Get-Content -LiteralPath $hotFile -Encoding UTF8) | Where-Object { $_ -match "^\s*(?:-\s*)?\d{4}-\d{2}-\d{2} \|" })
   if ($hot.Count -gt $HotMaxLines) { $failures += ("HOT.md satir siniri asildi: " + $hot.Count + " > " + $HotMaxLines) }
+  # HOT yas uyarisi: 30 gunden eski satir (tarih = son gorulme / yeniden teyit tarihi) -> buda veya tazele.
+  $hotCutoff = (Get-Date).ToUniversalTime().AddDays(-30).ToString('yyyy-MM-dd')
+  foreach ($hl in $hot) {
+    if ($hl -match '^(\d{4}-\d{2}-\d{2}) \|') {
+      if ($Matches[1] -lt $hotCutoff) {
+        $fp = (($hl -split '\|')[1].Trim())
+        $warnings += ("HOT bayat satir (" + $Matches[1] + "): " + $fp.Substring(0, [Math]::Min(40, $fp.Length)) + " - buda veya yeniden teyit edip tarihi tazele")
+      }
+    }
+  }
   Write-Host ("[lint] HOT.md: " + $hot.Count + " desen satiri")
 }
 
