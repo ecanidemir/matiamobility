@@ -10,6 +10,7 @@
 #      deger ASLA loga dusmez)
 #   4. Mukerrer parmak izi (ayni iz 2+ kez -> FAIL; eski satir guncellenmeli)
 #   5. HOT.md satir siniri (<=30 veri satiri)
+#   6. HOT terfi adayi: ayni parmakizi basi >=3 satirda geciyor ama HOT.md'de yoksa uyari (FAIL degil)
 #
 # Kullanim: her commit oncesi calistir (pre-commit kapi 3 de kosar). Cikis 0 = temiz, 1 = sorun var.
 #   powershell -ExecutionPolicy Bypass -File scripts/lint_error_log.ps1
@@ -52,6 +53,17 @@ else {
   $fps = @($data | ForEach-Object { ($_ -split "\|", 3)[1].Trim().ToLowerInvariant() } | Where-Object { $_ -ne "" })
   $dupes = @($fps | Group-Object | Where-Object { $_.Count -gt 1 })
   foreach ($d in $dupes) { $failures += ("mukerrer parmak izi x" + $d.Count + ": " + $d.Name + " - eski satiri guncelle, /log-error kuralı") }
+  # HOT terfi adayi: ayni parmakizi basi (ilk kelime) >=3 satirda geciyor ama HOT.md'de yoksa uyari.
+  $hotText = ""
+  if (Test-Path -LiteralPath $hotFile) { $hotText = ((Get-Content -LiteralPath $hotFile -Encoding UTF8) -join "`n").ToLowerInvariant() }
+  $heads = @($data | ForEach-Object { ((($_ -split "\|", 3)[1].Trim() -replace "\[auto\]\s*", "") -split "\s+")[0] } | Where-Object { $_ -ne "" })
+  # Yalniz slug-benzeri basliklar (>=10 kr): kisa konu kelimeleri (ncr/qc/mfg) gurultu olur.
+  $headGroups = @($heads | Group-Object | Where-Object { $_.Count -ge 3 -and $_.Name.Length -ge 10 })
+  foreach ($g in $headGroups) {
+    if ($hotText -notlike ("*" + $g.Name.ToLowerInvariant() + "*")) {
+      $warnings += ("HOT terfi adayi: '" + $g.Name + "' x" + $g.Count + " - HOT.md'ye terfi dusun, sonra tekrar saymayi onlemek icin eski satirlari guncelle")
+    }
+  }
   # Secret taramasi: eslesen SATIR maskeli raporlanir (tespit sizintiyi buyutmemeli).
   $secretHits = @($lines | Where-Object { $_ -match "(?i)m0-[A-Za-z0-9]{10,}|sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,}|(password|passwd|api[_-]?key|token|secret|bearer)\s*[=:]\s*\S+" })
   foreach ($s in $secretHits) {

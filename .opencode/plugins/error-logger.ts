@@ -1,11 +1,18 @@
 import { Plugin } from "@opencode/plugin"
-import { appendFile, readFile } from "node:fs/promises"
+import { appendFile, readFile, stat } from "node:fs/promises"
 import path from "node:path"
 
 // Odoo Hub: oturum hatalarını otomatik ham log'a düşürür.
 // Kürasyon (kök neden + çözüm) hâlâ `log_error` tool'u / `/log-error`
 // komutu ile yapılır — bu plugin sadece "hiçbir hata kaybolmasın" garantisidir.
 // V2 portu: V1 `event` hook'u -> `ctx.event.subscribe()` + cleanup'ta abort.
+//
+// Prototip genişletmeler (2026-12-30):
+//  1) tool.execute.after error -> [auto] tool-error satırı (sessiz araç hataları)
+//  2) context hook: bugünkü kürate edilmemiş [auto] satırı varsa tek satırlık
+//     sistem hatırlatması enjekte eder (kürate edilince kendiliğinden söner).
+// Her iki hook da ayrı try/catch içinde kayıt edilir: biri bu build'de
+// yoksa baz yakalama (session.error) yine de çalışır.
 
 const LOG_REL = ".agents/memory/errors-log.md"
 const MAX_AUTO_LINES = 200
@@ -34,9 +41,22 @@ function summarize(event: any): string {
   return `${head}: ${body}`.replace(/\s+/g, " ").trim()
 }
 
+async function appendAuto(directory: string, msg: string): Promise<void> {
+  const file = path.join(directory, LOG_REL)
+  const cur = await readFile(file, "utf8").catch(() => "")
+  const lines = cur.split("\n")
+  if (lines.filter((l) => l.includes("[auto]")).length >= MAX_AUTO_LINES) {
+    console.warn("[error-logger] auto log cap reached, skipping")
+    return
+  }
+  if (cur.includes(msg)) return // dedup: aynı hata zaten loglanmış
+  const date = new Date().toISOString().slice(0, 10)
+  await appendFile(file, `${date} | [auto] ${msg} | kürate edilmedi -> /log-error ile işle\n`, "utf8")
+}
+
 export default Plugin.define({
   id: "error-logger",
-  setup(ctx) {
+  async setup(ctx) {
     const controller = new AbortController()
     const directory = ctx.location.directory
 
@@ -45,23 +65,60 @@ export default Plugin.define({
         if ((event as any)?.type !== "session.error") continue
         try {
           const msg = redact(summarize(event)).slice(0, 160)
-          // Sinyal yoksa olu satir yazma (mesaj icerigi tasimayan olaylari atla)
-          if (!msg) continue
-          const file = path.join(directory, LOG_REL)
-          const cur = await readFile(file, "utf8").catch(() => "")
-          const lines = cur.split("\n")
-          if (lines.filter((l) => l.includes("[auto]")).length >= MAX_AUTO_LINES) {
-            console.warn("[error-logger] auto log cap reached, skipping")
-            continue
-          }
-          if (cur.includes(msg)) continue // dedup: aynı hata zaten loglanmış
-          const date = new Date().toISOString().slice(0, 10)
-          await appendFile(file, `${date} | [auto] ${msg} | kürate edilmedi -> /log-error ile işle\n`, "utf8")
+          if (!msg) continue // sinyal yoksa olu satir yazma
+          await appendAuto(directory, msg)
         } catch (e) {
           console.warn(`[error-logger] skip: ${String(e).slice(0, 120)}`)
         }
       }
     })()
+
+    // 1) Tool hatalarını da ham log'a düşür (sessiz araç hataları).
+    try {
+      await ctx.tool.hook("execute.after", async (event: any) => {
+        try {
+          if (event?.status !== "error") return
+          const toolName = String(event?.tool ?? event?.id ?? "tool")
+          const raw = event?.error?.message ?? event?.error ?? ""
+          const body = typeof raw === "string" ? raw : JSON.stringify(raw)
+          if (!body) return
+          const msg = redact(`tool-error ${toolName}: ${body}`.replace(/\s+/g, " ").trim()).slice(0, 160)
+          if (msg) await appendAuto(directory, msg)
+        } catch (e) {
+          console.warn(`[error-logger] tool hook skip: ${String(e).slice(0, 120)}`)
+        }
+      })
+    } catch (e) {
+      console.warn(`[error-logger] tool hook unavailable: ${String(e).slice(0, 120)}`)
+    }
+
+    // 2) Bugünkü kürate edilmemiş [auto] satırı varsa tek satırlık hatırlatma.
+    let cache: { mtimeMs: number; count: number } | null = null
+    try {
+      await ctx.session.hook("context", async (event: any) => {
+        try {
+          const file = path.join(directory, LOG_REL)
+          const st = await stat(file).catch(() => null)
+          if (!st) return
+          if (!cache || cache.mtimeMs !== st.mtimeMs) {
+            const cur = await readFile(file, "utf8").catch(() => "")
+            const today = new Date().toISOString().slice(0, 10)
+            const count = cur.split("\n").filter((l) => l.includes("[auto]") && l.startsWith(today)).length
+            cache = { mtimeMs: st.mtimeMs, count }
+          }
+          if (cache.count > 0) {
+            event.system.push({
+              type: "text",
+              text: `Hata hafızası hatırlatması: .agents/memory/errors-log.md'de bugün tarihli ${cache.count} kürate edilmemiş [auto] satırı var. Düzelttiğin her hatayı aynı gün /log-error ile kürate et; kalıcı dersi ctx_memory ile yaz.`,
+            })
+          }
+        } catch (e) {
+          console.warn(`[error-logger] context hook skip: ${String(e).slice(0, 120)}`)
+        }
+      })
+    } catch (e) {
+      console.warn(`[error-logger] context hook unavailable: ${String(e).slice(0, 120)}`)
+    }
 
     return () => controller.abort()
   },
