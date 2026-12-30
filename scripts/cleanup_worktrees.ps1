@@ -82,7 +82,7 @@ foreach ($entry in $entries) {
     $branch = $entry.Branch
     $isPrimary = ($index -eq 1)
     $isCurrent = ($pathNormalized -ieq $cwd)
-    $isOpenCodeSession = ($pathNormalized -like "*\.local\share\opencode\worktree\*")
+    $isOpenCodeSession = ($pathNormalized -like "*\.local\share\opencode\worktree\*") -or ($pathNormalized -like "*\_temp\*")
 
     if ($isPrimary) {
         $action = "keep (main checkout)"

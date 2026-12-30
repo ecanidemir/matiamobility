@@ -41,7 +41,7 @@
     { "action": "edit", "resource": "*.json", "effect": "allow" },
     { "action": "edit", "resource": "$HOME/.config/opencode/**", "effect": "allow" },
     { "action": "edit", "resource": "$HOME/.config/cortexkit/**", "effect": "allow" },
-    // OpenCode managed worktree root: worktree_create aksi halde edit iznine takilir.
+    // OpenCode managed worktree root (mevcut session worktree'leri; dogrudan araclar icin).
     { "action": "edit", "resource": "$HOME/.local/share/opencode/worktree/**", "effect": "allow" },
     // NOT: Code Mode execute host araci worktree_create bu allow'lara ragmen edit'e
     // takiliyor (execute-sandbox kapisi, permissions'i yonetmiyor; 2026-12-30'da tum
