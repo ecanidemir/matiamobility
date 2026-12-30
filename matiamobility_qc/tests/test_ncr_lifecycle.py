@@ -2877,11 +2877,11 @@ class TestReceiptReturnBadgeRefresh(TransactionCase):
         self.assertEqual(ncr.execution_status, "awaiting_return")
         picking_model = type(return_picking)
         with mock.patch.object(
-            picking_model, "_notify_receipt_return", lambda self, picking: None
+            picking_model, "_notify_receipt_return", lambda self, picking, old_statuses=None: None
         ), mock.patch.object(
             picking_model,
             "_notify_decision_transfer",
-            lambda self, picking: None,
+            lambda self, picking, old_statuses=None: None,
         ):
             return_picking.button_validate()
         self.assertEqual(return_picking.state, "done")
@@ -2990,11 +2990,11 @@ class TestReceiptReturnBadgeRefresh(TransactionCase):
         )
         picking_model = type(return_picking)
         with mock.patch.object(
-            picking_model, "_notify_receipt_return", lambda self, picking: None
+            picking_model, "_notify_receipt_return", lambda self, picking, old_statuses=None: None
         ), mock.patch.object(
             picking_model,
             "_notify_decision_transfer",
-            lambda self, picking: None,
+            lambda self, picking, old_statuses=None: None,
         ):
             return_picking.button_validate()
         self.assertEqual(return_picking.state, "done")
