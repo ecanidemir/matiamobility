@@ -197,4 +197,4 @@
 2026-12-30 | tool-error shell: Permission denied | code-reviewer salt-okunur profilinde shell yetkisi yok, izin reddi -> review dosya içeriginden ilerledi; shell'li dogrulamalari parent yapar
 2026-12-30 | edit oldString learnings.md bulunamadi | orchestrator learnings.md edit'inde oldString exact eslesmedi (whitespace/farkli icerik) -> edit oncesi dosyayi yeniden oku; oldString'i satir bazli birebir kopyala
 2026-12-30 | grep search path does not exist node_modules plugin dist | grep aranan cache yolu mevcut degil (opencode-froggy plugin dist path'i farkli) -> arama oncesi path varligini kontrol et; olmayan path'leri grep'leme
-2026-12-30 | marvin crash capture testi marvin-crash | shell crash-capture plugin dogrulama testleri kasitli RuntimeError/ValueError firlatiyor; gercek hata degil, test artefakti -> test artefakti - [auto] satirlari temizlendi, aksiyon yok
+2026-12-30 | marvin crash capture testi marvin-crash | shell crash-capture plugin dogrulama testleri kasitli RuntimeError/ValueError firlatiyor; gercek hata degil, test artefakti -> test artefakti - otomatik satirlar temizlendi, aksiyon yok
