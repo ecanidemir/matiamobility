@@ -288,7 +288,8 @@ class TestSupplierXmlWizard(TransactionCase):
         self.assertEqual(partner.vat, TEST_VKN)
         self.assertTrue(partner.is_company)
         self.assertEqual(partner.l10n_tr_tax_office_id, self.office)
-        tag_names = {(tag.parent_id.name, tag.name) for tag in partner.tag_ids}
+        tag_names = {(tag.parent_id.name, tag.name)
+                     for tag in partner.category_id}
         self.assertIn(("MERSISNO", "1111222233334444"), tag_names)
         self.assertIn(("TICARETSICILNO", "12345"), tag_names)
 

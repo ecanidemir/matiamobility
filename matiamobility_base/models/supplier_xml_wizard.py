@@ -263,7 +263,9 @@ class AccountMoveSupplierXmlWizard(models.TransientModel):
                 tag = self._get_or_create_supplier_tag(parent_name, cleaned)
                 tag_commands.append((4, tag.id))
         if tag_commands:
-            values["tag_ids"] = tag_commands
+            # res.partner tags live in category_id (res.partner.category);
+            # there is no tag_ids field on the model.
+            values["category_id"] = tag_commands
 
         Partner = self.env["res.partner"]
         if created:
