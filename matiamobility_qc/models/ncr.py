@@ -1429,20 +1429,43 @@ class Ncr(models.Model):
 
         :return: None (writes computed fields).
         """
+        # Static env._() per label on purpose: dynamic _(label) relies
+        # on runtime lookup of a variable string, which only works
+        # while a code: occurrence for the same msgid happens to
+        # exist elsewhere; literals here keep every label translatable
+        # on its own (2026-12-30 impact-label audit).
         labels = {
-            "risk_assessment": "Risk Assessment",
-            "distributed_affected": "Delivered Product Affected",
-            "customer_notification_required": "Customer Notification Required",
-            "advisory_required": "Advisory Notice Required",
-            "supplier_notified": "Vendor / External Party Notified",
-            "capa_required": "Corrective Action Candidate (CAPA)",
-            "distributed_impact": "Delivery Impact",
-            "advisory_ref": "Advisory Notice Reference",
-            "advisory_no_reason": "No Advisory Notice Rationale",
-            "customer_notify_date": "Customer Notification Date",
-            "supplier_notify_date": "External Party Notification Date",
-            "external_party_note": "External Party Notification Notes",
-            "capa_ref": "Corrective Action Reference (CAPA)",
+            "risk_assessment": self.env._("Risk Assessment"),
+            "distributed_affected": self.env._(
+                "Delivered Product Affected"
+            ),
+            "customer_notification_required": self.env._(
+                "Customer Notification Required"
+            ),
+            "advisory_required": self.env._("Advisory Notice Required"),
+            "supplier_notified": self.env._(
+                "Vendor / External Party Notified"
+            ),
+            "capa_required": self.env._(
+                "Corrective Action Candidate (CAPA)"
+            ),
+            "distributed_impact": self.env._("Delivery Impact"),
+            "advisory_ref": self.env._("Advisory Notice Reference"),
+            "advisory_no_reason": self.env._(
+                "No Advisory Notice Rationale"
+            ),
+            "customer_notify_date": self.env._(
+                "Customer Notification Date"
+            ),
+            "supplier_notify_date": self.env._(
+                "External Party Notification Date"
+            ),
+            "external_party_note": self.env._(
+                "External Party Notification Notes"
+            ),
+            "capa_ref": self.env._(
+                "Corrective Action Reference (CAPA)"
+            ),
         }
         yesno = (
             "distributed_affected",
@@ -1489,9 +1512,7 @@ class Ncr(models.Model):
                 if not missing
                 else self.env._(
                     "Impact incomplete: %(missing)s",
-                    missing=", ".join(
-                        self.env._(label) for label in missing
-                    ),
+                    missing=", ".join(missing),
                 )
             )
 

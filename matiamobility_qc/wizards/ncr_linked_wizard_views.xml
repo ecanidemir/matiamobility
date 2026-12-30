@@ -11,7 +11,7 @@
                         <field name="kind"/>
                         <field name="record_name"/>
                         <field name="status"/>
-                        <button name="action_open_record" string="Open" type="object" icon="fa-external-link"/>
+                        <button name="action_open_record" string="Open Record" type="object" icon="fa-external-link"/>
                     </list>
                 </field>
                 <footer>

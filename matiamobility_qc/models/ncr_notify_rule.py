@@ -44,7 +44,7 @@ class NcrNotifyRule(models.Model):
             ("close", "NCR Closed"),
             ("rework_assign", "Repair Assigned"),
             ("cancel", "NCR Cancelled"),
-            ("back_to_draft", "Back to Draft"),
+            ("back_to_draft", "Returned to Draft"),
             ("awaiting_repair", "Execution: Awaiting Repair"),
             ("in_repair", "Execution: In Repair"),
             ("awaiting_verification", "Execution: Awaiting Verification"),

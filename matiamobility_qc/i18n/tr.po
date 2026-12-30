@@ -1810,9 +1810,13 @@ msgstr "Yalnızca muhabir veya yönetici taslak %(ncr)s kaydını düzenleyebili
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_qc_check_search
 #: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_rework__state__open
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_search
-#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_linked_wizard_form
 msgid "Open"
 msgstr "Açık"
+
+#. module: matiamobility_qc
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_linked_wizard_form
+msgid "Open Record"
+msgstr "Aç"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
@@ -2495,6 +2499,7 @@ msgstr "Veri taşıma için sabit teknik anahtar; asla değiştirmeyin."
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__state
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_rework_search
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_linked_wizard_line__status
 msgid "Status"
 msgstr "Durum"
 
@@ -6285,9 +6290,13 @@ msgstr "Karar geçmişi sırası her NCR'de benzersiz olmalı."
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
-#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__back_to_draft
 msgid "Back to Draft"
 msgstr "Taslağa Al"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields.selection,name:matiamobility_qc.selection__matiamobility_ncr_notify_rule__stage__back_to_draft
+msgid "Returned to Draft"
+msgstr "Taslağa Alındı"
 
 #. module: matiamobility_qc
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
