@@ -4,7 +4,9 @@
 #
 # A worktree is removable when its branch is already merged into origin/main
 # and it is not the main checkout, the current directory, or an OpenCode-owned
-# session worktree. Uncommitted work is stashed first, never discarded.
+# session worktree (managed root OR _temp - both are session territory, and
+# agent-created _temp worktrees rely on same-turn deletion instead, rules.md
+# section 10). Uncommitted work is stashed first, never discarded.
 #
 # Usage:
 #   pwsh -File scripts/cleanup_worktrees.ps1            # report only

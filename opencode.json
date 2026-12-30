@@ -119,7 +119,6 @@
         // Staging: test-matia (prod'un kopyasi, ayni server). Onay YOK:
         // okuma + yazma serbest. Kimlik bilgileri prod env'inden gelir.
         // URL/DB ileride MATIAMOBILITY_ODOO_STAGING_* env'ine tasinabilir.
-        "type": "local",
         "command": [
           "cmd",
           "/c",
