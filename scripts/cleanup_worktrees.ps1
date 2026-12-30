@@ -10,6 +10,15 @@
 #   pwsh -File scripts/cleanup_worktrees.ps1            # report only
 #   pwsh -File scripts/cleanup_worktrees.ps1 -Apply     # remove stale worktrees
 #   pwsh -File scripts/cleanup_worktrees.ps1 -Apply -NoFetch
+#
+# Loose directories that are no longer registered worktrees are listed too:
+# <parent>/wt-*, <parent>/<repo>-wt-* and children of the designated
+# transient area <parent>/_temp. With -Apply only verifiably EMPTY ones
+# (0 files) are deleted - content-bearing dirs are never touched.
+# Transient work outside the repo belongs in _temp/<slug> and is deleted
+# at the end of the same job (see .agents/rules.md section 10).
+# NOTE: mkdir-only preparation causes empty litter: never pre-create the
+# target dir manually, let git worktree add / the worktree tool create it.
 
 [CmdletBinding()]
 param(
@@ -110,26 +119,46 @@ foreach ($entry in $entries) {
 $rows | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
 
 $removable = @($rows | Where-Object { $_.Action -like "remove*" })
-$unregistered = @()
+$repoName = Split-Path -Leaf $top
 $parent = Split-Path -Parent $top
-foreach ($dir in Get-ChildItem -Path $parent -Directory -Filter "wt-*" -ErrorAction SilentlyContinue) {
-    $dirNormalized = ($dir.FullName -replace '/', '\').TrimEnd('\')
-    if (-not ($rows | Where-Object { (($_.Path -replace '/', '\').TrimEnd('\')) -ieq $dirNormalized })) {
-        $unregistered += $dir.FullName
-    }
+$registeredPaths = @{}
+foreach ($r in $rows) {
+    $registeredPaths[((($r.Path -replace '/', '\').TrimEnd('\')).ToLowerInvariant())] = $true
 }
-if ($unregistered.Count -gt 0) {
-    Write-Host "Loose directories (no longer registered as worktrees, delete manually):" -ForegroundColor Yellow
-    $unregistered | ForEach-Object { Write-Host "  $_" }
+$looseEmpty = @()
+$looseNonEmpty = @()
+$seen = @{}
+$candidates = @()
+foreach ($filter in @("wt-*", "$repoName-wt-*")) {
+    $candidates += Get-ChildItem -Path $parent -Directory -Filter $filter -ErrorAction SilentlyContinue
+}
+$tempRoot = Join-Path $parent "_temp"
+if (Test-Path $tempRoot) {
+    $candidates += Get-ChildItem -Path $tempRoot -Directory -ErrorAction SilentlyContinue
+}
+foreach ($dir in $candidates) {
+    if ($seen.ContainsKey($dir.FullName)) { continue }
+    $seen[$dir.FullName] = $true
+    $key = ((($dir.FullName -replace '/', '\').TrimEnd('\')).ToLowerInvariant())
+    if ($registeredPaths.ContainsKey($key)) { continue }
+    $fileCount = @(Get-ChildItem -LiteralPath $dir.FullName -Recurse -File -Force -ErrorAction SilentlyContinue).Count
+    if ($fileCount -eq 0) { $looseEmpty += $dir.FullName } else { $looseNonEmpty += $dir.FullName }
+}
+if ($looseEmpty.Count -gt 0) {
+    Write-Host "Loose EMPTY directories (0 files, deleted with -Apply):" -ForegroundColor Yellow
+    $looseEmpty | ForEach-Object { Write-Host "  $_" }
+}
+if ($looseNonEmpty.Count -gt 0) {
+    Write-Host "Loose directories WITH content (manual decision, never auto-deleted):" -ForegroundColor Yellow
+    $looseNonEmpty | ForEach-Object { Write-Host "  $_" }
 }
 
-Write-Host ("Removable: {0}  Kept: {1}" -f $removable.Count, ($rows.Count - $removable.Count))
+Write-Host ("Removable worktrees: {0}  Loose empty: {1}  Kept: {2}" -f $removable.Count, $looseEmpty.Count, ($rows.Count - $removable.Count))
 
-if ($removable.Count -eq 0) {
-    exit 0
-}
 if (-not $Apply) {
-    Write-Host "Dry run. Re-run with -Apply to remove the worktrees above." -ForegroundColor Yellow
+    if ($removable.Count -gt 0 -or $looseEmpty.Count -gt 0) {
+        Write-Host "Dry run. Re-run with -Apply to remove the items above." -ForegroundColor Yellow
+    }
     exit 0
 }
 
@@ -154,5 +183,14 @@ foreach ($row in $removable) {
         }
     } else {
         Write-Host ("Could not remove {0}: {1}" -f $path, ($removed.Output -join " ")) -ForegroundColor Red
+    }
+}
+
+foreach ($dir in $looseEmpty) {
+    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path -LiteralPath $dir)) {
+        Write-Host "Deleted empty directory: $dir" -ForegroundColor Green
+    } else {
+        Write-Host "Could not delete empty directory: $dir" -ForegroundColor Red
     }
 }

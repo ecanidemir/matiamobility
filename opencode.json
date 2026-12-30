@@ -37,6 +37,8 @@
     { "action": "edit", "resource": "*.json", "effect": "allow" },
     { "action": "edit", "resource": "$HOME/.config/opencode/**", "effect": "allow" },
     { "action": "edit", "resource": "$HOME/.config/cortexkit/**", "effect": "allow" },
+    // OpenCode managed worktree root: worktree_create aksi halde edit iznine takilir.
+    { "action": "edit", "resource": "$HOME/.local/share/opencode/worktree/**", "effect": "allow" },
     // Iki Odoo projesi birlikte yonetiliyor: kardes proje de duzenlenebilir.
     { "action": "edit", "resource": "C:/work/20-projects/odoo/argerobotik/**", "effect": "allow" },
     // CI workflow duzenlemesi kullanici onayiyla (pylint adimini bloklayici yapmak icin).
