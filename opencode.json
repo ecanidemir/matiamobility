@@ -16,10 +16,8 @@
       "description": "Odoo 19 CE cekirdek referansi: alan/model varligi, Owl2, assets, guvenlik, i18n. Odoo Python/XML yazmadan ONCE ilgili sayfayi oku; supheli alan icin canli fields_get ile dogrula."
     }
   },
-  // Yeni worktree'ler repo kardesi _temp altina (bkz. rules.md §10); varsayilan data-dir yerine.
-  "worktree": {
-    "directory": "../_temp"
-  },
+  // worktree.directory ayari YOK: platform standardi (managed root) bilincli korunuyor
+  // (2026-12-30 kullanici karari); _temp yalniz agent gecici isleri icindir (rules.md §10).
   // V2: `permission` (gruplu) -> `permissions` (sirali dizi). `bash` aksiyonu `shell` oldu.
   "permissions": [
     { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
