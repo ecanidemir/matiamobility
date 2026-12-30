@@ -16,6 +16,10 @@
       "description": "Odoo 19 CE cekirdek referansi: alan/model varligi, Owl2, assets, guvenlik, i18n. Odoo Python/XML yazmadan ONCE ilgili sayfayi oku; supheli alan icin canli fields_get ile dogrula."
     }
   },
+  // Yeni worktree'ler repo kardesi _temp altina (bkz. rules.md §10); varsayilan data-dir yerine.
+  "worktree": {
+    "directory": "../_temp"
+  },
   // V2: `permission` (gruplu) -> `permissions` (sirali dizi). `bash` aksiyonu `shell` oldu.
   "permissions": [
     { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
@@ -39,6 +43,12 @@
     { "action": "edit", "resource": "$HOME/.config/cortexkit/**", "effect": "allow" },
     // OpenCode managed worktree root: worktree_create aksi halde edit iznine takilir.
     { "action": "edit", "resource": "$HOME/.local/share/opencode/worktree/**", "effect": "allow" },
+    // NOT: Code Mode execute host araci worktree_create bu allow'lara ragmen edit'e
+    // takiliyor (execute-sandbox kapisi, permissions'i yonetmiyor; 2026-12-30'da tum
+    // desen formlari denendi). Host session worktree'lerini kendisi aciyor; agent
+    // gecici worktree'yi shell ile _temp'e acar (rules.md §10).
+    { "action": "edit", "resource": "C:/work/20-projects/odoo/_temp/**", "effect": "allow" },
+    { "action": "edit", "resource": "../_temp/**", "effect": "allow" },
     // Iki Odoo projesi birlikte yonetiliyor: kardes proje de duzenlenebilir.
     { "action": "edit", "resource": "C:/work/20-projects/odoo/argerobotik/**", "effect": "allow" },
     // CI workflow duzenlemesi kullanici onayiyla (pylint adimini bloklayici yapmak icin).
