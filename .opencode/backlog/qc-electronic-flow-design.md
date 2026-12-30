@@ -2,7 +2,7 @@
 id: qc-electronic-flow-design
 title: Elektronik MO zinciri: talimat + üretim takip formu + kalite kontrol tasarımı
 kind: design
-status: in-progress
+status: done
 ---
 
 ## Objective
@@ -307,3 +307,12 @@ fazda tracking planı olan ürünler (sayfa genel tasarlanır).
 - Staging kriter mukerrerleri (10 cift) birlestirildi (dusukler pasif, satir kaybi yok); denetim test urunlerinin 3 satiri kanonik kritere baglandi. Aktif pair planlarinda kütüphanesiz satir kalmadi.
 - WHTR staging dedupe (loc1612->loc7) kullanici karariyla ATLANTI: refresh sonrasi staging prod'dan tek loc7 ile gelir.
 - Kalan (kullanici): 62 taslak talimat plani incelemesi/onayi, urunu olmayan 15 kod icin urun tanimlari, kodsuz genel dokuman baglama karari, prod plan aktivasyonlari (pilot secimi).
+
+## Kapatma (2026-12-30, kullanici karari)
+- Tasarim + uygulama bu bilet altinda tamamlandi: Faz A (operator sayfasi), Faz B (depo GKK halkasi + sorumlu onayi), Faz C (talimat adimlari), karantina motoru, prod'a pasif aktarim (336 plan, kullanici politikasiyla pasif+onaysiz), QC lokasyonlari QC adiyla aktif. Canli kanitlar yukaridaki kapanis turlarinda.
+- Kalan maddeler kod/tasarim iski degil, kullanici kararlari; bilgi kaybolmasin diye burada birakilip bilaistek ayri biletlerle takip edilecek:
+  1. 62 taslak talimat planinin staging'de incelenip onaylanmasi
+  2. Urunu Odoo'da olmayan 15 kod icin urun tanimlari (formlari baglanacak)
+  3. Kodsuz genel dokumanlarin (2 genel talimat) baglama karari
+  4. Prod'da plan aktivasyonlari ve pilot urun secimi (lokasyonlar hazir: loc7/loc21 aktif)
+- Bilet kullanici talimatiyla done kapatildi; maddeler istenirse yeni bilet(ler) acilir.
