@@ -2,7 +2,7 @@
 id: kalanlar-temizlik-2026-12-18
 title: Isaretli kalanlar - matiamobility (16,17,18,19,20)
 kind: implementation
-status: in-progress
+status: done
 ---
 
 ## Objective
@@ -31,3 +31,13 @@ degisikligine genislet.
 ## Execution
 - Worker B (general) / ses_d76399253ffejWSvtxqWT6Q3YZ: qc-kalanlar dali
   (suruyor; dev_flow akisi: qc push -> wait_ci -> ff merge -> main).
+- Teslim (koordinator kaniti): maddeler 16/18/19/20 `c1447a9` ile main'de;
+  madde 17 kasitli off-override oldugu dogrulandi, klasor HEAD icerigiyle
+  aynen korundu (silme geri alindi). Review BLOCKER'lari (worktree manifest
+  okuma + fail-open git) fix-forward `861f55c`+`6aafca3` ile kapatildi;
+  takip incelemesi BLOCKER yok. CI: dal 50526525421 + main 50526946640
+  success (koordinator API ile teyit etti). Yerel dallar silindi; remote
+  qc-kalanlar/qc-bump-kapi-fix dallari safety-net blokesi nedeniyle kullanici
+  eliyle silinmeli. Acik takip: dev_flow.md metin hizalamasi (dosya kirliydi),
+  pre-commit hook python-yoksa exit-0 davranisi. Bu status flipi commit'siz
+  birakildi (paylasimli checkout, paralel oturumun 60f6cc2 commit'i ustunde).

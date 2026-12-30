@@ -3,7 +3,7 @@ issue: 24
 id: qc-ncr-suggestion-choice
 title: Oneri secim + detay modeli (preset kaldirma)
 kind: implementation
-status: to-integrate
+status: done
 ---
 
 ## Objective
@@ -26,3 +26,5 @@ Preset-metin doldurma kalksin; ustte gercek secim (oneri turu), altta serbest de
 - next: staging panel Update now + `odoo-bin -d test-matia -u matiamobility_qc` + restart + TR/EN teyit (kullanicida); sonra done; prod Upgrade ayri onayli; polish P1 istenirse 1.3.70 mini is
 - workspace: main checkout (tek yazar)
 - next: bitince bagimsiz review (ayri oturum), sonra staging -u + TR/EN teyit
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

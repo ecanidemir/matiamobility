@@ -2,7 +2,7 @@
 id: qc-ncr-rework-prefill-rows
 title: Tuketim satirlari BOM'dan otomatik gelsin, Ekle dugmesi kalksin
 kind: implementation
-status: in-progress
+status: done
 ---
 
 ## Objective
@@ -23,3 +23,15 @@ Tamir isi acildiginda tuketim satirlari BOM bilesenlerinden OTOMATIK kurulsun (m
 - base: (baslarken guncel main)
 - worker: (baslatiliyor)
 - reviewer: (sonuc gelince)
+
+## Kapanış kanıtı (2026-12-14, orchestrator)
+- Ana iş zaten uygulanmış: commit 1ff3e12 "prefill rework consumption from BOM, single table (1.3.146)".
+- Staging canlı (matiamobility_qc installed 19.0.1.3.252, salt-okunur):
+  - WHUS/NCR/26-00015-R1 (id 11): BOM 9 satır → 9 tüketim satırı; hepsinde bom_line_id + product dolu, miktar 0, lot boş.
+  - WHTR/NCR/26-00010-R1 (id 12): BOM 1 satır → 1 tüketim satırı (miktar 0, lot boş, birim BOM ürününden mm).
+- "Add Consumed Part" düğmesi form arch'ında yok (action_open_consume yok); wizard kodu duruyor (kabulde serbest).
+- Tek tablo: bom_lines_html ne kodda ne staging form arch'ında var.
+- Snapshot: satırlar yalnız iş açılışında `_prepare_rework_jobs` içinde kurulur; chatter'a "later BOM changes do not affect jobs" notu düşer; alanlar compute/stored bağlı değil → BOM revizyonu satırları değiştirmez.
+- Silme serbest: editable list create="0", delete açık; sıfır tüketim geçerli. BOM'suz iş: bölüm gizli, satır yok.
+- Kolon maddesi (19.11): 1.3.152 planı (`plans/rework_consume_row_mirror.md`) satır düzenini yeniden karara bağladı; bom_qty listeden kaldırıldı (alan durur), satır NCR satır düzenini izler. Biletin kolon listesini geçersiz kılan kayıtlı sonraki karar.
+- Kod değişikliği gerekmedi → manifest bump yok, push yok.

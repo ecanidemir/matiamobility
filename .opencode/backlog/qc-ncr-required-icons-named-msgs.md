@@ -3,7 +3,7 @@ issue: 19
 id: qc-ncr-required-icons-named-msgs
 title: Zorunlu alan ikonu + isme-gore faz mesajlari (kirmizi boyama sifir)
 kind: implementation
-status: in-progress
+status: done
 ---
 
 ## Objective
@@ -30,3 +30,5 @@ Kullanici karari (15.11.2026): kirmizi boyama (cekirdek + custom) TAMAMEN kalkiy
 - 15.11 gece: is tamam (commit `6de6657`, 2 dosya 4+/3-, kapilar lint 0/0 + XML OK). Parent teyidi: diff SADECE 2 dosya (Tespit'e label+yildiz, supplier_related'tan yildiz dustu, vendor_id aynen) + lint 0/0 -> push `d9abbfe..6de6657` done (remote `6de6657`). Siradaki: staging teyit (2 etiket, TR/EN).
 - 15.11 gece YENI 2 IS (kullanici): (1) "Rapor Tarihi?" ZORUNLU -> yildiz eklenir. Is: ses_e1f9dcb06ffeLj67ENz1dV41ib (qc 1.3.80, SADECE views + manifest, commit OK push YOK). (2) "Karara gore bol" incelemesi: bolmeden once risk-degerlendirme vs neden zorunlu, mantik + akis BIRLIKTE incelenecek (KOD YOK, arastirma). Is: ses_e1f9dcb04ffer07AsCqA0EsR2C (explore, very thorough, salt-okunur).
 - 15.11 gece: (1) tamam — commit `9d4e923` (2 dosya, lint 0/0 + XML OK); parent teyidi (diff SADECE label+yildiz) + lint 0/0 -> push `6de6657..9d4e923` done (remote `9d4e923`).
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

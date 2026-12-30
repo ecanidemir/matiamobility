@@ -3,7 +3,7 @@ issue: 10
 id: qc-ncr-defect-text
 title: defect_description Html -> Text donusumu
 kind: implementation
-status: to-integrate
+status: done
 ---
 
 ## Objective
@@ -23,3 +23,5 @@ Kullanici karari: A — `defect_description` Html'den Text'e cevrilecek (formdak
 - on-kosul: karisik-dil duzeltmesi (1.3.71) bitince ayni dosyalarda; Text donusumu + "Oneri Turu zorunlu" TEK commit 1.3.72.
 - DONE 15.11: commit e2c7fc1 (review BLOKLAYICI YOK) + push ac84968..e2c7fc1 (lint qc 0/0, py OK, XML 23/23, node OK; full-repo 5 uyari intercompany'ye ait, bu ise degil).
 - next: staging panel Update now + `-u matiamobility_qc` + restart + TR/EN baski teyidi (kullanicida); sonra done.
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

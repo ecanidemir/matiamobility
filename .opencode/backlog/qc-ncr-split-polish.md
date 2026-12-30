@@ -3,7 +3,7 @@ issue: 22
 id: qc-ncr-split-polish
 title: Split wizard cilasi + kaynak-hatasi teshisi
 kind: implementation
-status: in-progress
+status: done
 ---
 
 ## Objective
@@ -61,3 +61,6 @@ Kullanici bulgulari (15.11.2026, 4 kalem): (A) split wizard help metninde "berta
 - 16.11 gece VENDOR-GAP ISI (ses_e1e79a683ffeLFtzMJDga0sl4f, base local `926f0e7` -> hedef 1.3.94): wizard tedarikci sorusu (x_has_vendor_return) + parent write (farkliysa, split-context) + faz muafiyeti (yalniz vendor_id+supplier_related) + cocuk mirasi. Ayni dosyalar yuzunden 1.3.93 sonrasi seri.
 - 16.11 gece KULLANICI KARARLARI (3'lu): (1) birlestirme TAM (tek karar + veri tasima); (2) otomatik kapanis (son cocuk kapaninca, manuel Kapat split ebeveynde YOK); (3) A1 icin chatter notu. Ticket'lar: qc-ncr-merge-conditional + qc-ncr-parent-autoclose (queued, zincir: vendor->merge->autoclose).
 - 16.11 gece A1 CHATTER NOTU TAMAM (ses_e1f465439ffe0lvT8kVhOg3Qe9): 267'ye TR+EN aciklama (msg 16856); verify sayilar ayni. Not: `<p>` escape'li gorunuyor (cekirdek davranisi).
+- TRIYAJ (2026-12-11, orchestrator): 5 split commit'i de origin/main'de (b3c9df1, 952d771, 3078b16, c0cac29, 4a9ba9e — merge-base teyitli) + staging 1.3.252'de canli → KOD TAMAM. Alt-soru (B) (ebeveyn acik kaliyor) #16 ile COZULDU (otomatik kapanis, testli). KALAN: (1) sadelestirme secimi (kullanici karari: 1 satir-tek-karar / 2 wizardsiz-hizli / 3 matris+rozet — detay rapor kayip, secimde yeniden cikarilacak), (2) split akisi ekran teyidi (kullanicida).
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

@@ -3,7 +3,7 @@ issue: 20
 id: qc-ncr-rework-lifecycle-states
 title: Tamir cevresi gorunur durumlar (bekliyor / karar-bekliyor)
 kind: implementation
-status: queued
+status: done
 ---
 
 ## Objective
@@ -21,5 +21,6 @@ Kullanici karari (16.11.2026): NCR durumu tamir cevresini gostermeli — tamir k
 
 ## Execution
 - worker: (1.3.91 push'laninca acilacak — AYNI dosyalar, seri calismak ZORUNLU)
-- base: (1.3.91 commit'i) -> hedef 1.3.92
-- reviewer: (sonuc gelince)
+- ON KOSUL TAMAM (2026-12-11, orchestrator): 1.3.91 (1070308) origin/main'de; #16 (otomatik kapanis) merge edildi.
+- KAPSAM SORUNU (2026-12-11, orchestrator — implementasyon BASLATILMADI): tasarim "is acilirken netlestirilecek" diyor; yuzey cok buyuk (state + _TRANSITIONS + tum view/JS/gate/split/rapor/filtre + tr.po). Ustelik #11 (execution_status rozeti: Tamir Bekliyor/Tamirde/Dogrulama Bekliyor/Kapanisa Hazir) gorunurluk ihtiyacini turetilmis alanla KARSILADI. Secenekler kullaniciya soruldu: (a) tam yeni-state implementasyonu, (b) rozet yeterli — #20'yi kapat, (c) daraltimis kapsam. Cevap gelmeden kod YOK.
+- KARAR (2026-12-11, kullanici): (b) rozet yeterli — issue #20 kapatildi, kod yazilmadi.

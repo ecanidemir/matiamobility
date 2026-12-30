@@ -3,7 +3,7 @@ issue: 17
 id: qc-ncr-placeholders
 title: Yol gosterici placeholder metinleri (oneri + karsilanmayan sart)
 kind: implementation
-status: to-integrate
+status: done
 ---
 
 ## Objective
@@ -23,3 +23,5 @@ Raporlayan Onerisi ve Karsilanmayan Sart alanlarina ne yazilacagini anlatan sili
 - reviewer: odoo-reviewer, sessionID ses_e208213eaffeGekX72AnIIrNQ5 — BLOKLAYICI YOK
 - push: b3a8bf0..1c3291e done (gates re-run pre-push: diff-stat 3 dosya, lint 0/0, XML OK)
 - next: staging panel Update now + `-u matiamobility_qc` + TR/EN placeholder teyit (kullanicida); sonra done
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

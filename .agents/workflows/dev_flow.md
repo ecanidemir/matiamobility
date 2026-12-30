@@ -9,7 +9,7 @@ Bu workflow, `matiamobility` projesinde (Odoo 19 CE, iki instance: prod + stagin
 ## 1. Planlama
 
 - Yapilacak degisiklik `plans/` klasoru altina bir plan dosyasi olarak yazilmali.
-- Hafiza recall: `.agents/memory/HOT.md`'yi oku + ilgili parmak izini Mem0 `search_memories` ile ara; bilinen desen varsa bastan uygula. `docs/discovery.md`'yi oku.
+- Hafiza recall: `.agents/memory/HOT.md`'yi oku + ilgili parmak izini `ctx_search` ile ara; bilinen desen varsa bastan uygula. `docs/discovery.md`'yi oku.
 - Etkilenen modul/ler belirlenmeli: `matiamobility_base`, (ileride) diger `matiamobility_*` modulleri.
 - Muhasebe kaydini etkileyen karar varsa ONCE diger modele sorup teyit al (daimi kullanici kurali).
 - EE-only modul kullanimi gerekmiyor mu kontrol et (CE projesi). Odoo 15 kalibi (`tree`, `attrs`) ve Odoo 20 kalibi (`ir.access.csv`) kullanma.

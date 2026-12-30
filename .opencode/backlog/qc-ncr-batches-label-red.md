@@ -3,7 +3,7 @@ issue: 9
 id: qc-ncr-batches-label-red
 title: Etkilenen Partiler -> Etkilenen Urunler + zorunlu kirmizi isaret
 kind: implementation
-status: to-integrate
+status: done
 ---
 
 ## Objective
@@ -20,3 +20,5 @@ Kullanici geri bildirimi (15.11.2026): (1) "Etkilenen Partiler" yerine "Etkilene
 - arastirma: kirmizi yoklugun kok nedeni (separator vs x2many widget vs JS gate seti) worker tarafindan dosya:satir kanitli bulunacak; varsayimla degil.
 - DONE 15.11: commit e2c7fc1 icinde (EN "Affected Products" + TR "Etkilenen Urunler" + separator hook + JS SEPARATOR_HOOKS + ncr_gate.scss) + push ac84968..e2c7fc1.
 - next: staging teyit (kullanicida); sonra done.
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

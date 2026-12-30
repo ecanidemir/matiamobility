@@ -5,6 +5,10 @@ kind: implementation
 status: done
 ---
 
+## Uzlaştırma (2026-12-14, orchestrator): bu biletin True ayarı sonradan AŞILDI
+- 2026-11-26 SO→PO yeniden tasarımı (discovery.md): karşı PO taslak + ELLE onay → otomatik onay artık istenmiyor.
+- Canlı (salt-okunur): staging ve prod, TR+US `sale_auto_validation=False`; intercompany modülü 19.0.1.3.5. Ayar kasıtlı olarak kapalı; geri açma YOK.
+
 ## Prod DONE (2026-11-16, worker kanıtlı — GEÇER, ic-price-sync paketiyle birlikte)
 - TR+US sale_auto_validation True (diğer ayarlar aynen). Kilitli 10.11 kararı resmen revize edildi.
 

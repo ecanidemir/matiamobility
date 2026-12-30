@@ -3,7 +3,7 @@ issue: 15
 id: qc-ncr-mixed-lang-gate
 title: Kapı mesajlarindaki karisik-dil duzeltmesi (Affected Batches)
 kind: implementation
-status: to-integrate
+status: done
 ---
 
 ## Objective
@@ -23,3 +23,5 @@ status: to-integrate
 - push: 1c3291e..57601e7 done (diff-stat 2 dosya +23/-1, lint strict 0/0)
 - NOT: bu surumde etiket henuz "Affected Batches/Etkilenen Partiler"; "Affected Products/Etkilenen Urunler" rename 1.3.72'de
 - next: staging panel Update now + `-u matiamobility_qc` + TR mesaj teyidi (kullanicida); sonra done
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

@@ -23,6 +23,7 @@ Zorunlu-QC kapisi birim/lot varliginin otesinde miktar da karsilastirsin (orn. 6
 - 19.11 STAGING GECER (1.3.140/141, otomatik mod): push 0bb21af..eb2ea26; -u (1.3.141 paketinde) exit 0; servis active
 - CANLI MATRIS GECER (rollback'li sentetik zincir, iz YOK): reporter 10v6 BLOK ("only 6 of 10 Units inspected (4 Units still waiting)"); manager ayni hadisede bypass+not ile GECER
 - KALAN: plan-importlu gercek UAT + prod Upgrade (onay bekler)
+- DOGRULAMA (2026-12-11, orchestrator): eb2ea26 origin/main'de (merge-base teyitli); staging 1.3.252'de CANLI. Kullanici karari (2026-12-11): miktar kapsama EVET. Issue kapatildi; kalan = gercek UAT + prod Upgrade (ayri onay).
 
 ## Execution
 - base: (baslarken guncel main)

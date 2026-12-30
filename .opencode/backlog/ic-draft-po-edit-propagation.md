@@ -3,7 +3,7 @@ issue: 1
 id: ic-draft-po-edit-propagation
 title: Wizard taslak PO + onaylı-PO değişikliğinin SO'ya yayılması
 kind: research
-status: in-progress
+status: done
 ---
 
 ## Objective
@@ -23,3 +23,8 @@ Kullanıcı isteği (2026-11-15): wizard PO'yu onaylı değil taslak açsın (mi
 - OCA yayma: SADECE miktar→miktar, SADECE SO onaylıyken. Taslak-SO'da miktar bile yayılmaz (kilit mesajı = senin hatan); fiyat/ürün HİÇBİR state'te PO→SO yayılmaz (tek otomatik yol ters: SO onayı→PO fiyat).
 ## Karar (2026-11-15, kullanıcı): PO onaylı açılmaya devam + SO da ONAYLI açılsın (sync direkt çalışsın). Wizard taslak fikri KAPANDI (uygulanmayacak).
 - next: SO otomatik-onay yapılandırması → ic-so-auto-approve
+
+## Kapanış (2026-12-14, orchestrator)
+- Araştırma kabul; 11-15 kararı ic-so-auto-approve ile uygulanmıştı, ANCAK 2026-11-26 SO→PO yeniden tasarımı (discovery.md "Sirketler arasi transfer SO->PO'ya gecti, wizard silindi") bunu aştı: wizard silindi, karşı PO taslak + elle onay.
+- Canlı teyit (staging + prod, salt-okunur): TR/US `sale_auto_validation=False` → güncel tasarımla tutarlı (manuel onay), drift değil.
+- Açık aksiyon yok → done.

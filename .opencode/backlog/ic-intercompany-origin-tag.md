@@ -3,7 +3,7 @@ issue: 2
 id: ic-intercompany-origin-tag
 title: Intercompany belgelerine bulunabilirlik etiketi (PO + SO)
 kind: implementation
-status: in-progress
+status: done
 ---
 
 ## Objective
@@ -26,3 +26,9 @@ Kullanıcı isteği (2026-11-15): intercompany transferle oluşan PO'da kaynakta
 - Entegrasyon DONE (main 1f1960f, FF + push).
 - Staging DONE (4/4: -u temiz, fields_get stored, PO/26-00211 + SO/26-00121 True, bağımsızlar False, filtre 2'şer çifti döndürüyor).
 - Prod Upgrade (KULLANICI ONAYLI 2026-11-15): worker ses_e204fa327ffeiB5y82CVefLpBU DONE — GEÇER. Yedek 01a1dfb1 complete; -u exit 0; installed 19.0.1.2.0; fields_get stored bool; spot: prod'da OCA-linkli çift yok → hepsi False (tutarlı); log 0 ERROR. NCR table ERROR'ları geçici registry gürültüsü.
+
+## Kapanış teyidi (2026-12-14, orchestrator)
+- Git: 1f1960f main HEAD'in atası (merge-base --is-ancestor YES); kod purchase_order.py/sale_order.py'de mevcut.
+- Staging canlı: iki modelde `x_intercompany_transfer` stored boolean; domain True → PO 2 kayıt (PO/26-00172, PO/26-00159), SO 3 kayıt (SO/26-00087, SO/26-00085, SO/26-00079). Filtre çalışıyor.
+- Not: biletteki PO/26-00211 + SO/26-00121 artık DB'de yok (sonraki test temizliği); kanıt örnek adlarla yenilendi.
+- Tüm acceptance maddeleri karşılandı → status done.

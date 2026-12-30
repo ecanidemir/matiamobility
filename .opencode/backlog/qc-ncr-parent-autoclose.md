@@ -3,7 +3,7 @@ issue: 16
 id: qc-ncr-parent-autoclose
 title: Son cocuk kapaninca ebeveyn otomatik kapansin (manuel kapatma yok)
 kind: implementation
-status: queued
+status: done
 ---
 
 ## Objective
@@ -20,6 +20,11 @@ Kullanici karari (16.11.2026, "tavsiye edildigi gibi" + "manuel butonla kapanmaz
 - Kapilar: lint strict 0/0 + py + XML; rollback'li prova mumkunse (sequence yakmadan); review BLOKLAYICI YOK; push ayri onayli.
 
 ## Execution
-- worker: (merge 1.3.95 push'laninca acilacak — ncr.py close akisi; SERI ZORUNLU)
-- base: (1.3.95 commit'i) -> hedef 1.3.96
-- reviewer: (sonuc gelince)
+- worker: SUBAGENT ARIZASI (tool_choice) -> PARENT-DIRECT implementasyon (2026-12-11, orchestrator)
+- branch: qc-ncr-parent-autoclose, worktree: C:\work\20-projects\odoo\wt-qc-parent-autoclose (base d14ece1 = origin/main, parent kurdu)
+- commit: ef3fdaf (+183/-1) -> review BLOKLAYICI (1 coverage gap: mismatch dali testsiz + 1 simplification: write'taki olu flag)
+- duzeltme: mismatch testi eklendi (mock._check_close_split raise) + olu flag kaldirildi + yorumlar duzeltildi; amend -> 7139c42 (+209/-1, manifest 252); kapilar: py 0, lint 0/0, bump OK
+- reviewer follow-up: code-reviewer, sessionID ses_d9a891df8ffePPujBt4k2ubB2D — MERGEABLE (mock kapsami guvenli, olu flag temizligi tutarli)
+- branch CI: run 48801018016 success @ 7139c42; entegrasyon: FF merge -> main push -> main CI run 48801807485 success @ 7139c42
+- DONE (2026-12-11): review x2 + test x4 + branch CI + main CI hepsi yesil; issue #16 kapatildi.
+- worktree: released (git-deregistered + dizin kaldirildi, dogrulandi).

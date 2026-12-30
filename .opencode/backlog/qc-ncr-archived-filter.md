@@ -3,7 +3,7 @@ issue: 8
 id: qc-ncr-archived-filter
 title: Arsivlenmis NCR filtresi
 kind: implementation
-status: queued
+status: done
 ---
 
 ## Objective
@@ -25,3 +25,5 @@ Kullanici bulgusu (16.11.2026): 15'ten gelen arsivli NCR'lar listede gorunmuyor;
 - 16.11 gece: review BLOKLAYICI YOK. Parent: `git show --name-only` 3 dosya + kapilar yesil -> push `31c2401..926f0e7` done (remote `926f0e7`). Siradaki: staging `-u` + restart + ekran teyidi.
 - 16.11 gece: vendor-gap isi baslatildi (ses_e1e79a683ffeLFtzMJDga0sl4f, base local `926f0e7` -> hedef 1.3.94): wizard tedarikci sorusu + parent write (split-context) + cocuk mirasi.
 - 16.11 gece: 1.3.92 push'laninca yol acildi -> is baslatildi.
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

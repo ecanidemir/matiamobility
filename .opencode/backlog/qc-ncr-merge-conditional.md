@@ -3,7 +3,7 @@ issue: 14
 id: qc-ncr-merge-conditional
 title: Sartli Kabul'u Stoga Iade'ye birlestir (veri tasiyarak)
 kind: implementation
-status: queued
+status: done
 ---
 
 ## Objective
@@ -24,3 +24,5 @@ Kullanici karari (16.11.2026, "tavsiye edildigi gibi"): `conditional_accept` AYR
 - base: 9db2dc3 -> hedef 1.3.96
 - reviewer: ses_e1e67bb06ffeg0BT7HWoTN6LIu (BLOKLAYICI YOK; tekilleme tam, verdict/preset korunmus, migration idempotent/guvenli; 3 POLISH not)
 - 16.11 gece: is tamam (commit `5fb2ccf`, 11 dosya: ncr.py + split wizard/py+xml + views + rapor + JS + tr.po + README + manifest + migrations/19.0.1.3.96(pre+post), push YOK). Parent teyidi: diff 11 dosya + lint qc/full 0/0 + py OK + XML ALL OK + node OK. Review sonrasi push -> `9db2dc3..5fb2ccf` done (remote `5fb2ccf`). Siradaki: staging YEDEK + Update now + `-u` (migration log + sayim 0 + chatter notu) + restart.
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

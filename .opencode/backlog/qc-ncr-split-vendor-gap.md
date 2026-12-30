@@ -3,7 +3,7 @@ issue: 23
 id: qc-ncr-split-vendor-gap
 title: Bolmede tedarikci cikmazi (kaynak-kilitli alan)
 kind: implementation
-status: queued
+status: done
 ---
 
 ## Objective
@@ -26,3 +26,5 @@ Kullanici bulgusu (16.11.2026): split'te Tedarikciye Iade secilince tedarikci SA
 - 16.11 gece PASIF-ALAN ISI (ses_e1e6daeddffejWvQZ4D0Ydrvff, TAMAM: commit `9db2dc3` 1.3.95, 2 dosya, push YOK): teshis = invisible istemcide yeniden degerlenmiyor (server ister, alan gizli). Duzeltme: vendor alani her zaman gorunur (required yok). Parent: diff 2 + lint 0/0 + XML OK. Review'de (ses_e1e6abecfffenF9NHJttMWFDt7).
 - SURUM NOTU: merge 1.3.95 hedefliyordu, bu commit numarayi aldi → merge 1.3.96'ya cekildi (taban tazeleme + clobber kontrolu iletildi); auto-close 1.3.97'ye kaydi.
 - 16.11 gece: review BLOKLAYICI YOK (yan etki yok, gorunurluk gecerli; 2 POLISH not: olu tasiyici, sessiz yok-sayma). Parent: diff 2 + lint 0/0 + XML OK -> push `e8e65bf..9db2dc3` done (remote `9db2dc3`). Siradaki: staging `-u` + restart + ekran teyidi (Tedarikci alani her zaman gorunur).
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

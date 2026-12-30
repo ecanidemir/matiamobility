@@ -3,7 +3,7 @@ issue: 13
 id: qc-ncr-lines-required-save
 title: Bos Etkilenen Urunler Kaydet'te kirmizi + blok (view-required)
 kind: implementation
-status: to-integrate
+status: done
 ---
 
 ## Objective
@@ -50,3 +50,5 @@ Kullanici bulgusu (15.11.2026): `line_ids` zorunlu oldugu halde Kaydet'te diger 
 - 15.11 gece BULGU (ses_e1fe5d561ffeuwBFq5IyizQkfO, commit `e53eadb`, push YOK): decide alanlarinda view/model required HIC YOKMUS (kaldirilacak sey yok; Save'i engelleyen submit-gate view-required'lari — kapsam disi). Degisiklik: eksik decide'da sessiz `return false` YERINE `super` (kaydet + `action_decide` RPC) -> sunucu ilk eksigi adiyla soyler (boya once, mesaj sonra). 3 dosya (js + view yorum + manifest 1.3.77), tr.po/models degismedi. Kapilar: lint 0/0 (hook dahil), node OK, XML 23/23, py OK.
 - 15.11 gece: review'de (ses_e1fe19879ffeyhEsTZG0dC2viT, code-reviewer). Yerel teyit (parent): `origin/main..HEAD` tek commit `e53eadb`, 3 dosya. Review sonrasi kapilar + push.
 - 15.11 gece: review BLOKLAYICI YOK (once-kaydet guvenli: state/sequence/chatter kirlenmez; RPC bypass kapali; i18n sablonu TR mevcut; 2 POLISH not). Parent teyitleri: diff 3 dosya + models bos + lint qc 0/0 + repo 0/0 + node OK + XML OK -> push `7868003..e53eadb` done (remote `e53eadb`). Siradaki: staging teyit (eksik decide'da kirmizi + mesaj sirasi, TR/EN).
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

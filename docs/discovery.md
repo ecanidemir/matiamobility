@@ -1240,3 +1240,104 @@ reassigns by hand.
 - Cozum: `lot_tags_open` alan widget'i (`Many2ManyTagsField` alt sinifi; `getTagProps` -> `onClick` -> `useOpenMany2XRecord` ile `stock.lot` formu dialogu). `lot_ids` widget'i buna cevrildi; `create` options aynen durur. Yeni alan/şema YOK, i18n metni YOK (dialog basligi cekirdekten).
 - Ders: form view'a yazilan widget ozellestirmesi gomulu list/kanban alt gorunumlerinde gecerli DEGIL; orada kullanilacak widget ayrica kaydedilmeli.
 - Kapi: node syntax OK, XML parse OK, `lint_i18n --strict` 0/0, `check_manifest_bump` temiz. Staging `-u` + restart sonrasi kullanici Ctrl+F5 ile teyit edecek.
+
+## SO/PO/INT Excel satir import (2026-12-16, merge edildi - `inv-line-import`)
+
+- `matiamobility_inventory` icinde ortak parser + 3 wizard: SO/PO/INT formlarina 2 kolonlu .xlsx (parca kodu + miktar, baslik otomatik-algilamali). Ev sahibi inventory (kullanici karari); manifest `sale`+`purchase` depends, `openpyxl` external, version .24 -> .26.
+- Canli sema bulgulari (staging `fields_get`, ezber disi): `purchase.order.line` vergi alani `tax_ids` (`taxes_id` 19'da YOK, MCP sessiz 0 doner); satir UoM `product_uom_id` (SO+PO), `stock.move.product_uom` DURUYOR. UI-ayna deseni: sale'de once qty+UoM sonra satir-basi `_onchange_product_id`; purchase'ta once `onchange_product_id` sonra `product_qty` (onchange qty'yi sifirlar).
+- CloudPepper: ayni-branch `update_module_branch` disk kodunu yenilemez (no-op); dal DEGISTIRME (main<->branch) pull'u zorlar; pull sonrasi `-u ... --stop-after-init --no-http` (odoo kullanicisiyla) + `restart_instance` manuel sart.
+- Review notu: ilk satir bozuksa header sanilip atlaniyordu (blocking) -> cift-sart header karari (kod-kelime VE miktar-sayisal-degil); 1000 satir limiti eklendi.
+
+
+## 2026-12-17 — GKK şartname aktarımı (staging)
+- Kaynak: C:\Users\enes\Desktop\gkk (153 .docx, tamamı standart 4 tablolu MTRFR5101 şablonu; tablo-3 = kontrol kriterleri, tablo-2 = gömülü ürün fotoğrafı, 152/153 dosyada görsel var).
+- Staging (test-matia, DB test-matia) aktarımı tamamlandı: 142 üründe kontrol planı (toplam 517 kriter satırı) + ürün fotoğrafı + product.document (qc_doc_type=gkk). Scriptler: scratch/gkk_import_staging.py (idempotent: plan/fotoğraf/doküman varlık kontrolü), scratch/gkk_verify_staging.py.
+- Kaynak klasörde kalan 11 dosya: 7 kodu Odoo'da olmayan ürün (E1STRB15, M1TRDN01, N1FTEW41, N1GLRN04, N1LBRN02, N1PGRN10, P3CPIN01) + 4 genel şartname (001 boya, 002 kataforez, 003 cıvata + mükerrer kataforez kopyası). Aktarılan 142 dosya gkk/aktarilanlar/ altında.
+- T1TRRN01 (Dikiş İpi): kaynak docx'te gömülü görsel yok; fotoğraf bilerek boş.
+- Prod aktarımı henüz yapılmadı; staging doğrulaması sonrası ayrı onaylı iş.
+
+
+## SO satır listesi limiti 40 -> 200 (2026-12-18)
+- İş (kullanıcı): "SO, PO gibi emirlerde 1-40 arası gösteriliyor, MO'larda 200 yapmıştık aynı şekilde yapalım." Bulgu: MO `move_raw_ids`, transfer `move_ids` ve PO `order_line` zaten `limit=200` (`1d42ee4`, 2026-12-08; PO view staging'de aktif). Eksik yalnız SO idi; kök neden aynı (gömülü x2many `<list>` limitsizse web 40'a düşürür).
+- Düzeltme (`fa7ce20`, matiamobility_sale `19.0.1.0.0 -> 19.0.1.0.1`): yeni inherit view `view_order_form_lines_limit` (`sale.view_order_form` -> `//field[@name='order_line']/list` limit=200). Canlı kanıt (staging çekirdek arch): `order_line` içinde tek `<list string="Sales Order Lines">` var, xpath tek eşleşme. Yeni kullanıcı metni yok, i18n değişmedi.
+- Kapı: bağımsız review bloklayıcısız; dal CI `50309627750` 3/3 yeşil; FF merge + main CI `50310285703` 3/3 yeşil. Bilet `sale-so-lines-limit-200`.
+- Not: `matiamobility_sale` iki ortamda da henüz kurulu değil; limit, modül Apps > Install ile gelince görünür (Install adımı `sale-so-price-apply` biletinde). PO canlıda hâlâ 40 görünüyorsa sebep kod değil tarayıcı cache / upgrade tazeliğidir.
+
+## 2026-12-21 — Vergi dairesi: base registry kaldırıldı, Nilvera alanı kullanılıyor
+- Partner vergi daireleri base `x_vergi_dairesi_id` alanından çekirdek `l10n_tr_tax_office_id` alanına kod eşleşmesiyle taşındı (31 kart; kendi şirket kartındaki Sarıyer korundu). Script: `scripts/migrate_tax_office_to_nilvera.py` (dry-run varsayılan).
+- matiamobility_base 19.0.2.2.5: `l10n.tr.tax.office` modeli, alan, view, seed CSV ve ACL satırları kaldırıldı; post-migrate yetim kayıtları temizliyor. Dört il-dışı ofiste extended kod il öneki olmadan eşleşti (örn. 006253 -> 253).
+- Not: şirket kartında Kurum Kimliği alanı ticaret sicil no içindir; MERSİS ve ticaret sicil kodları partner etiketleri (MERSISNO/TICARETSICILNO) olarak tutulur.
+
+
+## 2026-12-22 — GKK staging refresh sonrası tekrar aktarım
+- Staging DB refresh'i 142 GKK planını/fotoğrafları/dokümanları sildi (kriter kütüphanesi 23 kanonik kayıt olarak korundu, modül 19.0.1.3.404).
+- `scratch/gkk_reimport_staging.py` ile tekrar aktarıldı: 142 plan, 517 satır (507'si criterion_id ile kanonik kütüphaneye bağlı; 10 ürüne özel satır serbest metin), 142 gkk dokümanı, 141 fotoğraf (T1TRRN01 görselsiz). Kriter eşlemesi migration 19.0.1.3.263 GROUPS varyant haritasından AST ile alınır; satır isimleri kanonik TR'ye normalize edilir.
+- Kaynak: Desktop\gkk\aktarilanlar (142 .docx). Kökteki 11 dosya (7 kodu olmayan + 001/002/003 + mükerrer kataforez) hâlâ atlanıyor.
+- Ders: staging refresh DB-içi aktarım verisini götürür; dosyalar yerelde durduğu sürece script idempotent tekrar koşulabilir.
+
+
+## 2026-12-22 — GKK prod aktarımı
+- Prod (matia.cloudpepper.site, DB matia.cloudpepper.site) ön kontrol: modül 19.0.1.3.404, plan 0, kütüphane 23 kanonik.
+- `scratch/gkk_reimport_staging.py` URL/DB argümanlı hâle getirildi; prod koşusu: imported=142, skipped=11, errors=0, 507 satır criterion_id bağlı. Doğrulama: aktif plan 142, satır 517, gkk dokümanı 142, fotoğraf 141 (T1TRRN01 hariç).
+
+
+## 2026-12-22 — Kaynak talimatları + Doküman Takibi filtre dersi
+- 24 kaynak talimat PDF'inden 19'u (kodu Odoo'da olanlar) product.document tip=instruction, qc_revision dosya adından, attached_on_mrp=bom ile staging+prod'a aktarıldı; matriste Instruction ✓ + rev görünüyor. 5 kod (M2H1WN04/50/60, M3L1WN02, M2T1WN02) Odoo'da yok, aktarılmadı.
+- Ayrı Production Instructions sayfası iptal edildi (kullanıcı kararı); geliştirme Doküman Takibi üzerinde.
+- Ders: qc_has_* durum alanları stored değil (compute, batch search) → search view filtre domain'inde "Unsearchable field" ParseError. Filtre/gruplama tasarımı (stored compute vs search= fn vs olduğu gibi) kullanıcı kararında; filtreler geri alındı (19.0.1.3.406).
+
+
+## 2026-12-22 — Doküman Takibi matrisi: aranabilir durum filtreleri
+- stored olmayan qc_has_* alanlarına search= fonksiyonları eklendi (stored compute yerine): filtre çalışır, gruplama Grup/İş Merkezi/Kategori stored alanlarında kalır (kullanıcı kararı).
+- Matris: revizyon sütunları kaldırıldı; satır butonları Plans / Instruction (PDF popup) / Drawing (PDF popup) / Docs. Filtreler: Has/No Instruction, Has/No QC Plan (Manufactured), No Photo.
+- Staging doğrulama: talimatlı 19, talimatsız üretim 19, planlı 142, plansız üretim 27; popup aksiyonları çalışıyor (19.0.1.3.407, commit c94034d). Prod kod upgrade bekler (Apps).
+
+
+## 2026-12-22 — Kit montaj talimatları aktarımı
+- Desktop\gkk\kit_montaj altındaki 23 kit montaj talimatı PDF'i (MTRWI13xx) kaynak talimatlarıyla aynı desende product.document tip=instruction olarak staging+prod'a aktarıldı; 23/23 kod eşleşti, matriste Instruction ✓ + rev görünüyor.
+- import_welding_instructions.py artık klasör argümanlı (argv[3]); işlenenler <klasör>/aktarilanlar altına taşınır.
+- Toplam talimatlı ürün: kaynak 19 + kit 23 = 42.
+
+
+## 2026-12-22 — Elektronik zincir faz 1+2 (talimat + tracking planları)
+- 14 elektronik üretim talimatı staging+prod'a instruction dokümanı olarak aktarıldı (2 genel talimat atlandı). E2SWAN02'de kit talimatı + elektronik talimat birlikte duruyor (farklı dokümanlar: MTRWI1319 4sf vs MTRWI1412 16sf).
+- Plan tipi eklendi (19.0.1.3.408): incoming (mevcut 142 GKK) / production_tracking; UNIQUE(template,type,version); freeze MO kontrollerinde tracking planını seçer. Satıra Yöntem (description) alanı + check'e traceability_info/rework_note snapshot alanları.
+- 14 takip formu PDF'i tablo geometrisiyle (PyMuPDF find_tables + kelime-hücre eşlemesi) ayrıştırıldı; staging'de 14 production_tracking planı oluştu (orijinal PDF'ler plana ekli). Bilinen eksikler: Main Box test 19, MB kablo 58-60.
+- Prod tracking planları modül upgrade'i (Apps > matiamobility_qc) sonrası oluşturulacak. MO kapısı + rework tekrar testi sonraki faz.
+- Kapsam: 3 halkalı zincir yalnız elektronik iş merkezi MO'ları (13 ürün Elektronik Alanı + E2SWAN02 Montaj ama takip formlu).
+
+
+## 2026-12-25 - Picked lot seciminde sahte stok eksigi (WHTR/MO/26-00049-002)
+- MO 62 toplam / 14 uretiliyor; Outer Wheel Rubber'da 14 adet picked lot satiri (2x242900 + 12x265100) rezerve tutuyordu, quant toplam 26 / rezerve 14 / serbest 12. Hata stokta degil, produce wizard kapilarindaydi.
+- Kok neden: _check_availability ve _snapshot_reserved_lots yalniz unpicked own share sayiyordu; picked secimin rezervasyonu usable'dan dusulup 12 < 14 sahte eksik uretildi. 26-00085 fix'i yalniz _check_form_lot_stock'a uygulanmisti; kardes kapilar atlanmisti.
+- Duzeltme (16540ce, manifest .77): own satirlar picked+unpicked sayilir, credit held rezervasyonla cap'li; snapshot picked form satirlarini icerir; consumed-lot fallback ayni semantik. _matia_own_reserved_qty global degismedi. test_34/test_35.
+- Test dersi: Odoo 19'da reserved_quantity move-line'lardan hesaplanan stored computed alan; satir qty write'i senkronlar, SQL restore recompute'da ezilir, stoksuz lot satiri quant uretir. own>held ancak quant kapsami disi lokasyondaki satirla kurulur (CI 51789214721/51789915292/51790448912 kirmizi, 51791016755 + main 51793726735 manufacturing yesil).
+- Deploy: kullanici onayiyla main'e FF push (16540ce); staging DB gozlem aninda .76 (auto-upgrade gecikmesi), prod Apps Upgrade manuel bekliyor.
+
+
+## 2026-12-25 - Picked lot rozeti Exp yerine Uygun (mfg-picked-display-availability)
+- Ayni MO'da (WHTR/MO/26-00049-002) gate fix'i sonrasi uretim gecti ama Outer Wheel Rubber satir rozeti turuncu Exp 13.10.2026 gosteriyordu; diger satirlar Uygun idi.
+- Kok neden: _matia_covered_run_qty yalniz unpicked own share sayiyordu; forecast partial dali (covered>=need) ve header durumu ayni hesaba baktigi icin ikisi de Exp'de kaldi.
+- Duzeltme (8bf1c27, manifest .78): yeni _matia_own_held_qty picked+unpicked own share'i held rezervasyonla cap'li sayar; covered + non-partial header ayni helper'i kullanir. Consume guard ve serial kapisi bilincli degismedi. test_36/test_37, CI manufacturing yesil (51795563693/51796063417 + main 51797220016).
+- Deploy: kullanici onayiyla main FF (fdd73f5..8bf1c27). Staging DB gozlemde yine .76 (auto-upgrade tetiklenmedi, #92 deseni); prod Apps Upgrade kullanicida (.76 -> .78).
+
+
+## 2026-12-25 - Partial-covered Exp rozeti: tarih temizleme + header upgrade (mfg-picked-display-exp-date)
+- .78 sonrasi bile Wheel Rubber rozeti turuncu Exp 13.10.2026 idi; prod kaniti: forecast_availability=62 (grant calisiyor) ama forecast_expected_date dolu, header state=expected.
+- Kok neden: partial grant yalniz availability setliyordu, tarihi birakiyordu; core widget tarihi oncelikli gosterir. Header override yalniz bare available'i dusuruyordu, expected'i yukseltmiyordu. test_36 kacirdi cunku testte future incoming yokken core tarihi setlemiyor.
+- Duzeltme (1cd8482, manifest .79): grant'te forecast_expected_date=False; header partial+all-covered durumunda expected->available (metin Available/Uygun, tr.po eklendi). test_38/39 gercek future incoming ile (date_start receipt sonrasi = expected iliskisi). CI zinciri: action_confirm yok (_action_confirm), incoming assigned, core availability future incoming'i sayar - uc test varsayimi CI'da duzeltildi, final manufacturing yesil.
+- Deploy: kullanici onayiyla main FF (20a8750..1cd8482). Staging DB yine .76 (auto-upgrade hic tetiklenmedi gozlemlerde); prod Apps Upgrade kullanicida (.76 -> .79).
+
+
+## 2026-12-25 - Picked lot top-up: run buyuyunce ayni lot + diger lotlardan tamamlama (mfg-picked-lot-topup)
+- Prod: 14->18 artisinda Uygunluk Kontrolu unpicked satirlari 18'e rebuild etti ama pure-lot picked satirlar (Rubber 2+12, Inner Tube 14) 14'te kaldi. Kok neden: _matia_assign_partial_run pure-lot move'lari secimi korumak icin disliyordu; core assign da picked'i atliyor.
+- Duzeltme (b08208d, manifest .80): phase1 shortage'i secili lotlarin ayni-lokasyon-subtree kaynakli free'sinden DOWN rounding + savepoint'li write ile artirir; phase2 kalan shortage'i secili olmayan lotlardan (FEFO sira, exact location yeni satir, picked=False) tamamlar. Group free NET (negatif-free quant'lar dusulur) - gross-positive bug review'da yakalandi.
+- Kritik CI bulgusu: _phase2_sort_key stock.lot.expiry_date varsaydi; alan ne CI DB'de ne prod'da var (product_expiry kurulu degil) - prod'da crash ederdi. Guard: yalniz 'expiry_date' in lot._fields ise oku.
+- Diger test dersleri: uom.uom.rounding readonly/non-stored computed - testte gercek rounding okunup expected DOWN ile hesaplanmali; incoming move._action_confirm() (public action_confirm yok); reserved_quantity satirlardan computed oldugu icin SQL/write ile held ayristirilamaz.
+- Deploy: kullanici onayiyla main FF (4b5c8ae..b08208d), manufacturing CI yesil. Staging DB hala .76 (auto-upgrade hic tetiklenmedi gozlemlerde), prod Apps Upgrade kullanicida (.76 -> .80).
+
+- 2026-12-28 | RES oversupply: PO satiri tamamen alinmis (qty_received=product_qty) + 2 done fason MO varsa stock_picking.py:167-174 len(mos)!=1 guardi yaniltici Subcontract MO not found mesaji veriyor. M3E2PB10 ornegi: PO/26-00077 satir 1433 88/88 alinmis, MO SBC/26-00803 (76) + SBC/26-00857 (12) done; RES/26-00483 move 52199 M3E2MN06 demand 12 quantity 20. Cozum adayi: collector qty_received>=product_qty ise net block mesaji uretmeli.
+- 2026-12-28 | RES oversupply vaka-2: M3S1PB02 PO/26-00077 satir 1452 (35 adet, 12 alinmis); fason MO zinciri SBC/26-00822-002 (5,done) + -004 (7,done) + -005 (23,confirmed). stock_picking.py:163-174 len(mos)!=1 guardi backorder zincirinde 3 MO gorup Subcontract MO not found veriyor; acik tek MO -005 secilmeliydi. Ayrica qty_received>0 guardi (satir 193) buyutmeyi ikinci kez blokluyor. RES/26-00485 move 53921 M2S1WN03 demand 18 quantity 24.
+
+## 2026-12-30 replenishment 143 denetimi
+Prod'da 152 aktif orderpoint'in tamamı trigger=manual, min/max=0; replenishment ekranı forecast-negatif urunleri gosterir (143 IST + 1 SLC TEKRMD06). Talep kaynaklari: MO bilesen tuketimi 146 hareket, fason resupply 124 hareket. 103 urunde acik tedarik yok; 21 urun istenmeyen isaretli + yuvarlanmis miktarli. Detay: docs/replenishment-rapor-2026-12-30.md, kanit scratch/replenishment_143.csv.

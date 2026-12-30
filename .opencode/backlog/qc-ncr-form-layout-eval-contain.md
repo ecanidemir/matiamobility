@@ -3,7 +3,7 @@ issue: 12
 id: qc-ncr-form-layout-eval-contain
 title: Degerlendirme + Muhafaza sekmeleri yerlesim revizyonu
 kind: implementation
-status: in-progress
+status: done
 ---
 
 ## Objective
@@ -25,3 +25,5 @@ Kullanici karari (15.11.2026): 2 sekmenin okunabilirlik revizyonu — yildiz dog
 - 15.11 gece: review BLOKLAYICI YOK (yildiz-gate tutarli, damga cift-tanim yok, kosul/gate celiskisi yok, i18n dogru, mantik degisikligi yok). Parent teyitleri: diff 3 dosya + lint 0/0 + XML OK + hook -> push `c0cac29..c2ffc73` done (remote `c2ffc73`). Siradaki: staging `-u` + restart + ekran teyidi (kullanici: yildizsiz 2 bayrak, 2 sablon, Karar Kaydi gorunurlugu, 2-sutun kapanislar).
 - 16.11 gece 6 YILDIZ DENETIMI (kullanici): containment_actions, distributed_affected, advisory_required, advisory_no_reason, customer_notification_required, supplier_notified + segregated gizleme. Is: ses_e1f179a4bffe01JPrBc3XVJAn8 (qc 1.3.87). Hukum: 5'i KALDIR (bayraklar gate-disi, cocuklar yildizli kalir), advisory_no_reason (c) DOKUNMA (kosullu-gercek zorunlu), (b) secilmedi (gate degisikligi YOK); segregated `invisible="1"` (arch'ta kalir, JS aynen). Commit `54af245` (2 dosya, push YOK). Parent kapilari: diff 2 + lint 0/0 + XML OK. Review'de (ses_e1eb76a32ffemKBnQFmY1I3J5x).
 - 16.11 gece: review BLOKLAYICI YOK (5 bayrak gate-disi kanitli, no_reason yildizi dogru, segregated kopma yok, Odoo19 konvansiyon; 3 POLISH not). Parent teyitleri: diff 2 dosya + yabanci-dosya 0 + lint qc/full 0/0 + XML OK -> push `c2ffc73..54af245` done (remote `54af245`). Siradaki: staging `-u` + restart + ekran teyidi.
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.

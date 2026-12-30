@@ -3,7 +3,7 @@ issue: 18
 id: qc-ncr-plan-auto-freeze
 title: NCR plan otomatik ata + versiyon snapshot + kosullu gizle
 kind: implementation
-status: to-integrate
+status: done
 ---
 
 ## Objective
@@ -25,3 +25,5 @@ NCR'a kontrol plani kullanici islemi olmadan otomatik kaydedilsin (plan + versiy
 - reviewer: odoo-reviewer, sessionID ses_e20e3d238ffeJMdGGXZDD5obz6 — BLOKLAYICI YOK, polish P1-P4 opsiyonel
 - workspace: main checkout (tek yazar)
 - next: staging panel Update now + `odoo-bin -d test-matia -u matiamobility_qc` + restart (stored plan_version; push->Update->Upgrade pes pese) + TR/EN teyit (kullanicida); sonra done; prod Upgrade ayri onayli
+
+- KAPANIS 2026-12-11: kod stagingde canli teyitli, ekran teyidi kullanici feragatiyle atlandi.
