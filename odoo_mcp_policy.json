@@ -1,4 +1,13 @@
 {
+  "comment": "Reviewed side-effect methods for execute_method. Her ekleme PR/kayit ile gozden gecirilir.",
+  "allowed_side_effect_methods": [
+    {
+      "method": "mrp.production.action_cancel",
+      "reviewed_by": "orchestrator (kullanici mandati: mfg-kataforez-kaldirma-etki, adim 1)",
+      "date": "2026-12-14",
+      "reason": "Kataforez kaldirma: tuketimsiz SBC MO 2429 iptali. Sadece exact ID ile cagrilir. (2026-12-14 uygulandi: MO 2429 cancel dogrulandi.)"
+    }
+  ],
   "field_acl": {
     "default": {
       "ir.config_parameter": { "deny": ["value"] },
