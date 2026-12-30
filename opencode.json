@@ -66,9 +66,11 @@
   ],
   // TASARRUF: alt ajanlara adim siniri; model override YOK (oturumun flash
   // modelini inherit ederler). Uzun arama/test ciktilari child'da kalir.
+  // 2026-12-30 olcumu: implement+test+commit dongusu 8 adima sigmiyor, kesinti
+  // parent turu + tekrar dogrulama maliyeti cikarıyordu; explore 15 / general 30.
   "agents": {
-    "explore": { "steps": 8 },
-    "general": { "steps": 8 }
+    "explore": { "steps": 15 },
+    "general": { "steps": 30 }
   },
   // TASARRUF: uzun log/psql ciktilari context'i doldurmasin.
   "tool_output": { "max_lines": 1000, "max_bytes": 32768 },
