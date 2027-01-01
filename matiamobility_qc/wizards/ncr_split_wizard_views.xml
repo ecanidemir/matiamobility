@@ -36,6 +36,21 @@
                         <field name="qty_rework"/>
                     </list>
                 </field>
+                <!-- Recovered parts ride on the scrap slice only: the
+                     list shows while any row distributes to scrap, and
+                     the confirm guard rejects salvage rows without a
+                     scrap distribution server-side. -->
+                <field name="x_has_scrap_qty" invisible="1"/>
+                <separator string="Recovered Parts" invisible="not x_has_scrap_qty"/>
+                <field name="salvage_line_ids" nolabel="1" invisible="not x_has_scrap_qty">
+                    <list string="Recovered Parts" editable="bottom">
+                        <field name="available_dest_location_ids" invisible="1"/>
+                        <field name="product_id"/>
+                        <field name="product_uom_qty"/>
+                        <field name="uom_id"/>
+                        <field name="dest_location_id"/>
+                    </list>
+                </field>
                 <label for="decision_note"/>
                 <field name="decision_note" nolabel="1" placeholder="Why split this way: ..."/>
                 <!-- Vendor heals a vendorless parent (the submitted

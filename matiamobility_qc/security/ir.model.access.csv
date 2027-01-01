@@ -94,3 +94,10 @@ access_qc_plan_image_manager,QC Plan Main Image (manager),model_matiamobility_qc
 access_qc_plan_image_sysadmin,QC Plan Main Image (system administrator),model_matiamobility_qc_plan_image,base.group_system,1,1,1,1
 access_qc_criterion_transfer_manager,QC Criterion Transfer (manager),model_matiamobility_qc_criterion_transfer,matiamobility_qc.group_ncr_manager,1,1,1,0
 access_qc_criterion_transfer_sysadmin,QC Criterion Transfer (system administrator),model_matiamobility_qc_criterion_transfer,base.group_system,1,1,1,0
+access_ncr_salvage_line_user,NCR Recovered Part (reporter),model_matiamobility_ncr_salvage_line,matiamobility_qc.group_ncr_user,1,0,0,0
+access_ncr_salvage_line_manager,NCR Recovered Part (manager),model_matiamobility_ncr_salvage_line,matiamobility_qc.group_ncr_manager,1,1,1,1
+access_ncr_salvage_line_sysadmin,NCR Recovered Part (system administrator),model_matiamobility_ncr_salvage_line,base.group_system,1,1,1,1
+access_ncr_decide_salvage_line_manager,NCR Decide Recovered Part (manager),model_matiamobility_ncr_decide_wizard_salvage_line,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_decide_salvage_line_sysadmin,NCR Decide Recovered Part (system administrator),model_matiamobility_ncr_decide_wizard_salvage_line,base.group_system,1,1,1,0
+access_ncr_split_salvage_line_manager,NCR Split Recovered Part (manager),model_matiamobility_ncr_split_wizard_salvage_line,matiamobility_qc.group_ncr_manager,1,1,1,0
+access_ncr_split_salvage_line_sysadmin,NCR Split Recovered Part (system administrator),model_matiamobility_ncr_split_wizard_salvage_line,base.group_system,1,1,1,0

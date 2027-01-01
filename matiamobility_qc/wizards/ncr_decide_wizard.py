@@ -38,6 +38,87 @@ state renders gracefully.
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..ncr_stock import stock_spare_location_ids
+
+
+class NcrDecideSalvageWizardLine(models.TransientModel):
+    """One recovered part collected by the decision wizard."""
+
+    _name = "matiamobility.ncr.decide.wizard.salvage.line"
+    _description = "NCR Decide Recovered Part"
+    _order = "id"
+
+    wizard_id = fields.Many2one(
+        string="Decision Wizard",
+        comodel_name="matiamobility.ncr.decide.wizard",
+        required=True,
+        ondelete="cascade",
+    )
+    product_id = fields.Many2one(
+        string="Recovered Product",
+        comodel_name="product.product",
+        required=True,
+        check_company=True,
+        help="BOM component recovered from the scrapped units.",
+    )
+    product_uom_qty = fields.Float(
+        string="Recovered Quantity",
+        required=True,
+        digits="Product Unit",
+        help="Quantity recovered into stock in the line unit.",
+    )
+    uom_id = fields.Many2one(
+        string="Unit",
+        comodel_name="uom.uom",
+        required=True,
+        help="Unit of the recovered quantity.",
+    )
+    dest_location_id = fields.Many2one(
+        string="Destination Location",
+        comodel_name="stock.location",
+        required=True,
+        domain="[('id', 'in', available_dest_location_ids)]",
+        help="Stock or Spare shelf the recovered part returns to.",
+    )
+    available_dest_location_ids = fields.Many2many(
+        string="Available Destination Locations",
+        comodel_name="stock.location",
+        compute="_compute_available_dest_locations",
+        store=False,
+        help="Stock and Spare locations of the NCR warehouse; the "
+        "recovered part can only return to one of them.",
+    )
+
+    @api.depends("wizard_id.ncr_id.warehouse_id")
+    def _compute_available_dest_locations(self):
+        """List the Stock/Spare shelves recovery may return to.
+
+        :return: None (writes computed fields).
+        """
+        cache = {}
+        for line in self:
+            scope_ids = stock_spare_location_ids(
+                self.env,
+                line.wizard_id.ncr_id.warehouse_id,
+                _scope_cache=cache,
+            )
+            own = line.dest_location_id.id or False
+            ids = set(scope_ids)
+            if own:
+                ids.add(own)
+            line.available_dest_location_ids = (
+                self.env["stock.location"].browse(sorted(ids))
+            )
+
+    @api.onchange("product_id")
+    def _onchange_product_id(self):
+        """Follow the recovered product's unit.
+
+        :return: None.
+        """
+        if self.product_id:
+            self.uom_id = self.product_id.uom_id
+
 
 class NcrDecideWizard(models.TransientModel):
     """Collect the initial decision on a submitted NCR.
@@ -129,6 +210,14 @@ class NcrDecideWizard(models.TransientModel):
         "performance, or compliance (ISO 13485 §8.3.4). Describe the "
         "effect here. Mandatory for Repair; copied onto the NCR's "
         "decision note.",
+    )
+    salvage_line_ids = fields.One2many(
+        string="Recovered Parts",
+        comodel_name="matiamobility.ncr.decide.wizard.salvage.line",
+        inverse_name="wizard_id",
+        help="Usable BOM components recovered from the scrapped "
+        "units (scrap decisions only). They return to stock when "
+        "the scrap order validates.",
     )
     rework_verdict = fields.Selection(
         string="Re-Verification Verdict",
@@ -228,7 +317,47 @@ class NcrDecideWizard(models.TransientModel):
             defaults["rework_adverse_effect"] = (
                 parent.rework_adverse_effect or False
             )
+            if parent.decision == "scrap" and parent.salvage_line_ids:
+                # Resume salvaged recovered parts saved on the NCR
+                # by an earlier Save (or entered on its form).
+                defaults["salvage_line_ids"] = [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": line.product_id.id,
+                            "product_uom_qty": line.product_uom_qty,
+                            "uom_id": line.uom_id.id,
+                            "dest_location_id": (
+                                line.dest_location_id.id or False
+                            ),
+                        },
+                    )
+                    for line in parent.salvage_line_ids
+                ]
         return defaults
+
+    def _salvage_vals(self):
+        """Map the wizard recovered-parts rows to NCR line values.
+
+        Blank rows (no product picked yet) are skipped; a picked
+        product always carries its quantity, unit, and destination
+        into the server-side salvage validation at sync time.
+
+        :return: list of ``matiamobility.ncr.salvage.line`` dicts.
+        """
+        self.ensure_one()
+        return [
+            {
+                "product_id": line.product_id.id,
+                "product_uom_qty": line.product_uom_qty,
+                "uom_id": line.uom_id.id or False,
+                "dest_location_id": (
+                    line.dest_location_id.id or False
+                ),
+            }
+            for line in self.salvage_line_ids.filtered("product_id")
+        ]
 
     def _decide_vals(self):
         """Map wizard inputs to NCR values (plain-write compatible).
@@ -266,6 +395,9 @@ class NcrDecideWizard(models.TransientModel):
         writes inline editing would do. Phase locks and manager rights
         are still enforced by the NCR ``write()``. A ``split`` pick is
         never persisted: Save is a draft, only Submit records a decision.
+        Recovered parts ride along: on a scrap pick they are synced
+        onto the NCR (server-validated) so reopening resumes them;
+        on any other pick saved salvage lines are cleared.
 
         :return: window-close action.
         """
@@ -275,6 +407,10 @@ class NcrDecideWizard(models.TransientModel):
         if vals.get("decision") == "split":
             vals["decision"] = False
         self.ncr_id.write(vals)
+        if vals.get("decision") == "scrap":
+            self.ncr_id._sync_salvage_lines(self._salvage_vals())
+        else:
+            self.ncr_id._clear_salvage_lines()
         return {"type": "ir.actions.act_window_close"}
 
     def action_submit_decision(self):
@@ -299,7 +435,10 @@ class NcrDecideWizard(models.TransientModel):
         vals = self._decide_vals()
         ncr._check_state_requirements("decided", vals)
         ncr.write(vals)
-        ncr.action_decide()
+        options = {}
+        if vals.get("decision") == "scrap":
+            options["salvage_line_ids"] = self._salvage_vals()
+        ncr.action_decide(options=options)
         return self._relabel_action(ncr)
 
     def _relabel_action(self, ncr):
@@ -384,6 +523,8 @@ class NcrDecideWizard(models.TransientModel):
             options["decision_note"] = self.rework_adverse_effect
             options["rework_instructions"] = self.rework_instructions
             options["rework_adverse_effect"] = self.rework_adverse_effect
+        if self.decision == "scrap":
+            options["salvage_line_ids"] = self._salvage_vals()
         self.ncr_id.action_redecide(self.decision, options)
         if self.decision == "split":
             return self.ncr_id.action_open_split()

@@ -3967,7 +3967,17 @@ class Ncr(models.Model):
                             ncr=rec.name,
                         )
                     )
-        return super().write(vals)
+        result = super().write(vals)
+        if vals.get("decision") not in (None, "scrap"):
+            # Leaving the scrap decision by a plain write drops the
+            # recovered parts (they ride the scrap flow only); the
+            # decide/redecide hooks clear again, which is a no-op.
+            # _clear_salvage_lines skips records whose linked scrap
+            # is already done (lines locked), so this stays safe.
+            for rec in self:
+                if rec.salvage_line_ids:
+                    rec._clear_salvage_lines()
+        return result
 
     def _is_pool_or_owner_write(self, rec, vals, target):
         """Whether a non-manager may write this draft.
@@ -5562,7 +5572,7 @@ class Ncr(models.Model):
         )
         self.invalidate_recordset(["state", "decision"])
 
-    def action_decide(self):
+    def action_decide(self, options=None):
         """Record the decision and move to decided (manager only).
 
         Locks containment and evaluation, and creates the ready
@@ -5572,6 +5582,11 @@ class Ncr(models.Model):
         the warehouse completes the standard Return there (the decider
         is often not the returner, so no wizard is forced open).
 
+        :param options: decision inputs; a ``salvage_line_ids`` entry
+            (recovered-parts value dicts) replaces the scrap salvage
+            lines after the decision documents are prepared. Without
+            the key, lines saved earlier (wizard Save) stay. Any
+            non-scrap decision clears saved salvage lines.
         :return: True.
         """
         self.ensure_one()
@@ -5591,6 +5606,12 @@ class Ncr(models.Model):
         )
         self._record_decision_history()
         self.with_context(ncr_execution=True)._prepare_decision_moves()
+        options = dict(options or {})
+        if self.decision == "scrap":
+            if "salvage_line_ids" in options:
+                self._sync_salvage_lines(options["salvage_line_ids"])
+        else:
+            self._clear_salvage_lines()
         try:
             self.activity_feedback(["mail.mail_activity_data_todo"])
         except Exception:
@@ -5875,7 +5896,8 @@ class Ncr(models.Model):
             vendor_return, or rework (another repair round).
         :param options: decision inputs (new rationale plus the new
             decision's fields: return type, repair instructions,
-            vendor answer).
+            vendor answer, and -- for a scrap re-decision -- the
+            ``salvage_line_ids`` recovered-parts value dicts).
         :return: True.
         :raises UserError: on missing rights, wrong state, open jobs,
             missing verification, missing new inputs, or an already
@@ -5960,6 +5982,13 @@ class Ncr(models.Model):
                 )
             self._record_decision_history()
             self.with_context(ncr_execution=True)._prepare_decision_moves()
+            if new_decision == "scrap":
+                if "salvage_line_ids" in options:
+                    self._sync_salvage_lines(
+                        options["salvage_line_ids"]
+                    )
+            else:
+                self._clear_salvage_lines()
         except AccessError:
             raise UserError(
                 self.env._(

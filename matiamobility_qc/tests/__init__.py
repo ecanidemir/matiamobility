@@ -17,3 +17,4 @@ from . import test_rework_cross_company_bom
 from . import test_rework_overuse_picker
 from . import test_qc_quarantine_flow
 from . import test_qc_criterion_transfer
+from . import test_ncr_scrap_salvage

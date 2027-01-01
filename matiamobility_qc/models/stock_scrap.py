@@ -141,6 +141,19 @@ class StockScrap(models.Model):
                         ncr.name,
                         exc_info=True,
                     )
+                try:
+                    # Recovered parts return to stock now that the
+                    # scrap moved: one adjustment + internal move per
+                    # unexecuted salvage line, idempotent via the
+                    # move stamp, failures logged and swallowed so
+                    # the scrap validation above never rolls back.
+                    ncr._execute_salvage_lines()
+                except Exception:
+                    _logger.warning(
+                        "Recovered parts execution skipped for %s",
+                        ncr.name,
+                        exc_info=True,
+                    )
         return res
 
     def _ncr_scrap_ready(self, ncr):

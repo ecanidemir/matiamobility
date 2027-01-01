@@ -266,6 +266,26 @@
                                 <label for="rework_verdict" invisible="1"/>
                                 <field name="rework_verdict" nolabel="1" invisible="1" readonly="1"/>
                             </group>
+                            <!-- Recovered parts (scrap decisions only):
+                                 usable BOM components taken out of the
+                                 scrapped units. They return to stock when
+                                 the scrap validates; server-side checks
+                                 enforce the BOM ceiling, the Stock/Spare
+                                 destination scope, and untracked products
+                                 only (no lot field on recovered parts). -->
+                            <field name="x_salvage_locked" invisible="1"/>
+                            <separator string="Recovered Parts" invisible="decision != 'scrap'"/>
+                            <field name="salvage_line_ids" nolabel="1" invisible="decision != 'scrap'" readonly="x_salvage_locked or state not in ('submitted', 'decided') or not x_is_ncr_manager">
+                                <list string="Recovered Parts">
+                                    <field name="available_product_ids" invisible="1"/>
+                                    <field name="available_dest_location_ids" invisible="1"/>
+                                    <field name="product_id"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="dest_location_id"/>
+                                    <field name="move_id" readonly="1"/>
+                                </list>
+                            </field>
                             <!-- Impact answers live on the 3. Impact & Notifications
                                  page now: this tab only records the decision. -->
                             <separator string="Child NCRs" invisible="not child_ids"/>

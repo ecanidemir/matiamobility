@@ -1,0 +1,724 @@
+# Copyright 2026 Matia Robotics
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0.html).
+"""Recovered parts of a scrap decision: usable BOM components.
+
+When a repair swaps a component, the donor body taken out of a unit
+being scrapped can re-enter usable stock instead of vanishing with
+the scrap. One salvage line names such a component, its recovered
+quantity, and its destination shelf. The lines live on the scrap
+NCR (a split disposition child included); validating the scrap order
+returns them to stock. No repair job is opened: the units are gone,
+only their reusable components come back.
+
+Every line is validated server-side: the parent must ride the scrap
+flow, the product must be a first-level BOM component of an NCR batch
+product, the total recovered quantity per product may not exceed the
+BOM ceiling of the NCR quantities, and the destination must sit in
+the warehouse Stock/Spare scope. Once a linked scrap is done the
+lines are locked; the execution stamp is the only exempt write.
+"""
+
+import logging
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+from odoo.tools import float_compare
+
+from ..ncr_stock import is_trusted_migration, stock_spare_location_ids
+from .ncr_rework import bom_allowed_products, resolve_job_bom
+
+_logger = logging.getLogger(__name__)
+
+
+def salvage_ceiling_qty(env, ncr, product, uom):
+    """Return how much of a component the NCR quantities can yield.
+
+    The ceiling sums, over every NCR batch whose product BOM holds the
+    component, the batch quantity scaled by the BOM row quantity per
+    BOM unit (the BOM ``product_qty`` denominator included). Quantities
+    convert into the requested unit. Returns None when the product is
+    no BOM component of any batch product (no BOM, or not in it).
+
+    :param env: Odoo environment.
+    :param ncr: ``matiamobility.ncr`` record (single).
+    :param product: candidate recovered ``product.product``.
+    :param uom: ``uom.uom`` the ceiling is expressed in.
+    :return: ceiling quantity in ``uom``, or None when not a component.
+    """
+    if not ncr or not product or not product.exists() or not uom:
+        return None
+    total = 0.0
+    found = False
+    seen_batch_products = set()
+    for line in ncr.line_ids:
+        batch_product = line.product_id
+        if not batch_product or batch_product.id in seen_batch_products:
+            continue
+        seen_batch_products.add(batch_product.id)
+        bom = resolve_job_bom(env, batch_product, ncr.company_id)
+        if not bom or product.id not in bom_allowed_products(bom).ids:
+            continue
+        found = True
+        if not bom.product_qty:
+            continue
+        batch_qty = sum(
+            other.uom_id._compute_quantity(
+                other.product_uom_qty, bom.product_uom_id
+            )
+            for other in ncr.line_ids
+            if other.product_id.id == batch_product.id
+        )
+        ratio = batch_qty / bom.product_qty
+        for bom_line in bom.bom_line_ids.sudo():
+            if bom_line.product_id.id != product.id:
+                continue
+            expected = bom_line.product_qty * ratio
+            total += bom_line.product_uom_id._compute_quantity(
+                expected, uom
+            )
+    if not found:
+        return None
+    return total
+
+
+def check_salvage_assignment(env, ncr, product, qty, uom, dest, taken=0.0):
+    """Raise unless one recovered-parts assignment is admissible.
+
+    :param env: Odoo environment.
+    :param ncr: ``matiamobility.ncr`` receiving the line.
+    :param product: recovered ``product.product``.
+    :param qty: quantity of this assignment in ``uom``.
+    :param uom: ``uom.uom`` of the quantity.
+    :param dest: destination ``stock.location``.
+    :param taken: quantity already assigned to the same product on
+        this NCR, in ``uom`` (the caller converts).
+    :raises UserError: on a non-scrap flow, a non-positive quantity,
+        a lot/serial tracked product, a non-BOM product, an exceeded
+        BOM ceiling, or a destination outside the warehouse
+        Stock/Spare scope.
+    """
+    if (
+        not ncr
+        or ncr.decision != "scrap"
+        or ncr.state not in ("submitted", "decided")
+    ):
+        raise UserError(
+            env._(
+                "Recovered parts can only be recorded on a scrap "
+                "decision of %(ncr)s.",
+                ncr=ncr.name if ncr else "-",
+            )
+        )
+    if not product or not product.exists():
+        raise UserError(env._("Recovered part product is required."))
+    if not qty or qty <= 0:
+        raise UserError(
+            env._(
+                "Recovered quantity of %(product)s must be positive.",
+                product=product.display_name,
+            )
+        )
+    if not uom or not uom._has_common_reference(product.uom_id):
+        raise UserError(
+            env._(
+                "Unit %(uom)s is not compatible with product %(product)s.",
+                uom=uom.display_name if uom else "-",
+                product=product.display_name,
+            )
+        )
+    if product.tracking != "none":
+        raise UserError(
+            env._(
+                "Product %(product)s is lot or serial tracked and "
+                "cannot be recovered; recovered parts carry no lot "
+                "field, so only untracked products can return to stock.",
+                product=product.display_name,
+            )
+        )
+    ceiling = salvage_ceiling_qty(env, ncr, product, uom)
+    if ceiling is None:
+        raise UserError(
+            env._(
+                "Product %(product)s is not a component in the bill of "
+                "materials of %(ncr)s; only BOM components can be "
+                "recovered from a scrap decision.",
+                product=product.display_name,
+                ncr=ncr.name,
+            )
+        )
+    rounding = uom.rounding or 0.01
+    if float_compare(taken + qty, ceiling, precision_rounding=rounding) > 0:
+        raise UserError(
+            env._(
+                "Recovered quantity of %(product)s exceeds what the "
+                "scrapped quantity of %(ncr)s can yield (%(ceiling)s).",
+                product=product.display_name,
+                ncr=ncr.name,
+                ceiling=ceiling,
+            )
+        )
+    scope_ids = stock_spare_location_ids(env, ncr.warehouse_id)
+    if not dest or not dest.exists() or dest.id not in scope_ids:
+        raise UserError(
+            env._(
+                "Recovered parts of %(ncr)s can only return to a Stock "
+                "or Spare location of %(warehouse)s.",
+                ncr=ncr.name,
+                warehouse=ncr.warehouse_id.display_name,
+            )
+        )
+
+
+def _scrap_done(ncr):
+    """Whether any scrap order linked to the NCR is already done.
+
+    :param ncr: ``matiamobility.ncr`` record.
+    :return: True when a linked scrap validates (lines locked).
+    """
+    return any(
+        scrap.state == "done"
+        for scrap in ncr.line_ids.mapped("scrap_id")
+    )
+
+
+class NcrScrapSalvage(models.Model):
+    """Scrap decisions carry their recovered BOM components here."""
+
+    _inherit = "matiamobility.ncr"
+
+    salvage_line_ids = fields.One2many(
+        string="Recovered Parts",
+        comodel_name="matiamobility.ncr.salvage.line",
+        inverse_name="ncr_id",
+        help="Usable components recovered from the scrapped units; "
+        "they return to stock when the scrap order validates.",
+    )
+    x_salvage_locked = fields.Boolean(
+        string="Recovered Parts Locked",
+        compute="_compute_x_salvage_locked",
+        store=False,
+        readonly=True,
+        help="Whether a linked scrap order is already validated; "
+        "the recovered parts can no longer change then.",
+    )
+
+    @api.depends("line_ids.scrap_id.state", "salvage_line_ids.move_id")
+    def _compute_x_salvage_locked(self):
+        """Flag NCRs whose recovered parts are frozen by a done scrap.
+
+        :return: None (writes computed field).
+        """
+        for ncr in self:
+            ncr.x_salvage_locked = _scrap_done(ncr) or bool(
+                ncr.salvage_line_ids.filtered("move_id")
+            )
+
+    def _sync_salvage_lines(self, salvage_vals):
+        """Replace the recovered-parts lines with the given values.
+
+        Old lines are removed first (none has executed before its
+        scrap validates), then every dict creates a server-validated
+        line, so an invalid entry rolls the whole decision back.
+
+        :param salvage_vals: list of line value dicts (possibly empty).
+        :return: created ``matiamobility.ncr.salvage.line`` recordset.
+        """
+        self.ensure_one()
+        self.salvage_line_ids.unlink()
+        if not salvage_vals:
+            return self.env["matiamobility.ncr.salvage.line"].browse()
+        return self.env["matiamobility.ncr.salvage.line"].create(
+            [
+                dict(vals, ncr_id=self.id)
+                for vals in salvage_vals
+            ]
+        )
+
+    def _clear_salvage_lines(self):
+        """Drop every recovered-parts line (non-scrap decisions).
+
+        A done linked scrap freezes the lines: clearing is then a
+        no-op (the unlink guard would raise), so plain decision
+        writes and the decide/redecide hooks can call this blindly.
+
+        :return: True.
+        """
+        self.ensure_one()
+        if self.salvage_line_ids and not _scrap_done(self):
+            self.salvage_line_ids.unlink()
+        return True
+
+    def _execute_salvage_lines(self):
+        """Return every not-yet-executed recovered part to stock.
+
+        The NCR row is locked first (``FOR UPDATE``, same pattern as
+        the decide buttons): a concurrent validation cannot execute
+        the same lines twice between the move check and the stamp.
+        One inventory-adjustment quant plus one internal move per
+        line, each inside its own savepoint, so a failed line rolls
+        back its quant instead of committing phantom stock while the
+        other lines still execute; failures are logged and swallowed
+        per line so a salvage problem never breaks the scrap
+        validation that triggered this. Lines carrying a move are
+        skipped (idempotent re-runs).
+
+        :return: executed ``stock.move`` recordset.
+        """
+        self.ensure_one()
+        self.env.cr.execute(
+            "SELECT id FROM matiamobility_ncr "
+            "WHERE id = %s FOR UPDATE",
+            (self.id,),
+        )
+        self.salvage_line_ids.invalidate_recordset(["move_id"])
+        executed = self.env["stock.move"].browse()
+        for line in self.salvage_line_ids.filtered(
+            lambda rec: not rec.move_id
+        ):
+            try:
+                with self.env.cr.savepoint():
+                    move = line._execute()
+            except Exception:
+                _logger.warning(
+                    "Recovered part execution skipped for %s (%s)",
+                    self.name,
+                    line.product_id.display_name,
+                    exc_info=True,
+                )
+                continue
+            if move:
+                executed |= move
+        return executed
+
+
+class NcrScrapSalvageLine(models.Model):
+    """One usable component recovered from a scrap decision."""
+
+    _name = "matiamobility.ncr.salvage.line"
+    _description = "NCR Recovered Part"
+    _order = "id"
+
+    ncr_id = fields.Many2one(
+        string="NCR",
+        comodel_name="matiamobility.ncr",
+        required=True,
+        ondelete="cascade",
+        help="Scrap NCR this recovered part belongs to.",
+    )
+    company_id = fields.Many2one(
+        string="Company",
+        comodel_name="res.company",
+        related="ncr_id.company_id",
+        store=True,
+        readonly=True,
+    )
+    product_id = fields.Many2one(
+        string="Recovered Product",
+        comodel_name="product.product",
+        required=True,
+        check_company=True,
+        domain="[('id', 'in', available_product_ids)]",
+        help="BOM component recovered from the scrapped units.",
+    )
+    available_product_ids = fields.Many2many(
+        string="Available Recovered Products",
+        comodel_name="product.product",
+        compute="_compute_available_products",
+        compute_sudo=True,
+        store=False,
+        help="BOM components of the NCR batch products that can be "
+        "recovered; the recovered product can only be picked here.",
+    )
+    product_uom_qty = fields.Float(
+        string="Recovered Quantity",
+        required=True,
+        digits="Product Unit",
+        help="Quantity recovered into stock in the line unit.",
+    )
+    uom_id = fields.Many2one(
+        string="Unit",
+        comodel_name="uom.uom",
+        required=True,
+        help="Unit of the recovered quantity.",
+    )
+    dest_location_id = fields.Many2one(
+        string="Destination Location",
+        comodel_name="stock.location",
+        required=True,
+        domain="[('id', 'in', available_dest_location_ids)]",
+        help="Stock or Spare shelf the recovered part returns to.",
+    )
+    available_dest_location_ids = fields.Many2many(
+        string="Available Destination Locations",
+        comodel_name="stock.location",
+        compute="_compute_available_dest_locations",
+        store=False,
+        help="Stock and Spare locations of the NCR warehouse; the "
+        "recovered part can only return to one of them.",
+    )
+    move_id = fields.Many2one(
+        string="Recovery Move",
+        comodel_name="stock.move",
+        readonly=True,
+        help="Internal move executed when the scrap validated.",
+    )
+
+    _qty_positive = models.Constraint(
+        "CHECK(product_uom_qty > 0)",
+        # pylint: disable-next=prefer-env-translation
+        _("Recovered quantity must be positive."),
+    )
+
+    @api.depends("ncr_id.line_ids.product_id", "ncr_id.company_id")
+    def _compute_available_products(self):
+        """List the BOM components recoverable from this NCR.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            found = self.env["product.product"].browse()
+            seen = set()
+            for batch in line.ncr_id.line_ids:
+                if batch.product_id.id in seen:
+                    continue
+                seen.add(batch.product_id.id)
+                bom = resolve_job_bom(
+                    self.env, batch.product_id, line.ncr_id.company_id
+                )
+                if bom:
+                    found |= bom_allowed_products(bom)
+            # Lot/serial tracked components can never be recovered
+            # (recovered parts carry no lot field), so the picker
+            # never offers them; the create/write check rejects them
+            # server-side regardless.
+            line.available_product_ids = found.filtered(
+                lambda rec: rec.tracking == "none"
+            )
+
+    @api.depends("ncr_id.warehouse_id")
+    def _compute_available_dest_locations(self):
+        """List the Stock/Spare shelves recovery may return to.
+
+        :return: None (writes computed fields).
+        """
+        cache = {}
+        for line in self:
+            scope_ids = stock_spare_location_ids(
+                self.env, line.ncr_id.warehouse_id, _scope_cache=cache
+            )
+            own = line.dest_location_id.id or False
+            ids = set(scope_ids)
+            if own:
+                ids.add(own)
+            line.available_dest_location_ids = (
+                self.env["stock.location"].browse(sorted(ids))
+            )
+
+    @api.onchange("product_id")
+    def _onchange_product_id(self):
+        """Follow the recovered product's unit.
+
+        :return: None.
+        """
+        if self.product_id:
+            self.uom_id = self.product_id.uom_id
+
+    def _check_editable(self, ncrs):
+        """Block recovered-parts changes on locked scrap decisions.
+
+        Managers only (the decide flows run as managers); a done
+        linked scrap freezes the lines. Only the trusted migration
+        is exempt: the execution stamp never passes through here
+        (the sudo stamp branch in ``write`` returns earlier), so no
+        forgeable context flag can unlock a locked parent.
+
+        :param ncrs: parent NCR recordset being edited.
+        :raises UserError: on a non-manager, or a done linked scrap.
+        """
+        if is_trusted_migration(self.env):
+            return
+        if not self.env.user._is_ncr_manager_or_admin():
+            raise UserError(
+                self.env._(
+                    "Only the NCR Manager group can change recovered "
+                    "parts."
+                )
+            )
+        for ncr in ncrs:
+            if _scrap_done(ncr):
+                raise UserError(
+                    self.env._(
+                        "Recovered parts of %(ncr)s are locked: its "
+                        "scrap order is already validated.",
+                        ncr=ncr.name,
+                    )
+                )
+
+    def _taken_qty(self, ncr, product, uom, exclude_ids=()):
+        """Sum already assigned quantities of one product on an NCR.
+
+        :param ncr: parent NCR.
+        :param product: recovered product.
+        :param uom: unit the total is expressed in.
+        :param exclude_ids: line ids to leave out (the edited line).
+        :return: assigned quantity in ``uom``.
+        """
+        total = 0.0
+        others = ncr.salvage_line_ids.filtered(
+            lambda rec: rec.product_id.id == product.id
+            and rec.id not in exclude_ids
+        )
+        for other in others:
+            total += other.uom_id._compute_quantity(
+                other.product_uom_qty, uom
+            )
+        return total
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Create recovered parts only on an open scrap decision.
+
+        :param vals_list: list of value dicts.
+        :raises UserError: on locked parents, non-manager callers, or
+            any assignment :func:`check_salvage_assignment` rejects.
+        :return: created recordset.
+        """
+        if is_trusted_migration(self.env):
+            return super().create(vals_list)
+        if any(vals.get("move_id") for vals in vals_list):
+            # Mirror of the write guard: the recovery move stamp is
+            # only ever set by the scrap-validation execution itself.
+            raise UserError(
+                self.env._(
+                    "The recovery move is stamped automatically "
+                    "when the scrap validates; it cannot be set "
+                    "by hand."
+                )
+            )
+        ncrs = self.env["matiamobility.ncr"].browse(
+            {vals.get("ncr_id") for vals in vals_list if vals.get("ncr_id")}
+        )
+        self._check_editable(ncrs)
+        grouped = {}
+        for vals in vals_list:
+            ncr = self.env["matiamobility.ncr"].browse(vals.get("ncr_id"))
+            product = self.env["product.product"].browse(
+                vals.get("product_id")
+            )
+            uom = (
+                self.env["uom.uom"].browse(vals.get("uom_id"))
+                if vals.get("uom_id")
+                else product.uom_id
+            )
+            if not vals.get("uom_id") and product:
+                vals["uom_id"] = product.uom_id.id
+            dest = self.env["stock.location"].browse(
+                vals.get("dest_location_id")
+            )
+            if not product.exists():
+                # Raises the flow/product error in one place.
+                check_salvage_assignment(
+                    self.env,
+                    ncr,
+                    product,
+                    vals.get("product_uom_qty") or 0.0,
+                    uom,
+                    dest,
+                )
+            # Running batch total per (NCR, product), kept in the
+            # product unit so mixed entry units still add up.
+            key = (ncr.id, product.id)
+            taken_product_uom = grouped.get(key, 0.0)
+            if key not in grouped:
+                taken_product_uom = self._taken_qty(
+                    ncr, product, product.uom_id
+                )
+            taken = product.uom_id._compute_quantity(
+                taken_product_uom, uom
+            )
+            check_salvage_assignment(
+                self.env,
+                ncr,
+                product,
+                vals.get("product_uom_qty") or 0.0,
+                uom,
+                dest,
+                taken=taken,
+            )
+            grouped[key] = taken_product_uom + uom._compute_quantity(
+                vals.get("product_uom_qty") or 0.0, product.uom_id
+            )
+        return super().create(vals_list)
+
+    def write(self, vals):
+        """Validate recovered parts; stamps only via execution.
+
+        :param vals: values to write.
+        :raises UserError: on locked parents, forged stamps, or any
+            assignment :func:`check_salvage_assignment` rejects.
+        :return: True.
+        """
+        if is_trusted_migration(self.env):
+            return super().write(vals)
+        if "move_id" in vals:
+            if not (
+                self.env.su
+                and self.env.context.get("ncr_salvage_execute")
+                and set(vals) == {"move_id"}
+            ):
+                raise UserError(
+                    self.env._(
+                        "The recovery move is stamped automatically "
+                        "when the scrap validates; it cannot be set "
+                        "by hand."
+                    )
+                )
+            return super().write(vals)
+        self._check_editable(self.mapped("ncr_id"))
+        # Grouped ceiling check (same pattern as create): a bulk
+        # write edits every target line at once, so each line must
+        # be checked against the other targets' NEW values, not
+        # their current ones -- otherwise A=1,B=1 written to qty=2
+        # would pass individually against a ceiling of 3 and land
+        # at 4 total.
+        grouped = {}
+        for line in self:
+            ncr = (
+                self.env["matiamobility.ncr"].browse(vals["ncr_id"])
+                if "ncr_id" in vals
+                else line.ncr_id
+            )
+            product = (
+                self.env["product.product"].browse(vals["product_id"])
+                if "product_id" in vals
+                else line.product_id
+            )
+            uom = (
+                self.env["uom.uom"].browse(vals["uom_id"])
+                if "uom_id" in vals
+                else line.uom_id
+            )
+            dest = (
+                self.env["stock.location"].browse(
+                    vals["dest_location_id"]
+                )
+                if "dest_location_id" in vals
+                else line.dest_location_id
+            )
+            qty = vals.get("product_uom_qty", line.product_uom_qty)
+            key = (ncr.id, product.id)
+            if key not in grouped:
+                # Quantity of lines outside this write target, in
+                # the product unit (running total kept there, like
+                # create, so mixed entry units still add up).
+                grouped[key] = self._taken_qty(
+                    ncr, product, product.uom_id, exclude_ids=self.ids
+                )
+            taken = product.uom_id._compute_quantity(grouped[key], uom)
+            check_salvage_assignment(
+                self.env, ncr, product, qty, uom, dest, taken=taken
+            )
+            grouped[key] += uom._compute_quantity(qty, product.uom_id)
+        return super().write(vals)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_guard(self):
+        """Block deleting recovered parts of a validated scrap.
+
+        :raises UserError: when a linked scrap is done.
+        """
+        if is_trusted_migration(self.env):
+            return
+        self._check_editable(self.mapped("ncr_id"))
+
+    def _execute(self):
+        """Return this recovered part to its destination shelf.
+
+        An inventory-adjustment quant makes the quantity on hand at
+        the inventory location, then one internal move carries it to
+        the destination and is stamped on the line. Already executed
+        lines return their existing move.
+
+        :return: executed ``stock.move`` (existing when already done).
+        """
+        self.ensure_one()
+        if self.move_id.exists() and self.move_id.state == "done":
+            return self.move_id
+        line = self.sudo().with_context(ncr_salvage_execute=True)
+        ncr = line.ncr_id
+        # Cheap re-check at execution time: the product may have
+        # become tracked (or the destination archived) since the
+        # line was saved. Raising here lands inside the per-line
+        # savepoint of _execute_salvage_lines, so no phantom quant
+        # is committed for this line.
+        if line.product_id.tracking != "none":
+            raise UserError(
+                self.env._(
+                    "Product %(product)s is lot or serial tracked and "
+                    "cannot be recovered; recovered parts carry no lot "
+                    "field, so only untracked products can return to stock.",
+                    product=line.product_id.display_name,
+                )
+            )
+        if not line.dest_location_id.exists():
+            raise UserError(
+                self.env._(
+                    "Recovered part destination of %(ncr)s no longer "
+                    "exists.",
+                    ncr=ncr.name,
+                )
+            )
+        inventory = self.env.ref("stock.stock_location_inventory")
+        qty_product_uom = line.uom_id._compute_quantity(
+            line.product_uom_qty, line.product_id.uom_id
+        )
+        self.env["stock.quant"].sudo()._update_available_quantity(
+            line.product_id, inventory, qty_product_uom
+        )
+        move = self.env["stock.move"].sudo().create(
+            {
+                "product_id": line.product_id.id,
+                "product_uom_qty": line.product_uom_qty,
+                "quantity": line.product_uom_qty,
+                "product_uom": line.uom_id.id,
+                "picking_id": False,
+                "location_id": inventory.id,
+                "location_dest_id": line.dest_location_id.id,
+                "company_id": line.company_id.id,
+                "origin": ncr.name,
+                "picked": True,
+                "move_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": line.product_id.id,
+                            "product_uom_id": line.uom_id.id,
+                            "quantity": line.product_uom_qty,
+                            "location_id": inventory.id,
+                            "location_dest_id": (
+                                line.dest_location_id.id
+                            ),
+                        },
+                    )
+                ],
+            }
+        )
+        # Standalone moves get no core ``reference``; pin the NCR name
+        # with a write so the stamp sticks (see rework consumption).
+        move.write({"reference": ncr.name})
+        move._action_done()
+        line.write({"move_id": move.id})
+        ncr.message_post(
+            body=self.env._(
+                "Recovered part %(product)s (%(qty)s %(uom)s) returned "
+                "to %(dest)s when the scrap of %(ncr)s validated.",
+                product=line.product_id.display_name,
+                qty=line.product_uom_qty,
+                uom=line.uom_id.name,
+                dest=line.dest_location_id.display_name,
+                ncr=ncr.name,
+            ),
+            subtype_xmlid="mail.mt_note",
+        )
+        return move

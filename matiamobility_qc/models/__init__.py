@@ -13,6 +13,7 @@ from . import ncr_containment
 from . import ncr_requirement
 from . import ncr_line
 from . import ncr_rework
+from . import ncr_scrap_salvage
 from . import ncr_notify_rule
 from . import ncr_notify
 from . import res_users_qc

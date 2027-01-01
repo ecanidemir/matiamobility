@@ -44,4 +44,9 @@
             <field name="model_id" ref="model_matiamobility_qc_check_line"/>
             <field name="domain_force">['|', ('check_id.company_id', '=', False), ('check_id.company_id', 'in', company_ids)]</field>
         </record>
+        <record id="rule_ncr_salvage_line_company" model="ir.rule">
+            <field name="name">Recovered Part: multi-company</field>
+            <field name="model_id" ref="model_matiamobility_ncr_salvage_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('ncr_id.company_id', 'in', company_ids)]</field>
+        </record>
 </odoo>

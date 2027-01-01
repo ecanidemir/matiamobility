@@ -10377,3 +10377,234 @@ msgstr "NCR karar verildi durumunda kalır; yalnızca karar değişir. Geçmiş 
 #: model:ir.actions.server,name:matiamobility_qc.ir_cron_qc_check_stale_reminders_ir_actions_server
 msgid "QC Check Stale Reminders"
 msgstr "Bekleyen Kalite Kontrol Hatırlatmaları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_salvage_line__available_dest_location_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__available_dest_location_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__available_dest_location_ids
+msgid "Available Destination Locations"
+msgstr "Kullanılabilir Varış Konumları"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_salvage_line__available_product_ids
+msgid "Available Recovered Products"
+msgstr "Kullanılabilir Kurtarılan Ürünler"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_salvage_line__product_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__product_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__product_id
+msgid "BOM component recovered from the scrapped units."
+msgstr "Hurdaya çıkarılan ünitelerden kurtarılan ürün ağacı bileşeni."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_salvage_line__available_product_ids
+msgid "BOM components of the NCR batch products that can be recovered; the recovered product can only be picked here."
+msgstr "Kurtarılabilen NCR parti ürünlerinin ürün ağacı bileşenleri; kurtarılan ürün yalnızca buradan seçilebilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__wizard_id
+msgid "Decision Wizard"
+msgstr "Karar Sihirbazı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_salvage_line__dest_location_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__dest_location_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__dest_location_id
+msgid "Destination Location"
+msgstr "Varış Konumu"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard__x_has_scrap_qty
+msgid "Has Scrap Quantity"
+msgstr "Hurda Miktarı Var"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_salvage_line__move_id
+msgid "Internal move executed when the scrap validated."
+msgstr "Hurda onaylandığında çalıştırılan iç hareket."
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_decide_wizard_salvage_line
+msgid "NCR Decide Recovered Part"
+msgstr "NCR Karar Kurtarılan Parça"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_salvage_line
+msgid "NCR Recovered Part"
+msgstr "NCR Kurtarılan Parça"
+
+#. module: matiamobility_qc
+#: model:ir.model,name:matiamobility_qc.model_matiamobility_ncr_split_wizard_salvage_line
+msgid "NCR Split Recovered Part"
+msgstr "NCR Bölme Kurtarılan Parça"
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:426
+msgid "Only the NCR Manager group can change recovered parts."
+msgstr "Kurtarılan parçaları yalnızca NCR Yöneticisi grubu değiştirebilir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:132
+msgid "Product %(product)s is lot or serial tracked and cannot be recovered; recovered parts carry no lot field, so only untracked products can return to stock."
+msgstr "Ürün %(product)s lot veya seri takiplidir ve kurtarılamaz; kurtarılan parçalarda lot alanı yoktur, bu nedenle stoğa yalnızca takipsiz ürünler dönebilir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:142
+msgid "Product %(product)s is not a component in the bill of materials of %(ncr)s; only BOM components can be recovered from a scrap decision."
+msgstr "Ürün %(product)s, %(ncr)s ürün ağacında bileşen değildir; hurda kararında yalnızca ürün ağacı bileşenleri kurtarılabilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_salvage_line__product_uom_qty
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__product_uom_qty
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__product_uom_qty
+msgid "Quantity recovered into stock in the line unit."
+msgstr "Satır birimiyle stoğa kurtarılan miktar."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__salvage_line_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard__salvage_line_ids
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard__salvage_line_ids
+#: model_terms:ir.ui.view,arch_db:matiamobility_qc.view_ncr_form
+msgid "Recovered Parts"
+msgstr "Kurtarılan Parçalar"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr__x_salvage_locked
+msgid "Recovered Parts Locked"
+msgstr "Kurtarılan Parçalar Kilitli"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_salvage_line__product_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__product_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__product_id
+msgid "Recovered Product"
+msgstr "Kurtarılan Ürün"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_salvage_line__product_uom_qty
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__product_uom_qty
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__product_uom_qty
+msgid "Recovered Quantity"
+msgstr "Kurtarılan Miktar"
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:650
+msgid "Recovered part %(product)s (%(qty)s %(uom)s) returned to %(dest)s when the scrap of %(ncr)s validated."
+msgstr "Kurtarılan parça %(product)s (%(qty)s %(uom)s), %(ncr)s hurdası onaylandığında %(dest)s konumuna döndü."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:802
+msgid "Recovered part %(product)s fits no scrap child of %(ncr)s: it is no BOM component of a scrapped batch, or its quantity exceeds the scrap slice."
+msgstr "Kurtarılan parça %(product)s, %(ncr)s kaydının hiçbir hurda çocuğuna uymuyor: hurdaya çıkarılan bir partinin ürün ağacı bileşeni değil veya miktarı hurda dilimini aşıyor."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:113
+msgid "Recovered part product is required."
+msgstr "Kurtarılan parça ürünü zorunludur."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:107
+msgid "Recovered parts can only be recorded on a scrap decision of %(ncr)s."
+msgstr "Kurtarılan parçalar yalnızca %(ncr)s kaydının hurda kararına işlenebilir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/wizards/ncr_split_wizard.py:616
+msgid "Recovered parts need a scrap distribution: set a Scrap quantity above zero or remove the recovered parts of %(ncr)s."
+msgstr "Kurtarılan parçalar için hurda dağılımı gerekir: Hurda miktarını sıfırdan büyük yapın veya %(ncr)s kurtarılan parçalarını kaldırın."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:434
+msgid "Recovered parts of %(ncr)s are locked: its scrap order is already validated."
+msgstr "%(ncr)s kurtarılan parçaları kilitlidir: hurda emri zaten onaylandı."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:164
+msgid "Recovered parts of %(ncr)s can only return to a Stock or Spare location of %(warehouse)s."
+msgstr "%(ncr)s kurtarılan parçaları yalnızca %(warehouse)s deposunun Stok veya Yedek konumuna dönebilir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:352
+msgid "Recovered quantity must be positive."
+msgstr "Kurtarılan miktar pozitif olmalıdır."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:153
+msgid "Recovered quantity of %(product)s exceeds what the scrapped quantity of %(ncr)s can yield (%(ceiling)s)."
+msgstr "%(product)s kurtarılan miktarı, %(ncr)s hurda miktarının verebileceğini (%(ceiling)s) aşıyor."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:117
+msgid "Recovered quantity of %(product)s must be positive."
+msgstr "%(product)s kurtarılan miktarı pozitif olmalıdır."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_salvage_line__move_id
+msgid "Recovery Move"
+msgstr "Kurtarma Hareketi"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_salvage_line__ncr_id
+msgid "Scrap NCR this recovered part belongs to."
+msgstr "Bu kurtarılan parçanın ait olduğu hurda NCR'ı."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__wizard_id
+msgid "Split Wizard"
+msgstr "Bölme Sihirbazı"
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_salvage_line__available_dest_location_ids
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__available_dest_location_ids
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__available_dest_location_ids
+msgid "Stock and Spare locations of the NCR warehouse; the recovered part can only return to one of them."
+msgstr "NCR deposunun Stok ve Yedek konumları; kurtarılan parça yalnızca bunlardan birine dönebilir."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_salvage_line__dest_location_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__dest_location_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__dest_location_id
+msgid "Stock or Spare shelf the recovered part returns to."
+msgstr "Kurtarılan parçanın döndüğü Stok veya Yedek rafı."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:543
+msgid "The recovery move is stamped automatically when the scrap validates; it cannot be set by hand."
+msgstr "Kurtarma hareketi, hurda onaylandığında otomatik damgalanır; elle ayarlanamaz."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_salvage_line__uom_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__uom_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__uom_id
+msgid "Unit of the recovered quantity."
+msgstr "Kurtarılan miktarın birimi."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard__salvage_line_ids
+msgid "Usable BOM components recovered from the scrap slice; at confirm they are copied onto the matching scrap child NCR and return to stock when its scrap validates."
+msgstr "Hurda diliminden kurtarılan kullanılabilir ürün ağacı bileşenleri; onayda eşleşen hurda çocuk NCR'a kopyalanır ve hurdası onaylandığında stoğa döner."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard__salvage_line_ids
+msgid "Usable BOM components recovered from the scrapped units (scrap decisions only). They return to stock when the scrap order validates."
+msgstr "Hurdaya çıkarılan ünitelerden kurtarılan kullanılabilir ürün ağacı bileşenleri (yalnızca hurda kararları). Hurda emri onaylandığında stoğa dönerler."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__salvage_line_ids
+msgid "Usable components recovered from the scrapped units; they return to stock when the scrap order validates."
+msgstr "Hurdaya çıkarılan ünitelerden kurtarılan kullanılabilir bileşenler; hurda emri onaylandığında stoğa dönerler."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr__x_salvage_locked
+msgid "Whether a linked scrap order is already validated; the recovered parts can no longer change then."
+msgstr "Bağlı bir hurda emrinin zaten onaylanıp onaylanmadığı; onaylandıysa kurtarılan parçalar artık değiştirilemez."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard__x_has_scrap_qty
+msgid "Whether any row distributes quantity to scrap."
+msgstr "Herhangi bir satırın miktarı hurdaya dağıtıp dağıtmadığı."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:620
+msgid "Recovered part destination of %(ncr)s no longer exists."
+msgstr "%(ncr)s kurtarılan parçasının varış konumu artık mevcut değil."

@@ -14,6 +14,9 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
+from ..models.ncr_scrap_salvage import salvage_ceiling_qty
+from ..ncr_stock import stock_spare_location_ids
+
 _SPLIT_ORDER = (
     "return_stock",
     "scrap",
@@ -172,6 +175,85 @@ class NcrSplitWizardLine(models.TransientModel):
         return self._clamp_split_qty("qty_rework")
 
 
+class NcrSplitSalvageWizardLine(models.TransientModel):
+    """One recovered part collected for the split's scrap slice."""
+
+    _name = "matiamobility.ncr.split.wizard.salvage.line"
+    _description = "NCR Split Recovered Part"
+    _order = "id"
+
+    wizard_id = fields.Many2one(
+        string="Split Wizard",
+        comodel_name="matiamobility.ncr.split.wizard",
+        required=True,
+        ondelete="cascade",
+    )
+    product_id = fields.Many2one(
+        string="Recovered Product",
+        comodel_name="product.product",
+        required=True,
+        check_company=True,
+        help="BOM component recovered from the scrapped units.",
+    )
+    product_uom_qty = fields.Float(
+        string="Recovered Quantity",
+        required=True,
+        digits="Product Unit",
+        help="Quantity recovered into stock in the line unit.",
+    )
+    uom_id = fields.Many2one(
+        string="Unit",
+        comodel_name="uom.uom",
+        required=True,
+        help="Unit of the recovered quantity.",
+    )
+    dest_location_id = fields.Many2one(
+        string="Destination Location",
+        comodel_name="stock.location",
+        required=True,
+        domain="[('id', 'in', available_dest_location_ids)]",
+        help="Stock or Spare shelf the recovered part returns to.",
+    )
+    available_dest_location_ids = fields.Many2many(
+        string="Available Destination Locations",
+        comodel_name="stock.location",
+        compute="_compute_available_dest_locations",
+        store=False,
+        help="Stock and Spare locations of the NCR warehouse; the "
+        "recovered part can only return to one of them.",
+    )
+
+    @api.depends("wizard_id.ncr_id.warehouse_id")
+    def _compute_available_dest_locations(self):
+        """List the Stock/Spare shelves recovery may return to.
+
+        :return: None (writes computed fields).
+        """
+        cache = {}
+        for line in self:
+            scope_ids = stock_spare_location_ids(
+                self.env,
+                line.wizard_id.ncr_id.warehouse_id,
+                _scope_cache=cache,
+            )
+            own = line.dest_location_id.id or False
+            ids = set(scope_ids)
+            if own:
+                ids.add(own)
+            line.available_dest_location_ids = (
+                self.env["stock.location"].browse(sorted(ids))
+            )
+
+    @api.onchange("product_id")
+    def _onchange_product_id(self):
+        """Follow the recovered product's unit.
+
+        :return: None.
+        """
+        if self.product_id:
+            self.uom_id = self.product_id.uom_id
+
+
 class NcrSplitWizard(models.TransientModel):
     """Distribute every parent batch across decisions.
 
@@ -205,6 +287,14 @@ class NcrSplitWizard(models.TransientModel):
         inverse_name="wizard_id",
         help="One row per parent batch; each row must add up exactly.",
     )
+    salvage_line_ids = fields.One2many(
+        string="Recovered Parts",
+        comodel_name="matiamobility.ncr.split.wizard.salvage.line",
+        inverse_name="wizard_id",
+        help="Usable BOM components recovered from the scrap slice; "
+        "at confirm they are copied onto the matching scrap child "
+        "NCR and return to stock when its scrap validates.",
+    )
     decision_note = fields.Text(
         string="Split Rationale",
         help="Optional note recorded as the split rationale.",
@@ -237,6 +327,27 @@ class NcrSplitWizard(models.TransientModel):
             rec.x_has_vendor_return = any(
                 (line.qty_vendor_return or 0.0) > 0.0
                 for line in rec.line_ids
+            )
+
+    x_has_scrap_qty = fields.Boolean(
+        string="Has Scrap Quantity",
+        compute="_compute_x_has_scrap_qty",
+        store=False,
+        help="Whether any row distributes quantity to scrap.",
+    )
+
+    @api.depends("line_ids.qty_scrap")
+    def _compute_x_has_scrap_qty(self):
+        """Flag whether any row sends quantity to scrap.
+
+        Drives the wizard recovered-parts list visibility; the
+        confirm guard reads the same row quantities server-side.
+
+        :return: None (writes computed fields).
+        """
+        for rec in self:
+            rec.x_has_scrap_qty = any(
+                (line.qty_scrap or 0.0) > 0.0 for line in rec.line_ids
             )
 
     @api.model
@@ -493,6 +604,21 @@ class NcrSplitWizard(models.TransientModel):
                     )
                 )
             parent._check_vendor_return_eligible()
+        if self.salvage_line_ids.filtered("product_id") and not any(
+            (line.qty_scrap or 0.0) > 0.0 for line in self.line_ids
+        ):
+            # Recovered parts ride on the scrap slice only: without
+            # one there is no scrap child to carry them, and copying
+            # them anywhere else would invent stock from a repair or
+            # return disposition.
+            raise UserError(
+                self.env._(
+                    "Recovered parts need a scrap distribution: set a "
+                    "Scrap quantity above zero or remove the recovered "
+                    "parts of %(ncr)s.",
+                    ncr=parent.name,
+                )
+            )
         # Post-repair split: batches returning to stock must carry
         # their repaired lot (rotation) into the children, or they
         # would return under the original lot and lose the repair
@@ -529,6 +655,7 @@ class NcrSplitWizard(models.TransientModel):
         today = fields.Date.context_today(self)
         was_submitted = parent.state == "submitted"
         child_names = []
+        scrap_children = self.env["matiamobility.ncr"].browse()
         index = parent._next_split_index()
         ncr_model = self.env["matiamobility.ncr"].with_context(
             ncr_split=True, ncr_split_wizard=True
@@ -636,6 +763,61 @@ class NcrSplitWizard(models.TransientModel):
                 }
             )
                 child_names.append(child.name)
+                if code == "scrap":
+                    scrap_children |= child
+        # Recovered parts copy onto the scrap child whose BOM yields
+        # them (product matching): the first child in creation order
+        # whose remaining BOM ceiling covers the quantity takes the
+        # line; the salvage create re-validates server-side, and a
+        # line fitting no scrap child aborts the whole split.
+        for salvage in self.salvage_line_ids.filtered("product_id"):
+            target = self.env["matiamobility.ncr"].browse()
+            for child in scrap_children:
+                ceiling = salvage_ceiling_qty(
+                    self.env, child, salvage.product_id, salvage.uom_id
+                )
+                if ceiling is None:
+                    continue
+                taken = sum(
+                    other.uom_id._compute_quantity(
+                        other.product_uom_qty, salvage.uom_id
+                    )
+                    for other in child.salvage_line_ids
+                    if other.product_id.id == salvage.product_id.id
+                )
+                rounding = salvage.uom_id.rounding or 0.01
+                if (
+                    float_compare(
+                        taken + (salvage.product_uom_qty or 0.0),
+                        ceiling,
+                        precision_rounding=rounding,
+                    )
+                    <= 0
+                ):
+                    target = child
+                    break
+            if not target:
+                raise UserError(
+                    self.env._(
+                        "Recovered part %(product)s fits no scrap "
+                        "child of %(ncr)s: it is no BOM component of "
+                        "a scrapped batch, or its quantity exceeds "
+                        "the scrap slice.",
+                        product=salvage.product_id.display_name,
+                        ncr=parent.name,
+                    )
+                )
+            self.env["matiamobility.ncr.salvage.line"].create(
+                {
+                    "ncr_id": target.id,
+                    "product_id": salvage.product_id.id,
+                    "product_uom_qty": salvage.product_uom_qty,
+                    "uom_id": salvage.uom_id.id or False,
+                    "dest_location_id": (
+                        salvage.dest_location_id.id or False
+                    ),
+                }
+            )
         note = self.env._("Split into %(count)d child NCR(s): %(names)s.",
                  count=len(child_names), names=", ".join(child_names))
         if self.decision_note:
