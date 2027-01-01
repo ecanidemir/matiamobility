@@ -696,6 +696,16 @@ class NcrScrapSalvageLine(models.Model):
                 vals.get("dest_location_id")
             )
             lot = self.env["stock.lot"].browse(vals.get("lot_id") or False)
+            # Serial uniqueness runs before the assignment check so
+            # a duplicated serial reports its specific error instead
+            # of the (also exceeded) BOM ceiling.
+            if product.tracking == "serial" and lot:
+                serial_key = (ncr.id, lot.id)
+                if serial_key in seen_serial_keys or (
+                    self._serial_lot_taken(ncr, lot)
+                ):
+                    self._raise_serial_lot_duplicate(ncr, product, lot)
+                seen_serial_keys.add(serial_key)
             if not product.exists():
                 # Raises the flow/product error in one place.
                 check_salvage_assignment(
@@ -728,13 +738,6 @@ class NcrScrapSalvageLine(models.Model):
                 taken=taken,
                 lot=lot,
             )
-            if product.tracking == "serial" and lot:
-                serial_key = (ncr.id, lot.id)
-                if serial_key in seen_serial_keys or (
-                    self._serial_lot_taken(ncr, lot)
-                ):
-                    self._raise_serial_lot_duplicate(ncr, product, lot)
-                seen_serial_keys.add(serial_key)
             grouped[key] = taken_product_uom + uom._compute_quantity(
                 vals.get("product_uom_qty") or 0.0, product.uom_id
             )
@@ -811,9 +814,8 @@ class NcrScrapSalvageLine(models.Model):
                     ncr, product, product.uom_id, exclude_ids=self.ids
                 )
             taken = product.uom_id._compute_quantity(grouped[key], uom)
-            check_salvage_assignment(
-                self.env, ncr, product, qty, uom, dest, taken=taken, lot=lot
-            )
+            # Serial uniqueness before the assignment check: the
+            # specific duplicate error must win over the ceiling.
             if product.tracking == "serial" and lot:
                 serial_key = (ncr.id, lot.id)
                 if serial_key in seen_serial_keys or (
@@ -823,6 +825,9 @@ class NcrScrapSalvageLine(models.Model):
                 ):
                     self._raise_serial_lot_duplicate(ncr, product, lot)
                 seen_serial_keys.add(serial_key)
+            check_salvage_assignment(
+                self.env, ncr, product, qty, uom, dest, taken=taken, lot=lot
+            )
             grouped[key] += uom._compute_quantity(qty, product.uom_id)
         return super().write(vals)
 
@@ -931,12 +936,22 @@ class NcrScrapSalvageLine(models.Model):
             qty_product_uom,
             lot_id=line.lot_id or False,
         )
+        # Serial moves carry exactly one unit in the product unit:
+        # a dozen-entered 0.9996-unit line lands as 1.0, matching
+        # the rounded quant above (core rejects fractional serial
+        # move-line quantities). Other trackings keep the entry unit.
+        if line.product_id.tracking == "serial":
+            move_qty = 1.0
+            move_uom = line.product_id.uom_id
+        else:
+            move_qty = line.product_uom_qty
+            move_uom = line.uom_id
         move = self.env["stock.move"].sudo().create(
             {
                 "product_id": line.product_id.id,
-                "product_uom_qty": line.product_uom_qty,
-                "quantity": line.product_uom_qty,
-                "product_uom": line.uom_id.id,
+                "product_uom_qty": move_qty,
+                "quantity": move_qty,
+                "product_uom": move_uom.id,
                 "picking_id": False,
                 "location_id": inventory.id,
                 "location_dest_id": line.dest_location_id.id,
@@ -949,9 +964,9 @@ class NcrScrapSalvageLine(models.Model):
                         0,
                         {
                             "product_id": line.product_id.id,
-                            "product_uom_id": line.uom_id.id,
+                            "product_uom_id": move_uom.id,
                             "lot_id": line.lot_id.id or False,
-                            "quantity": line.product_uom_qty,
+                            "quantity": move_qty,
                             "location_id": inventory.id,
                             "location_dest_id": (
                                 line.dest_location_id.id
