@@ -280,9 +280,9 @@
                                 <list string="Recovered Parts">
                                     <field name="available_product_ids" invisible="1"/>
                                     <field name="available_dest_location_ids" invisible="1"/>
-                                    <field name="tracking" column_invisible="1"/>
+                                    <field name="tracking" optional="hide"/>
                                     <field name="product_id"/>
-                                    <field name="lot_id" column_invisible="not tracking or tracking == 'none'" required="tracking in ('lot', 'serial')"/>
+                                    <field name="lot_id" invisible="not tracking or tracking == 'none'" required="tracking in ('lot', 'serial')"/>
                                     <field name="product_uom_qty"/>
                                     <field name="uom_id"/>
                                     <field name="dest_location_id"/>
