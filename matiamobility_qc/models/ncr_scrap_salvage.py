@@ -81,6 +81,42 @@ def salvage_ceiling_qty(env, ncr, product, uom):
     return total
 
 
+def _check_serial_qty(env, product, qty, uom):
+    """Raise unless a serial-tracked quantity is exactly one unit.
+
+    Shared by the create/write check and the execution re-check so
+    the two sites can never diverge. The quantity converts to the
+    product unit without rounding, then compares against one with
+    a tolerance at least as wide as the stored field's rounding
+    step (``product_uom_qty`` stores at the "Product Unit"
+    precision): a dozen-entered 0.0833 is accepted before storage
+    (0.9996 units) and, stored as 0.08 dozen, still accepted at
+    execution (0.96 units; the execution then moves exactly 1.0).
+    In product-unit entries the tolerance stays 0.01.
+
+    :param env: Odoo environment.
+    :param product: serial-tracked ``product.product``.
+    :param qty: quantity in ``uom``.
+    :param uom: ``uom.uom`` of the quantity.
+    :raises UserError: when the quantity is not one product unit.
+    """
+    qty_product_uom = uom._compute_quantity(qty, product.uom_id, round=False)
+    digits = env["decimal.precision"].precision_get("Product Unit")
+    storage_step = uom._compute_quantity(
+        10 ** (-digits), product.uom_id, round=False
+    )
+    tolerance = max(0.01, storage_step)
+    if float_compare(qty_product_uom, 1.0, precision_rounding=tolerance) != 0:
+        raise UserError(
+            env._(
+                "Serial tracked product %(product)s must be "
+                "recovered one unit at a time; use one "
+                "recovered-parts line per serial number.",
+                product=product.display_name,
+            )
+        )
+
+
 def check_salvage_assignment(
     env, ncr, product, qty, uom, dest, taken=0.0, lot=None
 ):
@@ -152,26 +188,7 @@ def check_salvage_assignment(
                 )
             )
         if product.tracking == "serial":
-            # Unrounded conversion + tight 0.01 tolerance: 0.0833
-            # dozen (0.9996 units) counts as one serial, while any
-            # plainly fractional unit quantity does not.
-            qty_product_uom = uom._compute_quantity(
-                qty, product.uom_id, round=False
-            )
-            if (
-                float_compare(
-                    qty_product_uom, 1.0, precision_rounding=0.01
-                )
-                != 0
-            ):
-                raise UserError(
-                    env._(
-                        "Serial tracked product %(product)s must be "
-                        "recovered one unit at a time; use one "
-                        "recovered-parts line per serial number.",
-                        product=product.display_name,
-                    )
-                )
+            _check_serial_qty(env, product, qty, uom)
     elif lot:
         raise UserError(
             env._(
@@ -890,28 +907,9 @@ class NcrScrapSalvageLine(models.Model):
                 )
             )
         if line.product_id.tracking == "serial":
-            # Same tight tolerance as the create/write check; the
-            # quant conversion below keeps its own rounding, so a
-            # dozen-entered 0.9996 units still lands as exactly one.
-            serial_qty_product_uom = line.uom_id._compute_quantity(
-                line.product_uom_qty, line.product_id.uom_id, round=False
+            _check_serial_qty(
+                self.env, line.product_id, line.product_uom_qty, line.uom_id
             )
-            if (
-                float_compare(
-                    serial_qty_product_uom,
-                    1.0,
-                    precision_rounding=0.01,
-                )
-                != 0
-            ):
-                raise UserError(
-                    self.env._(
-                        "Serial tracked product %(product)s must be "
-                        "recovered one unit at a time; use one "
-                        "recovered-parts line per serial number.",
-                        product=line.product_id.display_name,
-                    )
-                )
             if line._serial_lot_taken(
                 ncr, line.lot_id, exclude_ids=(line.id,)
             ):
@@ -927,9 +925,15 @@ class NcrScrapSalvageLine(models.Model):
                 )
             )
         inventory = inventory_location(self.env, line.company_id)
-        qty_product_uom = line.uom_id._compute_quantity(
-            line.product_uom_qty, line.product_id.uom_id
-        )
+        if line.product_id.tracking == "serial":
+            # Accepted as exactly one serial above (within the
+            # storage-step tolerance); the stored dozen quantity
+            # would convert to 0.96 units, so stock exactly 1.0.
+            qty_product_uom = 1.0
+        else:
+            qty_product_uom = line.uom_id._compute_quantity(
+                line.product_uom_qty, line.product_id.uom_id
+            )
         self.env["stock.quant"].sudo()._update_available_quantity(
             line.product_id,
             inventory,
