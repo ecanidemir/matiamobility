@@ -328,6 +328,33 @@ class NcrNotify(models.Model):
                 continue
         return sent
 
+    def _notify_email_from(self, message=None):
+        """From address for the grouped notification mail.
+
+        Uses ``notifications@<company-domain>`` (domain derived from
+        the NCR company's email, display name = company name) so an
+        acting user who is also a recipient does not trigger a
+        sender-copy duplicate from the mail server. Falls back to
+        the previous chain when the company email is missing or has
+        no ``@``.
+
+        :param message: chatter message already created (fallback).
+        :return: ``email_from`` value for ``mail.mail``.
+        """
+        company = self.company_id
+        email = (company.email or "").strip() if company else ""
+        domain = ""
+        if "@" in email:
+            domain = email.rsplit("@", 1)[-1].strip().lower()
+        if domain:
+            addr = "notifications@%s" % domain
+            return "%s <%s>" % (company.name or addr, addr)
+        return (
+            self.env.user.partner_id.email_formatted
+            or self.env.company.email_formatted
+            or (message.email_from if message else False)
+        )
+
     def _notify_email(self, summary, note, recipients):
         """Email the rule recipients with ONE grouped mail.
 
@@ -387,11 +414,7 @@ class NcrNotify(models.Model):
                     {
                         "subject": summary,
                         "body_html": body,
-                        "email_from": (
-                            sender.partner_id.email_formatted
-                            or self.env.company.email_formatted
-                            or message.email_from
-                        ),
+                        "email_from": self._notify_email_from(message),
                         "email_to": ", ".join(
                             user.email.strip() for user in emailed
                         ),

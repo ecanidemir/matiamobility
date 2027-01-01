@@ -1538,6 +1538,22 @@ class TestNcrNotifyEmail(TransactionCase):
         )
         self.assertEqual(len(notifications), 2)
 
+    def test_notify_mail_from_is_notifications_address(self):
+        """Notify mail sends from notifications@, not the acting user."""
+        self.env.company.email = "info@notify-example.com"
+        self._submit_rule()
+        ncr = self._submitted_ncr()
+        self.assertEqual(ncr.company_id, self.env.company)
+        messages, mails = self._submit_mails(ncr)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(len(mails), 1)
+        self.assertIn(
+            "notifications@notify-example.com", mails.email_from
+        )
+        actor_email = (self.env.user.partner_id.email or "").strip()
+        if actor_email:
+            self.assertNotIn(actor_email, mails.email_from)
+
     def test_company_filter_keeps_foreign_user_out(self):
         """A US-only extra user never mails for a main-company NCR."""
         other_company = self.env["res.company"].create(
