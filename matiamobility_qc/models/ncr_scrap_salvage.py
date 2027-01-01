@@ -228,6 +228,51 @@ def _scrap_done(ncr):
     )
 
 
+def inventory_location(env, company):
+    """Find (or create) the inventory-adjustment location.
+
+    The core ``stock.stock_location_inventory`` external id only
+    exists when demo data loaded it, so a fresh ``--without-demo``
+    database has no such record. Resolution never relies on the
+    xmlid: an ``usage='inventory'`` location of the company (then
+    a company-shared one) is reused, and when none exists one is
+    created for the company.
+
+    :param env: Odoo environment.
+    :param company: ``res.company`` the location belongs to.
+    :return: ``stock.location`` with ``usage='inventory'``.
+    """
+    locations = env["stock.location"].sudo()
+    company_id = company.id if company else False
+    for domain_company in (company_id, False):
+        location = locations.search(
+            [("usage", "=", "inventory"), ("company_id", "=", domain_company)],
+            limit=1,
+        )
+        if location:
+            return location
+        if not domain_company:
+            break
+    try:
+        with env.cr.savepoint():
+            return locations.create(
+                {
+                    "name": "Inventory adjustment",
+                    "usage": "inventory",
+                    "company_id": company_id or False,
+                }
+            )
+    except Exception:
+        # A concurrent create won the race; share its location.
+        return locations.search(
+            [
+                ("usage", "=", "inventory"),
+                ("company_id", "=", company_id or False),
+            ],
+            limit=1,
+        )
+
+
 class NcrScrapSalvage(models.Model):
     """Scrap decisions carry their recovered BOM components here."""
 
@@ -876,7 +921,7 @@ class NcrScrapSalvageLine(models.Model):
                     ncr=ncr.name,
                 )
             )
-        inventory = self.env.ref("stock.stock_location_inventory")
+        inventory = inventory_location(self.env, line.company_id)
         qty_product_uom = line.uom_id._compute_quantity(
             line.product_uom_qty, line.product_id.uom_id
         )

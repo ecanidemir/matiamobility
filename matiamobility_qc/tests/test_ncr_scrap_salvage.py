@@ -29,6 +29,29 @@ class TestNcrScrapSalvage(TransactionCase):
             cls.warehouse = cls.env["stock.warehouse"].create(
                 {"name": "Salvage Test Warehouse", "code": "SALVWH"}
             )
+        # Deciding non-scrap dispositions opens an internal transfer
+        # through the warehouse internal operation type; a synthetic
+        # CI warehouse can lack one (same ensure pattern as the
+        # vendor-return lifecycle fixture).
+        internal_type = cls.env["stock.picking.type"].search(
+            [
+                ("code", "=", "internal"),
+                ("warehouse_id", "=", cls.warehouse.id),
+            ],
+            limit=1,
+        )
+        if not internal_type:
+            stock = cls.warehouse.lot_stock_id
+            cls.env["stock.picking.type"].create(
+                {
+                    "name": "Salvage Internal",
+                    "code": "internal",
+                    "sequence_code": "SALV-INT",
+                    "warehouse_id": cls.warehouse.id,
+                    "default_location_src_id": stock.id,
+                    "default_location_dest_id": stock.id,
+                }
+            )
         cls.product = cls.env["product.product"].create(
             {"name": "Salvage Parent Unit", "is_storable": True}
         )
@@ -680,6 +703,10 @@ class TestNcrScrapSalvage(TransactionCase):
         self.assertEqual(len(return_child), 1)
         self.assertEqual(len(scrap_child.salvage_line_ids), 1)
         self.assertFalse(return_child.salvage_line_ids)
+        # Split children start submitted with no justification: each
+        # child records its own decision note before it is decided
+        # (same pattern as the lifecycle split tests).
+        scrap_child.write({"decision_note": "Beyond repair."})
         scrap_child.action_decide()
         before = self._dest_qty()
         scrap_child.line_ids.mapped("scrap_id").action_validate()
