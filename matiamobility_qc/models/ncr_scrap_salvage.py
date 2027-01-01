@@ -81,6 +81,33 @@ def salvage_ceiling_qty(env, ncr, product, uom):
     return total
 
 
+def available_salvage_products(env, ncr):
+    """List the BOM components recoverable from an NCR's batches.
+
+    Every distinct batch product on the NCR resolves its first-level
+    BOM (the same resolution the ceiling check uses); the recoverable
+    set is the union of those BOMs' component products. A batch
+    product without a BOM contributes nothing, so a BOM-less NCR
+    yields an empty recordset.
+
+    :param env: Odoo environment.
+    :param ncr: ``matiamobility.ncr`` record (possibly empty).
+    :return: ``product.product`` recordset of recoverable components.
+    """
+    found = env["product.product"].browse()
+    if not ncr or not ncr.exists():
+        return found
+    seen = set()
+    for batch in ncr.line_ids:
+        if batch.product_id.id in seen:
+            continue
+        seen.add(batch.product_id.id)
+        bom = resolve_job_bom(env, batch.product_id, ncr.company_id)
+        if bom:
+            found |= bom_allowed_products(bom)
+    return found
+
+
 def _check_serial_qty(env, product, qty, uom):
     """Raise unless a serial-tracked quantity is exactly one unit.
 
@@ -533,18 +560,9 @@ class NcrScrapSalvageLine(models.Model):
         :return: None (writes computed fields).
         """
         for line in self:
-            found = self.env["product.product"].browse()
-            seen = set()
-            for batch in line.ncr_id.line_ids:
-                if batch.product_id.id in seen:
-                    continue
-                seen.add(batch.product_id.id)
-                bom = resolve_job_bom(
-                    self.env, batch.product_id, line.ncr_id.company_id
-                )
-                if bom:
-                    found |= bom_allowed_products(bom)
-            line.available_product_ids = found
+            line.available_product_ids = available_salvage_products(
+                self.env, line.ncr_id
+            )
 
     @api.depends("ncr_id.warehouse_id")
     def _compute_available_dest_locations(self):

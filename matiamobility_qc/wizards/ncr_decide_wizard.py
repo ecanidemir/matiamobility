@@ -38,6 +38,7 @@ state renders gracefully.
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..models.ncr_scrap_salvage import available_salvage_products
 from ..ncr_stock import stock_spare_location_ids
 
 
@@ -59,6 +60,7 @@ class NcrDecideSalvageWizardLine(models.TransientModel):
         comodel_name="product.product",
         required=True,
         check_company=True,
+        domain="[('id', 'in', available_product_ids)]",
         help="BOM component recovered from the scrapped units.",
     )
     lot_id = fields.Many2one(
@@ -72,6 +74,15 @@ class NcrDecideSalvageWizardLine(models.TransientModel):
     tracking = fields.Selection(
         related="product_id.tracking",
         readonly=True,
+    )
+    available_product_ids = fields.Many2many(
+        string="Available Recovered Products",
+        comodel_name="product.product",
+        compute="_compute_available_products",
+        compute_sudo=True,
+        store=False,
+        help="BOM components of the NCR batch products that can be "
+        "recovered; the recovered product can only be picked here.",
     )
     product_uom_qty = fields.Float(
         string="Recovered Quantity",
@@ -100,6 +111,19 @@ class NcrDecideSalvageWizardLine(models.TransientModel):
         help="Stock and Spare locations of the NCR warehouse; the "
         "recovered part can only return to one of them.",
     )
+
+    @api.depends(
+        "wizard_id.ncr_id.line_ids.product_id", "wizard_id.ncr_id.company_id"
+    )
+    def _compute_available_products(self):
+        """List the BOM components recoverable from this NCR.
+
+        :return: None (writes computed fields).
+        """
+        for line in self:
+            line.available_product_ids = available_salvage_products(
+                self.env, line.wizard_id.ncr_id
+            )
 
     @api.depends("wizard_id.ncr_id.warehouse_id")
     def _compute_available_dest_locations(self):

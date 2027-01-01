@@ -278,10 +278,10 @@
                             <separator string="Recovered Parts" invisible="decision != 'scrap'"/>
                             <field name="salvage_line_ids" nolabel="1" invisible="decision != 'scrap'" readonly="x_salvage_locked or state not in ('submitted', 'decided') or not x_is_ncr_manager">
                                 <list string="Recovered Parts">
-                                    <field name="available_product_ids" invisible="1"/>
-                                    <field name="available_dest_location_ids" invisible="1"/>
+                                    <field name="available_product_ids" optional="hide"/>
+                                    <field name="available_dest_location_ids" optional="hide"/>
                                     <field name="tracking" optional="hide"/>
-                                    <field name="product_id"/>
+                                    <field name="product_id" domain="[('id', 'in', available_product_ids)]" options="{'no_create': True}"/>
                                     <field name="lot_id" invisible="not tracking or tracking == 'none'" required="tracking in ('lot', 'serial')"/>
                                     <field name="product_uom_qty"/>
                                     <field name="uom_id"/>

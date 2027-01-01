@@ -1114,3 +1114,78 @@ class TestNcrScrapSalvage(TransactionCase):
             .default_get(["salvage_line_ids"])
         )
         self.assertEqual(len(defaults.get("salvage_line_ids") or []), 1)
+
+    def test_wizard_salvage_available_products_are_bom_components(self):
+        """Decide/split wizard pickers list only BOM components.
+
+        Both transient salvage lines derive ``available_product_ids``
+        from the parent NCR's batch products (the same helper as the
+        real salvage line): a BOM component is listed, an outsider is
+        not, and a BOM-less batch product yields an empty list.
+        """
+        ncr = self._submitted_ncr(qty=2.0)
+        decide_wizard = self.env["matiamobility.ncr.decide.wizard"].create(
+            {"ncr_id": ncr.id, "decision": "scrap"}
+        )
+        decide_line = self.env[
+            "matiamobility.ncr.decide.wizard.salvage.line"
+        ].create(dict(self._salvage_dict(qty=1.0), wizard_id=decide_wizard.id))
+        self.assertEqual(
+            set(decide_line.available_product_ids.ids), {self.component.id}
+        )
+        self.assertNotIn(
+            self.outsider.id, decide_line.available_product_ids.ids
+        )
+        split_wizard = self.env["matiamobility.ncr.split.wizard"].create(
+            {"ncr_id": ncr.id}
+        )
+        split_line = self.env[
+            "matiamobility.ncr.split.wizard.salvage.line"
+        ].create(dict(self._salvage_dict(qty=1.0), wizard_id=split_wizard.id))
+        self.assertEqual(
+            set(split_line.available_product_ids.ids), {self.component.id}
+        )
+        self.assertNotIn(self.outsider.id, split_line.available_product_ids.ids)
+        # The real salvage line shares the same helper.
+        real_line = self.env["matiamobility.ncr.salvage.line"].new(
+            {"ncr_id": ncr.id}
+        )
+        self.assertEqual(
+            set(real_line.available_product_ids.ids), {self.component.id}
+        )
+        # A BOM-less batch product yields no recoverable components.
+        bomless = self.env["product.product"].create(
+            {"name": "Salvage Bomless Unit", "is_storable": True}
+        )
+        values = self._ncr_values(qty=1.0)
+        values["line_ids"] = [
+            (
+                0,
+                0,
+                {
+                    "product_id": bomless.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": bomless.uom_id.id,
+                    "origin_location_id": self.warehouse.lot_stock_id.id,
+                },
+            )
+        ]
+        draft = self.env["matiamobility.ncr"].create(values)
+        bomless_decide = self.env[
+            "matiamobility.ncr.decide.wizard"
+        ].create({"ncr_id": draft.id, "decision": "scrap"})
+        bomless_decide_line = self.env[
+            "matiamobility.ncr.decide.wizard.salvage.line"
+        ].create(
+            dict(self._salvage_dict(qty=1.0), wizard_id=bomless_decide.id)
+        )
+        self.assertFalse(bomless_decide_line.available_product_ids)
+        bomless_split = self.env["matiamobility.ncr.split.wizard"].create(
+            {"ncr_id": draft.id}
+        )
+        bomless_split_line = self.env[
+            "matiamobility.ncr.split.wizard.salvage.line"
+        ].create(
+            dict(self._salvage_dict(qty=1.0), wizard_id=bomless_split.id)
+        )
+        self.assertFalse(bomless_split_line.available_product_ids)
