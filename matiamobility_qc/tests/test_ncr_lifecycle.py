@@ -1540,6 +1540,8 @@ class TestNcrNotifyEmail(TransactionCase):
 
     def test_notify_mail_from_is_notifications_address(self):
         """Notify mail sends from notifications@, not the acting user."""
+        self.env["ir.mail_server"].sudo().search(
+            [("active", "=", True)]).write({"active": False})
         self.env.company.email = "info@notify-example.com"
         self._submit_rule()
         ncr = self._submitted_ncr()
@@ -1553,6 +1555,29 @@ class TestNcrNotifyEmail(TransactionCase):
         actor_email = (self.env.user.partner_id.email or "").strip()
         if actor_email:
             self.assertNotIn(actor_email, mails.email_from)
+
+    def test_notify_mail_from_prefers_mail_server_domain(self):
+        """Mail server from_filter domain wins over the company email."""
+        self.env["ir.mail_server"].sudo().search(
+            [("active", "=", True)]).write({"active": False})
+        self.env.company.email = "info@company-example.com"
+        self.env["ir.mail_server"].create(
+            {
+                "name": "Notify Test Mail Server",
+                "smtp_host": "localhost",
+                "from_filter": "mail-example.org",
+                "active": True,
+            }
+        )
+        self._submit_rule()
+        ncr = self._submitted_ncr()
+        messages, mails = self._submit_mails(ncr)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(len(mails), 1)
+        self.assertIn("notifications@mail-example.org", mails.email_from)
+        self.assertNotIn(
+            "notifications@company-example.com", mails.email_from
+        )
 
     def test_company_filter_keeps_foreign_user_out(self):
         """A US-only extra user never mails for a main-company NCR."""

@@ -331,21 +331,60 @@ class NcrNotify(models.Model):
     def _notify_email_from(self, message=None):
         """From address for the grouped notification mail.
 
-        Uses ``notifications@<company-domain>`` (domain derived from
-        the NCR company's email, display name = company name) so an
-        acting user who is also a recipient does not trigger a
-        sender-copy duplicate from the mail server. Falls back to
-        the previous chain when the company email is missing or has
-        no ``@``.
+        Uses ``notifications@<domain>`` (display name = company
+        name) so an acting user who is also a recipient does not
+        trigger a sender-copy duplicate from the mail server.
+        Domain resolution order: (1) the first active outgoing mail
+        server's ``from_filter`` - the deployment mail domain the
+        server accepts From headers for; (2) the NCR company's
+        email domain; (3) the previous chain (sender, then company,
+        then message). The mail-server lookup is savepoint-guarded
+        so a missing/broken server config never breaks the NCR
+        transition.
 
         :param message: chatter message already created (fallback).
         :return: ``email_from`` value for ``mail.mail``.
         """
         company = self.company_id
-        email = (company.email or "").strip() if company else ""
         domain = ""
-        if "@" in email:
-            domain = email.rsplit("@", 1)[-1].strip().lower()
+        try:
+            with self.env.cr.savepoint(flush=False):
+                server = (
+                    self.env["ir.mail_server"]
+                    .sudo()
+                    .search(
+                        [("active", "=", True)],
+                        order="sequence",
+                        limit=1,
+                    )
+                )
+                from_filter = (server.from_filter or "") if server else ""
+                first = next(
+                    (
+                        part.strip()
+                        for part in from_filter.split(",")
+                        if part.strip()
+                    ),
+                    "",
+                )
+                candidate = first.rsplit("@", 1)[-1].strip().lower()
+                if candidate and "." in candidate and not any(
+                    ch.isspace() or ch in "<>\"'(),;:@[]\\"
+                    for ch in candidate
+                ):
+                    domain = candidate
+        except Exception:
+            _logger.warning(
+                "NCR notification mail server lookup failed for %s; "
+                "falling back to the company domain",
+                self.name,
+                exc_info=True,
+            )
+            domain = ""
+        if not domain:
+            email = (company.email or "").strip() if company else ""
+            if "@" in email:
+                domain = email.rsplit("@", 1)[-1].strip().lower()
         if domain:
             addr = "notifications@%s" % domain
             return "%s <%s>" % (company.name or addr, addr)
