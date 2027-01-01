@@ -1384,6 +1384,9 @@ msgstr "Lot, üretim emri satırından hazır geldi; düzeltmek için sihirbazı
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_rework__lot_id
 #: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_line__lot_id
 #: model_terms:ir.ui.view,arch_db:matiamobility_qc.report_qc_check
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_salvage_line__lot_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__lot_id
+#: model:ir.model.fields,field_description:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__lot_id
 msgid "Lot/Serial"
 msgstr "Lot/Seri"
 
@@ -10445,9 +10448,38 @@ msgid "Only the NCR Manager group can change recovered parts."
 msgstr "Kurtarılan parçaları yalnızca NCR Yöneticisi grubu değiştirebilir."
 
 #. module: matiamobility_qc
-#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:132
-msgid "Product %(product)s is lot or serial tracked and cannot be recovered; recovered parts carry no lot field, so only untracked products can return to stock."
-msgstr "Ürün %(product)s lot veya seri takiplidir ve kurtarılamaz; kurtarılan parçalarda lot alanı yoktur, bu nedenle stoğa yalnızca takipsiz ürünler dönebilir."
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:140
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:753
+msgid "Lot or serial number is required to recover tracked product %(product)s."
+msgstr "Takipli ürün %(product)s kurtarılırken lot veya seri numarası zorunludur."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:148
+msgid "Lot %(lot)s does not belong to recovered product %(product)s."
+msgstr "Lot %(lot)s, kurtarılan ürün %(product)s ürününe ait değildir."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:165
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:773
+msgid "Serial tracked product %(product)s must be recovered one unit at a time; use one recovered-parts line per serial number."
+msgstr "Seri takipli ürün %(product)s tek tek, birim birim kurtarılmalıdır; her seri numarası için bir kurtarılan-parça satırı kullanın."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:174
+msgid "Product %(product)s is not lot or serial tracked and cannot carry a lot; recovered parts of untracked products return without a lot or serial number."
+msgstr "Ürün %(product)s lot veya seri takipli değildir ve lot taşıyamaz; takipsiz ürünlerin kurtarılan parçaları lot veya seri numarası olmadan stoğa döner."
+
+#. module: matiamobility_qc
+#: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:582
+msgid "Serial number %(lot)s of %(product)s is already recovered on %(ncr)s; use one recovered-parts line per serial number."
+msgstr "Seri numarası %(lot)s olan %(product)s ürünü %(ncr)s üzerinde zaten kurtarılmış; her seri numarası için bir kurtarılan-parça satırı kullanın."
+
+#. module: matiamobility_qc
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_salvage_line__lot_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_decide_wizard_salvage_line__lot_id
+#: model:ir.model.fields,help:matiamobility_qc.field_matiamobility_ncr_split_wizard_salvage_line__lot_id
+msgid "Lot or serial of the recovered part; required for tracked products."
+msgstr "Kurtarılan parçanın lotu veya serisi; takipli ürünler için zorunludur."
 
 #. module: matiamobility_qc
 #: code:addons/matiamobility_qc/models/ncr_scrap_salvage.py:142

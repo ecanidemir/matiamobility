@@ -271,15 +271,18 @@
                                  scrapped units. They return to stock when
                                  the scrap validates; server-side checks
                                  enforce the BOM ceiling, the Stock/Spare
-                                 destination scope, and untracked products
-                                 only (no lot field on recovered parts). -->
+                                 destination scope, and the lot/serial
+                                 rules (tracked products need their lot,
+                                 serials one unit per line). -->
                             <field name="x_salvage_locked" invisible="1"/>
                             <separator string="Recovered Parts" invisible="decision != 'scrap'"/>
                             <field name="salvage_line_ids" nolabel="1" invisible="decision != 'scrap'" readonly="x_salvage_locked or state not in ('submitted', 'decided') or not x_is_ncr_manager">
                                 <list string="Recovered Parts">
                                     <field name="available_product_ids" invisible="1"/>
                                     <field name="available_dest_location_ids" invisible="1"/>
+                                    <field name="tracking" column_invisible="1"/>
                                     <field name="product_id"/>
+                                    <field name="lot_id" column_invisible="not tracking or tracking == 'none'" required="tracking in ('lot', 'serial')"/>
                                     <field name="product_uom_qty"/>
                                     <field name="uom_id"/>
                                     <field name="dest_location_id"/>

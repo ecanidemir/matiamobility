@@ -61,6 +61,18 @@ class NcrDecideSalvageWizardLine(models.TransientModel):
         check_company=True,
         help="BOM component recovered from the scrapped units.",
     )
+    lot_id = fields.Many2one(
+        string="Lot/Serial",
+        comodel_name="stock.lot",
+        domain="[('product_id', '=', product_id)]",
+        check_company=True,
+        help="Lot or serial of the recovered part; required for "
+        "tracked products.",
+    )
+    tracking = fields.Selection(
+        related="product_id.tracking",
+        readonly=True,
+    )
     product_uom_qty = fields.Float(
         string="Recovered Quantity",
         required=True,
@@ -112,12 +124,16 @@ class NcrDecideSalvageWizardLine(models.TransientModel):
 
     @api.onchange("product_id")
     def _onchange_product_id(self):
-        """Follow the recovered product's unit.
+        """Follow the product's unit and suggest its removed lot.
 
         :return: None.
         """
         if self.product_id:
             self.uom_id = self.product_id.uom_id
+            suggestion = self.wizard_id.ncr_id._salvage_lot_suggestion(
+                self.product_id
+            )
+            self.lot_id = suggestion or False
 
 
 class NcrDecideWizard(models.TransientModel):
@@ -326,6 +342,7 @@ class NcrDecideWizard(models.TransientModel):
                         0,
                         {
                             "product_id": line.product_id.id,
+                            "lot_id": line.lot_id.id or False,
                             "product_uom_qty": line.product_uom_qty,
                             "uom_id": line.uom_id.id,
                             "dest_location_id": (
@@ -350,6 +367,7 @@ class NcrDecideWizard(models.TransientModel):
         return [
             {
                 "product_id": line.product_id.id,
+                "lot_id": line.lot_id.id or False,
                 "product_uom_qty": line.product_uom_qty,
                 "uom_id": line.uom_id.id or False,
                 "dest_location_id": (

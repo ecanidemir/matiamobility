@@ -81,7 +81,9 @@ def salvage_ceiling_qty(env, ncr, product, uom):
     return total
 
 
-def check_salvage_assignment(env, ncr, product, qty, uom, dest, taken=0.0):
+def check_salvage_assignment(
+    env, ncr, product, qty, uom, dest, taken=0.0, lot=None
+):
     """Raise unless one recovered-parts assignment is admissible.
 
     :param env: Odoo environment.
@@ -92,10 +94,14 @@ def check_salvage_assignment(env, ncr, product, qty, uom, dest, taken=0.0):
     :param dest: destination ``stock.location``.
     :param taken: quantity already assigned to the same product on
         this NCR, in ``uom`` (the caller converts).
+    :param lot: ``stock.lot`` the part returns under, or an empty
+        recordset/None. Required (and matching the product) for
+        lot/serial tracked products; forbidden for untracked ones.
     :raises UserError: on a non-scrap flow, a non-positive quantity,
-        a lot/serial tracked product, a non-BOM product, an exceeded
-        BOM ceiling, or a destination outside the warehouse
-        Stock/Spare scope.
+        a missing or mismatched lot on a tracked product (or a lot
+        on an untracked one), a serial quantity other than one, a
+        non-BOM product, an exceeded BOM ceiling, or a destination
+        outside the warehouse Stock/Spare scope.
     """
     if (
         not ncr
@@ -126,12 +132,53 @@ def check_salvage_assignment(env, ncr, product, qty, uom, dest, taken=0.0):
                 product=product.display_name,
             )
         )
-    if product.tracking != "none":
+    lot = lot or env["stock.lot"].browse()
+    if product.tracking in ("lot", "serial"):
+        if not lot or not lot.exists():
+            raise UserError(
+                env._(
+                    "Lot or serial number is required to recover "
+                    "tracked product %(product)s.",
+                    product=product.display_name,
+                )
+            )
+        if lot.product_id != product:
+            raise UserError(
+                env._(
+                    "Lot %(lot)s does not belong to recovered "
+                    "product %(product)s.",
+                    lot=lot.display_name,
+                    product=product.display_name,
+                )
+            )
+        if product.tracking == "serial":
+            # Unrounded conversion + tight 0.01 tolerance: 0.0833
+            # dozen (0.9996 units) counts as one serial, while any
+            # plainly fractional unit quantity does not.
+            qty_product_uom = uom._compute_quantity(
+                qty, product.uom_id, round=False
+            )
+            if (
+                float_compare(
+                    qty_product_uom, 1.0, precision_rounding=0.01
+                )
+                != 0
+            ):
+                raise UserError(
+                    env._(
+                        "Serial tracked product %(product)s must be "
+                        "recovered one unit at a time; use one "
+                        "recovered-parts line per serial number.",
+                        product=product.display_name,
+                    )
+                )
+    elif lot:
         raise UserError(
             env._(
-                "Product %(product)s is lot or serial tracked and "
-                "cannot be recovered; recovered parts carry no lot "
-                "field, so only untracked products can return to stock.",
+                "Product %(product)s is not lot or serial tracked "
+                "and cannot carry a lot; recovered parts of "
+                "untracked products return without a lot or "
+                "serial number.",
                 product=product.display_name,
             )
         )
@@ -248,6 +295,42 @@ class NcrScrapSalvage(models.Model):
             self.salvage_line_ids.unlink()
         return True
 
+    def _salvage_lot_suggestion(self, product):
+        """Suggest the removed lot known for a recovered product.
+
+        Looks at this NCR's rework jobs: consumption lines whose
+        removed product is ``product`` and whose removed lot is set.
+        Returns that lot only when every such line names the same
+        single lot; with none or several distinct lots it returns
+        empty and the user picks. The repaired unit's own lot is
+        never suggested: a consumed/removed component lot is not
+        the parent unit lot.
+
+        :param product: candidate recovered ``product.product``.
+        :return: ``stock.lot`` recordset (one record or empty).
+        """
+        if not self:
+            return self.env["stock.lot"].browse()
+        self.ensure_one()
+        if not product or not product.exists() or product.tracking == "none":
+            return self.env["stock.lot"].browse()
+        lot_ids = set(
+            self.env["matiamobility.ncr.rework.line"]
+            .search(
+                [
+                    ("job_id.ncr_id", "=", self.id),
+                    ("removed_product_id", "=", product.id),
+                    ("removed_lot_id", "!=", False),
+                    ("removed_lot_id.product_id", "=", product.id),
+                ]
+            )
+            .mapped("removed_lot_id")
+            .ids
+        )
+        if len(lot_ids) == 1:
+            return self.env["stock.lot"].browse(next(iter(lot_ids)))
+        return self.env["stock.lot"].browse()
+
     def _execute_salvage_lines(self):
         """Return every not-yet-executed recovered part to stock.
 
@@ -320,6 +403,18 @@ class NcrScrapSalvageLine(models.Model):
         domain="[('id', 'in', available_product_ids)]",
         help="BOM component recovered from the scrapped units.",
     )
+    lot_id = fields.Many2one(
+        string="Lot/Serial",
+        comodel_name="stock.lot",
+        domain="[('product_id', '=', product_id)]",
+        check_company=True,
+        help="Lot or serial of the recovered part; required for "
+        "tracked products.",
+    )
+    tracking = fields.Selection(
+        related="product_id.tracking",
+        readonly=True,
+    )
     available_product_ids = fields.Many2many(
         string="Available Recovered Products",
         comodel_name="product.product",
@@ -387,13 +482,7 @@ class NcrScrapSalvageLine(models.Model):
                 )
                 if bom:
                     found |= bom_allowed_products(bom)
-            # Lot/serial tracked components can never be recovered
-            # (recovered parts carry no lot field), so the picker
-            # never offers them; the create/write check rejects them
-            # server-side regardless.
-            line.available_product_ids = found.filtered(
-                lambda rec: rec.tracking == "none"
-            )
+            line.available_product_ids = found
 
     @api.depends("ncr_id.warehouse_id")
     def _compute_available_dest_locations(self):
@@ -416,12 +505,16 @@ class NcrScrapSalvageLine(models.Model):
 
     @api.onchange("product_id")
     def _onchange_product_id(self):
-        """Follow the recovered product's unit.
+        """Follow the product's unit and suggest its removed lot.
 
         :return: None.
         """
         if self.product_id:
             self.uom_id = self.product_id.uom_id
+            suggestion = self.ncr_id._salvage_lot_suggestion(
+                self.product_id
+            )
+            self.lot_id = suggestion or False
 
     def _check_editable(self, ncrs):
         """Block recovered-parts changes on locked scrap decisions.
@@ -453,6 +546,47 @@ class NcrScrapSalvageLine(models.Model):
                         ncr=ncr.name,
                     )
                 )
+
+    def _serial_lot_taken(self, ncr, lot, exclude_ids=()):
+        """Whether a serial number is already recovered on an NCR.
+
+        Serial-tracked recovery is one line per serial number: the
+        same lot may never appear on two salvage lines of one NCR
+        (lot-tracked products may split one lot across lines).
+
+        :param ncr: parent NCR.
+        :param lot: ``stock.lot`` in question.
+        :param exclude_ids: line ids to leave out (write targets
+            or the executing line).
+        :return: True when another line already carries the lot.
+        """
+        if not ncr or not lot:
+            return False
+        return bool(
+            ncr.salvage_line_ids.filtered(
+                lambda rec: rec.lot_id.id == lot.id
+                and rec.id not in exclude_ids
+            )
+        )
+
+    def _raise_serial_lot_duplicate(self, ncr, product, lot):
+        """Reject carrying one serial number on two salvage lines.
+
+        :param ncr: parent NCR.
+        :param product: recovered serial ``product.product``.
+        :param lot: duplicated ``stock.lot``.
+        :raises UserError: always.
+        """
+        raise UserError(
+            self.env._(
+                "Serial number %(lot)s of %(product)s is already "
+                "recovered on %(ncr)s; use one recovered-parts "
+                "line per serial number.",
+                lot=lot.display_name,
+                product=product.display_name,
+                ncr=ncr.name if ncr else "-",
+            )
+        )
 
     def _taken_qty(self, ncr, product, uom, exclude_ids=()):
         """Sum already assigned quantities of one product on an NCR.
@@ -500,6 +634,7 @@ class NcrScrapSalvageLine(models.Model):
         )
         self._check_editable(ncrs)
         grouped = {}
+        seen_serial_keys = set()
         for vals in vals_list:
             ncr = self.env["matiamobility.ncr"].browse(vals.get("ncr_id"))
             product = self.env["product.product"].browse(
@@ -515,6 +650,7 @@ class NcrScrapSalvageLine(models.Model):
             dest = self.env["stock.location"].browse(
                 vals.get("dest_location_id")
             )
+            lot = self.env["stock.lot"].browse(vals.get("lot_id") or False)
             if not product.exists():
                 # Raises the flow/product error in one place.
                 check_salvage_assignment(
@@ -524,6 +660,7 @@ class NcrScrapSalvageLine(models.Model):
                     vals.get("product_uom_qty") or 0.0,
                     uom,
                     dest,
+                    lot=lot,
                 )
             # Running batch total per (NCR, product), kept in the
             # product unit so mixed entry units still add up.
@@ -544,7 +681,15 @@ class NcrScrapSalvageLine(models.Model):
                 uom,
                 dest,
                 taken=taken,
+                lot=lot,
             )
+            if product.tracking == "serial" and lot:
+                serial_key = (ncr.id, lot.id)
+                if serial_key in seen_serial_keys or (
+                    self._serial_lot_taken(ncr, lot)
+                ):
+                    self._raise_serial_lot_duplicate(ncr, product, lot)
+                seen_serial_keys.add(serial_key)
             grouped[key] = taken_product_uom + uom._compute_quantity(
                 vals.get("product_uom_qty") or 0.0, product.uom_id
             )
@@ -582,6 +727,7 @@ class NcrScrapSalvageLine(models.Model):
         # would pass individually against a ceiling of 3 and land
         # at 4 total.
         grouped = {}
+        seen_serial_keys = set()
         for line in self:
             ncr = (
                 self.env["matiamobility.ncr"].browse(vals["ncr_id"])
@@ -605,6 +751,11 @@ class NcrScrapSalvageLine(models.Model):
                 if "dest_location_id" in vals
                 else line.dest_location_id
             )
+            lot = (
+                self.env["stock.lot"].browse(vals["lot_id"] or False)
+                if "lot_id" in vals
+                else line.lot_id
+            )
             qty = vals.get("product_uom_qty", line.product_uom_qty)
             key = (ncr.id, product.id)
             if key not in grouped:
@@ -616,8 +767,17 @@ class NcrScrapSalvageLine(models.Model):
                 )
             taken = product.uom_id._compute_quantity(grouped[key], uom)
             check_salvage_assignment(
-                self.env, ncr, product, qty, uom, dest, taken=taken
+                self.env, ncr, product, qty, uom, dest, taken=taken, lot=lot
             )
+            if product.tracking == "serial" and lot:
+                serial_key = (ncr.id, lot.id)
+                if serial_key in seen_serial_keys or (
+                    self._serial_lot_taken(
+                        ncr, lot, exclude_ids=self.ids
+                    )
+                ):
+                    self._raise_serial_lot_duplicate(ncr, product, lot)
+                seen_serial_keys.add(serial_key)
             grouped[key] += uom._compute_quantity(qty, product.uom_id)
         return super().write(vals)
 
@@ -651,15 +811,63 @@ class NcrScrapSalvageLine(models.Model):
         # line was saved. Raising here lands inside the per-line
         # savepoint of _execute_salvage_lines, so no phantom quant
         # is committed for this line.
-        if line.product_id.tracking != "none":
+        if line.product_id.tracking in ("lot", "serial"):
+            if not line.lot_id or not line.lot_id.exists():
+                raise UserError(
+                    self.env._(
+                        "Lot or serial number is required to recover "
+                        "tracked product %(product)s.",
+                        product=line.product_id.display_name,
+                    )
+                )
+            if line.lot_id.product_id != line.product_id:
+                raise UserError(
+                    self.env._(
+                        "Lot %(lot)s does not belong to recovered "
+                        "product %(product)s.",
+                        lot=line.lot_id.display_name,
+                        product=line.product_id.display_name,
+                    )
+                )
+        elif line.lot_id:
             raise UserError(
                 self.env._(
-                    "Product %(product)s is lot or serial tracked and "
-                    "cannot be recovered; recovered parts carry no lot "
-                    "field, so only untracked products can return to stock.",
+                    "Product %(product)s is not lot or serial tracked "
+                    "and cannot carry a lot; recovered parts of "
+                    "untracked products return without a lot or "
+                    "serial number.",
                     product=line.product_id.display_name,
                 )
             )
+        if line.product_id.tracking == "serial":
+            # Same tight tolerance as the create/write check; the
+            # quant conversion below keeps its own rounding, so a
+            # dozen-entered 0.9996 units still lands as exactly one.
+            serial_qty_product_uom = line.uom_id._compute_quantity(
+                line.product_uom_qty, line.product_id.uom_id, round=False
+            )
+            if (
+                float_compare(
+                    serial_qty_product_uom,
+                    1.0,
+                    precision_rounding=0.01,
+                )
+                != 0
+            ):
+                raise UserError(
+                    self.env._(
+                        "Serial tracked product %(product)s must be "
+                        "recovered one unit at a time; use one "
+                        "recovered-parts line per serial number.",
+                        product=line.product_id.display_name,
+                    )
+                )
+            if line._serial_lot_taken(
+                ncr, line.lot_id, exclude_ids=(line.id,)
+            ):
+                line._raise_serial_lot_duplicate(
+                    ncr, line.product_id, line.lot_id
+                )
         if not line.dest_location_id.exists():
             raise UserError(
                 self.env._(
@@ -673,7 +881,10 @@ class NcrScrapSalvageLine(models.Model):
             line.product_uom_qty, line.product_id.uom_id
         )
         self.env["stock.quant"].sudo()._update_available_quantity(
-            line.product_id, inventory, qty_product_uom
+            line.product_id,
+            inventory,
+            qty_product_uom,
+            lot_id=line.lot_id or False,
         )
         move = self.env["stock.move"].sudo().create(
             {
@@ -694,6 +905,7 @@ class NcrScrapSalvageLine(models.Model):
                         {
                             "product_id": line.product_id.id,
                             "product_uom_id": line.uom_id.id,
+                            "lot_id": line.lot_id.id or False,
                             "quantity": line.product_uom_qty,
                             "location_id": inventory.id,
                             "location_dest_id": (

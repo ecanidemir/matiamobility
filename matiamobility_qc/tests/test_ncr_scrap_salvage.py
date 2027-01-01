@@ -101,9 +101,9 @@ class TestNcrScrapSalvage(TransactionCase):
         self.assertEqual(ncr.state, "submitted")
         return ncr
 
-    def _salvage_dict(self, product=None, qty=1.0, dest=None):
+    def _salvage_dict(self, product=None, qty=1.0, dest=None, lot=None):
         product = product or self.component
-        return {
+        values = {
             "product_id": product.id,
             "product_uom_qty": qty,
             "uom_id": product.uom_id.id,
@@ -111,6 +111,57 @@ class TestNcrScrapSalvage(TransactionCase):
                 (dest or self.warehouse.lot_stock_id).id
             ),
         }
+        if lot:
+            values["lot_id"] = lot.id
+        return values
+
+    def _tracked_component(self, tracking="lot", name="Salvage Tracked Body"):
+        """Add a tracked component to the parent BOM and return it."""
+        tracked = self.env["product.product"].create(
+            {
+                "name": name,
+                "is_storable": True,
+                "tracking": tracking,
+            }
+        )
+        bom = self.env["mrp.bom"].search(
+            [("product_tmpl_id", "=", self.product.product_tmpl_id.id)],
+            limit=1,
+        )
+        self.assertTrue(bom, "The parent BOM must exist.")
+        bom.write(
+            {
+                "bom_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": tracked.id,
+                            "product_qty": 1.0,
+                            "product_uom_id": tracked.uom_id.id,
+                        },
+                    )
+                ]
+            }
+        )
+        return tracked
+
+    def _lot_dest_qty(self, product, lot):
+        """On-hand quantity of one lot at the warehouse stock location."""
+        return sum(
+            quant.quantity
+            for quant in self.env["stock.quant"].search(
+                [
+                    ("product_id", "=", product.id),
+                    ("lot_id", "=", lot.id),
+                    (
+                        "location_id",
+                        "=",
+                        self.warehouse.lot_stock_id.id,
+                    ),
+                ]
+            )
+        )
 
     def _tag_containment(self, ncr):
         tag = self.env["matiamobility.ncr.containment.action"].search(
@@ -163,48 +214,341 @@ class TestNcrScrapSalvage(TransactionCase):
         with self.assertRaisesRegex(UserError, "exceeds"):
             line.write({"product_uom_qty": 99.0})
 
-    def test_salvage_rejects_lot_tracked_product(self):
-        """Lot/serial tracked components cannot be recovered (no lot field)."""
+    def test_salvage_tracked_requires_matching_lot(self):
+        """Tracked recovery needs its own lot; untracked takes none.
+
+        A tracked BOM component without a lot is rejected, a lot of
+        another product is rejected, and an untracked product carrying
+        a lot is rejected too (decided: reject, never silently drop).
+        """
         ncr = self._submitted_ncr(qty=2.0)
         ncr.write(
             {"decision": "scrap", "decision_note": "Bodies usable."}
         )
-        tracked = self.env["product.product"].create(
-            {
-                "name": "Salvage Tracked Body",
-                "is_storable": True,
-                "tracking": "lot",
-            }
-        )
-        bom = self.env["mrp.bom"].search(
-            [("product_tmpl_id", "=", self.product.product_tmpl_id.id)],
-            limit=1,
-        )
-        self.assertTrue(bom, "The parent BOM must exist.")
-        bom.write(
-            {
-                "bom_line_ids": [
-                    (
-                        0,
-                        0,
-                        {
-                            "product_id": tracked.id,
-                            "product_qty": 1.0,
-                            "product_uom_id": tracked.uom_id.id,
-                        },
-                    )
-                ]
-            }
-        )
+        tracked = self._tracked_component()
+        Salvage = self.env["matiamobility.ncr.salvage.line"]
         # The tracked product is a real BOM component here, so only
-        # the lot rule can reject it.
-        with self.assertRaisesRegex(UserError, "lot or serial tracked"):
-            self.env["matiamobility.ncr.salvage.line"].create(
+        # the missing-lot rule can reject it.
+        with self.assertRaisesRegex(
+            UserError, "Lot or serial number is required"
+        ):
+            Salvage.create(
                 dict(
                     self._salvage_dict(product=tracked, qty=1.0),
                     ncr_id=ncr.id,
                 )
             )
+        # A lot of a different product never matches the picker domain
+        # server-side either.
+        foreign_lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-FOREIGN-LOT", "product_id": self.component.id}
+        )
+        with self.assertRaisesRegex(UserError, "does not belong to"):
+            Salvage.create(
+                dict(
+                    self._salvage_dict(
+                        product=tracked, qty=1.0, lot=foreign_lot
+                    ),
+                    ncr_id=ncr.id,
+                )
+            )
+        # Untracked products cannot carry a lot.
+        with self.assertRaisesRegex(UserError, "cannot carry a lot"):
+            Salvage.create(
+                dict(
+                    self._salvage_dict(
+                        product=self.component, qty=1.0, lot=foreign_lot
+                    ),
+                    ncr_id=ncr.id,
+                )
+            )
+        # Writing a tracked line's lot away is rejected the same way.
+        own_lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-OWN-LOT", "product_id": tracked.id}
+        )
+        line = Salvage.create(
+            dict(
+                self._salvage_dict(product=tracked, qty=1.0, lot=own_lot),
+                ncr_id=ncr.id,
+            )
+        )
+        with self.assertRaisesRegex(
+            UserError, "Lot or serial number is required"
+        ):
+            line.write({"lot_id": False})
+
+    def test_salvage_lot_executes_under_lot_via_decide_wizard(self):
+        """Lot-tracked recovery returns under its lot when scrap validates.
+
+        Goes through the decide wizard Save/Submit path, so the lot
+        must survive the wizard line, the saved NCR line, the resumed
+        wizard defaults, and the execution quant + move line.
+        """
+        ncr = self._submitted_ncr(qty=2.0)
+        self._tag_containment(ncr)
+        tracked = self._tracked_component()
+        lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-LOT-EXEC", "product_id": tracked.id}
+        )
+        wizard = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create(
+                {
+                    "ncr_id": ncr.id,
+                    "decision": "scrap",
+                    "decision_note": "Bodies usable.",
+                }
+            )
+        )
+        self.env["matiamobility.ncr.decide.wizard.salvage.line"].create(
+            dict(
+                self._salvage_dict(product=tracked, qty=2.0, lot=lot),
+                wizard_id=wizard.id,
+            )
+        )
+        wizard.action_save_decision()
+        self.assertEqual(ncr.salvage_line_ids.lot_id, lot)
+        # Reopening resumes the saved lot.
+        defaults = (
+            self.env["matiamobility.ncr.decide.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .default_get(["salvage_line_ids"])
+        )
+        resumed = defaults.get("salvage_line_ids") or []
+        self.assertEqual(len(resumed), 1)
+        self.assertEqual(resumed[0][2].get("lot_id"), lot.id)
+        wizard.action_submit_decision()
+        self.assertEqual(ncr.salvage_line_ids.lot_id, lot)
+        before = self._lot_dest_qty(tracked, lot)
+        scrap = ncr.line_ids.mapped("scrap_id")
+        scrap.action_validate()
+        self.assertEqual(self._lot_dest_qty(tracked, lot) - before, 2.0)
+        salvage = ncr.salvage_line_ids
+        self.assertTrue(salvage.move_id.exists())
+        self.assertEqual(
+            salvage.move_id.move_line_ids.mapped("lot_id"), lot
+        )
+
+    def test_salvage_serial_requires_one_per_line(self):
+        """Serial recovery is one unit per line, under the serial lot."""
+        ncr = self._submitted_ncr(qty=2.0)
+        self._tag_containment(ncr)
+        serial = self._tracked_component(
+            tracking="serial", name="Salvage Serial Body"
+        )
+        serial_lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-SER-1", "product_id": serial.id}
+        )
+        Salvage = self.env["matiamobility.ncr.salvage.line"]
+        ncr.write(
+            {"decision": "scrap", "decision_note": "Serial bodies usable."}
+        )
+        with self.assertRaisesRegex(UserError, "one unit at a time"):
+            Salvage.create(
+                dict(
+                    self._salvage_dict(
+                        product=serial, qty=2.0, lot=serial_lot
+                    ),
+                    ncr_id=ncr.id,
+                )
+            )
+        line = Salvage.create(
+            dict(
+                self._salvage_dict(product=serial, qty=1.0, lot=serial_lot),
+                ncr_id=ncr.id,
+            )
+        )
+        ncr.action_decide()
+        before = self._lot_dest_qty(serial, serial_lot)
+        ncr.line_ids.mapped("scrap_id").action_validate()
+        self.assertEqual(self._lot_dest_qty(serial, serial_lot) - before, 1.0)
+        self.assertTrue(line.move_id.exists())
+        self.assertEqual(
+            line.move_id.move_line_ids.mapped("lot_id"), serial_lot
+        )
+
+    def test_salvage_serial_lot_unique_per_line(self):
+        """One serial number, one recovered-parts line per NCR.
+
+        The same serial lot is rejected on a second create (against
+        an existing line and inside one batch) and on write (single
+        and bulk), while two different serials are accepted. A
+        lot-tracked product may split one lot over several lines.
+        """
+        ncr = self._submitted_ncr(qty=2.0)
+        ncr.write(
+            {"decision": "scrap", "decision_note": "Serial bodies usable."}
+        )
+        serial = self._tracked_component(
+            tracking="serial", name="Salvage Unique Serial Body"
+        )
+        ser1 = self.env["stock.lot"].create(
+            {"name": "SALVAGE-UNIQ-SER-1", "product_id": serial.id}
+        )
+        ser2 = self.env["stock.lot"].create(
+            {"name": "SALVAGE-UNIQ-SER-2", "product_id": serial.id}
+        )
+        Salvage = self.env["matiamobility.ncr.salvage.line"]
+        first = Salvage.create(
+            dict(
+                self._salvage_dict(product=serial, qty=1.0, lot=ser1),
+                ncr_id=ncr.id,
+            )
+        )
+        with self.assertRaisesRegex(
+            UserError, "one recovered-parts line per serial number"
+        ):
+            Salvage.create(
+                dict(
+                    self._salvage_dict(product=serial, qty=1.0, lot=ser1),
+                    ncr_id=ncr.id,
+                )
+            )
+        # Duplicate inside a single create batch: nothing is created.
+        with self.assertRaisesRegex(
+            UserError, "one recovered-parts line per serial number"
+        ):
+            Salvage.create(
+                [
+                    dict(
+                        self._salvage_dict(
+                            product=serial, qty=1.0, lot=ser2
+                        ),
+                        ncr_id=ncr.id,
+                    ),
+                    dict(
+                        self._salvage_dict(
+                            product=serial, qty=1.0, lot=ser2
+                        ),
+                        ncr_id=ncr.id,
+                    ),
+                ]
+            )
+        self.assertEqual(len(ncr.salvage_line_ids), 1)
+        # A different serial number is fine.
+        second = Salvage.create(
+            dict(
+                self._salvage_dict(product=serial, qty=1.0, lot=ser2),
+                ncr_id=ncr.id,
+            )
+        )
+        # Writing the first serial onto the second line is rejected.
+        with self.assertRaisesRegex(
+            UserError, "one recovered-parts line per serial number"
+        ):
+            second.write({"lot_id": ser1.id})
+        self.assertEqual(second.lot_id, ser2)
+        # Bulk write stamping one serial on both lines is rejected
+        # and leaves both lines untouched.
+        with self.assertRaisesRegex(
+            UserError, "one recovered-parts line per serial number"
+        ):
+            (first | second).write({"lot_id": ser1.id})
+        self.assertEqual(first.lot_id, ser1)
+        self.assertEqual(second.lot_id, ser2)
+        # Lot-tracked products may split one lot across lines.
+        tracked = self._tracked_component(name="Salvage Split Lot Body")
+        lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-SPLITABLE-LOT", "product_id": tracked.id}
+        )
+        Salvage.create(
+            dict(
+                self._salvage_dict(product=tracked, qty=1.0, lot=lot),
+                ncr_id=ncr.id,
+            )
+        )
+        Salvage.create(
+            dict(
+                self._salvage_dict(product=tracked, qty=1.0, lot=lot),
+                ncr_id=ncr.id,
+            )
+        )
+
+    def test_salvage_serial_qty_tolerance_and_dozen_execution(self):
+        """Serial qty: tight 0.01 tolerance, quant lands as exactly 1.
+
+        Fractional unit quantities are rejected; 0.0833 dozen
+        (0.9996 units unrounded) counts as the one serial unit and
+        executes as a quant of exactly 1.0 under the serial lot.
+        """
+        ncr = self._submitted_ncr(qty=2.0)
+        self._tag_containment(ncr)
+        serial = self._tracked_component(
+            tracking="serial", name="Salvage Dozen Serial Body"
+        )
+        serial_lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-DOZEN-SER", "product_id": serial.id}
+        )
+        Salvage = self.env["matiamobility.ncr.salvage.line"]
+        ncr.write(
+            {"decision": "scrap", "decision_note": "Serial bodies usable."}
+        )
+        for bad_qty in (0.6, 1.4):
+            with self.assertRaisesRegex(UserError, "one unit at a time"):
+                Salvage.create(
+                    dict(
+                        self._salvage_dict(
+                            product=serial, qty=bad_qty, lot=serial_lot
+                        ),
+                        ncr_id=ncr.id,
+                    )
+                )
+        dozen = self.env.ref("uom.product_uom_dozen")
+        line = Salvage.create(
+            {
+                "ncr_id": ncr.id,
+                "product_id": serial.id,
+                "lot_id": serial_lot.id,
+                "product_uom_qty": 0.0833,
+                "uom_id": dozen.id,
+                "dest_location_id": self.warehouse.lot_stock_id.id,
+            }
+        )
+        ncr.action_decide()
+        before = self._lot_dest_qty(serial, serial_lot)
+        ncr.line_ids.mapped("scrap_id").action_validate()
+        self.assertEqual(self._lot_dest_qty(serial, serial_lot) - before, 1.0)
+        self.assertTrue(line.move_id.exists())
+
+    def test_salvage_lot_redecide_executes_on_validate(self):
+        """A scrap re-decision after a cancelled repair carries its lot."""
+        ncr = self._submitted_ncr(qty=2.0)
+        self._tag_containment(ncr)
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Try the harness swap.",
+                "rework_instructions": "Swap the harness.",
+                "rework_adverse_effect": "None expected.",
+            }
+        )
+        ncr.action_decide()
+        job = ncr.rework_job_ids.filtered(
+            lambda rec: rec.state in ("open", "in_progress")
+        )[:1]
+        self.assertTrue(job, "A repair job must be open.")
+        job.action_cancel()
+        tracked = self._tracked_component(name="Salvage Redecide Body")
+        lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-REDECIDE-LOT", "product_id": tracked.id}
+        )
+        ncr.action_redecide(
+            "scrap",
+            {
+                "decision_note": "Repair held; bodies scrapped.",
+                "salvage_line_ids": [
+                    self._salvage_dict(product=tracked, qty=2.0, lot=lot)
+                ],
+            },
+        )
+        self.assertEqual(ncr.salvage_line_ids.lot_id, lot)
+        before = self._lot_dest_qty(tracked, lot)
+        ncr.line_ids.mapped("scrap_id").action_validate()
+        self.assertEqual(self._lot_dest_qty(tracked, lot) - before, 2.0)
+        self.assertEqual(
+            ncr.salvage_line_ids.move_id.move_line_ids.mapped("lot_id"), lot
+        )
 
     def test_decide_scrap_salvage_executes_once_on_validate(self):
         """Decided salvage returns to stock when the scrap validates."""
@@ -514,12 +858,157 @@ class TestNcrScrapSalvage(TransactionCase):
                 }
             )
 
+    def test_salvage_lot_prefilled_from_rework_removed_lot(self):
+        """A known removed lot is suggested; ambiguous lots stay blank.
+
+        The suggestion comes from the NCR's rework consumption lines
+        (removed product + removed lot), never from the parent batch
+        lot. With one unique removed lot the product onchange fills
+        it on the real line and both wizard lines; with two removed
+        lots it stays empty for the user to pick.
+        """
+        ncr = self._submitted_ncr(qty=2.0)
+        ncr.write(
+            {
+                "decision": "rework",
+                "decision_note": "Try the harness swap.",
+                "rework_instructions": "Swap the harness.",
+                "rework_adverse_effect": "None expected.",
+            }
+        )
+        ncr.action_decide()
+        job = ncr.rework_job_ids.filtered(
+            lambda rec: rec.state in ("open", "in_progress")
+        )[:1]
+        self.assertTrue(job, "A repair job must be open.")
+        tracked = self._tracked_component()
+        known_lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-PREFILL-LOT", "product_id": tracked.id}
+        )
+        ReworkLine = self.env["matiamobility.ncr.rework.line"]
+
+        def _removed_line(lot):
+            return ReworkLine.with_context(ncr_migration=True).create(
+                {
+                    "job_id": job.id,
+                    "product_id": tracked.id,
+                    "product_uom_qty": 1.0,
+                    "uom_id": tracked.uom_id.id,
+                    "removed_mode": "scrap",
+                    "removed_product_id": tracked.id,
+                    "removed_product_uom_qty": 1.0,
+                    "removed_uom_id": tracked.uom_id.id,
+                    "removed_lot_id": lot.id,
+                }
+            )
+
+        _removed_line(known_lot)
+        Salvage = self.env["matiamobility.ncr.salvage.line"]
+        line = Salvage.new({"ncr_id": ncr.id})
+        line.product_id = tracked
+        line._onchange_product_id()
+        self.assertEqual(line.lot_id, known_lot)
+        decide_wizard = self.env["matiamobility.ncr.decide.wizard"].create(
+            {"ncr_id": ncr.id}
+        )
+        decide_line = self.env[
+            "matiamobility.ncr.decide.wizard.salvage.line"
+        ].new({"wizard_id": decide_wizard.id})
+        decide_line.product_id = tracked
+        decide_line._onchange_product_id()
+        self.assertEqual(decide_line.lot_id, known_lot)
+        split_wizard = self.env["matiamobility.ncr.split.wizard"].create(
+            {"ncr_id": ncr.id}
+        )
+        split_line = self.env[
+            "matiamobility.ncr.split.wizard.salvage.line"
+        ].new({"wizard_id": split_wizard.id})
+        split_line.product_id = tracked
+        split_line._onchange_product_id()
+        self.assertEqual(split_line.lot_id, known_lot)
+        # The same removed lot on several rework lines is still the
+        # one unique value and keeps being suggested.
+        _removed_line(known_lot)
+        repeated = Salvage.new({"ncr_id": ncr.id})
+        repeated.product_id = tracked
+        repeated._onchange_product_id()
+        self.assertEqual(repeated.lot_id, known_lot)
+        # A second removed lot makes the suggestion ambiguous.
+        other_lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-PREFILL-LOT-2", "product_id": tracked.id}
+        )
+        _removed_line(other_lot)
+        ambiguous = Salvage.new({"ncr_id": ncr.id})
+        ambiguous.product_id = tracked
+        ambiguous._onchange_product_id()
+        self.assertFalse(ambiguous.lot_id)
+        # The parent batch lot is never suggested: a filled parent
+        # lot with no removed lot for this component stays blank.
+        parent_lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-PARENT-LOT", "product_id": self.product.id}
+        )
+        ncr.line_ids.with_context(ncr_migration=True).write(
+            {"lot_id": parent_lot.id}
+        )
+        other_tracked = self._tracked_component(
+            name="Salvage Prefill Other Body"
+        )
+        self.assertFalse(ncr._salvage_lot_suggestion(other_tracked))
+        # A removed lot belonging to another product never suggests.
+        ReworkLine.with_context(ncr_migration=True).create(
+            {
+                "job_id": job.id,
+                "product_id": other_tracked.id,
+                "product_uom_qty": 1.0,
+                "uom_id": other_tracked.uom_id.id,
+                "removed_mode": "scrap",
+                "removed_product_id": other_tracked.id,
+                "removed_product_uom_qty": 1.0,
+                "removed_uom_id": other_tracked.uom_id.id,
+                "removed_lot_id": known_lot.id,
+            }
+        )
+        self.assertFalse(ncr._salvage_lot_suggestion(other_tracked))
+
+    def test_split_salvage_copies_lot_to_scrap_child(self):
+        """Split confirm carries the wizard lot onto the scrap child."""
+        ncr = self._submitted_ncr(qty=2.0)
+        self._tag_containment(ncr)
+        ncr.write(
+            {"decision": "split", "decision_note": "Split the batch."}
+        )
+        ncr.action_decide()
+        wizard = (
+            self.env["matiamobility.ncr.split.wizard"]
+            .with_context(default_ncr_id=ncr.id)
+            .create({"ncr_id": ncr.id})
+        )
+        wizard.line_ids.qty_scrap = 2.0
+        tracked = self._tracked_component()
+        lot = self.env["stock.lot"].create(
+            {"name": "SALVAGE-SPLIT-LOT", "product_id": tracked.id}
+        )
+        self.env["matiamobility.ncr.split.wizard.salvage.line"].create(
+            dict(
+                self._salvage_dict(product=tracked, qty=1.0, lot=lot),
+                wizard_id=wizard.id,
+            )
+        )
+        wizard.action_confirm_split()
+        scrap_child = ncr.child_ids.filtered(
+            lambda child: child.decision == "scrap"
+        )
+        self.assertEqual(len(scrap_child), 1)
+        self.assertEqual(len(scrap_child.salvage_line_ids), 1)
+        self.assertEqual(scrap_child.salvage_line_ids.lot_id, lot)
+
     def test_salvage_execution_failure_isolated_per_line(self):
         """One failing line neither blocks nor phantoms the other line.
 
         The failing line is created first (lowest id, executed
-        first): its product becomes lot-tracked after saving, so
-        the execution re-check rejects it inside its savepoint.
+        first): its product becomes lot-tracked after saving while
+        the line carries no lot, so the execution re-check (tracked
+        product without a lot) rejects it inside its savepoint.
         The healthy line still returns to stock, the failing line
         leaves no phantom quantity and no stamp, and nothing raises.
         """

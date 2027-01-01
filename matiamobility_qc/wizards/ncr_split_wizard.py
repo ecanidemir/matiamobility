@@ -195,6 +195,18 @@ class NcrSplitSalvageWizardLine(models.TransientModel):
         check_company=True,
         help="BOM component recovered from the scrapped units.",
     )
+    lot_id = fields.Many2one(
+        string="Lot/Serial",
+        comodel_name="stock.lot",
+        domain="[('product_id', '=', product_id)]",
+        check_company=True,
+        help="Lot or serial of the recovered part; required for "
+        "tracked products.",
+    )
+    tracking = fields.Selection(
+        related="product_id.tracking",
+        readonly=True,
+    )
     product_uom_qty = fields.Float(
         string="Recovered Quantity",
         required=True,
@@ -246,12 +258,16 @@ class NcrSplitSalvageWizardLine(models.TransientModel):
 
     @api.onchange("product_id")
     def _onchange_product_id(self):
-        """Follow the recovered product's unit.
+        """Follow the product's unit and suggest its removed lot.
 
         :return: None.
         """
         if self.product_id:
             self.uom_id = self.product_id.uom_id
+            suggestion = self.wizard_id.ncr_id._salvage_lot_suggestion(
+                self.product_id
+            )
+            self.lot_id = suggestion or False
 
 
 class NcrSplitWizard(models.TransientModel):
@@ -811,6 +827,7 @@ class NcrSplitWizard(models.TransientModel):
                 {
                     "ncr_id": target.id,
                     "product_id": salvage.product_id.id,
+                    "lot_id": salvage.lot_id.id or False,
                     "product_uom_qty": salvage.product_uom_qty,
                     "uom_id": salvage.uom_id.id or False,
                     "dest_location_id": (
